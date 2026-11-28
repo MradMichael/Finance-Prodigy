@@ -16,6 +16,7 @@ import { fmtCur } from "../screens/shared";
 import CategoryOptions from "../form/CategoryOptions";
 import RateAgeChip from "../RateAgeChip";
 import { looksLikeMistypedLbp, entryDescription } from "../../lib/entryGuards";
+import { looksBorrowedOrPaidBack } from "../../lib/notIncome";
 
 /**
  * U5 (owner, session 33, DECISIONS_PENDING 14 (a)): the last currency and payment method (and card) an entry
@@ -80,7 +81,9 @@ export function useEntryForm(session: Session | undefined, financials: LocalFina
   // Session 68's plan, step C (owner approved, session 69): "Money borrowed for" on a Transfer: "" (Not a loan), a
   // debt's id, or "new" (A new debt).
   const [txBorrowedFor, setTxBorrowedFor] = useState("");
-  return { txBorrowedFor, setTxBorrowedFor, remembered, txAmt, setTxAmt, txBucket, setTxBucket, bucketTouched, setBucketTouched, txCategory, setTxCategory, txDesc, setTxDesc, txDate, setTxDate, txTripPick, setTxTripPick, txCurrency, setTxCurrency, txSplitMode, setTxSplitMode, txSplitUSD, setTxSplitUSD, txSplitLBP, setTxSplitLBP, txPayMethod, setTxPayMethod, txPayNote, setTxPayNote, txAddToEF, setTxAddToEF, txFromEF, setTxFromEF, txEfAmt, setTxEfAmt, txCardId, setTxCardId, showAddCard, setShowAddCard, newCardType, setNewCardType, newCardLast4, setNewCardLast4 };
+  // Step E (session 69): "Keep as income" hides the gentle question until the form is cleared (an entry saved).
+  const [txKeptAsIncome, setTxKeptAsIncome] = useState(false);
+  return { txKeptAsIncome, setTxKeptAsIncome, txBorrowedFor, setTxBorrowedFor, remembered, txAmt, setTxAmt, txBucket, setTxBucket, bucketTouched, setBucketTouched, txCategory, setTxCategory, txDesc, setTxDesc, txDate, setTxDate, txTripPick, setTxTripPick, txCurrency, setTxCurrency, txSplitMode, setTxSplitMode, txSplitUSD, setTxSplitUSD, txSplitLBP, setTxSplitLBP, txPayMethod, setTxPayMethod, txPayNote, setTxPayNote, txAddToEF, setTxAddToEF, txFromEF, setTxFromEF, txEfAmt, setTxEfAmt, txCardId, setTxCardId, showAddCard, setShowAddCard, newCardType, setNewCardType, newCardLast4, setNewCardLast4 };
 }
 
 export default function EntrySection({ financials, dashData, session, update, lbpRate, cards, saveCard, showToast, setLbpConfirm, TX_BUCKETS, activeTx, noun, startDay, savOut, txTrip, looksLikeSalary, form }: {
@@ -103,7 +106,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
   form: ReturnType<typeof useEntryForm>;
 }) {
   const T = useTheme();
-  const { txBorrowedFor, setTxBorrowedFor, txAmt, setTxAmt, txBucket, setTxBucket, setBucketTouched, txCategory, setTxCategory, txDesc, setTxDesc, txDate, setTxDate, setTxTripPick, txCurrency, setTxCurrency, txSplitMode, setTxSplitMode, txSplitUSD, setTxSplitUSD, txSplitLBP, setTxSplitLBP, txPayMethod, setTxPayMethod, txPayNote, setTxPayNote, txAddToEF, setTxAddToEF, txFromEF, setTxFromEF, txEfAmt, setTxEfAmt, txCardId, setTxCardId, showAddCard, setShowAddCard, newCardType, setNewCardType, newCardLast4, setNewCardLast4 } = form;
+  const { txKeptAsIncome, setTxKeptAsIncome, txBorrowedFor, setTxBorrowedFor, txAmt, setTxAmt, txBucket, setTxBucket, setBucketTouched, txCategory, setTxCategory, txDesc, setTxDesc, txDate, setTxDate, setTxTripPick, txCurrency, setTxCurrency, txSplitMode, setTxSplitMode, txSplitUSD, setTxSplitUSD, txSplitLBP, setTxSplitLBP, txPayMethod, setTxPayMethod, txPayNote, setTxPayNote, txAddToEF, setTxAddToEF, txFromEF, setTxFromEF, txEfAmt, setTxEfAmt, txCardId, setTxCardId, showAddCard, setShowAddCard, newCardType, setNewCardType, newCardLast4, setNewCardLast4 } = form;
 
   function addTransaction() {
     const amt = parseFloat(txAmt);
@@ -175,7 +178,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
     };
     // The entry and, for "A new debt", the debt in ONE update.
     update({ transactions: [tx, ...financials.transactions], ...(withNewCard ? { cards: withNewCard } : {}), ...(newDebt ? { debts: [...financials.debts, edited(newDebt)] } : {}) });
-    setTxBorrowedFor("");
+    setTxBorrowedFor(""); setTxKeptAsIncome(false);
     setTxAmt(""); setTxDesc(""); setTxPayNote(""); setTxAddToEF(false); setTxFromEF(false); setTxEfAmt(""); setTxCategory(""); setTxTripPick(null);
     setBucketTouched(false);
     rememberEntry(session?.userId, { currency: txCurrency, paymentMethod: txPayMethod, cardId });
@@ -226,7 +229,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
       ...withRate("LBP", lbpRateOf(financials)),
     };
     update({ transactions: [legUSD, legLBP, ...financials.transactions], ...(withNewCard ? { cards: withNewCard } : {}) });
-    setTxSplitUSD(""); setTxSplitLBP(""); setTxSplitMode(false); setTxDesc(""); setTxPayNote(""); setTxCategory(""); setTxTripPick(null);
+    setTxSplitUSD(""); setTxSplitLBP(""); setTxSplitMode(false); setTxDesc(""); setTxPayNote(""); setTxCategory(""); setTxTripPick(null); setTxKeptAsIncome(false);
     setBucketTouched(false);
     rememberEntry(session?.userId, { currency: txCurrency, paymentMethod: txPayMethod, cardId });
     showToast(`Logged ${description}, ${fmtCur(amtUSDLeg, "USD")} + ${fmtCur(amtLBPLeg, "LBP")}.`); // U4 (session 33)
@@ -321,6 +324,36 @@ export default function EntrySection({ financials, dashData, session, update, lb
             This looks like your salary, which Setup already counts. Saving it as Income counts it twice.
           </p>
         )}
+        {/* Session 68's plan, step E (owner approved, session 69): money borrowed or paid back, typed as Income. The
+            buttons only set the form; nothing is saved until "+ Add entry". */}
+        {txBucket === "INCOME" && !txSplitMode && !txKeptAsIncome && (() => {
+          const q = looksBorrowedOrPaidBack(txDesc, financials);
+          if (!q.asks) return null;
+          const toTransfer = () => { setTxBucket("TRANSFER"); setBucketTouched(true); };
+          const offered = debtsNotYetReceived(financials.debts, financials.transactions);
+          const btn = "shrink-0 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg transition-all hover:opacity-80";
+          return (
+            <div className="mt-1.5 px-1 space-y-1.5">
+              <p role="status" className="text-[11px] font-medium" style={{ color: T.brass }}>
+                This looks like money borrowed or paid back to you. Neither counts as income.
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                <button type="button" className={btn} style={{ color: T.brass, border: `1px solid ${T.brass}60` }}
+                  onClick={() => { toTransfer(); setTxBorrowedFor(q.debtId && offered.some((d) => d.id === q.debtId) ? q.debtId : "new"); }}>
+                  Record as a loan
+                </button>
+                <button type="button" className={btn} style={{ color: T.brass, border: `1px solid ${T.brass}60` }}
+                  onClick={() => { toTransfer(); setTxBorrowedFor(""); }}>
+                  Record as paid back to me
+                </button>
+                <button type="button" className={btn} style={{ color: T.mute, border: `1px solid ${T.line}` }}
+                  onClick={() => setTxKeptAsIncome(true)}>
+                  Keep as income
+                </button>
+              </div>
+            </div>
+          );
+        })()}
         {txBucket === "TRANSFER" && (
           <p className="text-[10px] mt-1.5 px-1" style={{ color: T.mute }}>
             For money arriving that isn&apos;t real income — a reimbursement, a repayment. Not counted as
