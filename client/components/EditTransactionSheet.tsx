@@ -7,7 +7,8 @@ import type { LocalFinancials, StoredTransaction, StoredCard, Currency, PaymentM
 import {
   fmtDate, looksRecurring, buildQuickRecurring, quickRecurringStart, cycleMonthDivergence,
   roundMoney, retagBucketAmount, moneyMaxFor, cycleStartDayOf, edited, saveCard as storeCard, cardRef, rateOn, lbpRateOf,
-  isTransferLeg, debtsNotYetReceived } from "../lib/localData";
+  isTransferLeg } from "../lib/localData";
+import { borrowedForPick, BORROWED_TEXT } from "../lib/borrowedFor";
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, DateFieldDMY, CurrencyToggle, PM_OPTIONS, CardPicker } from "./form/Primitives";
 import FutureDateNote from "./form/FutureDateNote";
@@ -107,6 +108,9 @@ export default function EditTransactionSheet({
     )
   );
   const [debtId,          setDebtId]          = useState<string | undefined>(transaction.debtId);
+  // TODO 139: "Linked debt" shows the debt it saves too: one that was deleted is listed, not shown as "Not linked".
+  const [ownLinkedId] = useState<string | undefined>(transaction.debtId);
+  const goneLinkedIds = [...new Set([ownLinkedId, debtId])].filter((id): id is string => !!id && !financials.debts.some((d) => d.id === id));
   // DI-02: the field reads as its help text says ("Positive increases the
   // debt"), the reverse of the stored sign (derivedDebtBalance subtracts
   // debtAdjustment, so a negative one raises the debt; Edit Debt stores
@@ -117,7 +121,11 @@ export default function EditTransactionSheet({
   const [lbpConfirmAmount, setLbpConfirmAmount] = useState<number | null>(null);
   // Session 68's plan, step C (owner approved, session 69): "Money borrowed for", on a Transfer that gained (not a
   // foreign-cash row, not one leg of a transfer). Cleared on save if the row stops being one.
-  const [borrowedFor, setBorrowedFor] = useState(transaction.borrowedForDebtId ?? "");
+  // TODO 139 (owner, session 69's follow-ups): what the list shows is what is saved. The entry's own debt (as it was when the
+  // sheet opened) is always listed; a pick that leaves the list while the sheet is open isn't saved.
+  const [borrowedPick, setBorrowedPick] = useState(transaction.borrowedForDebtId ?? "");
+  const [ownDebtId] = useState(transaction.borrowedForDebtId ?? "");
+  const borrowed = borrowedForPick(borrowedPick, financials.debts, financials.transactions, { txId: transaction.id, debtId: ownDebtId });
   const isLeg = isTransferLeg(transaction, financials.transactions);
   const sheetRef = useRef<HTMLDivElement>(null);
   useDialogFocus(sheetRef, true, onClose); // A11Y-02: a named modal dialog, focus in and back; U8 (session 32): Escape closes it
@@ -207,7 +215,7 @@ export default function EditTransactionSheet({
         efAmount: efAmountUSD,
         debtId,
         debtAdjustment: debtAdjustmentNum,
-        borrowedForDebtId: keptBucket === "TRANSFER" && signedAmt > 0 && !fxRole && !isLeg && borrowedFor ? borrowedFor : undefined,
+        borrowedForDebtId: keptBucket === "TRANSFER" && signedAmt > 0 && !fxRole && !isLeg && borrowed.value ? borrowed.value : undefined,
         updatedAt: new Date().toISOString(),
       }),
     });
@@ -311,16 +319,21 @@ export default function EditTransactionSheet({
                   <Label htmlFor="edit-tx-borrowed-for">Money borrowed for</Label>
                   <select
                     id="edit-tx-borrowed-for"
-                    value={borrowedFor}
-                    onChange={(e) => setBorrowedFor(e.target.value)}
+                    value={borrowed.value}
+                    onChange={(e) => setBorrowedPick(e.target.value)}
+                    aria-describedby={borrowed.line ? "edit-tx-borrowed-line" : undefined}
                     className="w-full rounded-lg px-2 py-1.5 text-[10px]"
                     style={{ background: T.ink, border: `1px solid ${T.line}`, color: T.text, outline: "none", colorScheme: "dark" }}
                   >
                     <option value="">Not a loan</option>
-                    {debtsNotYetReceived(financials.debts, financials.transactions, transaction.id).map((d) => (
+                    {borrowed.offered.map((d) => (
                       <option key={d.id} value={d.id}>{d.name}</option>
                     ))}
+                    {borrowed.ownDeleted && <option value={ownDebtId}>{BORROWED_TEXT.deletedDebt}</option>}
                   </select>
+                  {borrowed.line && (
+                    <p id="edit-tx-borrowed-line" role="status" className="text-[11px] mt-1.5 px-1 font-medium" style={{ color: T.brass }}>{borrowed.line}</p>
+                  )}
                 </div>
               )}
             </div>
@@ -409,6 +422,7 @@ export default function EditTransactionSheet({
               {financials.debts.map((d) => (
                 <option key={d.id} value={d.id}>{d.name}</option>
               ))}
+              {goneLinkedIds.map((id) => <option key={id} value={id}>{BORROWED_TEXT.deletedDebt}</option>)}
             </select>
           </div>}
           {debtId && (

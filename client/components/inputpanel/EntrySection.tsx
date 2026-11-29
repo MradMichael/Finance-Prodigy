@@ -3,9 +3,9 @@
 // InputPanel split, S12 (session 55): My Finances' Log an entry section, moved here line for line, with the
 // functions that save an entry. The section's header stays in InputPanel, and so do the things other sections
 // share: the toast, the lira dialog, saving a card, and "Log again" (which fills this form from a row).
-import { useState } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import type { LocalFinancials, Currency, PaymentMethod, StoredCard, StoredTransaction, BudgetRuleKey, cycleStartDayOf } from "../../lib/localData";
-import { uid, todayISO, BUDGET_RULES, withRate, looksRecurring, buildQuickRecurring, quickRecurringStart, matchCategoryRule, roundMoney, moneyMaxFor, MONEY_MAX_USD, cardRef, edited, saveCard as storeCard, rateOn, lbpRateOf, buildNewDebt, debtsNotYetReceived } from "../../lib/localData";
+import { uid, todayISO, BUDGET_RULES, withRate, looksRecurring, buildQuickRecurring, quickRecurringStart, matchCategoryRule, roundMoney, moneyMaxFor, MONEY_MAX_USD, cardRef, edited, saveCard as storeCard, rateOn, lbpRateOf, buildNewDebt } from "../../lib/localData";
 import type { Session } from "../../lib/auth";
 import type { computeDashboard } from "../../lib/computeDashboard";
 import type { periodNoun } from "../../lib/period";
@@ -17,6 +17,7 @@ import CategoryOptions from "../form/CategoryOptions";
 import RateAgeChip from "../RateAgeChip";
 import { looksLikeMistypedLbp, entryDescription } from "../../lib/entryGuards";
 import { looksBorrowedOrPaidBack } from "../../lib/notIncome";
+import { borrowedForPick, NEW_DEBT } from "../../lib/borrowedFor";
 
 /**
  * U5 (owner, session 33, DECISIONS_PENDING 14 (a)): the last currency and payment method (and card) an entry
@@ -108,6 +109,20 @@ export default function EntrySection({ financials, dashData, session, update, lb
   const T = useTheme();
   const { txKeptAsIncome, setTxKeptAsIncome, txBorrowedFor, setTxBorrowedFor, txAmt, setTxAmt, txBucket, setTxBucket, setBucketTouched, txCategory, setTxCategory, txDesc, setTxDesc, txDate, setTxDate, setTxTripPick, txCurrency, setTxCurrency, txSplitMode, setTxSplitMode, txSplitUSD, setTxSplitUSD, txSplitLBP, setTxSplitLBP, txPayMethod, setTxPayMethod, txPayNote, setTxPayNote, txAddToEF, setTxAddToEF, txFromEF, setTxFromEF, txEfAmt, setTxEfAmt, txCardId, setTxCardId, showAddCard, setShowAddCard, newCardType, setNewCardType, newCardLast4, setNewCardLast4 } = form;
 
+  // TODO 139 (owner, session 69's follow-ups): "Money borrowed for", one value shown, described and saved. Only on a
+  // Transfer that isn't split; a pick left from an earlier type, or whose debt left the list, isn't saved.
+  const borrowed = useMemo(() => borrowedForPick(txBorrowedFor, financials.debts, financials.transactions), [txBorrowedFor, financials.debts, financials.transactions]);
+  const loanPick = txBucket === "TRANSFER" && !txSplitMode ? borrowed.value : "";
+
+  // "Record as a loan" disappears with its question: the focus goes to the list it filled in.
+  const borrowedForRef = useRef<HTMLSelectElement>(null);
+  const focusBorrowedFor = useRef(false);
+  useEffect(() => {
+    if (!focusBorrowedFor.current) return;
+    focusBorrowedFor.current = false;
+    borrowedForRef.current?.focus();
+  });
+
   function addTransaction() {
     const amt = parseFloat(txAmt);
     if (!amt || amt <= 0) return;
@@ -155,11 +170,10 @@ export default function EntrySection({ financials, dashData, session, update, lb
     const efAmtRaw = txEfAmt.trim() ? parseFloat(txEfAmt.replace(/,/g, "")) : amt;
     // Plan J: a backdated entry's draw at its own day's rate, as every figure prices it.
     const efAmtUSD = txCurrency === "LBP" ? efAmtRaw / rateOn(financials, txDate) : efAmtRaw;
-    // Step C (session 69): money borrowed, on a Transfer only (a pick left from an earlier type is ignored). "A new
-    // debt" is the entry's amount, currency and date, interest and minimum 0, named by the description or "Loan".
-    const loanPick = txBucket === "TRANSFER" ? txBorrowedFor : "";
-    const newDebt = loanPick === "new" ? buildNewDebt({ name: txDesc.trim() || "Loan", balance: amt, apr: 0, minPayment: 0, currency: txCurrency, openedDate: txDate }, lbpRateOf(financials)) : null;
-    const borrowedForDebtId = newDebt ? newDebt.id : loanPick && financials.debts.some((d) => d.id === loanPick) ? loanPick : undefined;
+    // Step C (session 69): money borrowed (loanPick, above). "A new debt" is the entry's amount, currency and date,
+    // interest and minimum 0, named by the description or "Loan".
+    const newDebt = loanPick === NEW_DEBT ? buildNewDebt({ name: txDesc.trim() || "Loan", balance: amt, apr: 0, minPayment: 0, currency: txCurrency, openedDate: txDate }, lbpRateOf(financials)) : null;
+    const borrowedForDebtId = newDebt ? newDebt.id : loanPick || undefined;
     const now = new Date().toISOString();
     const tx: StoredTransaction = {
       id: uid(), amount: amt, currency: txCurrency, bucket: txBucket,
@@ -330,7 +344,6 @@ export default function EntrySection({ financials, dashData, session, update, lb
           const q = looksBorrowedOrPaidBack(txDesc, financials);
           if (!q.asks) return null;
           const toTransfer = () => { setTxBucket("TRANSFER"); setBucketTouched(true); };
-          const offered = debtsNotYetReceived(financials.debts, financials.transactions);
           const btn = "shrink-0 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg transition-all hover:opacity-80";
           return (
             <div className="mt-1.5 px-1 space-y-1.5">
@@ -339,7 +352,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
               </p>
               <div className="flex flex-wrap gap-1.5">
                 <button type="button" className={btn} style={{ color: T.brass, border: `1px solid ${T.brass}60` }}
-                  onClick={() => { toTransfer(); setTxBorrowedFor(q.debtId && offered.some((d) => d.id === q.debtId) ? q.debtId : "new"); }}>
+                  onClick={() => { toTransfer(); setTxBorrowedFor(q.debtId && borrowed.offered.some((d) => d.id === q.debtId) ? q.debtId : NEW_DEBT); focusBorrowedFor.current = true; }}>
                   Record as a loan
                 </button>
                 <button type="button" className={btn} style={{ color: T.brass, border: `1px solid ${T.brass}60` }}
@@ -368,17 +381,21 @@ export default function EntrySection({ financials, dashData, session, update, lb
               <Label htmlFor="tx-borrowed-for">Money borrowed for</Label>
               <select
                 id="tx-borrowed-for"
-                value={txBorrowedFor}
+                ref={borrowedForRef}
+                value={borrowed.value}
                 onChange={(e) => setTxBorrowedFor(e.target.value)}
-                aria-describedby={txBorrowedFor === "new" && newAmt > 0 ? "tx-borrowed-new-line" : undefined}
+                aria-describedby={borrowed.line ? "tx-borrowed-line" : borrowed.value === NEW_DEBT && newAmt > 0 ? "tx-borrowed-new-line" : undefined}
                 className="w-full rounded-xl px-3 py-2.5 text-sm"
                 style={{ background: T.panelSoft, border: `1px solid ${T.line}`, color: T.text, outline: "none", colorScheme: "dark" }}
               >
                 <option value="">Not a loan</option>
-                {debtsNotYetReceived(financials.debts, financials.transactions).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-                <option value="new">A new debt</option>
+                {borrowed.offered.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                <option value={NEW_DEBT}>A new debt</option>
               </select>
-              {txBorrowedFor === "new" && newAmt > 0 && (
+              {borrowed.line && (
+                <p id="tx-borrowed-line" role="status" className="text-[11px] mt-1.5 px-1 font-medium" style={{ color: T.brass }}>{borrowed.line}</p>
+              )}
+              {borrowed.value === NEW_DEBT && newAmt > 0 && (
                 <p id="tx-borrowed-new-line" className="text-[11px] mt-1.5 px-1" style={{ color: T.mute }}>
                   {`Adds a debt named ${txDesc.trim() || "Loan"} of ${fmtCur(newAmt, txCurrency)}. Set its interest and monthly minimum under Manage → Debts.`}
                 </p>
