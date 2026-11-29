@@ -65,7 +65,10 @@ it("a debt picked: the entry is linked to it, and the debt is unchanged", () => 
   expect(latest.transactions[0].debtId).toBeUndefined();
   expect(latest.debts).toEqual([CAR, DAD]);
   expect(derivedDebtBalance(DAD, latest.transactions, latest)).toBe(200);
-  expect(borrowedFor()!.value).toBe(""); // the form resets
+  // The form resets: no type is picked after money in (TODO 140), and the pick is gone when Transfer is tapped again.
+  expect(borrowedFor()).toBeNull();
+  toggle("Transfer");
+  expect(borrowedFor()!.value).toBe("");
 });
 
 it("A new debt: one line says what it adds; the debt and the entry are written in one update", () => {
