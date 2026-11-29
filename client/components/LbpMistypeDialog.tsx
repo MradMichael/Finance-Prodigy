@@ -4,6 +4,9 @@ import { useRef } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import { useDialogFocus } from "./useDialogFocus";
 
+/** What a low lira amount is, where it isn't a purchase or a goal payment. */
+export type LbpAbout = "debt" | "moneyIn";
+
 /**
  * "Is this lira amount really USD?" (session 42, owner-approved item 2), asked when a lira amount is under
  * LBP_MISTYPE_THRESHOLD (lib/entryGuards.ts). R7 (session 51 review; InputPanel split, step S2): written once
@@ -13,13 +16,15 @@ import { useDialogFocus } from "./useDialogFocus";
  * outside, and Escape where `closeOnEscape` is set: the entry form and the edit sheet both set it, session 52).
  * `onSave` closes it and goes ahead.
  */
-export default function LbpMistypeDialog({ amount, onFix, onSave, closeOnEscape = false, forGoal = false }: {
+export default function LbpMistypeDialog({ amount, onFix, onSave, closeOnEscape = false, forGoal = false, about }: {
   amount: number;
   onFix: () => void;
   onSave: () => void;
   closeOnEscape?: boolean;
   /** Item 3 (owner, session 57; words approved): a goal payment, whose box can't switch currency. */
   forGoal?: boolean;
+  /** TODO 138 (owner, session 69's follow-ups; words approved): a debt's balance (L1), or money coming in (L2), not a purchase. */
+  about?: LbpAbout;
 }) {
   const T = useTheme();
   const ref = useRef<HTMLDivElement>(null);
@@ -45,6 +50,10 @@ export default function LbpMistypeDialog({ amount, onFix, onSave, closeOnEscape 
         <p className="text-sm mb-5" style={{ color: T.text }}>
           {forGoal ? (
             <><strong>{amount.toLocaleString("en-US")} LBP</strong> is unusually low for a goal payment. Did you mean a larger amount?</>
+          ) : about === "debt" ? (
+            <><strong>{amount.toLocaleString("en-US")} LBP</strong> is unusually low for a debt. Did you mean to enter this in USD instead?</>
+          ) : about === "moneyIn" ? (
+            <><strong>{amount.toLocaleString("en-US")} LBP</strong> is unusually low for money coming in. Did you mean to enter this in USD instead?</>
           ) : (
             <><strong>{amount.toLocaleString("en-US")} LBP</strong> is unusually low for a real purchase — most things this cheap are actually meant to be USD. Did you mean to log this in USD instead?</>
           )}

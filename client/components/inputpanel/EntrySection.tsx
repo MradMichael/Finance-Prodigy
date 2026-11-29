@@ -18,6 +18,7 @@ import RateAgeChip from "../RateAgeChip";
 import { looksLikeMistypedLbp, entryDescription } from "../../lib/entryGuards";
 import { looksBorrowedOrPaidBack } from "../../lib/notIncome";
 import { borrowedForPick, NEW_DEBT } from "../../lib/borrowedFor";
+import type { LbpAbout } from "../LbpMistypeDialog";
 
 /**
  * U5 (owner, session 33, DECISIONS_PENDING 14 (a)): the last currency and payment method (and card) an entry
@@ -98,7 +99,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
   cards: StoredCard[];
   saveCard: (type: StoredCard["type"], last4: string) => StoredCard | null;
   showToast: (msg: string) => void;
-  setLbpConfirm: (v: { amount: number; proceed: () => void } | null) => void;
+  setLbpConfirm: (v: { amount: number; proceed: () => void; about?: LbpAbout } | null) => void;
   TX_BUCKETS: { value: TxBucket; label: string; icon: string; color: string }[];
   activeTx: StoredTransaction[];
   noun: ReturnType<typeof periodNoun>;
@@ -135,11 +136,14 @@ export default function EntrySection({ financials, dashData, session, update, lb
     if (txBucket === "INCOME" || txBucket === "TRANSFER") setTxBucket(null);
   }
 
+  // TODO 138 (owner, session 69's follow-ups): the lira check's words. The form's Transfer is always money arriving.
+  const lbpAbout: LbpAbout | undefined = txBucket === "INCOME" || txBucket === "TRANSFER" ? "moneyIn" : undefined;
+
   function addTransaction() {
     const amt = parseFloat(txAmt);
     if (!amt || amt <= 0 || !txBucket) return;
     if (looksLikeMistypedLbp(amt, txCurrency)) {
-      setLbpConfirm({ amount: amt, proceed: commitTransaction });
+      setLbpConfirm({ amount: amt, about: lbpAbout, proceed: commitTransaction });
       return;
     }
     commitTransaction();
@@ -226,7 +230,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
     const amtLBPLeg = parseFloat(txSplitLBP.replace(/,/g, ""));
     if (!(amtUSDLeg > 0) || !(amtLBPLeg > 0) || !txBucket) return;
     if (looksLikeMistypedLbp(amtLBPLeg, "LBP")) {
-      setLbpConfirm({ amount: amtLBPLeg, proceed: commitSplitTransaction });
+      setLbpConfirm({ amount: amtLBPLeg, about: lbpAbout, proceed: commitSplitTransaction });
       return;
     }
     commitSplitTransaction();

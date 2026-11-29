@@ -2,7 +2,7 @@
 
 import { spentByBucket } from "../lib/spending";
 import { useState, useRef, useEffect } from "react";
-import LbpMistypeDialog from "./LbpMistypeDialog";
+import LbpMistypeDialog, { type LbpAbout } from "./LbpMistypeDialog";
 import { useScrollFocus } from "./useScrollFocus";
 import type { LocalFinancials, StoredTransaction, StoredCard } from "../lib/localData";
 import type { Session } from "../lib/auth";
@@ -127,7 +127,7 @@ export default function InputPanel({ financials, dashData, onChange, session, on
   // it anyway" vs "let me fix the currency", so this stores enough to
   // resume whichever save flow (add or edit) triggered it.
   // Item 3 (session 57): `forGoal` gives the dialog a goal payment's words (Add to this goal).
-  const [lbpConfirm, setLbpConfirm] = useState<{ amount: number; proceed: () => void; forGoal?: boolean } | null>(null);
+  const [lbpConfirm, setLbpConfirm] = useState<{ amount: number; proceed: () => void; forGoal?: boolean; about?: LbpAbout } | null>(null);
   const monthListScrollRef = useScrollFocus(); // A11Y-05
 
   const goalsForm = useGoalsForm(); // Goals: its form's state stays here (S-moves, session 55), so it survives closing the section
@@ -366,6 +366,7 @@ export default function InputPanel({ financials, dashData, onChange, session, on
       <LbpMistypeDialog
         amount={lbpConfirm.amount}
         forGoal={lbpConfirm.forGoal}
+        about={lbpConfirm.about}
         onFix={() => setLbpConfirm(null)}
         onSave={() => { const proceed = lbpConfirm.proceed; setLbpConfirm(null); proceed(); }}
         closeOnEscape
