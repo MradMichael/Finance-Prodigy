@@ -19,8 +19,15 @@ if (!globalThis.crypto?.subtle) {
 // that proves a fix works today but provides no protection against it
 // silently regressing later.
 import "@testing-library/jest-dom/vitest";
-import { afterEach } from "vitest";
+import { afterEach, afterAll, expect } from "vitest";
 import { cleanup } from "@testing-library/react";
+import path from "node:path";
+import { trackTimers } from "./vitest.timers";
+
+// TODO 136 / AUDIT 2.4.184 (owner, session 69's follow-ups): a timer a test leaves running is cancelled after that test
+// (after its unmount, below), so it can't fire in a later test or after the environment is gone. What was cancelled is
+// printed, one line per file, so a new leak stays visible in the output.
+const timers = trackTimers(globalThis);
 
 // RTL's auto-cleanup only self-registers under a Jest-detected global
 // afterEach; under Vitest it doesn't fire on its own, so without this every
@@ -31,6 +38,14 @@ import { cleanup } from "@testing-library/react";
 // once a second render piled on top of it).
 afterEach(() => {
   cleanup();
+  timers.cancelLeftovers();
+});
+
+afterAll(() => {
+  timers.cancelLeftovers(); // anything a hook of the file's own armed after its last test
+  const file = path.relative(process.cwd(), expect.getState().testPath ?? "?").replace(/\\/g, "/");
+  const line = timers.report(file);
+  if (line) process.stdout.write(line + "\n");
 });
 
 // jsdom implements no ResizeObserver, and recharts' ResponsiveContainer
