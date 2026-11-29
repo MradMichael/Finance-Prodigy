@@ -68,6 +68,24 @@ describe("after money in, the next entry waits for a type", () => {
     expect(latest.transactions[0]).toMatchObject({ bucket: then, amount: 50, description });
   });
 
+  it("not even the lira check asks while no type is picked, single or split", () => {
+    const asks = () => screen.queryByRole("dialog", { name: "Confirm low LBP amount" });
+    saved("Income");
+    fireEvent.click(screen.getByRole("button", { name: "L£ LBP" }));
+    type("tx-amount", "300");
+    type("tx-desc", "Low");
+    fireEvent.keyDown(desc(), { key: "Enter" });
+    expect(asks()).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Split across USD and LBP/ }));
+    type("tx-split-usd", "10");
+    type("tx-split-lbp", "300");
+    fireEvent.keyDown(desc(), { key: "Enter" });
+    expect(asks()).toBeNull();
+    fireEvent.click(tile("Needs"));
+    fireEvent.keyDown(desc(), { key: "Enter" });
+    expect(asks()).not.toBeNull();
+  });
+
   it("the line is a status; it isn't on a newly opened form", () => {
     open();
     expect(pressed()).toEqual(["Needs"]);

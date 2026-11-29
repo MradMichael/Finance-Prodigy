@@ -46,7 +46,9 @@ export function useEntryForm(session: Session | undefined, financials: LocalFina
   // Transaction form
   const [remembered] = useState(() => rememberedEntry(session?.userId, financials.cards ?? []));
   const [txAmt,    setTxAmt]    = useState("");
-  const [txBucket, setTxBucket] = useState<TxBucket>("NEEDS");
+  // null: no type picked. Only after an Income or a Transfer was saved (TODO 140, owner, session 69's follow-ups): the next
+  // entry waits until one is tapped. Never stored.
+  const [txBucket, setTxBucket] = useState<TxBucket | null>("NEEDS");
   // T9 (owner, session 33, DECISIONS_PENDING 21 (a)): set once a type tile is clicked for this entry.
   const [bucketTouched, setBucketTouched] = useState(false);
   const [txCategory, setTxCategory] = useState<string>("");
@@ -114,18 +116,28 @@ export default function EntrySection({ financials, dashData, session, update, lb
   const borrowed = useMemo(() => borrowedForPick(txBorrowedFor, financials.debts, financials.transactions), [txBorrowedFor, financials.debts, financials.transactions]);
   const loanPick = txBucket === "TRANSFER" && !txSplitMode ? borrowed.value : "";
 
-  // "Record as a loan" disappears with its question: the focus goes to the list it filled in.
+  // The question's buttons disappear with it: the focus goes to what the button filled in ("Money borrowed for"), or to
+  // the description after "Keep as income" (TODO 143). Not to a text field on a touch screen, where the keyboard would
+  // cover the form (as Log again).
   const borrowedForRef = useRef<HTMLSelectElement>(null);
-  const focusBorrowedFor = useRef(false);
+  const focusNext = useRef<"list" | "description" | null>(null);
   useEffect(() => {
-    if (!focusBorrowedFor.current) return;
-    focusBorrowedFor.current = false;
-    borrowedForRef.current?.focus();
+    const to = focusNext.current;
+    focusNext.current = null;
+    if (to === "list") borrowedForRef.current?.focus();
+    const touch = typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
+    if (to === "description" && !touch) document.getElementById("tx-desc")?.focus();
   });
+
+  /** After a save: an Income or a Transfer leaves the next entry's type to be picked (TODO 140). */
+  function afterSaveType() {
+    setBucketTouched(false);
+    if (txBucket === "INCOME" || txBucket === "TRANSFER") setTxBucket(null);
+  }
 
   function addTransaction() {
     const amt = parseFloat(txAmt);
-    if (!amt || amt <= 0) return;
+    if (!amt || amt <= 0 || !txBucket) return;
     if (looksLikeMistypedLbp(amt, txCurrency)) {
       setLbpConfirm({ amount: amt, proceed: commitTransaction });
       return;
@@ -155,7 +167,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
 
   function commitTransaction() {
     const amt = parseFloat(txAmt);
-    if (!amt || amt <= 0) return;
+    if (!amt || amt <= 0 || !txBucket) return;
     const { cardId, cardLabel, cards: withNewCard } = resolveCard();
     const description = entryDescription(txDesc, txBucket);
     // "If null only": a category rule only ever fills in a category the
@@ -194,7 +206,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
     update({ transactions: [tx, ...financials.transactions], ...(withNewCard ? { cards: withNewCard } : {}), ...(newDebt ? { debts: [...financials.debts, edited(newDebt)] } : {}) });
     setTxBorrowedFor(""); setTxKeptAsIncome(false);
     setTxAmt(""); setTxDesc(""); setTxPayNote(""); setTxAddToEF(false); setTxFromEF(false); setTxEfAmt(""); setTxCategory(""); setTxTripPick(null);
-    setBucketTouched(false);
+    afterSaveType();
     rememberEntry(session?.userId, { currency: txCurrency, paymentMethod: txPayMethod, cardId });
     showToast(`Logged ${description}, ${fmtCur(amt, txCurrency)}.`); // U4 (session 33): the reminder's approved text
   }
@@ -212,7 +224,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
   function addSplitTransaction() {
     const amtUSDLeg = parseFloat(txSplitUSD.replace(/,/g, ""));
     const amtLBPLeg = parseFloat(txSplitLBP.replace(/,/g, ""));
-    if (!(amtUSDLeg > 0) || !(amtLBPLeg > 0)) return;
+    if (!(amtUSDLeg > 0) || !(amtLBPLeg > 0) || !txBucket) return;
     if (looksLikeMistypedLbp(amtLBPLeg, "LBP")) {
       setLbpConfirm({ amount: amtLBPLeg, proceed: commitSplitTransaction });
       return;
@@ -223,7 +235,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
   function commitSplitTransaction() {
     const amtUSDLeg = parseFloat(txSplitUSD.replace(/,/g, ""));
     const amtLBPLeg = parseFloat(txSplitLBP.replace(/,/g, ""));
-    if (!(amtUSDLeg > 0) || !(amtLBPLeg > 0)) return;
+    if (!(amtUSDLeg > 0) || !(amtLBPLeg > 0) || !txBucket) return;
     const { cardId, cardLabel, cards: withNewCard } = resolveCard();
     const description = entryDescription(txDesc, txBucket);
     const autoCategory = txCategory || matchCategoryRule(description, financials.categoryRules);
@@ -244,7 +256,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
     };
     update({ transactions: [legUSD, legLBP, ...financials.transactions], ...(withNewCard ? { cards: withNewCard } : {}) });
     setTxSplitUSD(""); setTxSplitLBP(""); setTxSplitMode(false); setTxDesc(""); setTxPayNote(""); setTxCategory(""); setTxTripPick(null); setTxKeptAsIncome(false);
-    setBucketTouched(false);
+    afterSaveType();
     rememberEntry(session?.userId, { currency: txCurrency, paymentMethod: txPayMethod, cardId });
     showToast(`Logged ${description}, ${fmtCur(amtUSDLeg, "USD")} + ${fmtCur(amtLBPLeg, "LBP")}.`); // U4 (session 33)
   }
@@ -327,6 +339,12 @@ export default function EntrySection({ financials, dashData, session, update, lb
             </button>
           ))}
         </div>
+        {/* TODO 140 (owner, session 69's follow-ups, S27): "+ Add entry" waits for it. */}
+        {txBucket === null && (
+          <p role="status" className="text-[11px] mt-1.5 px-1 font-medium" style={{ color: T.brass }}>
+            Pick a type for this entry.
+          </p>
+        )}
         {/* T1 (owner, session 33, DECISIONS_PENDING 13; wording approved): Setup's income is the salary. */}
         {txBucket === "INCOME" && (
           <p className="text-[10px] mt-1.5 px-1" style={{ color: T.mute }}>
@@ -352,15 +370,15 @@ export default function EntrySection({ financials, dashData, session, update, lb
               </p>
               <div className="flex flex-wrap gap-1.5">
                 <button type="button" className={btn} style={{ color: T.brass, border: `1px solid ${T.brass}60` }}
-                  onClick={() => { toTransfer(); setTxBorrowedFor(q.debtId && borrowed.offered.some((d) => d.id === q.debtId) ? q.debtId : NEW_DEBT); focusBorrowedFor.current = true; }}>
+                  onClick={() => { toTransfer(); setTxBorrowedFor(q.debtId && borrowed.offered.some((d) => d.id === q.debtId) ? q.debtId : NEW_DEBT); focusNext.current = "list"; }}>
                   Record as a loan
                 </button>
                 <button type="button" className={btn} style={{ color: T.brass, border: `1px solid ${T.brass}60` }}
-                  onClick={() => { toTransfer(); setTxBorrowedFor(""); }}>
+                  onClick={() => { toTransfer(); setTxBorrowedFor(""); focusNext.current = "list"; }}>
                   Record as paid back to me
                 </button>
                 <button type="button" className={btn} style={{ color: T.mute, border: `1px solid ${T.line}` }}
-                  onClick={() => setTxKeptAsIncome(true)}>
+                  onClick={() => { setTxKeptAsIncome(true); focusNext.current = "description"; }}>
                   Keep as income
                 </button>
               </div>
@@ -509,7 +527,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
           the Savings/EF block above. Excludes Transfer too (2.4.55
           sub-phase 3): a reimbursement receipt isn't an expense EF
           could have paid. */}
-      {!txSplitMode && txBucket !== "SAVINGS" && txBucket !== "INCOME" && txBucket !== "TRANSFER" && dashData.emergencyFund.balance > 0 && (
+      {!txSplitMode && txBucket !== null && txBucket !== "SAVINGS" && txBucket !== "INCOME" && txBucket !== "TRANSFER" && dashData.emergencyFund.balance > 0 && (
         <>
           <button
             onClick={() => setTxFromEF((v) => !v)}
@@ -547,7 +565,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
           placeholder={txBucket === "INCOME" ? "Bonus, freelance gig, gift…" : txBucket === "TRANSFER" ? "Dad paid me back for gas…" : "Rent, groceries, gym…"}
           onKeyDown={(e) => e.key === "Enter" && (txSplitMode ? addSplitTransaction() : addTransaction())}
         />
-        {!txSplitMode && txBucket !== "INCOME" && txBucket !== "TRANSFER" && looksRecurring(txDesc, txDate, activeTx, financials.recurring ?? [], startDay) && (
+        {!txSplitMode && txBucket !== null && txBucket !== "INCOME" && txBucket !== "TRANSFER" && looksRecurring(txDesc, txDate, activeTx, financials.recurring ?? [], startDay) && (
           <div className="mt-2 rounded-xl px-3 py-2.5 flex items-center justify-between gap-2" style={{ background: T.brass + "14", border: `1px solid ${T.brass}30` }}>
             <p className="text-[11px]" style={{ color: T.brass }}>You&apos;ve logged this before in another month. Looks recurring.</p>
             <button
@@ -692,7 +710,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
       <PrimaryBtn
         onClick={txSplitMode ? addSplitTransaction : addTransaction}
         color={T.jade}
-        disabled={txSplitMode ? !(parseFloat(txSplitUSD) > 0 && parseFloat(txSplitLBP) > 0) : !(parseFloat(txAmt) > 0)}
+        disabled={!txBucket || (txSplitMode ? !(parseFloat(txSplitUSD) > 0 && parseFloat(txSplitLBP) > 0) : !(parseFloat(txAmt) > 0))}
       >
         + Add entry
       </PrimaryBtn>

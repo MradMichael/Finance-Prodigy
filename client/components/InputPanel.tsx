@@ -101,7 +101,9 @@ export default function InputPanel({ financials, dashData, onChange, session, on
   useEffect(() => {
     if (bucketTouched) return;
     const usual = usualBucketOf(effectiveCategory, financials.customCategories);
-    if (usual) setTxBucket(usual);
+    // TODO 140 (owner, session 69's follow-ups): a category moves the form between Needs, Wants and Savings only, never off
+    // Income, Transfer or "not picked": money in never becomes money out by itself.
+    if (usual) setTxBucket((b) => (b === "NEEDS" || b === "WANTS" || b === "SAVINGS" ? usual : b));
   }, [effectiveCategory, bucketTouched, financials.customCategories, setTxBucket]); // setTxBucket: a state setter (S12 moved it into useEntryForm), the same every render
   const [showImport, setShowImport] = useState(false);
   // Phase 2.6.3b: brief confirmation after a soft-delete, telling the user
@@ -166,7 +168,7 @@ export default function InputPanel({ financials, dashData, onChange, session, on
     return saved.card;
   }
 
-  const txTrip = txTripPick ?? (txBucket === "INCOME" || txBucket === "TRANSFER" ? "" : suggestedTripId(financials.trips ?? [], txDate) ?? "");
+  const txTrip = txTripPick ?? (txBucket === null || txBucket === "INCOME" || txBucket === "TRANSFER" ? "" : suggestedTripId(financials.trips ?? [], txDate) ?? "");
 
   // ── edit helpers ───────────────────────────────────────────── //
 
