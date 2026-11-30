@@ -121,6 +121,18 @@ describe("the entry form's toast, on its own line", () => {
     t.cancelLeftovers();
   });
 
+  it("it is cancelled like any other: reported apart, never left to fire", async () => {
+    const g = globals();
+    const t = trackTimers(g, { apart: () => true });
+    open.push(t);
+    const fired: string[] = [];
+    g.setTimeout(() => fired.push("toast"), 1000);
+    t.cancelLeftovers();
+    await wait(1100);
+    expect(fired).toEqual([]);
+    expect(t.report("a.test.ts")).toEqual(["[timers: toast] a.test.ts: the entry form's toast, 1 left running (not in the watched number)"]);
+  });
+
   it("a short timer isn't looked up: only those of a second or more can be the toast", () => {
     const g = globals();
     let asked = 0;
