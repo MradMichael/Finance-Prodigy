@@ -55,7 +55,7 @@ describe("each correction writer records what was stated and from what", () => {
     render(<ThemeProvider><EditDebtSheet debt={DEBT} financials={d} onChange={onChange} onClose={vi.fn()} /></ThemeProvider>);
     const field = document.getElementById("edit-debt-balance")!;
     fireEvent.change(field, { target: { value: "5200" } });
-    fireEvent.blur(field, { target: { value: "5200" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     const out = onChange.mock.calls.at(-1)![0];
     const row = onlyNewRow(d, out);
     expect(row.correction).toEqual({ account: "debt", stated: 5200, base: 5000 });
