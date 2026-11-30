@@ -251,8 +251,11 @@ describe("Import statement, once a file is chosen", () => {
     expect(screen.getByDisplayValue("SPINNEYS")).toBeTruthy();
   });
 
-  it("the X and Escape still close it, and nothing is left watching", async () => {
-    for (const close of [() => press("Close import dialog"), () => fireEvent.keyDown(dialog()!, { key: "Escape" })]) {
+  // A tap outside takes the focus out of the dialog (a browser does; here it's taken), and it's still open now: Escape has
+  // to work from there too. Import listened for it inside itself only (found live).
+  it("the X and Escape still close it, also once a tap outside has taken the focus, and nothing is left watching", async () => {
+    const outOfFocus = () => { tapOutside(); (document.activeElement as HTMLElement).blur(); expect(document.activeElement).toBe(document.body); };
+    for (const close of [() => press("Close import dialog"), () => fireEvent.keyDown(dialog()!, { key: "Escape" }), () => { outOfFocus(); fireEvent.keyDown(document.body, { key: "Escape" }); }]) {
       vi.mocked(parseNeoStatement).mockReturnValue(RESULT);
       open(CASES[5].el);
       choose();
