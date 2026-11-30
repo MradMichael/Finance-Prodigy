@@ -246,6 +246,20 @@ describe("what an announcement behind it says is said at the page root", () => {
     expect(said).toEqual(["polite: Synced", "polite: Synced"]);
   });
 
+  it("a second message takes the first one's place (the line is read whole)", async () => {
+    const view = render(<Page first />);
+    for (const status of ["One", "Two"]) { view.rerender(<Page first status={status} />); await settle(); }
+    expect(document.querySelector('[data-dialog-says][aria-live="polite"]')!.textContent).toBe("Two");
+  });
+
+  it("it stops watching the page when the dialog closes", () => {
+    const view = render(<Page first />);
+    const stopped = vi.spyOn(MutationObserver.prototype, "disconnect");
+    view.rerender(<Page />);
+    expect(stopped).toHaveBeenCalledTimes(1);
+    stopped.mockRestore();
+  });
+
   it("a change that leaves the words as they were isn't said", async () => {
     render(<Page first status="Synced" />);
     const status = screen.getByTestId("status");
@@ -358,6 +372,16 @@ describe("the boundary: a message landing as a dialog closes is said once", () =
     view.rerender(<Page alert="Couldn't save." />);
     await settle();
     expect(said).toEqual(["assertive: Couldn't save."]);
+    expect(roles()).toEqual([]);
+  });
+
+  it("nor one that appeared beside the dialog", async () => {
+    const view = render(<Page first />);
+    view.rerender(<Page first lateAlert="A new version is ready." />);
+    await settle();
+    view.rerender(<Page lateAlert="A new version is ready." />);
+    await settle();
+    expect(said).toEqual(["assertive: A new version is ready."]);
     expect(roles()).toEqual([]);
   });
 
