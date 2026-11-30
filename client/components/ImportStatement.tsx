@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { useDialogFocus } from "./useDialogFocus";
+import { useDismiss } from "./useDismiss";
 import { useScrollFocus } from "./useScrollFocus";
 import type { LocalFinancials, StoredCard, StoredTransaction, TrackedBalance } from "../lib/localData";
 import { uid, todayISO, matchCategoryRule, activeTransactions, reanchorTrackedBalance, MONEY_MAX_USD, saveCard as storeCard, rateOn, moneyEquals } from "../lib/localData";
@@ -54,6 +55,7 @@ export default function ImportStatement({
   const dialogRef = useRef<HTMLDivElement>(null);
   const rowsScrollRef = useScrollFocus(); // A11Y-05
   useDialogFocus(dialogRef); // A11Y-02: focus in, Tab kept inside, and Escape (handled on the overlay) now reaches it
+  const dismiss = useDismiss(dialogRef, onClose); // TODO 146: a tap outside, and Back
   const [step, setStep] = useState<Step>("pick");
   const [error, setError] = useState<string | null>(null);
   const [closingBalance, setClosingBalance] = useState<number | null>(null);
@@ -308,7 +310,7 @@ export default function ImportStatement({
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ background: "rgba(0,0,0,0.6)" }}
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      {...dismiss}
       onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}
     >
       <div

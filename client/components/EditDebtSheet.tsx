@@ -2,6 +2,7 @@
 
 import { useState, useRef } from "react";
 import { useDialogFocus } from "./useDialogFocus";
+import { useDismiss } from "./useDismiss";
 import type { LocalFinancials, StoredDebt } from "../lib/localData";
 import { derivedDebtBalance, debtPayoff, buildDebtAdjustmentTx, roundMoney, moneyMaxFor, edited, lbpRateOf, fmtDate } from "../lib/localData";
 import { useTheme } from "../contexts/ThemeContext";
@@ -27,6 +28,7 @@ export default function EditDebtSheet({
   const T = useTheme();
   const sheetRef = useRef<HTMLDivElement>(null);
   useDialogFocus(sheetRef, true, onClose); // A11Y-02: a named modal dialog, focus in and back; U8 (session 32): Escape closes it
+  const dismiss = useDismiss(sheetRef, onClose); // TODO 146: a tap outside, and Back
   const update = (patch: Partial<LocalFinancials>) => onChange({ ...financials, ...patch });
 
   const [name,    setName]    = useState(debt.name);
@@ -70,7 +72,7 @@ export default function EditDebtSheet({
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ background: "rgba(0,0,0,0.6)" }}
-      onClick={onClose}
+      {...dismiss}
     >
       <div
         ref={sheetRef}
@@ -79,7 +81,6 @@ export default function EditDebtSheet({
         aria-labelledby="edit-debt-title"
         className="w-full max-w-sm rounded-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
         style={{ background: T.panel, border: `1px solid ${T.line}` }}
-        onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
           <p id="edit-debt-title" className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.jade }}>Edit debt</p>
