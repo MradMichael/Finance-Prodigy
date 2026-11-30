@@ -1,10 +1,10 @@
 // TEST-02 (blind-spot audit, session 21): the Edit debt sheet writes a balance
 // correction and the debt's own fields, and no test checked what it stored
 // (DI-02's sign was found reversed in a sibling form). These pin it: typing a
-// different balance and leaving the field records one correction that brings
-// the derived balance to exactly the figure typed, in either direction, and
-// the same figure records nothing; Save stores the fields as typed, a negative
-// APR as 0, and a blank name saves nothing.
+// different balance and pressing Save (TODO 147: it was leaving the field)
+// records one correction that brings the derived balance to exactly the figure
+// typed, in either direction, and the same figure records none; Save stores the
+// fields as typed, a negative APR as 0, and a blank name saves nothing.
 import { it, expect, vi, afterEach } from "vitest";
 import { useState } from "react";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
@@ -28,11 +28,11 @@ function open(debt: StoredDebt = LOAN) {
   return { writes, last, onClose };
 }
 const balanceField = () => document.getElementById("edit-debt-balance") as HTMLInputElement;
-const setBalance = (v: string) => { fireEvent.change(balanceField(), { target: { value: v } }); fireEvent.blur(balanceField(), { target: { value: v } }); };
+const saveBalance = (v: string) => { fireEvent.change(balanceField(), { target: { value: v } }); fireEvent.blur(balanceField()); fireEvent.click(screen.getByRole("button", { name: "Save" })); };
 
 it("a lower balance typed records one correction that brings the debt to exactly that: $5,000 to $4,200", () => {
   const { last, writes } = open();
-  setBalance("4200");
+  saveBalance("4200");
   expect(writes).toHaveLength(1);
   expect(last().transactions).toHaveLength(1);
   expect(last().transactions[0]).toMatchObject({ amount: 0, currency: "USD", debtId: "d1", debtAdjustment: 800 });
@@ -41,15 +41,16 @@ it("a lower balance typed records one correction that brings the debt to exactly
 
 it("a higher balance typed records a correction the other way: $5,000 to $5,300", () => {
   const { last } = open();
-  setBalance("5300");
+  saveBalance("5300");
   expect(last().transactions[0].debtAdjustment).toBe(-300);
   expect(derivedDebtBalance(LOAN, last().transactions, DEFAULT_DATA)).toBe(5300);
 });
 
-it("the same balance typed records nothing", () => {
-  const { writes } = open();
-  setBalance("5000");
-  expect(writes).toHaveLength(0);
+it("the same balance typed records no correction", () => {
+  const { last, writes } = open();
+  saveBalance("5000");
+  expect(writes).toHaveLength(1);
+  expect(last().transactions).toHaveLength(0);
 });
 
 it("Save stores the fields as typed, a negative APR as 0, and closes", () => {

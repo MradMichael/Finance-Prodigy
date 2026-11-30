@@ -26,7 +26,7 @@ function open(debt: StoredDebt, transactions: StoredTransaction[]) {
   return { writes };
 }
 const balanceField = () => document.getElementById("edit-debt-balance") as HTMLInputElement;
-const setBalance = (v: string) => { fireEvent.change(balanceField(), { target: { value: v } }); fireEvent.blur(balanceField(), { target: { value: v } }); };
+const saveBalance = (v: string) => { fireEvent.change(balanceField(), { target: { value: v } }); fireEvent.blur(balanceField()); fireEvent.click(screen.getByRole("button", { name: "Save" })); };
 
 it("a debt paid off by a payment shows 0 and says when it was paid off (S1)", () => {
   open(LOAN, [PAID]);
@@ -50,10 +50,10 @@ it("a debt that still has a balance shows it and neither sentence", () => {
   expect(balanceField().getAttribute("aria-describedby")).toBeNull();
 });
 
-it("the field stays editable: typing 150 on a paid-off debt writes one correction, and the line goes", () => {
+it("the field stays editable: 150 typed and saved on a paid-off debt writes one correction, and the line goes", () => {
   const { writes } = open(LOAN, [PAID]);
   expect(balanceField().readOnly).toBe(false);
-  setBalance("150");
+  saveBalance("150");
   expect(writes).toHaveLength(1);
   const rows = writes[0].transactions;
   expect(rows).toHaveLength(2);

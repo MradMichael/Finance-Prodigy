@@ -13,9 +13,8 @@ import { Label, FocusInput, MoneyInput, DateFieldDMY } from "./form/Primitives";
  * editing a debt looks like," not one per screen (the same duplication shape
  * that has already produced five real bugs in this codebase: recurring
  * display, goal-contribution logic, LBP formatters -- see docs/AUDIT_2026-08.md).
- * Ported verbatim from InputPanel's former inline edit-debt form (Phase 2.6.4
- * step 3's commitDebtBalance mechanic included) -- no logic changed, only
- * relocated.
+ * Ported from InputPanel's former inline edit-debt form. TODO 147: the Balance
+ * is saved by Save, like the other fields (it was saved when its box was left).
  */
 export default function EditDebtSheet({
   debt, financials, onChange, onClose,
@@ -34,9 +33,7 @@ export default function EditDebtSheet({
   const [apr,     setApr]     = useState(String(debt.apr));
   const [min,     setMin]     = useState(String(debt.minPayment));
   const [opened,  setOpened]  = useState(debt.openedDate ?? "");
-  // Phase 2.6.4 step 3: null = show the live derived value; committing on
-  // blur (not per keystroke) so typing "1500" doesn't create three separate
-  // correction transactions along the way.
+  // Phase 2.6.4 step 3: null = show the live derived value. What is typed is a draft until Save (TODO 147).
   const [balanceInput, setBalanceInput] = useState<string | null>(null);
 
   const balance = derivedDebtBalance(debt, financials.transactions, financials);
@@ -44,8 +41,19 @@ export default function EditDebtSheet({
   // says why; the field stays editable (a typed balance is a correction, as before). A 0 balance is always paid off.
   const payoff = debtPayoff(debt, financials.transactions, financials);
 
+  // TODO 147 (AUDIT 2.4.195): an empty or unreadable box is no change. It read as 0 and paid the debt off. A typed 0 is 0.
+  function typedBalance(): number | null {
+    const n = parseFloat((balanceInput ?? "").replace(/,/g, ""));
+    return Number.isFinite(n) ? Math.max(0, n) : null;
+  }
+
   function save() {
     if (!name.trim()) return;
+    // A different Balance is a correction entry, in this same write; the debt's own openingBalance isn't edited. Mirrors
+    // SetupScreen's commitEfBalance, but with the OPPOSITE sign: derivedDebtBalance SUBTRACTS from openingBalance
+    // (derivedEfBalance ADDS contributions), so a correction here is `current - stated`, not `stated - current`.
+    const stated = typedBalance() ?? balance;
+    const delta = roundMoney(balance - stated);
     update({
       debts: financials.debts.map((d) => d.id !== debt.id ? d : edited({
         ...d, name: name.trim(),
@@ -53,22 +61,9 @@ export default function EditDebtSheet({
         minPayment: parseFloat(min.replace(/,/g, "")) || 0,
         openedDate: opened || undefined,
       })),
+      ...(delta !== 0 ? { transactions: [buildDebtAdjustmentTx(debt, delta, { stated, base: balance }), ...financials.transactions] } : {}),
     });
     onClose();
-  }
-
-  // Mirrors SetupScreen's commitEfBalance, but with the OPPOSITE sign:
-  // derivedDebtBalance SUBTRACTS `paid` from openingBalance (derivedEfBalance
-  // ADDS contributions), so a balance correction here is `current - entered`,
-  // not `entered - current`.
-  function commitBalance(raw: string) {
-    const entered = Math.max(0, parseFloat(raw.replace(/,/g, "")) || 0);
-    const current = derivedDebtBalance(debt, financials.transactions, financials);
-    const delta = roundMoney(current - entered);
-    if (delta !== 0) {
-      update({ transactions: [buildDebtAdjustmentTx(debt, delta, { stated: entered, base: current }), ...financials.transactions] });
-    }
-    setBalanceInput(null);
   }
 
   return (
@@ -106,7 +101,8 @@ export default function EditDebtSheet({
                 style={{ background: T.ink, border: `1px solid ${T.line}`, color: T.text, outline: "none" }}
                 value={balanceInput ?? balance}
                 onChange={(e) => setBalanceInput(e.target.value)}
-                onBlur={(e) => commitBalance(e.target.value)}
+                // Left empty, it shows the balance again: the placeholder would read as a 0 that Save doesn't write.
+                onBlur={() => { if (typedBalance() === null) setBalanceInput(null); }}
                 placeholder="0"
                 aria-describedby={payoff.paidOff ? "edit-debt-paid-off" : undefined}
               />
