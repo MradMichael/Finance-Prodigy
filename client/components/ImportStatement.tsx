@@ -54,7 +54,7 @@ export default function ImportStatement({
   const T = useTheme();
   const dialogRef = useRef<HTMLDivElement>(null);
   const rowsScrollRef = useScrollFocus(); // A11Y-05
-  useDialogFocus(dialogRef); // A11Y-02: focus in, Tab kept inside, and Escape (handled on the overlay) now reaches it
+  useDialogFocus(dialogRef, true, onClose); // A11Y-02: focus in, Tab kept inside; Escape closes it wherever the focus is (TODO 146)
   const dismiss = useDismiss(dialogRef, onClose); // TODO 146: a tap outside, and Back
   const [step, setStep] = useState<Step>("pick");
   const [error, setError] = useState<string | null>(null);
@@ -311,7 +311,6 @@ export default function ImportStatement({
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ background: "rgba(0,0,0,0.6)" }}
       {...dismiss}
-      onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}
     >
       <div
         ref={dialogRef}
