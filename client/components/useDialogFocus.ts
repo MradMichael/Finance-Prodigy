@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useRef, type RefObject } from "react";
+import { raise, setTopDialog } from "./behindDialog";
 
 const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
 
 // The open dialogs, the topmost last. Only the topmost handles Tab: a confirm
 // opened over a sheet would otherwise have its focus pulled back to the sheet.
+// What is behind the topmost is blocked (behindDialog).
 const stack: HTMLElement[] = [];
 
 /**
@@ -29,8 +31,10 @@ export function useDialogFocus(ref: RefObject<HTMLElement | null>, open = true, 
     if (!open || !dialog) return;
     const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (!dialog.hasAttribute("tabindex")) dialog.tabIndex = -1;
-    dialog.focus();
+    raise(dialog, stack.length === 0);
     stack.push(dialog);
+    setTopDialog(dialog); // before the focus: opened beside another one, it may have been blocked until now
+    dialog.focus();
 
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape" && escape.current && dialog && stack[stack.length - 1] === dialog) { e.preventDefault(); escape.current(); return; }
@@ -49,6 +53,7 @@ export function useDialogFocus(ref: RefObject<HTMLElement | null>, open = true, 
       document.removeEventListener("keydown", onKeyDown);
       const at = stack.lastIndexOf(dialog);
       if (at >= 0) stack.splice(at, 1);
+      setTopDialog(stack[stack.length - 1] ?? null); // before the focus goes back: what is blocked can't take it
       if (before && before.isConnected) before.focus();
     };
   }, [ref, open]);
