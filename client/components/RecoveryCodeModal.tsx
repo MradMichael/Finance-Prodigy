@@ -2,6 +2,7 @@
 
 import { useState, useRef } from "react";
 import { useDialogFocus } from "./useDialogFocus";
+import { useBack } from "./useDismiss";
 import { useTheme } from "../contexts/ThemeContext";
 
 /**
@@ -26,6 +27,7 @@ export default function RecoveryCodeModal({
   const T = useTheme();
   const dialogRef = useRef<HTMLDivElement>(null);
   useDialogFocus(dialogRef); // A11Y-02: a named modal dialog, focus in and back
+  useBack(() => {}); // TODO 146: the code can't be shown again, so Back leaves it here until Continue
   const [confirmed, setConfirmed] = useState(false);
   const [copied, setCopied] = useState(false);
 

@@ -40,8 +40,8 @@ const WAYS: [string, () => void][] = [
   ["Cancel", () => press("Cancel")],
   ["the X", () => press("Close")],
   ["Escape", () => fireEvent.keyDown(document, { key: "Escape" })],
-  ["a tap outside", () => fireEvent.click(screen.getByRole("dialog").closest(".fixed")!)],
 ];
+const tapOutside = () => fireEvent.click(screen.getByRole("dialog").closest(".fixed")!);
 
 describe("only Save saves the Balance", () => {
   it("leaving the box saves nothing, and what was typed stays in it", () => {
@@ -73,6 +73,18 @@ describe("only Save saves the Balance", () => {
       expect(balance()).toBe(3000);
     });
   }
+
+  // TODO 146: a tap outside doesn't close a changed sheet.
+  it("typed, left, then a tap outside: nothing is saved, and the sheet stays with what was typed", () => {
+    const { writes, balance } = open();
+    type("2500");
+    leave();
+    tapOutside();
+    expect(isOpen()).toBe(true);
+    expect(box().value).toBe("2500");
+    expect(writes).toHaveLength(0);
+    expect(balance()).toBe(3000);
+  });
 
   it("typed, then Save: one correction entry, stated from the balance that was shown, and the sheet closes", () => {
     const { writes, balance, rows } = open();
@@ -163,6 +175,17 @@ describe("an empty box changes nothing", () => {
       expect(payoff().paidOff).toBe(false);
     });
   }
+
+  it("emptied, left, then a tap outside: nothing is saved, and the sheet stays (it paid the debt off)", () => {
+    const { writes, balance, payoff } = open();
+    type("");
+    leave();
+    tapOutside();
+    expect(isOpen()).toBe(true);
+    expect(writes).toHaveLength(0);
+    expect(balance()).toBe(3000);
+    expect(payoff().paidOff).toBe(false);
+  });
 
   for (const left of [true, false]) {
     it(`emptied${left ? ", left" : ""}, then Save: the other fields are saved, with no correction`, () => {

@@ -10,6 +10,11 @@ const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
 // What is behind the topmost is blocked (behindDialog).
 const stack: HTMLElement[] = [];
 
+/** Whether this is the topmost open dialog. */
+export function isTopDialog(dialog: HTMLElement | null): boolean {
+  return dialog !== null && stack[stack.length - 1] === dialog;
+}
+
 /**
  * A11Y-02: a modal dialog (role="dialog", aria-modal) takes focus when it
  * opens, keeps Tab inside itself, and gives focus back to where it was when it
