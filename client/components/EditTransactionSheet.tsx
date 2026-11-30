@@ -451,6 +451,7 @@ export default function EditTransactionSheet({
       {lbpConfirmAmount != null && (
         <LbpMistypeDialog
           amount={lbpConfirmAmount}
+          about={bucket === "INCOME" || (bucket === "TRANSFER" && (transferGained || fxRole === "back")) ? "moneyIn" : undefined} // TODO 138
           onFix={() => setLbpConfirmAmount(null)}
           onSave={() => { setLbpConfirmAmount(null); commit(); }}
           closeOnEscape

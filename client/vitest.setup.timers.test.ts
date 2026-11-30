@@ -44,5 +44,5 @@ it("arguments reach the callback, and fake timers still work", async () => {
 // the setup is read from the source; what it says is tested in vitest.timers.test.ts.
 it("the setup prints what it cancelled, once per file, after the last test", () => {
   const src = fs.readFileSync(path.join(process.cwd(), "vitest.setup.ts"), "utf8").replace(/\r\n/g, "\n");
-  expect(src).toMatch(/afterAll\(\(\) => \{[^}]*timers\.report\([^}]*process\.stdout\.write\(/);
+  expect(src).toMatch(/afterAll\(\(\) => \{[^}]*of timers\.report\([^}]*process\.stdout\.write\(/);
 });

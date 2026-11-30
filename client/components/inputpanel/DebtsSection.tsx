@@ -6,6 +6,7 @@ import { useState } from "react";
 import type { LocalFinancials, Currency, PaymentMethod } from "../../lib/localData";
 import { lbpRateOf, edited, recordDeletion, moneyMaxFor, debtPayoff, derivedDebtBalance, fmtDate, todayISO, buildNewDebt, buildLoanReceiptTx, hasLoanReceipt } from "../../lib/localData";
 import { looksLikeMistypedLbp } from "../../lib/entryGuards";
+import type { LbpAbout } from "../LbpMistypeDialog";
 import { useTheme } from "../../contexts/ThemeContext";
 import { fmtCur } from "../screens/shared";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY } from "../form/Primitives";
@@ -36,7 +37,7 @@ export default function DebtsSection({ financials, update, lbpRate, onEdit, onPa
   onPay: (debtId: string) => void;
   form: ReturnType<typeof useDebtForm>;
   /** Session 69 (step B): the panel's lira check, asked when the money received goes into a pool. */
-  setLbpConfirm: (v: { amount: number; proceed: () => void } | null) => void;
+  setLbpConfirm: (v: { amount: number; proceed: () => void; about?: LbpAbout } | null) => void;
 }) {
   const T = useTheme();
   const { dName, setDName, dBalance, setDBalance, dApr, setDApr, dMin, setDMin, dCurrency, setDCurrency, dOpenedDate, setDOpenedDate, dReceivedInto, setDReceivedInto } = form;
@@ -57,7 +58,7 @@ export default function DebtsSection({ financials, update, lbpRate, onEdit, onPa
     if (!dName.trim() || !dBalance) return;
     const balance = parseFloat(dBalance.replace(/,/g, ""));
     // With a pool picked, a mistyped lira balance would also land in Cash or the card: the lira check asks first.
-    if (pool && looksLikeMistypedLbp(balance, dCurrency)) { setLbpConfirm({ amount: balance, proceed: () => commitDebt(balance) }); return; }
+    if (pool && looksLikeMistypedLbp(balance, dCurrency)) { setLbpConfirm({ amount: balance, about: "debt", proceed: () => commitDebt(balance) }); return; }
     commitDebt(balance);
   }
 
