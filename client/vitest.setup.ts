@@ -26,7 +26,7 @@ import { trackTimers } from "./vitest.timers";
 
 // TODO 136 / AUDIT 2.4.184 (owner, session 69's follow-ups): a timer a test leaves running is cancelled after that test
 // (after its unmount, below), so it can't fire in a later test or after the environment is gone. What was cancelled is
-// printed, one line per file (the entry form's toast on a line of its own), so a new leak stays visible in the output.
+// printed, one line per file (the entry form's toast and the dialog's root lines on lines of their own), so a new leak stays visible in the output.
 const timers = trackTimers(globalThis);
 
 // RTL's auto-cleanup only self-registers under a Jest-detected global
