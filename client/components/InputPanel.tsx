@@ -25,6 +25,7 @@ import { logAgainEntry } from "../lib/logAgain";
 import {currentCycleKey, isInCycle, periodNoun } from "../lib/period";
 import { calendarDayOf } from "../lib/calendarDay";
 import { suggestedTripId } from "../lib/trips";
+import { parseAmount } from "../lib/amount";
 
 export type Bucket = "NEEDS" | "WANTS" | "SAVINGS";
 // Transactions (not recurring items) can also be logged as one-off INCOME --
@@ -226,7 +227,7 @@ export default function InputPanel({ financials, dashData, onChange, session, on
   const today    = calendarDayOf(now);
   const lbpRate  = lbpRateOf(financials);
   // T1 (session 33): an Income entry within 10% of Setup's monthly income, in dollars at today's rate.
-  const txAmtUSD = txCurrency === "LBP" ? (parseFloat(txAmt) || 0) / lbpRate : (parseFloat(txAmt) || 0);
+  const txAmtUSD = (parseAmount(txAmt) ?? 0) / (txCurrency === "LBP" ? lbpRate : 1);
   const looksLikeSalary = financials.income > 0 && txAmtUSD > 0 && Math.abs(txAmtUSD - financials.income) <= financials.income * 0.1;
   const toUSD    = makeToUSDLive(financials);
   // Plan J (merged in session 23, bafa688): each row at the rate in effect on its own day, as the dashboard prices it; this screen used today's rate for every row, past ones too.

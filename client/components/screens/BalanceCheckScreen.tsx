@@ -15,6 +15,7 @@ import { SERIF, NUMS, money, fmtCur } from "./shared";
 import {
   Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY, CardPicker,
 } from "../form/Primitives";
+import { parseAmount } from "../../lib/amount";
 
 /**
  * Balance Check, moved out of InputPanel's Manage tab into its own page
@@ -258,13 +259,14 @@ export default function BalanceCheckScreen({
     return saved.card;
   }
 
+  const startingBalance = parseAmount(tbStartBal);
   function addTrackedBalance() {
-    if (!tbName.trim() || !tbStartBal) return;
+    if (!tbName.trim() || startingBalance === null) return;
     if (tbMethod === "card" && !tbCardId) return;
     const tb: TrackedBalance = {
       id: uid(), name: tbName.trim(), paymentMethod: tbMethod,
       ...(tbMethod === "card" ? { cardId: tbCardId } : {}),
-      startingBalance: parseFloat(tbStartBal.replace(/,/g, "")),
+      startingBalance,
       startingDate: tbStartDate, currency: tbCurrency,
       ...withRate(tbCurrency, lbpRate),
     };
@@ -279,9 +281,9 @@ export default function BalanceCheckScreen({
     // with), to the cent. Either field may be empty, not both; stored as before, one dollar figure.
     const liraRaw = takesLira(tb) ? (liraInputs[id] ?? "").replace(/,/g, "").trim() : "";
     const dollarsRaw = (actualInputs[id] ?? "").replace(/,/g, "").trim();
-    const dollars = dollarsRaw === "" && liraRaw !== "" ? 0 : parseFloat(dollarsRaw);
-    const lira = liraRaw === "" ? 0 : parseFloat(liraRaw);
-    if (isNaN(dollars) || isNaN(lira)) return;
+    const dollars = dollarsRaw === "" && liraRaw !== "" ? 0 : parseAmount(dollarsRaw);
+    const lira = liraRaw === "" ? 0 : parseAmount(liraRaw);
+    if (dollars === null || lira === null) return;
     const amt = liraRaw === "" ? dollars : Math.round((dollars + lira / lbpRate) * 100) / 100;
     // 2.4.42: replacing a previous check destroys the last real snapshot, so
     // it is worth confirming -- but only when there IS one to lose.
@@ -641,7 +643,7 @@ export default function BalanceCheckScreen({
             <Label htmlFor="new-tb-date">As of date</Label>
             <DateFieldDMY id="new-tb-date" value={tbStartDate} onChange={setTbStartDate} />
           </div>
-          <PrimaryBtn onClick={addTrackedBalance} color={T.jade} disabled={!tbName.trim() || !tbStartBal || (tbMethod === "card" && !tbCardId)}>+ Track this balance</PrimaryBtn>
+          <PrimaryBtn onClick={addTrackedBalance} color={T.jade} disabled={!tbName.trim() || startingBalance === null || (tbMethod === "card" && !tbCardId)}>+ Track this balance</PrimaryBtn>
         </div>
 
         {/* Phase 3: the unclosed-cycle list. QUIET BY CONSTRUCTION -- no

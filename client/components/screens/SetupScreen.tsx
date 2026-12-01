@@ -7,6 +7,7 @@ import type { computeDashboard } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF } from "./shared";
 import { cycleLabel, currentCycleKey, periodNoun, type CycleKey } from "../../lib/period";
+import { parseAmount } from "../../lib/amount";
 
 /**
  * Ceiling on monthly income. This field had a floor (`min="0"`, and a
@@ -100,7 +101,7 @@ export default function SetupScreen({
   }
 
   function commitEfBalance(raw: string) {
-    const parsed = parseFloat(raw);
+    const parsed = parseAmount(raw);
     // An empty or unparseable field is DISCARDED, never committed -- the same
     // shape as commitLbpRate on the Currency screen, which this field used to
     // contradict on the same screen (2.4.104).
@@ -110,7 +111,7 @@ export default function SetupScreen({
     // the fund. Discarding, not clamping to 0: clamping would still wipe it,
     // just deliberately. Typing 0 is an instruction; clearing the field is
     // not, and a paste of unparseable text is not either.
-    if (!isNaN(parsed)) {
+    if (parsed !== null) {
       const entered = Math.max(0, parsed);
       const delta = roundMoney(entered - efBalance);
       if (delta !== 0) {
@@ -181,7 +182,7 @@ export default function SetupScreen({
               // spinner/stepper input, and the handler clamps anything that
               // arrives by paste, autofill, or a browser that doesn't honour
               // `max` on direct entry.
-              onChange={(e) => update({ income: Math.min(MAX_INCOME, Math.max(0, parseFloat(e.target.value) || 0)), ...settingsEdited(financials, ["income"]) })}
+              onChange={(e) => update({ income: Math.min(MAX_INCOME, Math.max(0, parseAmount(e.target.value) ?? 0)), ...settingsEdited(financials, ["income"]) })}
               placeholder="e.g. 3500"
             />
             <p className="text-[11px] mt-1.5 px-1" style={{ color: T.mute }}>

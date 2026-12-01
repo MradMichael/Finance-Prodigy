@@ -19,6 +19,7 @@ import { looksLikeMistypedLbp, entryDescription } from "../../lib/entryGuards";
 import { looksBorrowedOrPaidBack } from "../../lib/notIncome";
 import { borrowedForPick, NEW_DEBT } from "../../lib/borrowedFor";
 import type { LbpAbout } from "../LbpMistypeDialog";
+import { parseAmount } from "../../lib/amount";
 
 /**
  * U5 (owner, session 33, DECISIONS_PENDING 14 (a)): the last currency and payment method (and card) an entry
@@ -140,7 +141,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
   const lbpAbout: LbpAbout | undefined = txBucket === "INCOME" || txBucket === "TRANSFER" ? "moneyIn" : undefined;
 
   function addTransaction() {
-    const amt = parseFloat(txAmt);
+    const amt = parseAmount(txAmt);
     if (!amt || amt <= 0 || !txBucket) return;
     if (looksLikeMistypedLbp(amt, txCurrency)) {
       setLbpConfirm({ amount: amt, about: lbpAbout, proceed: commitTransaction });
@@ -170,7 +171,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
   }
 
   function commitTransaction() {
-    const amt = parseFloat(txAmt);
+    const amt = parseAmount(txAmt);
     if (!amt || amt <= 0 || !txBucket) return;
     const { cardId, cardLabel, cards: withNewCard } = resolveCard();
     const description = entryDescription(txDesc, txBucket);
@@ -183,7 +184,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
     // behavior); a typed value makes a partial amount representable (e.g.
     // "$300 of this $325 came from EF," 2.4.27's exact case). Entered in the
     // transaction's own currency like txAmt itself, converted the same way.
-    const efAmtRaw = txEfAmt.trim() ? parseFloat(txEfAmt.replace(/,/g, "")) : amt;
+    const efAmtRaw = parseAmount(txEfAmt) ?? amt;
     // Plan J: a backdated entry's draw at its own day's rate, as every figure prices it.
     const efAmtUSD = txCurrency === "LBP" ? efAmtRaw / rateOn(financials, txDate) : efAmtRaw;
     // Step C (session 69): money borrowed (loanPick, above). "A new debt" is the entry's amount, currency and date,
@@ -226,8 +227,8 @@ export default function EntrySection({ financials, dashData, session, update, lb
   // Session 42 (owner): the lira leg gets the same "did you mean USD?" check
   // as a single lira entry (addTransaction). It skipped it before, by oversight.
   function addSplitTransaction() {
-    const amtUSDLeg = parseFloat(txSplitUSD.replace(/,/g, ""));
-    const amtLBPLeg = parseFloat(txSplitLBP.replace(/,/g, ""));
+    const amtUSDLeg = parseAmount(txSplitUSD) ?? 0;
+    const amtLBPLeg = parseAmount(txSplitLBP) ?? 0;
     if (!(amtUSDLeg > 0) || !(amtLBPLeg > 0) || !txBucket) return;
     if (looksLikeMistypedLbp(amtLBPLeg, "LBP")) {
       setLbpConfirm({ amount: amtLBPLeg, about: lbpAbout, proceed: commitSplitTransaction });
@@ -237,8 +238,8 @@ export default function EntrySection({ financials, dashData, session, update, lb
   }
 
   function commitSplitTransaction() {
-    const amtUSDLeg = parseFloat(txSplitUSD.replace(/,/g, ""));
-    const amtLBPLeg = parseFloat(txSplitLBP.replace(/,/g, ""));
+    const amtUSDLeg = parseAmount(txSplitUSD) ?? 0;
+    const amtLBPLeg = parseAmount(txSplitLBP) ?? 0;
     if (!(amtUSDLeg > 0) || !(amtLBPLeg > 0) || !txBucket) return;
     const { cardId, cardLabel, cards: withNewCard } = resolveCard();
     const description = entryDescription(txDesc, txBucket);
@@ -397,7 +398,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
           </p>
         )}
         {txBucket === "TRANSFER" && !txSplitMode && (() => {
-          const newAmt = parseFloat(txAmt) || 0;
+          const newAmt = parseAmount(txAmt) ?? 0;
           return (
             <div className="mt-2">
               <Label htmlFor="tx-borrowed-for">Money borrowed for</Label>
@@ -714,7 +715,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
       <PrimaryBtn
         onClick={txSplitMode ? addSplitTransaction : addTransaction}
         color={T.jade}
-        disabled={!txBucket || (txSplitMode ? !(parseFloat(txSplitUSD) > 0 && parseFloat(txSplitLBP) > 0) : !(parseFloat(txAmt) > 0))}
+        disabled={!txBucket || (txSplitMode ? !((parseAmount(txSplitUSD) ?? 0) > 0 && (parseAmount(txSplitLBP) ?? 0) > 0) : !((parseAmount(txAmt) ?? 0) > 0))}
       >
         + Add entry
       </PrimaryBtn>

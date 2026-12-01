@@ -17,6 +17,7 @@ import { cycleKeyForISO, currentCycleKey } from "../lib/period";
 import { foreignCashRole } from "../lib/foreignCash";
 import { looksLikeMistypedLbp, entryDescription } from "../lib/entryGuards";
 import CategoryOptions from "./form/CategoryOptions";
+import { parseAmount } from "../lib/amount";
 
 type TxBucket = "NEEDS" | "WANTS" | "SAVINGS" | "INCOME" | "TRANSFER";
 
@@ -148,8 +149,8 @@ export default function EditTransactionSheet({
   // retag" surface needed, matching its own original design (see the
   // TRANSFER entry's comment above).
   function selectBucket(newBucket: TxBucket) {
-    const magnitude = parseFloat(amt.replace(/,/g, ""));
-    if (!isNaN(magnitude)) {
+    const magnitude = parseAmount(amt);
+    if (magnitude !== null) {
       const currentSigned = bucket === "TRANSFER" && !transferGained ? -magnitude : magnitude;
       setTransferGained(retagBucketAmount(bucket, newBucket, currentSigned) >= 0);
     }
@@ -171,33 +172,33 @@ export default function EditTransactionSheet({
   // Transfer) the link is shown only when the row already has one: a wrong link stays visible and can be removed
   // (session 68's H2: an Income entry linked to its own loan read the debt as paid off).
   const showLinkedDebt = !(bucket === "INCOME" || loanable) || transaction.debtId != null;
-  const fxAmtNum = parseFloat(fxAmt.replace(/,/g, ""));
+  const fxAmtNum = parseAmount(fxAmt) ?? 0;
 
   // D-a (owner, session 56): as the entry form, an amount of 0 is refused and Save is disabled until there is one.
   // A row stored at 0 on purpose (a debt, safety net or goal correction: amount 0, the change in its own field)
   // is edited here too and keeps saving at 0; refusing its 0 would lock it.
-  const amountOk = (n: number) => n > 0 || (transaction.amount === 0 && n === 0);
-  const canSave = amountOk(parseFloat(amt.replace(/,/g, "")));
+  const amountOk = (n: number | null): n is number => n !== null && (n > 0 || (transaction.amount === 0 && n === 0));
+  const canSave = amountOk(parseAmount(amt));
 
   function save() {
     if (fxRole && !(fxAmtNum > 0)) return;
-    const amtNum = parseFloat(amt.replace(/,/g, ""));
+    const amtNum = parseAmount(amt);
     if (!amountOk(amtNum) || !date) return;
     if (looksLikeMistypedLbp(amtNum, currency)) { setLbpConfirmAmount(amtNum); return; }
     commit();
   }
 
   function commit() {
-    const amtNum = parseFloat(amt.replace(/,/g, ""));
+    const amtNum = parseAmount(amt);
     if (!amountOk(amtNum) || !date) return;
     const { cardId: resolvedCardId, cardLabel: resolvedCardLabel } = cardRef(cards, payMethod, cardId);
     const efAmountUSD = efAmount == null ? efAmount : roundMoney(
       currency === "LBP"
-        ? (parseFloat(efAmount.replace(/,/g, "")) || 0) / rateOn(financials, date) // CUR-05 (plan J): the entry's own day
-        : (parseFloat(efAmount.replace(/,/g, "")) || 0)
+        ? (parseAmount(efAmount) ?? 0) / rateOn(financials, date) // CUR-05 (plan J): the entry's own day
+        : (parseAmount(efAmount) ?? 0)
     );
     const debtAdjustmentNum = debtAdjustment == null ? debtAdjustment
-      : roundMoney(0 - (parseFloat(debtAdjustment.replace(/,/g, "")) || 0)); // DI-02: back to the stored sign
+      : roundMoney(0 - (parseAmount(debtAdjustment) ?? 0)); // DI-02: back to the stored sign
     // 2.4.56 -- amtNum is a magnitude; TRANSFER is the one bucket whose
     // stored amount is signed (see retagBucketAmount's own doc comment).
     if (fxRole && !(fxAmtNum > 0)) return;

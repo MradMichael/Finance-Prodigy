@@ -7,6 +7,7 @@ import { stableStringify, tieBreak } from "./canonical";
 import { type CalendarDay, asCalendarDay, storedDay, calendarDayOf, todayCalendarDay, dayStart, occurrenceDay, addDays } from "./calendarDay";
 export type { CycleKey, CalendarKey, CycleHistory, CalendarHistory } from "./period";
 import type { StoredTrip } from "./trips";
+import { parseAmount } from "./amount";
 
 export type Currency = "USD" | "LBP";
 export type PaymentMethod = "cash" | "card" | "other";
@@ -4421,7 +4422,7 @@ export function looksRecurring(description: string, date: string, transactions: 
  * `quickRecurringStart(...)` (session 62); today when not given.
  */
 export function buildQuickRecurring(name: string, amount: string, currency: Currency, bucket: "NEEDS" | "WANTS" | "SAVINGS", category: string, startDate: string = todayISO()): StoredRecurring | null {
-  const amt = parseFloat(amount.replace(/,/g, ""));
+  const amt = parseAmount(amount);
   if (!name.trim() || !amt) return null;
   return {
     id: uid(), name: name.trim(), emoji: "🔁",

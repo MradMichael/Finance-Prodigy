@@ -8,6 +8,7 @@ import { todayISO, lbpRateOf, buildTransferTx, moneyMaxFor } from "../../lib/loc
 import { useTheme } from "../../contexts/ThemeContext";
 import { fmtCur } from "../screens/shared";
 import { Label, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY, PaymentMethodPicker } from "../form/Primitives";
+import { parseAmount } from "../../lib/amount";
 
 /** Transfer: its form's state. InputPanel calls this, so the state lives there and what is typed survives closing the section, as before the move. */
 export function useTransferForm() {
@@ -66,7 +67,7 @@ export default function TransferSection({ financials, update, lbpRate, cards, sa
   }
 
   function addTransfer() {
-    const amt = parseFloat(trAmt.replace(/,/g, ""));
+    const amt = parseAmount(trAmt);
     if (!amt || amt <= 0) return;
     if (trFromMethod === "card" && !trFromCardId) return;
     if (trToMethod === "card" && !trToCardId) return;
@@ -156,7 +157,7 @@ export default function TransferSection({ financials, update, lbpRate, cards, sa
         <PrimaryBtn
           onClick={addTransfer}
           color={T.jade}
-          disabled={!trAmt || (trFromMethod === "card" && !trFromCardId) || (trToMethod === "card" && !trToCardId) || transferSamePool()}
+          disabled={parseAmount(trAmt) === null || (trFromMethod === "card" && !trFromCardId) || (trToMethod === "card" && !trToCardId) || transferSamePool()}
         >
           ⇄ Transfer
         </PrimaryBtn>

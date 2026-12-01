@@ -7,6 +7,7 @@ import { addMonths } from "../../lib/debtEngine";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money, fmtCur } from "./shared";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle } from "../form/Primitives";
+import { parseAmount } from "../../lib/amount";
 
 const PRIORITIES: { value: WishlistItem["priority"]; label: string }[] = [
   { value: "high", label: "High" },
@@ -43,8 +44,8 @@ export default function WishlistScreen({
 
   function addItem() {
     const trimmed = name.trim();
-    const parsedPrice = parseFloat(price.replace(/,/g, ""));
-    if (!trimmed || isNaN(parsedPrice) || parsedPrice <= 0) return;
+    const parsedPrice = parseAmount(price);
+    if (!trimmed || parsedPrice === null || parsedPrice <= 0) return;
     const now = new Date().toISOString();
     const item: WishlistItem = {
       id: uid(), name: trimmed, emoji: emoji || "✨", price: parsedPrice, currency, priority,

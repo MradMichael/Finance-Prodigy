@@ -8,6 +8,7 @@ import { FREQ_LABELS, fmtDate, pendingBackfillCycles, moneyMaxFor, edited, lbpRa
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, DateFieldDMY, CurrencyToggle } from "./form/Primitives";
 import CategoryOptions from "./form/CategoryOptions";
+import { parseAmount } from "../lib/amount";
 
 type Bucket = "NEEDS" | "WANTS" | "SAVINGS";
 
@@ -57,15 +58,15 @@ export default function EditRecurringSheet({
   const pendingBackfill = pendingBackfillCycles(recurring, financials.transactions);
 
   function save() {
-    const amt = parseFloat(amount.replace(/,/g, ""));
-    if (!name.trim() || isNaN(amt) || !start) return;
+    const amt = parseAmount(amount);
+    if (!name.trim() || amt === null || !start) return;
     update({
       recurring: (financials.recurring ?? []).map((r) => r.id !== recurring.id ? r : edited({
         ...r, name: name.trim(), emoji: emoji || "🔁",
         amount: amt, currency, frequency: freq,
         bucket, category: category || undefined, startDate: start,
         endDate:     endType === "date"   ? (end.trim() || null) : null,
-        totalAmount: endType === "amount" ? (parseFloat(totalAmount.replace(/,/g, "")) || null) : null,
+        totalAmount: endType === "amount" ? (parseAmount(totalAmount) || null) : null,
       })),
     });
     onClose();

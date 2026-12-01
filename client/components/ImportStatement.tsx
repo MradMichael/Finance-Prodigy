@@ -17,6 +17,7 @@ import {
 import { guessBucket } from "../lib/statementImport/categorize";
 import CategoryOptions from "./form/CategoryOptions";
 import { suggestedTripId } from "../lib/trips";
+import { parseAmount } from "../lib/amount";
 
 /** PWA P3, owner-approved wording (2026-11-05): a statement can't be read for want of a connection. */
 export const IMPORT_NEEDS_NETWORK = "Reading a statement needs an internet connection right now. Connect, then try again. Nothing was imported.";
@@ -179,8 +180,8 @@ export default function ImportStatement({
     const onCard = activeTransactions(financials.transactions)
       .filter((e) => e.paymentMethod === "card" && e.cardId === cardId && (e.currency ?? "USD") === "USD");
     setRows((rs) => rs.map((r) => {
-      const amount = parseFloat(r.amount);
-      const same = onCard.filter((e) => e.date === r.date && moneyEquals(e.amount, amount));
+      const amount = parseAmount(r.amount);
+      const same = amount === null ? [] : onCard.filter((e) => e.date === r.date && moneyEquals(e.amount, amount));
       const isDuplicate = same.some((e) => normalizeDescription(e.description) === normalizeDescription(r.description));
       const possiblySame = !isDuplicate && same.length > 0;
       return { ...r, isDuplicate, possiblySame, include: !isDuplicate && !possiblySame };
@@ -197,8 +198,7 @@ export default function ImportStatement({
   const tripOf = (r: ReviewRow) => r.tripPick ?? suggestedTripId(financials.trips ?? [], r.date) ?? "";
 
   function isRowValid(r: ReviewRow): boolean {
-    const amt = parseFloat(r.amount);
-    return !isNaN(amt) && amt > 0;
+    return (parseAmount(r.amount) ?? 0) > 0;
   }
 
   function commit() {
@@ -224,7 +224,7 @@ export default function ImportStatement({
       .filter((r) => r.include && isRowValid(r))
       .map((r) => ({
         id: uid(),
-        amount: parseFloat(r.amount),
+        amount: parseAmount(r.amount)!, // isRowValid
         currency: "USD" as const,
         bucket: r.bucket,
         description: r.description,

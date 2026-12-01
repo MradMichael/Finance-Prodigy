@@ -11,6 +11,7 @@ import { SERIF, money, fmtCur } from "./shared";
 import Donut from "../charts/Donut";
 import ForeignCashPanel from "../ForeignCashPanel";
 import {currentCycleKey, isInCycle, periodNoun, cycleLabel, type CycleKey } from "../../lib/period";
+import { parseAmount } from "../../lib/amount";
 
 /**
  * Moved here from SetupScreen 2026-09-13, behaviour unchanged. The rate is
@@ -88,7 +89,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
     setJustConfirmed(true);
   }
   function commitLbpRate(raw: string) {
-    const parsed = parseFloat(raw);
+    const parsed = parseAmount(raw);
     // An empty or unparseable field is discarded, never committed and never
     // stamped as "just updated" -- a rejected edit must not read as verified.
     // C6 (2026-11-05): nor is an unchanged one. The field shows the live rate,
@@ -96,8 +97,8 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
     // nothing checked; and recordRateEdit would advance the edit time, which
     // orders a two-device clash. Only a changed value is an edit -- "still
     // correct" is confirmRate's job.
-    const clamped = Math.min(LBP_RATE_MAX, Math.max(LBP_RATE_MIN, parsed));
-    if (!isNaN(parsed) && clamped !== lbpRate) {
+    const clamped = parsed === null ? lbpRate : Math.min(LBP_RATE_MAX, Math.max(LBP_RATE_MIN, parsed));
+    if (clamped !== lbpRate) {
       // Plan J (merged in session 23, bafa688): the edit goes in the dated log too (recordRateEdit), so entries keep their own day's rate.
       onChange(recordRateEdit(financials, clamped));
       setJustConfirmed(false); // an edit, not a confirm: "confirmed today" would misdescribe it

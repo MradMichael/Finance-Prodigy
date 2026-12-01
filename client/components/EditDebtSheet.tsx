@@ -7,6 +7,7 @@ import type { LocalFinancials, StoredDebt } from "../lib/localData";
 import { derivedDebtBalance, debtPayoff, buildDebtAdjustmentTx, roundMoney, moneyMaxFor, edited, lbpRateOf, fmtDate } from "../lib/localData";
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, DateFieldDMY } from "./form/Primitives";
+import { parseAmount } from "../lib/amount";
 
 /**
  * Shared edit surface for a debt -- opened from InputPanel's Manage tab and
@@ -45,8 +46,8 @@ export default function EditDebtSheet({
 
   // TODO 147 (AUDIT 2.4.195): an empty or unreadable box is no change. It read as 0 and paid the debt off. A typed 0 is 0.
   function typedBalance(): number | null {
-    const n = parseFloat((balanceInput ?? "").replace(/,/g, ""));
-    return Number.isFinite(n) ? Math.max(0, n) : null;
+    const n = parseAmount(balanceInput ?? "");
+    return n === null ? null : Math.max(0, n);
   }
 
   function save() {
@@ -59,8 +60,8 @@ export default function EditDebtSheet({
     update({
       debts: financials.debts.map((d) => d.id !== debt.id ? d : edited({
         ...d, name: name.trim(),
-        apr: Math.max(0, parseFloat(apr) || 0),
-        minPayment: parseFloat(min.replace(/,/g, "")) || 0,
+        apr: Math.max(0, parseAmount(apr) ?? 0),
+        minPayment: parseAmount(min) ?? 0,
         openedDate: opened || undefined,
       })),
       ...(delta !== 0 ? { transactions: [buildDebtAdjustmentTx(debt, delta, { stated, base: balance }), ...financials.transactions] } : {}),

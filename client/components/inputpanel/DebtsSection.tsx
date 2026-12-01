@@ -10,6 +10,7 @@ import type { LbpAbout } from "../LbpMistypeDialog";
 import { useTheme } from "../../contexts/ThemeContext";
 import { fmtCur } from "../screens/shared";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY } from "../form/Primitives";
+import { parseAmount } from "../../lib/amount";
 
 /** Debts: its form's state. InputPanel calls this, so the state lives there and what is typed survives closing the section, as before the move. */
 export function useDebtForm() {
@@ -50,13 +51,14 @@ export default function DebtsSection({ financials, update, lbpRate, onEdit, onPa
     dReceivedInto === "cash" ? { paymentMethod: "cash", label: "Cash" }
     : receivedCard ? { paymentMethod: "card", cardId: receivedCard.id, cardLabel: receivedCard.label, label: receivedCard.label }
     : null;
-  const typedBalance = parseFloat(dBalance.replace(/,/g, "")) || 0;
+  const typed = parseAmount(dBalance);
+  const typedBalance = typed ?? 0;
   // The opened date if one is typed and it isn't in the future; otherwise today.
   const receiptDate = dOpenedDate && dOpenedDate <= todayISO() ? dOpenedDate : todayISO();
 
   function addDebt() {
-    if (!dName.trim() || !dBalance) return;
-    const balance = parseFloat(dBalance.replace(/,/g, ""));
+    if (!dName.trim() || typed === null) return;
+    const balance = typed;
     // With a pool picked, a mistyped lira balance would also land in Cash or the card: the lira check asks first.
     if (pool && looksLikeMistypedLbp(balance, dCurrency)) { setLbpConfirm({ amount: balance, about: "debt", proceed: () => commitDebt(balance) }); return; }
     commitDebt(balance);
@@ -66,8 +68,8 @@ export default function DebtsSection({ financials, update, lbpRate, onEdit, onPa
     // Session 69 (step C): built by buildNewDebt, shared with the entry form's "A new debt". Same fields as before.
     const debt = buildNewDebt({
       name: dName.trim(), balance,
-      apr: Math.max(0, parseFloat(dApr) || 0),
-      minPayment: parseFloat(dMin.replace(/,/g, "")) || 0,
+      apr: Math.max(0, parseAmount(dApr) ?? 0),
+      minPayment: parseAmount(dMin) ?? 0,
       currency: dCurrency, openedDate: dOpenedDate || undefined,
     }, lbpRateOf(financials));
     // The debt and the money received in ONE update: one save, one sync push.
@@ -197,7 +199,7 @@ export default function DebtsSection({ financials, update, lbpRate, onEdit, onPa
             </p>
           )}
         </div>
-        <PrimaryBtn onClick={addDebt} color={T.coral} disabled={!dName.trim() || !dBalance}>+ Add debt</PrimaryBtn>
+        <PrimaryBtn onClick={addDebt} color={T.coral} disabled={!dName.trim() || typed === null}>+ Add debt</PrimaryBtn>
       </div>
     </>
   );

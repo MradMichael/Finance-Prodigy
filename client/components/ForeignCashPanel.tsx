@@ -25,8 +25,9 @@ import { buildChangeBack, buildForeignEntry, editForeignEntry, fmtForeign, isVal
 import { suggestedTripId } from "../lib/trips";
 import { ExchangeForm, SpendForm, TripSelect } from "./ForeignCashForms";
 import CategoryOptions from "./form/CategoryOptions";
+import { parseAmount } from "../lib/amount";
 
-const num = (s: string) => parseFloat(s.replace(/,/g, ""));
+const num = (s: string) => parseAmount(s) ?? 0; // every amount here must be over 0
 const signed = (n: number, code: string) => `${n < 0 ? "−" : "+"}${fmtForeign(Math.abs(n), code)}`;
 
 export default function ForeignCashPanel({ financials, onChange }: { financials: LocalFinancials; onChange: (updated: LocalFinancials) => void }) {

@@ -7,6 +7,7 @@ import type { LocalFinancials, Currency } from "../../lib/localData";
 import { uid, withRate, lbpRateOf, edited, recordDeletion, moneyMaxFor } from "../../lib/localData";
 import { useTheme } from "../../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle } from "../form/Primitives";
+import { parseAmount } from "../../lib/amount";
 
 /** Other Assets: its form's state. InputPanel calls this, so the state lives there and what is typed survives closing the section, as before the move. */
 export function useAssetsForm() {
@@ -26,11 +27,12 @@ export default function AssetsSection({ financials, update, lbpRate, form }: {
   const T = useTheme();
   const { aName, setAName, aValue, setAValue, aCurrency, setACurrency } = form;
 
+  const value = parseAmount(aValue);
   function addAsset() {
-    if (!aName.trim() || !aValue) return;
+    if (!aName.trim() || value === null) return;
     const asset = {
       id: uid(), name: aName.trim(),
-      value: parseFloat(aValue.replace(/,/g, "")),
+      value,
       currency: aCurrency,
       ...withRate(aCurrency, lbpRateOf(financials)),
       createdAt: new Date().toISOString(),
@@ -91,7 +93,7 @@ export default function AssetsSection({ financials, update, lbpRate, form }: {
             <CurrencyToggle value={aCurrency} onChange={setACurrency} />
           </div>
         </div>
-        <PrimaryBtn onClick={addAsset} color={T.jade} disabled={!aName.trim() || !aValue}>+ Add asset</PrimaryBtn>
+        <PrimaryBtn onClick={addAsset} color={T.jade} disabled={!aName.trim() || value === null}>+ Add asset</PrimaryBtn>
       </div>
     </>
   );
