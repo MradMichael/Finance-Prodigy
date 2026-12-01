@@ -138,6 +138,21 @@ describe("behind", () => {
     expect(dialog()).not.toBeNull();
   });
 
+  it("pressed twice before the dialog: held once, and what the page owed isn't forgotten", async () => {
+    uploads();
+    behind.mockResolvedValue(false);
+    let pending = true;
+    const onHold = vi.fn(() => { pending = false; });
+    render(<Page owes={() => pending} hold={onHold} />);
+    fireEvent.click(screen.getByText("Sign out"));
+    fireEvent.click(screen.getByText("Sign out"));
+    await settle();
+    expect(onHold).toHaveBeenCalledTimes(1);
+    expect(dialog()).not.toBeNull();
+    expect(backUp).toHaveBeenCalledTimes(1);
+    expectIn();
+  });
+
   it("a comparison that fails: the upload is made", async () => {
     uploads();
     behind.mockRejectedValue(new Error("x"));
@@ -245,6 +260,16 @@ describe("the timing", () => {
     expect(backUp).toHaveBeenCalledTimes(2);
   });
 
+  it("a try that says it timed out before its 15 seconds leaves no clock behind it: only the second's runs", async () => {
+    const answer = uploads();
+    await ask();
+    await pass(3_000);
+    await answer(0, "timeout");
+    expect(vi.getTimerCount()).toBe(1);
+    await pass(14_900);
+    expect(screen.getByRole("dialog", { name: S1 })).toBeTruthy();
+  });
+
   it("no timer is left when a try answers, and none after the page goes", async () => {
     const answer = uploads();
     const view = await ask();
@@ -267,6 +292,7 @@ describe("Try again", () => {
     await ask({ copy: () => now });
     await answer(0, "failed");
     now = { ...DATA, income: 3100 };
+    button("Try again").focus(); // as a tap or a key leaves it
     fireEvent.click(button("Try again"));
     expect(screen.getByRole("dialog", { name: S1 })).toBeTruthy();
     await settle();
