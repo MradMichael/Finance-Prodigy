@@ -76,6 +76,8 @@ export interface SyncResult {
   tooLarge?: boolean;
   // ERR-05 (session 22; approved and merged in session 23, b173718): the request never reached the server, or got no answer in time.
   unreachable?: boolean;
+  // TODO 142 (plan B): no answer in time, as against refused outright. Always `unreachable` too.
+  timedOut?: boolean;
   // Session 23, item 6 (approved and merged in session 24, 070f457): the status of a reply without the API's own error.
   serverStatus?: number;
   // SEC-07 amended (session 26, item 2; merged in session 28): refused for its credentials (the server's
@@ -265,8 +267,9 @@ export async function pushToServer(
       await recordServerCopy(data);
     }
     return { ok: true, syncedAt: json.syncedAt };
-  } catch {
-    return { ok: false, unreachable: true, error: UNREACHABLE };
+  } catch (err) {
+    const timedOut = (err as { name?: unknown } | null)?.name === "TimeoutError"; // AbortSignal.timeout's
+    return { ok: false, unreachable: true, ...(timedOut ? { timedOut } : {}), error: UNREACHABLE };
   }
 }
 
