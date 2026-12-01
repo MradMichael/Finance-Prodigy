@@ -8,6 +8,7 @@ import { type CalendarDay, asCalendarDay, storedDay, calendarDayOf, todayCalenda
 export type { CycleKey, CalendarKey, CycleHistory, CalendarHistory } from "./period";
 import type { StoredTrip } from "./trips";
 import { parseAmount } from "./amount";
+import { readableNumbers } from "./readableNumbers";
 
 export type Currency = "USD" | "LBP";
 export type PaymentMethod = "cash" | "card" | "other";
@@ -1732,7 +1733,7 @@ export function isFromNewerVersion(raw: unknown): boolean {
  * before it gets here (isFromNewerVersion).
  */
 export function migrateIfOlder(raw: LocalFinancials): LocalFinancials {
-  return schemaVersionOf(raw) < CURRENT_SCHEMA_VERSION ? migrateFinancials(raw) : raw;
+  return schemaVersionOf(raw) < CURRENT_SCHEMA_VERSION ? migrateFinancials(raw) : readableNumbers(raw);
 }
 
 /**
@@ -1782,7 +1783,7 @@ export function migrateFinancials(raw: unknown, migrations: typeof MIGRATIONS = 
   for (const step of migrations) {
     if (data.schemaVersion === step.fromVersion) data = step.migrate(data);
   }
-  return {
+  return readableNumbers({ // TODO 150: a figure stored as not-a-number, in every load and save
     // Travel slice 0: a copy from newer code keeps its own version. Stamped
     // with this one, newer code would take it for an older copy and run its
     // own steps on it again. No step here ran on it (each needs an exact
@@ -1794,7 +1795,7 @@ export function migrateFinancials(raw: unknown, migrations: typeof MIGRATIONS = 
     // missing the field -- shouldn't happen in practice, but the type
     // promises a real number, not undefined.
     emergencyFundOpeningBalance: data.emergencyFundOpeningBalance ?? data.emergencyFundBalance,
-  };
+  });
 }
 
 /**
