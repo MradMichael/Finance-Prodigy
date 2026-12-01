@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { getSession, hasValidSession, updateProfile, deleteAccount, signOut, ensureFirstUserIsAdmin, regenerateRecoveryCode, openKeptCopy } from "../../lib/auth";
 import RecoveryCodeModal from "../../components/RecoveryCodeModal";
+import { useSignOut } from "../../components/useSignOut";
 import BackupSwitch from "../../components/BackupSwitch";
 import ResetDataPanel from "../../components/ResetDataPanel";
 import type { Session } from "../../lib/auth";
@@ -478,6 +479,10 @@ export default function ProfilePage() {
     }
   }
 
+  // TODO 142 (plan B): the same sign-out as Home's. Home's pending upload can't be seen from here, so it's the record of
+  // the last backup that says whether there's something to upload.
+  const { signOut: askToSignOut, dialog: signOutDialog } = useSignOut({ session, copy: () => (session ? readLocal(session.userId) : null) });
+
   const initials = session ? session.name.split(" ").map((w) => w[0]).join("").toUpperCase().slice(0, 2) : "…";
 
   return (
@@ -614,7 +619,7 @@ export default function ProfilePage() {
             Session
           </h2>
           <button
-            onClick={() => { signOut(); router.push("/sign-in"); }}
+            onClick={askToSignOut}
             className="px-5 py-2.5 rounded-xl text-sm font-semibold transition-all hover:opacity-90"
             style={{ background: T.line, color: T.text }}
           >
@@ -945,6 +950,7 @@ export default function ProfilePage() {
 
       </div>
 
+      {signOutDialog}
       {newRecoveryCode && (
         <RecoveryCodeModal code={newRecoveryCode} note={newRecoveryNote} onContinue={() => { setNewRecoveryCode(null); setNewRecoveryNote(undefined); }} />
       )}

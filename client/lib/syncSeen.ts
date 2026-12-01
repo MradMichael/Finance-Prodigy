@@ -122,6 +122,16 @@ export function seenOf(d: LocalFinancials): SeenMap {
   return { v: 1, kinds };
 }
 
+/** Whether two records hold the same fingerprints: the same kinds, the same keys, each with the same one. */
+export function sameSeen(a: SeenMap, b: SeenMap): boolean {
+  return SEEN_KINDS.every((k) => {
+    const x = a.kinds[k], y = b.kinds[k];
+    if (!x || !y) return x === y;
+    const keys = Object.keys(x);
+    return keys.length === Object.keys(y).length && keys.every((key) => x[key] === y[key]);
+  });
+}
+
 const seenKey = (userId: string) => `essa_seen_${userId}`;
 
 // DI-15: a record that couldn't be written to storage (full, a private
