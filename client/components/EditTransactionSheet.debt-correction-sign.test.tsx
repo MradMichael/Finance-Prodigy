@@ -101,11 +101,12 @@ it("the minus sign stays a leading sign: one, in front", async () => {
   fireEvent.change(field, { target: { value: "-200000000" } });
   fireEvent.blur(field);
   expect(field.value).toBe("-100,000,000");
-  // A minus typed alone shows as itself, not as a number it isn't.
+  // A minus typed alone is never shown as a number it isn't: it stays while it's typed, and leaves nothing (TODO 150).
   await focus();
   fireEvent.change(field, { target: { value: "-" } });
-  fireEvent.blur(field);
   expect(field.value).toBe("-");
+  fireEvent.blur(field);
+  expect(field.value).toBe("");
 });
 
 it("every other money field still refuses a minus sign: the amount, here", () => {

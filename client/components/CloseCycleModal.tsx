@@ -6,6 +6,7 @@ import { toUSD, moneyMaxFor, type Currency, type TrackedBalance, type PeriodClos
 import { useTheme } from "../contexts/ThemeContext";
 import { MoneyInput, Label, FocusInput } from "./form/Primitives";
 import { fmtCur } from "./screens/shared";
+import { parseAmount } from "../lib/amount";
 
 /**
  * Phase 5a: an adjustment-based row -- the emergency fund, or one debt.
@@ -124,9 +125,9 @@ export default function CloseCycleModal({
     const raw = (amounts[id] ?? "").replace(/,/g, "").trim();
     const tb = rows.find((r) => r.tb.id === id)?.tb;
     const liraRaw = tb && takesLira(tb) ? (liraAmounts[id] ?? "").replace(/,/g, "").trim() : "";
-    if (liraRaw === "") return parseFloat(raw);
-    const dollars = raw === "" ? 0 : parseFloat(raw);
-    return round2(dollars + parseFloat(liraRaw) / lbpRateAtClose);
+    if (liraRaw === "") return parseAmount(raw) ?? NaN; // NaN: not entered (everyAmountEntered)
+    const dollars = raw === "" ? 0 : parseAmount(raw) ?? NaN;
+    return round2(dollars + (parseAmount(liraRaw) ?? NaN) / lbpRateAtClose);
   };
 
   // THREE figures, and keeping them apart is the whole of this fix.
@@ -162,7 +163,7 @@ export default function CloseCycleModal({
   };
 
 
-  const adjOf = (key: string) => parseFloat((adjAmounts[key] ?? "").replace(/,/g, ""));
+  const adjOf = (key: string) => parseAmount(adjAmounts[key] ?? "") ?? NaN;
   const everyAmountEntered =
     rows.every((r) => !isNaN(amountOf(r.tb.id)))
     && adjustmentRows.every((r) => !isNaN(adjOf(r.key)));

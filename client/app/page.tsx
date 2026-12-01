@@ -750,7 +750,8 @@ export default function Home() {
     const at = new Date().toISOString();
     function snapshot<K extends string>(history: { ym: K; value: number; at?: string }[] | undefined, ym: K, value: number) {
       const h = history ?? [];
-      if (h.find((e) => e.ym === ym)?.value === value) return h;
+      // TODO 150: a figure that isn't a number never equals itself, so it was stored again after every save, without end.
+      if (!Number.isFinite(value) || h.find((e) => e.ym === ym)?.value === value) return h;
       return [...h.filter((e) => e.ym !== ym), { ym, value, at }]
         .sort((a, b) => a.ym.localeCompare(b.ym))
         .slice(-24);

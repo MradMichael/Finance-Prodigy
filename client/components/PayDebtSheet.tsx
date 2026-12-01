@@ -9,6 +9,7 @@ import { useTheme } from "../contexts/ThemeContext";
 import { Label, MoneyInput, DateFieldDMY, PaymentMethodPicker } from "./form/Primitives";
 import { fmtCur } from "./screens/shared";
 import CategoryOptions from "./form/CategoryOptions";
+import { parseAmount } from "../lib/amount";
 
 type Bucket = "NEEDS" | "WANTS" | "SAVINGS";
 const BUCKET_META: { value: Bucket; label: string; icon: string }[] = [
@@ -61,14 +62,14 @@ export default function PayDebtSheet({
   const efBalance = derivedEfBalance(financials);
 
   function save() {
-    const amount = parseFloat(amt.replace(/,/g, ""));
+    const amount = parseAmount(amt);
     if (!amount || amount <= 0) return;
     const lbpRate = lbpRateOf(financials);
     const { cardId: resolvedCardId, cardLabel: resolvedCardLabel } = cardRef(cards, method, cardId);
     // Blank efAmt means "the full payment amount," same partial-amount
     // convention the main transaction form's own EF field uses. A debt
     // payment only ever DRAWS from EF, never contributes to it.
-    const efAmtRaw = fromEF ? (efAmt.trim() ? parseFloat(efAmt.replace(/,/g, "")) : amount) : null;
+    const efAmtRaw = fromEF ? parseAmount(efAmt) ?? amount : null;
     // 2.4.72: was an inline `efAmtRaw / lbpRate`; toUSDShared guards a 0/negative/NaN rate.
     // Plan J: at the payment's own day's rate (rateOn, guarded too).
     const efAmountUSD = efAmtRaw != null ? roundMoney(-toUSDShared(efAmtRaw, debt.currency, rateOn(financials, date || todayISO()))) : undefined;
@@ -173,8 +174,8 @@ export default function PayDebtSheet({
             onSaveCard={saveCard}
           />
           <p className="text-[10px]" style={{ color: T.mute }}>
-            Balance after: {fmtCur(Math.max(0, balance - (parseFloat(amt.replace(/,/g, "")) || 0)), debt.currency)}
-            {parseFloat(amt.replace(/,/g, "")) >= balance && balance > 0 && (
+            Balance after: {fmtCur(Math.max(0, balance - (parseAmount(amt) ?? 0)), debt.currency)}
+            {(parseAmount(amt) ?? 0) >= balance && balance > 0 && (
               <span style={{ color: T.jade }}>, fully paid off 🏁</span>
             )}
           </p>

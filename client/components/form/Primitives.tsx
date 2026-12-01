@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { flushSync } from "react-dom";
 import type { Currency, PaymentMethod, StoredCard } from "../../lib/localData";
 import { useTheme } from "../../contexts/ThemeContext";
+import { settleAmount } from "../../lib/amount";
 
 export function Label({ children, htmlFor }: { children: React.ReactNode; htmlFor?: string }) {
   const T = useTheme();
@@ -117,9 +118,8 @@ export function MoneyInput({
       onBlur={() => {
         focusTurn.current++;
         setFocused(false);
-        const n = parseFloat(value);
-        if (Number.isFinite(n) && n > max) onChange(String(max));
-        else if (allowNegative && Number.isFinite(n) && n < -max) onChange(String(-max));
+        const settled = settleAmount(value, max, allowNegative); // TODO 150: and cleared when it isn't a number
+        if (settled !== value) onChange(settled);
       }}
       placeholder={placeholder}
       className="w-full rounded-xl px-3 py-2.5 text-sm transition-all duration-150"

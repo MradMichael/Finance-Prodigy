@@ -25,6 +25,7 @@ import CategoryOptions from "../form/CategoryOptions";
 import StopFields, { placesOf, stopsOf, type CitiesState, type PlaceDraft } from "../travel/StopFields";
 import { countryName, loadCities, type CityRow } from "../../lib/places";
 import { todayCalendarDay } from "../../lib/calendarDay";
+import { parseAmount } from "../../lib/amount";
 
 /**
  * Travel map plan, Phase 1c: the Map view's panel (components/travel/MapPanel.tsx), loaded only by the dynamic
@@ -34,7 +35,6 @@ import { todayCalendarDay } from "../../lib/calendarDay";
 type MapPanelProps = { trips: StoredTrip[]; today: string; onAddTrip: () => void; onShowTrip: (tripId: string) => void };
 
 const usd = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
-const num = (s: string) => parseFloat(s.replace(/,/g, ""));
 // Session 22, item 1d (approved and merged in session 23, 2f5d30c): a category's line. With no cash it keeps the approved form ("Dining out: $0.00
 // of $400.00"); with cash, the euros sit beside the dollars, never added, and the budget compares against both.
 function categoryLine(label: string, r: TripCategoryRow): string {
@@ -83,9 +83,9 @@ const draftOf = (t: StoredTrip): Draft => ({
  * Phase 1b: the stops and notes are always sent, so an edit that removes them all clears them (lib/trips.ts).
  */
 function paramsOf(d: Draft, cityRows: CityRow[] | null): Parameters<typeof buildTrip>[0] {
-  const categoryBudgetsUSD = Object.fromEntries(d.catRows.filter((r) => r.category && r.amount !== "").map((r) => [r.category, num(r.amount)]));
+  const categoryBudgetsUSD = Object.fromEntries(d.catRows.flatMap((r) => { const n = parseAmount(r.amount); return r.category && n !== null ? [[r.category, n]] : []; }));
   return {
-    name: d.name, startDate: d.start, endDate: d.end, budgetUSD: d.budget === "" ? 0 : num(d.budget), ...(Object.keys(categoryBudgetsUSD).length ? { categoryBudgetsUSD } : {}),
+    name: d.name, startDate: d.start, endDate: d.end, budgetUSD: parseAmount(d.budget) ?? 0, ...(Object.keys(categoryBudgetsUSD).length ? { categoryBudgetsUSD } : {}),
     stops: stopsOf(d.places, cityRows), notes: d.notes,
   };
 }

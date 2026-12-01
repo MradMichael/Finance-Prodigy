@@ -11,6 +11,7 @@ import { SERIF, money, fmtCur } from "./shared";
 import { PaymentMethodPicker, Label, DateFieldDMY, MoneyInput } from "../form/Primitives";
 import FutureDateNote from "../form/FutureDateNote";
 import { currentCycleKey, isInCycle, periodNoun } from "../../lib/period";
+import { parseAmount } from "../../lib/amount";
 
 export default function GoalsScreen({
   dashData,
@@ -91,7 +92,7 @@ export default function GoalsScreen({
   // The field applies its limit when it is left; Enter pays without leaving it, so the limit is applied here
   // too: the field shows the limit and nothing is paid until the next press.
   function pay(dashGoalId: number, storedId: string) {
-    const amt = parseFloat(payAmt.replace(/,/g, ""));
+    const amt = parseAmount(payAmt);
     if (!amt || amt <= 0) return;
 
     const rawGoal = storedGoal(storedId);
@@ -370,7 +371,7 @@ export default function GoalsScreen({
                             </div>
                             <button
                               onClick={() => pay(g.id, g.storedId)}
-                              disabled={!payAmt || parseFloat(payAmt) <= 0}
+                              disabled={!((parseAmount(payAmt) ?? 0) > 0)}
                               className="px-4 py-2 rounded-xl text-xs font-bold transition-all hover:opacity-90 disabled:opacity-40"
                               style={{ background: T.jade, color: T.ink }}
                             >

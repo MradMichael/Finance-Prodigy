@@ -10,6 +10,7 @@ import { fmtCur } from "../screens/shared";
 import FutureDateNote from "../form/FutureDateNote";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY, PaymentMethodPicker } from "../form/Primitives";
 import { looksLikeMistypedLbp } from "../../lib/entryGuards";
+import { parseAmount } from "../../lib/amount";
 
 /** Goals: its form's state. InputPanel calls this, so the state lives there and what is typed survives closing the section, as before the move. */
 export function useGoalsForm() {
@@ -49,13 +50,14 @@ export default function GoalsSection({ financials, update, lbpRate, cards, saveC
   const T = useTheme();
   const { gName, setGName, gEmoji, setGEmoji, gTarget, setGTarget, gCurrent, setGCurrent, gDate, setGDate, gCurrency, setGCurrency, contributeGoalId, setContributeGoalId, contributeGoalAmt, setContributeGoalAmt, contributeMethod, setContributeMethod, contributeCardId, setContributeCardId, contributeOtherNote, setContributeOtherNote, contributeDate, setContributeDate } = form;
 
+  const target = parseAmount(gTarget);
   function addGoal() {
-    if (!gName.trim() || !gTarget || !gDate) return;
+    if (!gName.trim() || target === null || !gDate) return;
     // S4 (session 55): the record is built by buildNewGoal (localData.ts), shared with the Wishlist.
     const goal = buildNewGoal({
       name: gName.trim(), emoji: gEmoji || "🎯",
-      targetAmount: parseFloat(gTarget.replace(/,/g, "")),
-      openingAmount: parseFloat(gCurrent.replace(/,/g, "")) || 0,
+      targetAmount: target,
+      openingAmount: parseAmount(gCurrent) ?? 0,
       currency: gCurrency, targetDate: gDate,
     }, lbpRateOf(financials));
     update({ goals: [...financials.goals, edited(goal)] });
@@ -65,7 +67,7 @@ export default function GoalsSection({ financials, update, lbpRate, cards, saveC
   // Item 3 (owner, session 57): a lira goal's amount under L£500 asks first, as Goals' Add payment does (it never did
   // here). "Let me fix the amount" pays nothing; "No, save it as … LBP" pays.
   function contributeToGoal(goalId: string) {
-    const amt = parseFloat(contributeGoalAmt.replace(/,/g, ""));
+    const amt = parseAmount(contributeGoalAmt);
     if (!amt || amt <= 0) return;
     const goal = financials.goals.find((g) => g.id === goalId);
     if (!goal) return;
@@ -267,7 +269,7 @@ export default function GoalsSection({ financials, update, lbpRate, cards, saveC
             <CurrencyToggle value={gCurrency} onChange={setGCurrency} />
           </div>
         </div>
-        <PrimaryBtn onClick={addGoal} color={T.brass} disabled={!gName.trim() || !gTarget || !gDate}>+ Add goal</PrimaryBtn>
+        <PrimaryBtn onClick={addGoal} color={T.brass} disabled={!gName.trim() || target === null || !gDate}>+ Add goal</PrimaryBtn>
       </div>
     </>
   );

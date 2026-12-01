@@ -12,6 +12,7 @@ import { LOGGED_TEXT, loggedEntries } from "../../lib/alreadyLogged";
 import { useLoggedLink, LinkedNotice, FoundLine, foundLineId, choiceStyles, type LinkLogged } from "../LoggedLink";
 import CategoryOptions from "../form/CategoryOptions";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY } from "../form/Primitives";
+import { parseAmount } from "../../lib/amount";
 
 /** Recurring Payments: its form's state. InputPanel calls this, so the state lives there and what is typed survives closing the section, as before the move. */
 export function useRecurringForm() {
@@ -72,14 +73,15 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
   }, [confirmingRecId, onLinkLogged, financials, today]);
   const { filled, outlined } = choiceStyles(T);
 
+  const amount = parseAmount(rAmount), total = parseAmount(rTotalAmount);
   function addRecurring() {
-    if (!rName.trim() || !rAmount || !rStart) return;
+    if (!rName.trim() || amount === null || !rStart) return;
     const rec: StoredRecurring = {
       id: uid(), name: rName.trim(), emoji: rEmoji || "🔁",
-      amount: parseFloat(rAmount.replace(/,/g, "")), currency: rCurrency, frequency: rFreq,
+      amount, currency: rCurrency, frequency: rFreq,
       bucket: rBucket, ...(rCategory ? { category: rCategory } : {}), startDate: rStart,
       endDate:     rEndType === "date"   ? (rEnd.trim() || null) : null,
-      totalAmount: rEndType === "amount" ? (parseFloat(rTotalAmount.replace(/,/g, "")) || null) : null,
+      totalAmount: rEndType === "amount" ? (total || null) : null,
       createdAt: new Date().toISOString(),
     };
     update({ recurring: [...(financials.recurring ?? []), edited(rec)] });
@@ -87,7 +89,7 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
   }
 
   function logExtraPayment(rec: StoredRecurring) {
-    const amt = parseFloat(extraRecAmt.replace(/,/g, ""));
+    const amt = parseAmount(extraRecAmt);
     if (!amt || amt <= 0) return;
     const tx = buildExtraPaymentTx(rec, amt, lbpRateOf(financials));
     update({ transactions: [tx, ...financials.transactions] });
@@ -504,11 +506,11 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
                       placeholder="Total amount e.g. 10,000"
                       max={moneyMaxFor(rCurrency, lbpRate)}
                     />
-                    {rAmount && rTotalAmount && (
+                    {amount !== null && total !== null && (
                       <p className="text-[10px] mt-1 px-1 tabular-nums" style={{ color: T.mute }}>
                         ≈ <span style={{ color: T.jade }}>
-                          {Math.ceil(parseFloat(rTotalAmount.replace(/,/g, "")) / parseFloat(rAmount.replace(/,/g, "")))} payments
-                          · {(Math.ceil(parseFloat(rTotalAmount.replace(/,/g, "")) / parseFloat(rAmount.replace(/,/g, ""))) / FREQ_MONTHLY[rFreq]).toFixed(1)} months
+                          {Math.ceil(total / amount)} payments
+                          · {(Math.ceil(total / amount) / FREQ_MONTHLY[rFreq]).toFixed(1)} months
                         </span>
                       </p>
                     )}
@@ -516,13 +518,13 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
                 )}
               </div>
 
-              {rAmount && (
+              {amount !== null && (
                 <p className="text-[10px] tabular-nums px-1" style={{ color: T.mute }}>
-                  ≈ <span style={{ color: T.jade }}>{rCurrency === "LBP" ? "L£" : "$"}{(parseFloat(rAmount.replace(/,/g, "") || "0") * FREQ_MONTHLY[rFreq]).toFixed(2)}/month</span>
+                  ≈ <span style={{ color: T.jade }}>{rCurrency === "LBP" ? "L£" : "$"}{(amount * FREQ_MONTHLY[rFreq]).toFixed(2)}/month</span>
                 </p>
               )}
 
-              <PrimaryBtn onClick={addRecurring} color={T.jade} disabled={!rName.trim() || !rAmount || !rStart}>+ Add recurring</PrimaryBtn>
+              <PrimaryBtn onClick={addRecurring} color={T.jade} disabled={!rName.trim() || amount === null || !rStart}>+ Add recurring</PrimaryBtn>
             </div>
           </>
         );

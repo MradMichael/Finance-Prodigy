@@ -7,6 +7,7 @@ import type { LocalFinancials, StoredGoal } from "../lib/localData";
 import { moneyMaxFor, goalProgress, buildGoalCorrectionTx, roundMoney, edited, lbpRateOf, todayISO } from "../lib/localData";
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, DateFieldDMY } from "./form/Primitives";
+import { parseAmount } from "../lib/amount";
 
 /**
  * Shared edit surface for a goal -- opened from InputPanel's Manage tab and
@@ -35,11 +36,11 @@ export default function EditGoalSheet({
   const [date,    setDate]    = useState(goal.targetDate);
 
   function save() {
-    const targetNum  = parseFloat(target.replace(/,/g, ""));
+    const targetNum  = parseAmount(target);
     // target <= 0 would read as 100%/achieved everywhere else that displays
     // this goal -- a $0 target isn't a real goal, same guard the add-goal
     // form already applies.
-    if (!name.trim() || isNaN(targetNum) || targetNum <= 0 || !date) return;
+    if (!name.trim() || targetNum === null || targetNum <= 0 || !date) return;
     // Plan H 5a: "saved so far" is computed. A different figure becomes a $0
     // correction row carrying the difference, not an edited total. (A goal
     // not yet migrated still edits its stored total, as before.)
@@ -48,8 +49,7 @@ export default function EditGoalSheet({
     // Review fix 1 (owner, 2026-11-10): an empty or non-numeric "Saved" box is NO CHANGE, so it reads as what's
     // saved now. It used to read as 0 (`|| 0`): one cleared box and a Save wrote a correction for minus everything
     // saved and cleared the achieved stamp. A typed 0 is still 0.
-    const typed = parseFloat(current.replace(/,/g, ""));
-    const currentNum = Number.isFinite(typed) ? typed : progress;
+    const currentNum = parseAmount(current) ?? progress;
     const delta = roundMoney(currentNum - progress);
     update({
       goals: financials.goals.map((g) => g.id !== goal.id ? g : edited({
