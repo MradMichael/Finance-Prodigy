@@ -18,6 +18,7 @@ import GoalsScreen from "./screens/GoalsScreen";
 import BalanceCheckScreen from "./screens/BalanceCheckScreen";
 import TripsScreen from "./screens/TripsScreen";
 import WishlistScreen from "./screens/WishlistScreen";
+import { NEW_DEBT } from "../lib/borrowedFor";
 import { ThemeProvider } from "../contexts/ThemeContext";
 import { computeDashboard } from "../lib/computeDashboard";
 import { buildExchange, buildForeignEntry } from "../lib/foreignCash";
@@ -214,6 +215,19 @@ describe("the recurring form's estimate shows for a number only", () => {
     const total = screen.getByPlaceholderText(/Total amount/);
     for (const t of [".", "9".repeat(309)]) { typeIn(total, t); expect(estimates()).toEqual(["≈ $50.00/month"]); }
     typeIn(total, "600"); expect(estimates()).toEqual(["≈ 12 payments · 12.0 months≈ $50.00/month"]);
+  });
+});
+
+describe("the entry form's lines about the amount show for a number only", () => {
+  it("\"This looks like your salary\"", () => {
+    panel(); toggle("Income");
+    for (const t of [".", "9".repeat(309)]) { type("tx-amount", t); expect(screen.queryByText(/This looks like your salary/)).toBeNull(); }
+    type("tx-amount", "3000"); expect(screen.getByText(/This looks like your salary/)).toBeTruthy();
+  });
+  it("\"Adds a debt named Loan\"", () => {
+    panel(); toggle("Transfer"); fireEvent.change(el("tx-borrowed-for"), { target: { value: NEW_DEBT } });
+    for (const t of [".", "9".repeat(309)]) { type("tx-amount", t); expect(screen.queryByText(/Adds a debt named/)).toBeNull(); }
+    type("tx-amount", "600"); expect(screen.getByText(/Adds a debt named Loan of \$600/)).toBeTruthy();
   });
 });
 
