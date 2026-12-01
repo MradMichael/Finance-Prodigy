@@ -23,6 +23,8 @@ import type { LocalFinancials } from "../lib/localData";
 import { computeDashboard } from "../lib/computeDashboard";
 import {currentCycleKey, calendarKeyForDate, type CycleKey, type CycleHistory } from "../lib/period";
 import { getSession, hasValidSession, signOut } from "../lib/auth";
+import { useSignOut } from "../components/useSignOut";
+import { isBehind } from "../lib/signOutBackup";
 import type { Session } from "../lib/auth";
 import { pushToServer, pullFromServer, hasAutoPulled, markAutoPulled, mergeAndPush, recordMergeStored, recordRestoreStored, fetchAndMerge, buildMergeNoticeText, checkEmailExists, applyBackupChoice, getLastSyncTime, NEWER_BACKUP_MESSAGE, type BackupChoice } from "../lib/syncService";
 import { saveSeen, loadSeen } from "../lib/syncSeen";
@@ -347,9 +349,16 @@ export default function Home() {
     }
   }, [persist, stopForNewerBackup, stopForTooLarge, stopForRefusedCredentials]);
 
+  // TODO 142 (plan B): while a sign-out waits for its upload, the fetch and the retry wait too, so nothing here changes
+  // the account but that upload. The fetch comes once the person stays; the retry isn't needed (release, below).
+  const signingOutRef = useRef(false);
+  const fetchWaitsRef = useRef(false);
+  const savingRef = useRef(0); // changes being saved: their upload's timer is armed only once they are
+
   // Retry with the latest data on this device, not the copy that failed.
   useEffect(() => {
     retryBackupRef.current = () => {
+      if (signingOutRef.current) return;
       const s = sessionRef.current;
       const d = financialsRef.current;
       if (s && d && syncAllowed(d)) void autoSync(d, s.email, { isRetry: true });
@@ -508,7 +517,11 @@ export default function Home() {
     financialsRef.current = updated;
     setFinancials(updated);
     // ERR-01: nothing was stored, so there's nothing to back up either.
-    if (!(await persist(updated, session.userId))) return false;
+    savingRef.current++;
+    const stored = await persist(updated, session.userId);
+    savingRef.current--;
+    if (!stored) return false;
+    if (signingOutRef.current) return true; // TODO 142: the sign-out uploads it, or release() does
 
     // Debounced auto-sync: reset the timer on every change
     if (syncTimer.current) clearTimeout(syncTimer.current);
@@ -543,12 +556,16 @@ export default function Home() {
     if (!s || !local || !syncAllowed(local)) return;
     if (newerBackupRef.current) return; // travel slice 0: stopped until reloaded
     if (refusedHere()) return; // SEC-07 amended: stopped until a sign-in here
+    if (signingOutRef.current) { fetchWaitsRef.current = true; return; }
     if (fetchingRef.current || Date.now() - lastFetchAtRef.current < FETCH_MIN_INTERVAL_MS) return;
     fetchingRef.current = true;
     lastFetchAtRef.current = Date.now();
     try {
       const sameAccount = () => sessionRef.current?.userId === s.userId;
-      const r = await fetchAndMerge(s.email, () => (sameAccount() ? financialsRef.current : null));
+      const r = await fetchAndMerge(s.email, () => {
+        if (signingOutRef.current) { fetchWaitsRef.current = true; return null; } // one already on its way
+        return sameAccount() ? financialsRef.current : null;
+      });
       if (!sameAccount()) return;
       if (!r.ok) {
         // Travel slice 0: a backup from newer code isn't merged; not a failure. This device stops syncing and says so.
@@ -672,11 +689,31 @@ export default function Home() {
     handleChange({ ...financials, recurringModelNoticeSeen: true });
   }
 
-  function handleSignOut() {
-    if (syncTimer.current) clearTimeout(syncTimer.current);
-    signOut();
-    router.push("/sign-in");
-  }
+  // TODO 142 (plan B): what isn't backed up yet is uploaded first (components/useSignOut.tsx).
+  const oweRef = useRef(false);
+  const { signOut: handleSignOut, dialog: signOutDialog } = useSignOut({
+    session,
+    copy: () => financialsRef.current,
+    owes: () => (oweRef.current = syncTimer.current !== null || savingRef.current > 0 || backupFailedRef.current),
+    stopped: () => newerBackupRef.current || refusedHere() || !financialsRef.current || !syncAllowed(financialsRef.current),
+    hold: () => {
+      signingOutRef.current = true;
+      if (syncTimer.current) { clearTimeout(syncTimer.current); syncTimer.current = null; }
+    },
+    release: (landed) => {
+      signingOutRef.current = false;
+      const s = sessionRef.current;
+      if (!s) return;
+      if (refusedHere()) { stopForRefusedCredentials(); return; } // the sign-out's upload found it
+      // What still isn't backed up is uploaded as any change is: in 2.5 seconds, or with the next edit's.
+      syncTimer.current = setTimeout(async () => {
+        syncTimer.current = null;
+        const d = financialsRef.current;
+        if (d && !landed() && (oweRef.current || await isBehind(s.userId, d).catch(() => true))) void autoSync(d, s.email);
+      }, SYNC_DEBOUNCE_MS);
+      if (fetchWaitsRef.current) { fetchWaitsRef.current = false; lastFetchAtRef.current = 0; void runFetch(); }
+    },
+  });
   function handleProfile() { router.push("/profile"); }
 
   const dashboardData = useMemo(() => (financials ? computeDashboard(financials) : null), [financials]);
@@ -1159,6 +1196,7 @@ export default function Home() {
           <EditTransactionSheet transaction={tx} financials={financials} onChange={handleChange} onClose={() => setEditing(null)} />
         ) : null;
       })()}
+      {signOutDialog}
     </div>
   );
 }
