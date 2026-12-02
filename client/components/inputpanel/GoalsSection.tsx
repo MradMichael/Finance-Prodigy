@@ -10,7 +10,7 @@ import { fmtCur } from "../screens/shared";
 import FutureDateNote from "../form/FutureDateNote";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY, PaymentMethodPicker } from "../form/Primitives";
 import { looksLikeMistypedLbp } from "../../lib/entryGuards";
-import { parseAmount } from "../../lib/amount";
+import { parseAmount, orZero } from "../../lib/amount";
 
 /** Goals: its form's state. InputPanel calls this, so the state lives there and what is typed survives closing the section, as before the move. */
 export function useGoalsForm() {
@@ -118,12 +118,13 @@ export default function GoalsSection({ financials, update, lbpRate, cards, saveC
         // every other goal display (GoalsScreen, FinancialDashboard, all of
         // which read dashData.goals) for a goal edited down to a $0 target.
         const saved = goalProgress(g, financials);
-        const pct = g.targetAmount > 0 ? Math.min(100, (saved / g.targetAmount) * 100) : 100;
+        const target = orZero(g.targetAmount); // TODO 152, PR B: a missing target isn't a target of 0
+        const pct = target > 0 ? Math.min(100, (saved / target) * 100) : 100;
         // Phase 2.8.3: achieved, its date and the percent shown follow the one
         // rule (goalAchievement, goalPercent), as every other goal screen does.
         const achievement = goalAchievement(g, financials);
-        const pctShown = goalPercent(saved, g.targetAmount, achievement.achieved);
-        const remaining = Math.max(0, g.targetAmount - saved);
+        const pctShown = goalPercent(saved, target, achievement.achieved);
+        const remaining = Math.max(0, target - saved);
         const isContrib  = contributeGoalId === g.id;
         return (
           <div key={g.id}>

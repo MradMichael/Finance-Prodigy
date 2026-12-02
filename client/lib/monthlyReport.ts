@@ -30,6 +30,7 @@ import {
 import { transactionsInCycle, cycleKeyMinus, cycleKeyForISO, currentCycleKey, cycleBounds, cycleLabel, cycleLabelLong, periodNoun, type CycleKey } from "./period";
 import { spendingEffect, spentByBucket, spentByCategory, categoryKey, isChangeBack } from "./spending";
 import { fmtCur } from "../components/screens/shared";
+import { isMissing } from "./amount";
 
 export const CHANGE_MIN_PCT = 25;
 export const CHANGE_MIN_USD = 50;
@@ -167,6 +168,7 @@ export function buildMonthlyReport(data: LocalFinancials, key: CycleKey, now: Da
 
   const goals: GoalLine[] = (data.goals ?? [])
     .filter((g) => !g.pausedAt && (g.createdAt ?? "").slice(0, 10) < endISO)
+    .flatMap((g) => (isMissing(g.targetAmount) ? [] : [{ ...g, targetAmount: g.targetAmount }])) // TODO 152: no line from a missing target
     .map((g) => {
       const rows = liveGoalRows(data.transactions ?? [], g.id);
       const saved = isCurrent || g.openingAmount == null ? goalProgress(g, data)

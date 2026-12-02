@@ -11,7 +11,7 @@ import { SERIF, money, fmtCur } from "./shared";
 import { PaymentMethodPicker, Label, DateFieldDMY, MoneyInput } from "../form/Primitives";
 import FutureDateNote from "../form/FutureDateNote";
 import { currentCycleKey, isInCycle, periodNoun } from "../../lib/period";
-import { parseAmount } from "../../lib/amount";
+import { parseAmount, orZero } from "../../lib/amount";
 
 export default function GoalsScreen({
   dashData,
@@ -209,7 +209,7 @@ export default function GoalsScreen({
               const dash     = (pct / 100) * circ;
               const isPaying = payGoalId === g.id;
               const isSuccess = paySuccess === g.id;
-              const remaining = Math.max(0, g.targetAmount - g.currentAmount);
+              const remaining = Math.max(0, orZero(g.targetAmount) - g.currentAmount);
               const suggested = g.projection.requiredMonthly;
               const quickAmts = [
                 Math.round(suggested * 0.5 / 5) * 5,

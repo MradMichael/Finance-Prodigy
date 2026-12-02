@@ -210,10 +210,10 @@ describe("property: the rule always agrees with the saved figure (500 seeded led
       const d = data(g, rows, { lbpRate: pick([89_500, 100_000]), lbpRateLog: [{ from: "2026-09-01", value: 90_000 }, { from: "2026-10-15", value: 100_000 }] });
       const res = goalAchievement(g, d);
       const saved = goalProgress(g, d);
-      expect(res.achieved, `ledger ${i}`).toBe(g.targetAmount <= 0 || saved >= g.targetAmount);
+      expect(res.achieved, `ledger ${i}`).toBe(g.targetAmount! <= 0 || saved >= g.targetAmount!);
       if (!res.achieved) expect(res.on, `ledger ${i}`).toBeNull();
       const live = rows.filter((t) => t.deletedAt == null && t.purgedAt == null);
-      if (res.achieved && (g.openingAmount ?? 0) < g.targetAmount) {
+      if (res.achieved && (g.openingAmount ?? 0) < g.targetAmount!) {
         expect(res.on, `ledger ${i}: reached by a row, so a row dates it`).not.toBeNull();
       }
       if (res.on !== null) expect(live.map((t) => t.date), `ledger ${i}`).toContain(res.on);

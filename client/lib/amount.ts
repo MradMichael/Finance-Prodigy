@@ -17,3 +17,12 @@ export function settleAmount(text: string, max: number, allowNegative = false): 
 }
 
 const read = (text: string) => parseFloat(text.replace(/,/g, ""));
+
+/** TODO 152 (owner, 2026-12-01): what a figure stored as not-a-number (null) says, wherever it would be shown. Never $0. */
+export const AMOUNT_MISSING = "Amount missing";
+
+/** A missing figure (null) counts as nothing in a sum, as it did before #36 (TODO 152, PR B leaves its row out). Never stored. */
+export const orZero = (n: number | null | undefined): number => (n == null || !Number.isFinite(n) ? 0 : n);
+
+/** Whether a stored figure is missing: null, as JSON keeps not-a-number, or not a number in memory. */
+export const isMissing = (n: number | null | undefined): n is null => n == null || !Number.isFinite(n);

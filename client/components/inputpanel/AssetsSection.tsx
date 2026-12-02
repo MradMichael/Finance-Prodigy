@@ -7,7 +7,7 @@ import type { LocalFinancials, Currency } from "../../lib/localData";
 import { uid, withRate, lbpRateOf, edited, recordDeletion, moneyMaxFor } from "../../lib/localData";
 import { useTheme } from "../../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle } from "../form/Primitives";
-import { parseAmount } from "../../lib/amount";
+import { parseAmount, AMOUNT_MISSING, isMissing } from "../../lib/amount";
 
 /** Other Assets: its form's state. InputPanel calls this, so the state lives there and what is typed survives closing the section, as before the move. */
 export function useAssetsForm() {
@@ -58,7 +58,7 @@ export default function AssetsSection({ financials, update, lbpRate, form }: {
               <div>
                 <p className="text-sm font-medium" style={{ color: T.text }}>{a.name}</p>
                 <p className="text-xs tabular-nums" style={{ color: T.jade }}>
-                  {a.currency === "LBP" ? "L£" : "$"}{a.value.toLocaleString("en-US")}
+                  {isMissing(a.value) ? AMOUNT_MISSING : `${a.currency === "LBP" ? "L£" : "$"}${a.value.toLocaleString("en-US")}`}
                 </p>
               </div>
               <button

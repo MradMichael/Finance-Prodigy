@@ -720,7 +720,7 @@ describe("pendingBackfillCycles", () => {
     expect(recurringPaidSoFar(r, [], DEFAULT_DATA)).toBe(0);
     const pending = pendingBackfillCycles(r, []);
     expect(pending.length).toBe(3);
-    const { tx } = buildRecurringConfirmLog(r, 89500, pending[0]); // backfill Jan 1
+    const { tx } = buildRecurringConfirmLog(r, 89500, pending[0])!; // backfill Jan 1
     expect(tx.date).toBe("2026-01-01"); // dated to its own historical due date, not today
     expect(tx.cycleDate).toBe("2026-01-01");
     const afterBackfill = [tx];
@@ -774,41 +774,41 @@ describe("buildRecurringConfirmLog", () => {
   it("dates the transaction to the exact cycle passed in, not to today -- confirming an old overdue cycle stays dated when it was actually due", () => {
     const r = makeRecurring({ amount: 500, startDate: "2026-01-01" });
     const oldCycle = utcMidnight(2026, 2, 1); // Mar 1, an overdue cycle confirmed much later
-    const result = buildRecurringConfirmLog(r, RATE, oldCycle);
+    const result = buildRecurringConfirmLog(r, RATE, oldCycle)!;
     expect(result.tx.date).toBe("2026-03-01");
     expect(result.cycleYm).toBe("2026-03");
   });
 
   it("stamps recurringId to the item's own id -- this is what makes isCycleConfirmed find it later", () => {
     const r = makeRecurring({ id: "r7" });
-    const result = buildRecurringConfirmLog(r, RATE, utcMidnight(2026, 5, 1));
+    const result = buildRecurringConfirmLog(r, RATE, utcMidnight(2026, 5, 1))!;
     expect(result.tx.recurringId).toBe("r7");
   });
 
   it("carries amount/currency/bucket/description/paymentMethod from the recurring item, category only when set", () => {
     const withCategory = makeRecurring({ category: "rent", currency: "LBP", bucket: "WANTS", name: "Netflix" });
-    const r1 = buildRecurringConfirmLog(withCategory, RATE, utcMidnight(2026, 5, 1));
+    const r1 = buildRecurringConfirmLog(withCategory, RATE, utcMidnight(2026, 5, 1))!;
     expect(r1.tx).toMatchObject({ amount: 100, currency: "LBP", bucket: "WANTS", category: "rent", description: "Netflix", paymentMethod: "cash" });
 
     const withoutCategory = makeRecurring({ name: "Gym" });
-    const r2 = buildRecurringConfirmLog(withoutCategory, RATE, utcMidnight(2026, 5, 1));
+    const r2 = buildRecurringConfirmLog(withoutCategory, RATE, utcMidnight(2026, 5, 1))!;
     expect("category" in r2.tx).toBe(false);
   });
 
   it("captures lbpRateAtEntry for an LBP item using the rate passed in; nothing for USD", () => {
     const lbpItem = makeRecurring({ currency: "LBP", amount: 500000 });
-    const lbpResult = buildRecurringConfirmLog(lbpItem, 91000, utcMidnight(2026, 5, 1));
+    const lbpResult = buildRecurringConfirmLog(lbpItem, 91000, utcMidnight(2026, 5, 1))!;
     expect(lbpResult.tx.lbpRateAtEntry).toBe(91000);
 
     const usdItem = makeRecurring({ currency: "USD" });
-    const usdResult = buildRecurringConfirmLog(usdItem, RATE, utcMidnight(2026, 5, 1));
+    const usdResult = buildRecurringConfirmLog(usdItem, RATE, utcMidnight(2026, 5, 1))!;
     expect(usdResult.tx.lbpRateAtEntry).toBeUndefined();
   });
 
   it("generates a fresh id on every call", () => {
     const r = makeRecurring();
-    const a = buildRecurringConfirmLog(r, RATE, utcMidnight(2026, 5, 1));
-    const b = buildRecurringConfirmLog(r, RATE, utcMidnight(2026, 5, 1));
+    const a = buildRecurringConfirmLog(r, RATE, utcMidnight(2026, 5, 1))!;
+    const b = buildRecurringConfirmLog(r, RATE, utcMidnight(2026, 5, 1))!;
     expect(a.tx.id).not.toBe(b.tx.id);
   });
 
@@ -816,7 +816,7 @@ describe("buildRecurringConfirmLog", () => {
     const r = makeRecurring({ amount: 500, startDate: "2026-01-01" });
     const due = utcMidnight(2026, 7, 1); // Aug 1
     const paidLate = utcMidnight(2026, 7, 5); // Aug 5
-    const result = buildRecurringConfirmLog(r, RATE, due, paidLate);
+    const result = buildRecurringConfirmLog(r, RATE, due, paidLate)!;
     expect(result.tx.date).toBe("2026-08-05"); // the real payment date
     expect(result.tx.cycleDate).toBe("2026-08-01"); // still the cycle it confirms
   });
@@ -824,7 +824,7 @@ describe("buildRecurringConfirmLog", () => {
   it("defaults paidDate to the due date when not given -- unchanged behavior for the common case", () => {
     const r = makeRecurring({ amount: 500, startDate: "2026-01-01" });
     const due = utcMidnight(2026, 7, 1);
-    const result = buildRecurringConfirmLog(r, RATE, due);
+    const result = buildRecurringConfirmLog(r, RATE, due)!;
     expect(result.tx.date).toBe("2026-08-01");
     expect(result.tx.cycleDate).toBe("2026-08-01");
   });

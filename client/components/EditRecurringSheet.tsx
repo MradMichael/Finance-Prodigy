@@ -43,7 +43,7 @@ export default function EditRecurringSheet({
 
   const [name,     setName]     = useState(recurring.name);
   const [emoji,    setEmoji]    = useState(recurring.emoji);
-  const [amount,   setAmount]   = useState(String(recurring.amount));
+  const [amount,   setAmount]   = useState(recurring.amount === null ? "" : String(recurring.amount)); // TODO 152: empty, never "null"
   const [currency, setCurrency] = useState<Currency>(recurring.currency);
   const [freq,     setFreq]     = useState<RecurringFrequency>(recurring.frequency);
   const [bucket,   setBucket]   = useState<Bucket>(recurring.bucket);

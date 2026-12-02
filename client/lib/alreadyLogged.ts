@@ -61,7 +61,7 @@ export function loggedEntryFor(r: StoredRecurring, dueISO: string, transactions:
  * cost, not the answer (alreadyLogged.same-results.test.ts holds it to session 63's rule).
  */
 function findLogged(r: StoredRecurring, dueISO: string, transactions: readonly StoredTransaction[], keyOf: (t: StoredTransaction) => string): StoredTransaction | null {
-  if (!(r.amount > 0)) return null;
+  if (r.amount === null || !(r.amount > 0)) return null;
   let key: string | undefined; // the bill's own, built the first time a row needs it
   const due = dayNumber(dueISO);
   const half = HALF_CYCLE_DAYS[r.frequency];

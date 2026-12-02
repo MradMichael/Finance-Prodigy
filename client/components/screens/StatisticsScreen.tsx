@@ -9,6 +9,7 @@ import { SERIF, NUMS, money } from "./shared";
 import {currentCycleKey, cycleKeyMinus, cycleBounds, cycleLabel, ymKeyToCycleKey, periodNoun } from "../../lib/period";
 import { calendarDayOf } from "../../lib/calendarDay";
 import { usualMonth, usualSentence, USUAL_TEXT } from "../../lib/usualMonth";
+import { isMissing } from "../../lib/amount";
 
 
 /**
@@ -85,6 +86,7 @@ export default function StatisticsScreen({
   const timelineEnd = new Date(now.getTime() + TIMELINE_DAYS * 24 * 3600 * 1000);
   const timeline: { key: string; name: string; emoji: string; amountUSD: number; date: Date }[] = [];
   for (const r of financials.recurring ?? []) {
+    if (isMissing(r.amount)) continue; // TODO 152: nothing to show for a missing amount
     if (!isRecurringActive(r, now)) continue;
     let cursor = calendarDayOf(now);
     for (let i = 0; i < 6; i++) {

@@ -621,6 +621,7 @@ export default function Home() {
     const target = nextConfirmTarget(rec, financials.transactions, financials, todayCalendarDay());
     if (!target) return false; // nothing left to confirm
     const result = buildRecurringConfirmLog(rec, lbpRateOf(financials), target.dueDate, paidDate);
+    if (!result) return false; // TODO 152: a missing amount writes no entry
     loggingRecurringRef.current.add(recurringId);
     setLoggingRecurringIds(new Set(loggingRecurringRef.current));
     try {
@@ -660,6 +661,7 @@ export default function Home() {
     const rec = financials.recurring.find((r) => r.id === recurringId);
     if (!rec) return;
     const result = buildRecurringConfirmLog(rec, lbpRateOf(financials), dueDate);
+    if (!result) return; // TODO 152: a missing amount writes no entry
     backfillingRef.current.add(key);
     setBackfillingIds(new Set(backfillingRef.current));
     try {
@@ -748,7 +750,7 @@ export default function Home() {
     // entry with when (`at`): two devices' different entries for one cycle
     // order by it. It never stamps a setting or a record.
     const at = new Date().toISOString();
-    function snapshot<K extends string>(history: { ym: K; value: number; at?: string }[] | undefined, ym: K, value: number) {
+    function snapshot<K extends string, V extends number | null>(history: { ym: K; value: V; at?: string }[] | undefined, ym: K, value: number) {
       const h = history ?? [];
       // TODO 150: a figure that isn't a number never equals itself, so it was stored again after every save, without end.
       if (!Number.isFinite(value) || h.find((e) => e.ym === ym)?.value === value) return h;

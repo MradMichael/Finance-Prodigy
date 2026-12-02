@@ -32,7 +32,7 @@ it("November's Netflix, logged by hand on 22 Nov, is still asked about on its du
 
 it("\"Yes, it's paid\" (the page's confirm: nextConfirmTarget, then buildRecurringConfirmLog) logs a second November row", () => {
   const target = nextConfirmTarget(NETFLIX, DATA.transactions, DATA, todayCalendarDay());
-  const { tx } = buildRecurringConfirmLog(NETFLIX, 89_500, target!.dueDate);
+  const { tx } = buildRecurringConfirmLog(NETFLIX, 89_500, target!.dueDate)!;
   const after = { ...DATA, transactions: [tx, ...DATA.transactions] } as LocalFinancials;
   expect(november(after).map((t) => [t.description, t.date, t.recurringId ?? null])).toEqual([["Netflix", "2026-11-24", "r-netflix"], ["Netflix", "2026-11-22", null]]);
   expect(totalSpent(november(after), (t) => t.amount)).toBe(30); // one $15 bill, counted twice
