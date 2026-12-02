@@ -84,9 +84,9 @@ describe("opening saves the account (the month's snapshot), and every row is sto
     const d = await stored();
     for (const k of Object.keys(LISTS).filter((k) => k !== "netWorthHistory") as (keyof typeof LISTS)[]) expect([k, JSON.stringify(d[k])]).toEqual([k, asStored(k)]);
   });
-  it("the month that had no figure is still stored; this month's is added", async () => {
+  it("the month that had no figure is still stored; this month's is added, as missing while a figure net worth counts is (TODO 152, PR B, M5)", async () => {
     await open();
-    await storedIs((d) => expect(d.netWorthHistory).toMatchObject([{ ym: "2026-10", value: 400 }, { ym: "2026-11", value: null }, { ym: "2026-12", value: 600 }]));
+    await storedIs((d) => expect(d.netWorthHistory).toMatchObject([{ ym: "2026-10", value: 400 }, { ym: "2026-11", value: null }, { ym: "2026-12", value: null }]));
   });
   it("another change, then a second open: the same", async () => {
     await open();

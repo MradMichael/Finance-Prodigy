@@ -759,6 +759,17 @@ export default function Home() {
         .slice(-24);
     }
 
+    // TODO 152, PR B (owner, 2026-12-02, M5: "not stored until fixed (gap)"): while a figure net worth counts is missing, the
+    // month is stored as missing (null), never as a total short of it. Written once; the chart and "last month" skip it
+    // (storedMonths); fixed in the month, the snapshot above writes its figure over it.
+    function snapshotMissing<K extends string>(history: { ym: K; value: number | null; at?: string }[] | undefined, ym: K) {
+      const h = history ?? [];
+      if (h.some((e) => e.ym === ym && e.value === null)) return h;
+      return [...h.filter((e) => e.ym !== ym), { ym, value: null, at }]
+        .sort((a, b) => a.ym.localeCompare(b.ym))
+        .slice(-24);
+    }
+
     function snapshotBudgetPct(
       history: CycleHistory<{ needs: number; wants: number; savings: number }> | undefined,
       ym: CycleKey,
@@ -772,7 +783,9 @@ export default function Home() {
         .slice(-24);
     }
 
-    const updatedNetWorth  = snapshot(financials.netWorthHistory, calendarYm, dashboardData.netWorth.total);
+    const updatedNetWorth  = dashboardData.notCounted.netWorth.length > 0
+      ? snapshotMissing(financials.netWorthHistory, calendarYm)
+      : snapshot(financials.netWorthHistory, calendarYm, dashboardData.netWorth.total);
     // 2.4.105: a zero income is never recorded. Clearing the field yields
     // `parseFloat("") || 0`, and a transient zero held across a cycle
     // boundary becomes that cycle's permanent recorded income -- the entry
