@@ -86,8 +86,9 @@ export default function EditTransactionSheet({
   // value could never be re-entered by hand once touched -- direction is
   // tracked separately (transferGained) and only combined back into a
   // signed number at commit(), never stored in the typed field itself.
-  const [amt,        setAmt]        = useState(String(Math.abs(transaction.amount)));
-  const [transferGained, setTransferGained] = useState<boolean>(transaction.amount >= 0);
+  // TODO 152, PR B: a missing amount starts the box empty (never "0" or "NaN"); Save waits for one to be typed.
+  const [amt,        setAmt]        = useState(transaction.amount === null ? "" : String(Math.abs(transaction.amount)));
+  const [transferGained, setTransferGained] = useState<boolean>(transaction.amount === null || transaction.amount >= 0);
   const [desc,       setDesc]       = useState(transaction.description);
   const [date,       setDate]       = useState(transaction.date);
   const [bucket,     setBucket]     = useState<TxBucket>(transaction.bucket);

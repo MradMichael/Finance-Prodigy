@@ -25,12 +25,13 @@
 //   A figure that was 0 before has no percent to give and isn't compared.
 import {
   cycleStartDayOf, makeToUSDOn, incomeForCycle, categoryLabel, goalProgress, goalPercent, liveGoalRows, contributionToGoal,
-  roundMoney, transferLegLinks, type Currency, type LocalFinancials, type StoredTransaction,
+  roundMoney, transferLegLinks, isCounted, type CountedTransaction, type Currency, type LocalFinancials, type StoredTransaction,
 } from "./localData";
 import { transactionsInCycle, cycleKeyMinus, cycleKeyForISO, currentCycleKey, cycleBounds, cycleLabel, cycleLabelLong, periodNoun, type CycleKey } from "./period";
 import { spendingEffect, spentByBucket, spentByCategory, categoryKey, isChangeBack } from "./spending";
 import { fmtCur } from "../components/screens/shared";
 import { isMissing } from "./amount";
+import { goalMissing } from "./missing";
 
 export const CHANGE_MIN_PCT = 25;
 export const CHANGE_MIN_USD = 50;
@@ -80,7 +81,8 @@ export interface MonthlyReport {
 
 /** The local day of a Date, as the rows store it. */
 const dayOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const live = (rows: readonly StoredTransaction[]) => rows.filter((t) => t.deletedAt == null && t.purgedAt == null);
+// TODO 152, PR B: a row whose amount is missing is left out of every figure here, as of every total.
+const live = (rows: readonly StoredTransaction[]) => rows.filter((t): t is CountedTransaction => t.deletedAt == null && t.purgedAt == null && isCounted(t));
 
 /** Lines summed by label, largest first, each to the cent. */
 function grouped(pairs: [string, number][]): ReportLine[] {
@@ -94,7 +96,7 @@ const total = (lines: ReportLine[]) => roundMoney(lines.reduce((s, l) => s + l.u
 function figures(data: LocalFinancials, key: CycleKey) {
   const startDay = cycleStartDayOf(data);
   const toUSDOn = makeToUSDOn(data);
-  const usd = (t: StoredTransaction) => toUSDOn(t.amount, t.currency, t.date);
+  const usd = (t: CountedTransaction) => toUSDOn(t.amount, t.currency, t.date);
   const rows = live(transactionsInCycle(data.transactions ?? [], key, startDay));
 
   const salary = incomeForCycle(data.incomeHistory, key, data.income);
@@ -168,7 +170,8 @@ export function buildMonthlyReport(data: LocalFinancials, key: CycleKey, now: Da
 
   const goals: GoalLine[] = (data.goals ?? [])
     .filter((g) => !g.pausedAt && (g.createdAt ?? "").slice(0, 10) < endISO)
-    .flatMap((g) => (isMissing(g.targetAmount) ? [] : [{ ...g, targetAmount: g.targetAmount }])) // TODO 152: no line from a missing target
+    // TODO 152: no line from a missing target; PR B: nor from a missing saved figure (goalMissing).
+    .flatMap((g) => (isMissing(g.targetAmount) || goalMissing(g) ? [] : [{ ...g, targetAmount: g.targetAmount }]))
     .map((g) => {
       const rows = liveGoalRows(data.transactions ?? [], g.id);
       const saved = isCurrent || g.openingAmount == null ? goalProgress(g, data)

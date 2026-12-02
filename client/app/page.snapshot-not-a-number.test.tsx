@@ -45,10 +45,10 @@ async function open(d: LocalFinancials) {
   await act(async () => { await vi.advanceTimersByTimeAsync(1500); });
 }
 
-it.each([["not a number", NaN], ["infinity", Infinity]])("%s: saved a few times at most, and no month is stored with it", async (_w, value) => {
+it.each([["not a number", NaN], ["infinity", Infinity]])("%s: saved a few times at most; the entry is left out (TODO 152, PR B), so the month is stored with the figure without it", async (_w, value) => {
   await open(account(spent(value)));
   expect(saves.length).toBeLessThan(5);
-  for (const s of saves) expect(s.netWorthHistory).toEqual([{ ym: "2026-11", value: 480 }]);
+  expect(saves.at(-1)!.netWorthHistory).toEqual([{ ym: "2026-11", value: 480 }, expect.objectContaining({ ym: "2026-12", value: 800 })]);
 });
 
 it("the other figures of that snapshot are still kept", async () => {

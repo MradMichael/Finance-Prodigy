@@ -31,7 +31,7 @@ function reference(r: StoredRecurring, dueISO: string, transactions: readonly St
     if (t.deletedAt != null || t.purgedAt != null || !refTied(t)) continue;
     if (t.bucket !== "NEEDS" && t.bucket !== "WANTS" && t.bucket !== "SAVINGS") continue;
     if (billHintKey(t.description, t.currency) !== key) continue;
-    if (!(t.amount > 0) || Math.abs(t.amount - r.amount) > REF_BAND * r.amount) continue;
+    if (t.amount === null || !(t.amount > 0) || Math.abs(t.amount - r.amount) > REF_BAND * r.amount) continue;
     const gap = Math.abs(refDay(t.date) - due);
     if (!(gap <= half)) continue;
     if (best === null || gap < bestGap || (gap === bestGap && refEarlier(t, best))) { best = t; bestGap = gap; }

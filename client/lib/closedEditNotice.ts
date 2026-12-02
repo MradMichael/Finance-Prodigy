@@ -5,7 +5,7 @@
 import { noticeMoney } from "./noticeMoney";
 
 /** One change the other device made inside a closed cycle, as the notice names it. */
-export interface ClosedEdit { kind: "changed" | "added" | "deleted"; description: string; amount: number; currency: "USD" | "LBP"; cycleLabel: string }
+export interface ClosedEdit { kind: "changed" | "added" | "deleted"; description: string; amount: number | null; currency: "USD" | "LBP"; cycleLabel: string }
 
 const VERB: Record<ClosedEdit["kind"], string> = { changed: "changed", added: "added", deleted: "deleted" };
 

@@ -27,7 +27,7 @@ function many(): StoredTransaction[] {
     date: iso(i % (DAYS + 1)), updatedAt: "2026-10-01T09:00:00.000Z",
   }) as StoredTransaction);
 }
-const sum = (xs: StoredTransaction[]) => xs.reduce((s, t) => s + t.amount, 0);
+const sum = (xs: StoredTransaction[]) => xs.reduce((s, t) => s + (t.amount as number), 0);
 
 beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(2026, 9, 20, 12)); });
 afterEach(() => { vi.useRealTimers(); });

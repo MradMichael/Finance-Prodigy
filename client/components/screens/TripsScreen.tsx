@@ -26,6 +26,8 @@ import StopFields, { placesOf, stopsOf, type CitiesState, type PlaceDraft } from
 import { countryName, loadCities, type CityRow } from "../../lib/places";
 import { todayCalendarDay } from "../../lib/calendarDay";
 import { parseAmount, AMOUNT_MISSING, isMissing } from "../../lib/amount";
+import { MISSING_EDIT } from "../../lib/missing";
+import { MissingRowLine } from "../MissingLines";
 
 /**
  * Travel map plan, Phase 1c: the Map view's panel (components/travel/MapPanel.tsx), loaded only by the dynamic
@@ -74,7 +76,7 @@ const REASONS = {
 interface Draft { name: string; start: string; end: string; budget: string; catRows: { category: string; amount: string }[]; places: PlaceDraft[]; notes: string }
 const EMPTY: Draft = { name: "", start: "", end: "", budget: "", catRows: [], places: [], notes: "" };
 const draftOf = (t: StoredTrip): Draft => ({
-  name: t.name, start: t.startDate, end: t.endDate, budget: String(t.budgetUSD),
+  name: t.name, start: t.startDate, end: t.endDate, budget: isMissing(t.budgetUSD) ? "" : String(t.budgetUSD), // TODO 152, PR B: never "null"
   catRows: Object.entries(t.categoryBudgetsUSD ?? {}).map(([category, amount]) => ({ category, amount: String(amount) })),
   places: placesOf(t.stops), notes: t.notes ?? "",
 });
@@ -279,7 +281,8 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
           <h2 className="text-xl pt-2 tabular-nums" style={{ ...SERIF, color: T.mute }}>{year}</h2>
           {inYear.map((trip) => {
           const actual = tripActual(financials, trip);
-          const left = trip.budgetUSD - actual.totalUSD;
+          const budget = isMissing(trip.budgetUSD) ? null : trip.budgetUSD; // TODO 152, PR B: never read as $0
+          const left = (budget ?? 0) - actual.totalUSD;
           const euros = tripForeignSpends(financials, trip);
           const view = tripCategoryView(financials, trip);
           const untagged = untaggedDuringTrip(financials, trip);
@@ -305,9 +308,12 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
               )}
               {/* Travel map plan, Phase 1b (owner, D9): a $0 budget is no budget. With spending, "Spent $X" in plain
                   text, never "over" in coral; with none, no line. A budget above 0 keeps its line. */}
-              {trip.budgetUSD > 0 ? (
+              {budget === null ? (<>
+                {!moneyEquals(actual.totalUSD, 0) && <p className="text-sm tabular-nums" style={{ color: T.text }}>{`Spent ${usd(actual.totalUSD)}`}</p>}
+                <MissingRowLine text={MISSING_EDIT} className="text-sm" />
+              </>) : budget > 0 ? (
                 <p className="text-sm tabular-nums" style={{ color: left < 0 ? T.coral : T.text }}>
-                  {`Budget ${usd(trip.budgetUSD)} · spent ${usd(actual.totalUSD)} · ${left < 0 ? `${usd(-left)} over` : `${usd(left)} left`}`}
+                  {`Budget ${usd(budget)} · spent ${usd(actual.totalUSD)} · ${left < 0 ? `${usd(-left)} over` : `${usd(left)} left`}`}
                 </p>
               ) : !moneyEquals(actual.totalUSD, 0) && (
                 <p className="text-sm tabular-nums" style={{ color: T.text }}>{`Spent ${usd(actual.totalUSD)}`}</p>
@@ -353,7 +359,7 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
                   {[...actual.rows].sort((a, b) => a.date.localeCompare(b.date)).map((t) => (
                     <li key={t.id} className="text-[11px] tabular-nums flex justify-between gap-2" style={{ color: T.text }}>
                       <span>{`${fmtDate(t.date)} · ${t.description}`}</span>
-                      <span>{`${t.bucket === "INCOME" || t.bucket === "TRANSFER" ? "−" : ""}${t.currency === "LBP" ? (isMissing(t.amount) ? AMOUNT_MISSING : `L£${t.amount.toLocaleString("en-US")}`) : usd(t.amount)}${t.fx ? ` (${fmtForeign(t.fx.amount, t.fx.code)})` : ""}`}</span>
+                      {isMissing(t.amount) ? <span style={{ color: T.coral }}>{MISSING_EDIT}</span> : <span>{`${t.bucket === "INCOME" || t.bucket === "TRANSFER" ? "−" : ""}${t.currency === "LBP" ? `L£${t.amount.toLocaleString("en-US")}` : usd(t.amount)}${t.fx ? ` (${fmtForeign(t.fx.amount, t.fx.code)})` : ""}`}</span>}
                     </li>
                   ))}
                 </ul>

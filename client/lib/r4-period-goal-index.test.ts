@@ -9,18 +9,18 @@ import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { isInCycle, transactionsInCycle, cycleKeyMinus, type CycleKey } from "./period";
-import { goalContributions, migrateFinancials, rateOn, roundMoney, DEFAULT_DATA, type LocalFinancials, type StoredGoal, type StoredTransaction } from "./localData";
+import { goalContributions, migrateFinancials, rateOn, roundMoney, DEFAULT_DATA, type LocalFinancials, type StoredGoal, type StoredTransaction, type CountedTransaction } from "./localData";
 
 /** The old readings (the reference). */
 const oldInCycle = (list: StoredTransaction[], key: CycleKey, startDay: number) => list.filter((t) => isInCycle(t.date, key, startDay));
 function oldContributions(g: StoredGoal, d: LocalFinancials): number {
-  const one = (t: StoredTransaction) => {
+  const one = (t: CountedTransaction) => {
     if (t.goalAmount != null) return t.goalAmount;
     if (t.currency === g.currency) return t.amount;
     const rate = t.lbpRateAtEntry ?? rateOn(d, t.date);
     return g.currency === "LBP" ? t.amount * rate : t.amount / rate;
   };
-  return roundMoney((d.transactions ?? []).filter((t) => t.goalId === g.id && t.deletedAt == null && t.purgedAt == null).reduce((s, t) => s + one(t), 0));
+  return roundMoney((d.transactions ?? []).filter((t): t is CountedTransaction => t.goalId === g.id && t.deletedAt == null && t.purgedAt == null && t.amount !== null).reduce((s, t) => s + one(t), 0));
 }
 
 let n = 0;

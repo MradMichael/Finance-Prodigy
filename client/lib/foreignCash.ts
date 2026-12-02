@@ -130,7 +130,8 @@ export interface SheetLine {
   source: "exchange" | "back" | "spend" | "in";
   date: string;
   description: string;
-  delta: number;
+  /** TODO 152, PR B: null when the entry's amount is missing (the line says so; the balance doesn't move). */
+  delta: number | null;
   balance: number;
   category?: string;
   tripId?: string;
@@ -151,13 +152,13 @@ export function sheet(data: LocalFinancials, code: string, opts: { through?: str
     .filter((e) => e.code === code && keep(e.id, e.date))
     .map((e) => ({
       id: e.id, source: e.kind, date: e.date, description: e.description,
-      delta: e.kind === "in" ? e.amount : -e.amount,
+      delta: isMissing(e.amount) ? null : e.kind === "in" ? e.amount : -e.amount,
       ...(e.category ? { category: e.category } : {}), ...(e.tripId ? { tripId: e.tripId } : {}), createdAt: e.createdAt,
     }));
   const ordered = [...fromRows, ...fromEntries].sort((a, b) =>
     a.date.localeCompare(b.date) || (a.createdAt ?? "").localeCompare(b.createdAt ?? "") || a.id.localeCompare(b.id));
   let balance = 0;
-  const lines = ordered.map((l) => { balance = round2(balance + l.delta); return { ...l, balance } as SheetLine; });
+  const lines = ordered.map((l) => { if (l.delta !== null) balance = round2(balance + l.delta); return { ...l, balance } as SheetLine; });
   return { code, balance, lines };
 }
 

@@ -209,6 +209,7 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
       "currentAmount": 500,
       "emoji": null,
       "id": 1,
+      "missing": false,
       "name": "Trip",
       "paused": false,
       "projection": {
@@ -227,6 +228,7 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
       "currentAmount": 0,
       "emoji": null,
       "id": 2,
+      "missing": false,
       "name": "Laptop",
       "paused": false,
       "projection": {
@@ -328,6 +330,15 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
       "ym": "2026-09",
     },
   ],
+  "notCounted": {
+    "debtPlan": [],
+    "debts": [],
+    "goals": [],
+    "holdings": [],
+    "netWorth": [],
+    "plan": [],
+    "recurring": [],
+  },
   "period": {
     "month": 9,
     "year": 2026,
@@ -538,6 +549,7 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
       "currentAmount": 500,
       "emoji": null,
       "id": 1,
+      "missing": false,
       "name": "Trip",
       "paused": false,
       "projection": {
@@ -556,6 +568,7 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
       "currentAmount": 0,
       "emoji": null,
       "id": 2,
+      "missing": false,
       "name": "Laptop",
       "paused": false,
       "projection": {
@@ -657,6 +670,15 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
       "ym": "2026-09",
     },
   ],
+  "notCounted": {
+    "debtPlan": [],
+    "debts": [],
+    "goals": [],
+    "holdings": [],
+    "netWorth": [],
+    "plan": [],
+    "recurring": [],
+  },
   "period": {
     "month": 9,
     "year": 2026,
@@ -867,6 +889,7 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
       "currentAmount": 500,
       "emoji": null,
       "id": 1,
+      "missing": false,
       "name": "Trip",
       "paused": false,
       "projection": {
@@ -885,6 +908,7 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
       "currentAmount": 0,
       "emoji": null,
       "id": 2,
+      "missing": false,
       "name": "Laptop",
       "paused": false,
       "projection": {
@@ -986,6 +1010,15 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
       "ym": "2026-09",
     },
   ],
+  "notCounted": {
+    "debtPlan": [],
+    "debts": [],
+    "goals": [],
+    "holdings": [],
+    "netWorth": [],
+    "plan": [],
+    "recurring": [],
+  },
   "period": {
     "month": 9,
     "year": 2026,

@@ -11,6 +11,8 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { fmtCur } from "../screens/shared";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY } from "../form/Primitives";
 import { parseAmount, AMOUNT_MISSING } from "../../lib/amount";
+import { MISSING_EDIT, debtBalanceMissing, debtTermsMissing } from "../../lib/missing";
+import { MissingRowLine } from "../MissingLines";
 
 /** Debts: its form's state. InputPanel calls this, so the state lives there and what is typed survives closing the section, as before the move. */
 export function useDebtForm() {
@@ -84,7 +86,8 @@ export default function DebtsSection({ financials, update, lbpRate, onEdit, onPa
         // Phase 2.6.3a: derived once per row from openingBalance + the
         // linked transaction ledger, not read from the stored `balance`
         // field.
-        const balance = derivedDebtBalance(d, financials.transactions, financials);
+        const balanceMissing = debtBalanceMissing(d); // TODO 152, PR B: never shown as $0 or paid off, and nothing to pay
+        const balance = balanceMissing ? null : derivedDebtBalance(d, financials.transactions, financials);
         const payoff = debtPayoff(d, financials.transactions, financials); // DI-01 (session 30): from the balance, not a stored flag
         return (
           <div key={d.id}>
@@ -107,6 +110,7 @@ export default function DebtsSection({ financials, update, lbpRate, onEdit, onPa
                     <p className="text-[10px] tabular-nums mt-0.5" style={{ color: T.mute }}>
                       {fmtCur(balance, d.currency)} · {d.apr === null ? `APR: ${AMOUNT_MISSING}` : `${d.apr}% APR`} · {d.minPayment === null ? `minimum: ${AMOUNT_MISSING}` : `min ${fmtCur(d.minPayment, d.currency)}/mo`}
                     </p>
+                    {(balanceMissing || debtTermsMissing(d)) && <MissingRowLine text={MISSING_EDIT} className="text-[10px] mt-0.5" />}
                     {(d.openedDate || d.createdAt || payoff.on) && (
                       <p className="text-[9px] mt-1" style={{ color: T.mute }}>
                         {d.openedDate && <span>Opened {fmtDate(d.openedDate)}</span>}
@@ -123,7 +127,7 @@ export default function DebtsSection({ financials, update, lbpRate, onEdit, onPa
                       className="text-[10px] px-1.5 py-0.5 rounded transition-all hover:opacity-80"
                       style={{ color: T.brass, border: `1px solid ${T.brass}40` }}
                     >✎</button>
-                    {!payoff.paidOff && (
+                    {!payoff.paidOff && !balanceMissing && (
                       <button
                         onClick={() => onPay(d.id)}
                         aria-label="Record a payment"

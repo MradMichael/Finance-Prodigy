@@ -15,7 +15,7 @@
 //   caught); no recurring item with that name; not set aside;
 // - monthly only; at most BILL_MAX_HINTS, the most recent first.
 // `linkedPaymentId` is not read: its contract says no derivation may (a split monthly bill is one hint per leg).
-import { cycleStartDayOf, buildQuickRecurring, quickRecurringStart, edited, todayISO, type Currency, type LocalFinancials, type StoredRecurring, type StoredTransaction } from "./localData";
+import { cycleStartDayOf, buildQuickRecurring, quickRecurringStart, edited, todayISO, isCounted, type CountedTransaction, type Currency, type LocalFinancials, type StoredRecurring, type StoredTransaction } from "./localData";
 import { cycleBounds, cycleKeyForISO, cycleKeyMinus } from "./period";
 
 export const BILL_GAP_MIN_DAYS = 20;
@@ -63,9 +63,9 @@ export function billHints(data: LocalFinancials, today: string = todayISO()): Bi
   const from = isoOfLocal(cycleBounds(cycleKeyMinus(cycleKeyForISO(today, startDay), WINDOW_PERIODS), startDay).start);
   const declared = new Set((data.recurring ?? []).map((r) => norm(r.name)));
   const aside = new Set(data.billHintsSetAside ?? []);
-  const groups = new Map<string, StoredTransaction[]>();
+  const groups = new Map<string, CountedTransaction[]>();
   for (const t of data.transactions ?? []) {
-    if (t.deletedAt != null || t.purgedAt != null) continue;
+    if (t.deletedAt != null || t.purgedAt != null || !isCounted(t)) continue; // TODO 152, PR B: a missing amount is no payment to match
     if (t.bucket !== "NEEDS" && t.bucket !== "WANTS") continue;
     if (tracked(t) || t.date < from || t.date > today) continue;
     const key = billHintKey(t.description, t.currency);

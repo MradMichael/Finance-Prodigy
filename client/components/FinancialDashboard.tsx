@@ -27,6 +27,8 @@ import { exportReminderState, snoozeExportReminder } from "../lib/exportReminder
 import { downloadDataFile } from "../lib/exportData";
 import { periodTotals, bucketDisplayState, type DashboardPayload } from "../lib/computeDashboard";
 import OnboardingChecklist from "./OnboardingChecklist";
+import { MissingRowLine, NotCountedLine } from "./MissingLines";
+import { MISSING_EDIT } from "../lib/missing";
 import { fmtCur, type Screen } from "./screens/shared";
 import { useLoggedLink, LinkedNotice, FoundLine, foundLineId, choiceStyles, type LinkLogged } from "./LoggedLink";
 import { LOGGED_TEXT, type LoggedEntry } from "../lib/alreadyLogged";
@@ -188,7 +190,7 @@ export default function FinancialDashboard({
   // whose only job is to be cleaned up later.
   const [paydayBannerDismissed, setPaydayBannerDismissed] = useState(false);
 
-  const { health, month, periodLabel, emergencyFund: ef, debt, goals, sixMonthTrend, encouragements, user, netWorth, streaks, budgetPace, netWorthTrend, upcomingRenewals, balanceChecks, budgetTargetPct, alerts } = data;
+  const { health, month, periodLabel, emergencyFund: ef, debt, goals, sixMonthTrend, encouragements, user, netWorth, streaks, budgetPace, netWorthTrend, upcomingRenewals, balanceChecks, budgetTargetPct, alerts, notCounted } = data;
   const comingUp    = upcomingRenewals.filter((r) => r.overdueCount === 0);
   const targets     = data.budgetTargets;
   const budgetLabel = data.budgetRule === "custom" ? "Custom split" : data.budgetRule.replace(/-/g, " / ");
@@ -638,7 +640,7 @@ export default function FinancialDashboard({
                   <span>lifetime interest <span style={{ ...NUMS, color: T.text }}>{money(debt.plan.totalInterest)}</span></span>
                 </div>
               </>
-            ) : moneyEquals(debt.totalBalance, 0) ? (
+            ) : moneyEquals(debt.totalBalance, 0) && notCounted.debtPlan.length === 0 ? (
               // totalBalance, not count — paid-off debts are kept in the
               // array for history (see computeDashboard.ts), so count alone
               // stays nonzero even once every debt is actually cleared.
@@ -646,6 +648,7 @@ export default function FinancialDashboard({
             ) : (
               <p className="text-sm" style={{ color: T.coral }}>{debt.plan?.warning ?? "Add balances and rates to project your debt-free date."}</p>
             )}
+            <NotCountedLine names={notCounted.debtPlan} />
           </Panel>
 
           <Panel title={`Safety net · ${ef.targetMonths} months of essentials`}>
@@ -681,6 +684,7 @@ export default function FinancialDashboard({
                   <p className="text-5xl font-medium" style={{ ...SERIF, ...NUMS, color: netWorth.total >= 0 ? T.jade : T.coral }}>
                     {netWorth.total >= 0 ? "+" : ""}{money(netWorth.total)}
                   </p>
+                  <NotCountedLine names={notCounted.netWorth} />
                   {netWorth.tier && (
                     <span
                       className="inline-block mt-2 text-xs px-2.5 py-1 rounded-full font-medium"
@@ -737,6 +741,13 @@ export default function FinancialDashboard({
               // (goalAchievement), not the rounded percent (99.5% saved isn't achieved).
               const achieved = !g.paused && g.achieved;
               const color = g.paused ? T.mute : achieved || g.projection.onTrack ? T.jade : T.brass;
+              if (g.missing) return (
+              <div key={g.id} className="rounded-xl p-4" style={{ background: T.panelSoft, border: `1px solid ${T.line}` }}>
+                <p className="font-medium">{g.emoji} {g.name}</p>
+                {g.currentAmount !== null && <p className="text-xs mt-2" style={{ ...NUMS, color: T.mute }}>{fmtCur(g.currentAmount, g.currency)} saved</p>}
+                <MissingRowLine text={MISSING_EDIT} className="text-xs mt-2" />
+              </div>
+              );
               return (
               <div key={g.id} className="rounded-xl p-4" style={{ background: T.panelSoft, border: `1px solid ${T.line}` }}>
                 <div className="flex justify-between items-start gap-2">

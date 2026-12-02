@@ -27,9 +27,8 @@ const RENT = { id: "r1", name: "Dune rent", emoji: "R", amount: null, currency: 
 const base = (o: object = {}) => ({ ...DEFAULT_DATA, income: 3000, lbpRate: 89_500, cards: [], transactions: [], recurringModelNoticeSeen: true, ...o }) as unknown as LocalFinancials;
 const BAD = /\$0(?![.\d,])|\$0\.00|L£0(?![\d,])|null|NaN|undefined|Infinity/;
 
-let latest: LocalFinancials;
 function Panel({ initial }: { initial: LocalFinancials }) {
-  const [d, setD] = useState(initial); latest = d;
+  const [d, setD] = useState(initial);
   return <InputPanel financials={d} dashData={computeDashboard(d)} onChange={setD} onEdit={vi.fn()} onPay={vi.fn()} />;
 }
 function manage(section: RegExp, d: LocalFinancials) {
@@ -100,6 +99,9 @@ describe("its sheet starts with the box empty, and saving the rest leaves it mis
   it("Edit debt", () => {
     const writes = sheet((d, c) => <EditDebtSheet debt={d.debts[0]} financials={d} onChange={c} onClose={vi.fn()} />, base({ debts: [LOAN] }));
     expect([box("edit-debt-balance").value, box("edit-debt-apr").value, box("edit-debt-min").value]).toEqual(["", "", ""]);
+    // A number box clears text that isn't a number by itself (browsers warn in the console); what the sheet gave it is the
+    // value attribute React wrote, which must be empty, never "null" (TODO 152, the owner's question 3).
+    expect(box("edit-debt-apr").getAttribute("value")).toBe("");
     fireEvent.change(box("edit-debt-name"), { target: { value: "Birch loan 2" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(writes).toHaveLength(1);
@@ -155,11 +157,8 @@ describe("its sheet starts with the box empty, and saving the rest leaves it mis
   });
 });
 
-it("a contribution in My Finances to a goal whose target is missing: an entry, and no achieved stamp", () => {
+it("a goal whose target is missing: My Finances offers nothing to add to it until it's edited (TODO 152, PR B, M3)", () => {
   manage(/Goals/, base({ goals: [BIKE] }));
-  fireEvent.click(screen.getByRole("button", { name: "Add to this goal" }));
-  fireEvent.change(screen.getByPlaceholderText("Amount"), { target: { value: "50" } });
-  fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  expect(latest.transactions).toHaveLength(1);
-  expect(latest.goals[0]).toEqual(BIKE);
+  expect(screen.queryByRole("button", { name: "Add to this goal" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Edit goal" })).toBeTruthy();
 });

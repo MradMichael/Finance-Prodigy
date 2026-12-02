@@ -15,7 +15,9 @@ import { SERIF, NUMS, money, fmtCur } from "./shared";
 import {
   Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY, CardPicker,
 } from "../form/Primitives";
-import { parseAmount } from "../../lib/amount";
+import { parseAmount, isMissing } from "../../lib/amount";
+import { MISSING_UPDATE } from "../../lib/missing";
+import { MissingRowLine } from "../MissingLines";
 
 /**
  * Balance Check, moved out of InputPanel's Manage tab into its own page
@@ -508,6 +510,8 @@ export default function BalanceCheckScreen({
                           {tb.actualBalanceDate && ` on ${fmtDate(tb.actualBalanceDate)}`}
                         </p>
                       )}
+                      {/* TODO 152, PR B (M2): no starting figure, so no expected one; a check-in gives it one. */}
+                      {isMissing(tb.startingBalance) && <MissingRowLine text={MISSING_UPDATE} className="text-[10px]" />}
                       {check && (
                         <p className="text-[10px]" style={{ color: T.mute }}>
                           {/* DI-06 (session 30): the one current figure, also counted in net worth and holdings. */}

@@ -12,7 +12,7 @@
 //   cents; none for a category with no usual spending; never for a category below it (the period isn't over); never
 //   for "Uncategorized" (owner, session 61: it names nothing to act on; its row stays in the table); at most three,
 //   the largest difference first.
-import { cycleStartDayOf, makeToUSDOn, categoryLabel, roundMoney, type LocalFinancials, type StoredTransaction } from "./localData";
+import { cycleStartDayOf, makeToUSDOn, categoryLabel, roundMoney, isCounted, type CountedTransaction, type LocalFinancials, type StoredTransaction } from "./localData";
 import { transactionsInCycle, currentCycleKey, cycleKeyMinus, periodNoun, type CycleKey } from "./period";
 import { spendingEffect, spentByCategory } from "./spending";
 import { money } from "../components/screens/shared";
@@ -36,7 +36,8 @@ export interface UsualRow { key: string; label: string; soFar: number; usual: nu
 export interface UsualObservation { label: string; percent: number; amount: number }
 export interface UsualMonth { ready: boolean; noun: string; nounPlural: string; rows: UsualRow[]; observations: UsualObservation[] }
 
-const live = (rows: readonly StoredTransaction[]) => rows.filter((t) => t.deletedAt == null && t.purgedAt == null);
+// TODO 152, PR B: a row whose amount is missing is left out of a usual month, as of every total.
+const live = (rows: readonly StoredTransaction[]) => rows.filter((t): t is CountedTransaction => t.deletedAt == null && t.purgedAt == null && isCounted(t));
 /** The rows `categoryLabel` calls "Uncategorized": no category (grouped as "uncategorized"), or an empty one. */
 const uncategorized = (key: string) => !key || key === "uncategorized";
 
@@ -46,7 +47,7 @@ export function usualMonth(data: LocalFinancials, now: Date): UsualMonth {
   const nounPlural = `${noun}s`;
   const list = data.transactions ?? [];
   const toUSDOn = makeToUSDOn(data);
-  const usd = (t: StoredTransaction) => toUSDOn(t.amount, t.currency, t.date);
+  const usd = (t: CountedTransaction) => toUSDOn(t.amount, t.currency, t.date);
   const spending = (key: CycleKey) => {
     const rows = live(transactionsInCycle(list, key, startDay));
     const spent = rows.filter((t) => { const e = spendingEffect(t); return e != null && e.bucket !== "SAVINGS"; });

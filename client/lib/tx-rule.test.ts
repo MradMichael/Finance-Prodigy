@@ -164,7 +164,7 @@ describe("no record, or none for transactions: today's merge exactly", () => {
 describe("what isn't an edit", () => {
   it("a migration on one device only (goalAmount, lbpRateAtEntry added) isn't 'this device changed everything'", () => {
     const rows = Array.from({ length: 40 }, (_, i) => ({ ...KEBAB, id: `t${i}`, currency: "LBP", amount: 450000 + i, goalId: "g1" }) as StoredTransaction);
-    const migrated = rows.map((t) => ({ ...t, goalAmount: 5 + t.amount / 89500, lbpRateAtEntry: 89500 }));
+    const migrated = rows.map((t) => ({ ...t, goalAmount: 5 + (t.amount as number) / 89500, lbpRateAtEntry: 89500 }));
     const [a, b] = both(copy(migrated), copy(rows), seenOf(copy(rows)));
     expect(a.transactions.conflictsResolved + b.transactions.conflictsResolved).toBe(0);
     expect(a.data.transactions).toEqual(b.data.transactions);

@@ -13,7 +13,7 @@ import { it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import ImportStatement from "./ImportStatement";
 import { ThemeProvider } from "../contexts/ThemeContext";
-import { DEFAULT_DATA, type LocalFinancials, type StoredCard, type StoredTransaction } from "../lib/localData";
+import { DEFAULT_DATA, type CountedTransaction, type LocalFinancials, type StoredCard } from "../lib/localData";
 import { parseNeoStatement, type ParseResult } from "../lib/statementImport/neoBankAudiParser";
 
 vi.mock("../lib/statementImport/pdfText", async (importOriginal) => ({
@@ -36,10 +36,10 @@ const NEO: StoredCard = { id: "c-neo", type: "Other", last4: "4242", label: "NEO
 
 /** The statement: 500 rows; every fifth one (100 in all) is already held, matched to an existing row spread through the 15,000. */
 function setUp() {
-  const existing: StoredTransaction[] = Array.from({ length: EXISTING }, (_, i) => ({
+  const existing: CountedTransaction[] = Array.from({ length: EXISTING }, (_, i) => ({
     id: `t${i}`, amount: 1 + (i % 97), currency: "USD", bucket: "WANTS", description: `shop ${i}`, date: day(i),
     paymentMethod: "card", cardId: "c-neo", // DI-04 (session 30): held on the card being imported to
-  }) as StoredTransaction);
+  }) as CountedTransaction);
   const rows = Array.from({ length: ROWS }, (_, k) => {
     if (k % 5 === 0) {
       const j = EXISTING - 1 - (k / 5) * 149; // spread back from the very last existing row

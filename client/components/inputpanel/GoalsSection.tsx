@@ -4,6 +4,8 @@
 // (title and count) stays in InputPanel; a closed section doesn't build this at all.
 import { useState } from "react";
 import type { LocalFinancials, Currency, PaymentMethod, StoredCard } from "../../lib/localData";
+import { MISSING_EDIT, goalMissing, goalSavedMissing } from "../../lib/missing";
+import { MissingRowLine } from "../MissingLines";
 import { buildNewGoal, goalProgress, goalAchievement, goalPercent, todayISO, fmtDate, lbpRateOf, edited, recordDeletion, moneyMaxFor, cardRef, applyGoalContribution } from "../../lib/localData";
 import { useTheme } from "../../contexts/ThemeContext";
 import { fmtCur } from "../screens/shared";
@@ -126,6 +128,9 @@ export default function GoalsSection({ financials, update, lbpRate, cards, saveC
         const pctShown = goalPercent(saved, target, achievement.achieved);
         const remaining = Math.max(0, target - saved);
         const isContrib  = contributeGoalId === g.id;
+        // TODO 152, PR B (M3): a goal with its target or saved figure missing shows what's saved (when it's there) and its
+        // line; no percent, bar or "to go", and nothing to add to it until it's edited.
+        const missing = goalMissing(g);
         return (
           <div key={g.id}>
             <div
@@ -143,10 +148,17 @@ export default function GoalsSection({ financials, update, lbpRate, cards, saveC
                         <span className="flex-shrink-0 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ background: T.mute + "22", color: T.mute }}>Paused</span>
                       )}
                     </p>
+                    {missing ? (
+                      <>
+                        {!goalSavedMissing(g) && <p className="text-[10px] tabular-nums mt-0.5" style={{ color: T.mute }}>{fmtCur(saved, g.currency)} saved</p>}
+                        <MissingRowLine text={MISSING_EDIT} className="text-[10px] mt-0.5" />
+                      </>
+                    ) : (
                     <p className="text-[10px] tabular-nums mt-0.5" style={{ color: T.mute }}>
                       {fmtCur(saved, g.currency)} of {fmtCur(g.targetAmount, g.currency)}
                       {remaining > 0 && <span style={{ color: T.brass }}> · {fmtCur(remaining, g.currency)} to go</span>}
                     </p>
+                    )}
                     {(g.createdAt || achievement.on || g.pausedAt) && (
                       <p className="text-[9px] mt-0.5" style={{ color: T.mute }}>
                         {g.createdAt && <span>Added {fmtDate(g.createdAt)}</span>}
@@ -173,12 +185,14 @@ export default function GoalsSection({ financials, update, lbpRate, cards, saveC
                       className="text-[10px] px-1.5 py-0.5 rounded transition-all opacity-70 hover:opacity-[0.56]"
                       style={{ color: g.pausedAt ? T.jade : T.mute, border: `1px solid ${g.pausedAt ? T.jade : T.mute}40` }}
                     >{g.pausedAt ? "▶" : "⏸"}</button>
+                    {!missing && (
                     <button
                       onClick={() => { setContributeGoalId(isContrib ? null : g.id); setContributeGoalAmt(""); setContributeDate(todayISO()); }}
                       aria-label="Add to this goal"
                       className="text-[10px] px-1.5 py-0.5 rounded transition-all"
                       style={{ color: T.jade, border: `1px solid ${T.jade}40` }}
                     >+add</button>
+                    )}
                     <button
                       onClick={() => { if (confirm("Delete this goal?")) update({ goals: financials.goals.filter((x) => x.id !== g.id), deletedKeys: recordDeletion(financials, "goals", g.id) }); }}
                       aria-label="Delete goal"
@@ -187,15 +201,17 @@ export default function GoalsSection({ financials, update, lbpRate, cards, saveC
                     >✕</button>
                   </div>
                 </div>
+                {!missing && (
                 <div className="mt-2 h-1.5 rounded-full overflow-hidden" style={{ background: T.line }}>
                   <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, background: achievement.achieved ? T.jade : T.brass }} />
                 </div>
+                )}
                 <div className="flex justify-between text-[9px] mt-1">
-                  <span style={{ color: achievement.achieved ? T.jade : T.brass }}>{pctShown}%</span>
+                  {!missing && <span style={{ color: achievement.achieved ? T.jade : T.brass }}>{pctShown}%</span>}
                   <span style={{ color: T.mute }}>by {fmtDate(g.targetDate)}</span>
                 </div>
               </div>
-            {isContrib && (
+            {isContrib && !missing && (
               <div className="mt-1 rounded-xl p-3 space-y-2" style={{ background: T.ink, border: `1px solid ${T.line}` }}>
                 <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.jade }}>
                   Add to this goal

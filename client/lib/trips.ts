@@ -14,7 +14,7 @@
 // the card shows them in euros, by category (tripForeignSpends).
 // Units (2.4.138): every `…USD` figure is USD; tripForeignSpends' amounts are
 // in their currency `code`.
-import { activeTransactions, edited, makeToUSDOn, recordDeletion, uid, TRAVEL_CATEGORY_KEYS, type LocalFinancials, type StoredTransaction } from "./localData";
+import { activeTransactions, countedTransactions, isCounted, edited, makeToUSDOn, recordDeletion, uid, TRAVEL_CATEGORY_KEYS, type LocalFinancials, type StoredTransaction } from "./localData";
 import { COUNTRY_CODES } from "./countryCodes";
 
 /**
@@ -40,7 +40,7 @@ export interface StoredTrip {
   startDate: string; // YYYY-MM-DD, local
   endDate: string;   // YYYY-MM-DD, local, on or after startDate
   /** The whole trip's budget, USD. */
-  budgetUSD: number;
+  budgetUSD: number | null; // TODO 152, PR B: null when stored as not-a-number (a missing amount)
   /** Optional budgets by category key, USD. */
   categoryBudgetsUSD?: Record<string, number>;
   /** Travel map plan, Phase 1a: the countries and cities, in route order. Absent = none (every trip before it). */
@@ -158,7 +158,7 @@ export function suggestedTripId(trips: StoredTrip[], date: string, { orNext = fa
  * nor a loan received (session 69, step B: borrowed money can't lower a trip's spending).
  */
 export function isReimbursement(t: StoredTransaction, all: StoredTransaction[]): boolean {
-  if (t.bucket !== "TRANSFER" || !(t.amount > 0) || t.borrowedForDebtId) return false;
+  if (t.bucket !== "TRANSFER" || t.amount === null || !(t.amount > 0) || t.borrowedForDebtId) return false;
   return !(t.linkedPaymentId && all.some((o) => o.id !== t.id && o.bucket === "TRANSFER" && o.linkedPaymentId === t.linkedPaymentId));
 }
 
@@ -171,6 +171,7 @@ export function tripActual(data: LocalFinancials, trip: StoredTrip): { totalUSD:
   const byCategoryUSD: Record<string, number> = {};
   let total = 0;
   for (const t of rows) {
+    if (!isCounted(t)) continue; // TODO 152, PR B: listed (rows), never counted
     const usd = sign(t) * toUSD(t.amount, t.currency, t.date);
     total += usd;
     byCategoryUSD[t.category ?? ""] = round2((byCategoryUSD[t.category ?? ""] ?? 0) + usd);
@@ -182,6 +183,7 @@ export function tripActual(data: LocalFinancials, trip: StoredTrip): { totalUSD:
 export function tripForeignSpends(data: LocalFinancials, trip: StoredTrip): { code: string; amount: number; byCategory: Record<string, number> }[] {
   const by = new Map<string, { code: string; amount: number; byCategory: Record<string, number> }>();
   for (const e of (data.foreignEntries ?? []).filter((x) => x.kind === "spend" && x.tripId === trip.id)) {
+    if (e.amount === null || !Number.isFinite(e.amount)) continue; // TODO 152, PR B: a missing amount is left out
     const s = by.get(e.code) ?? { code: e.code, amount: 0, byCategory: {} };
     s.amount = round2(s.amount + e.amount);
     s.byCategory[e.category ?? ""] = round2((s.byCategory[e.category ?? ""] ?? 0) + e.amount);
@@ -218,7 +220,7 @@ export function tagToTrip(data: LocalFinancials, transactionId: string, tripId: 
 export function tripExchangeCost(data: LocalFinancials, trip: StoredTrip): Record<string, number> {
   const toUSD = makeToUSDOn(data); // each exchange at its own day's rate (plan J; owner, session 23)
   const paid: Record<string, number> = {}, got: Record<string, number> = {};
-  for (const t of activeTransactions(data.transactions ?? []).filter((x) => x.tripId === trip.id && x.fx?.kind === "exchange")) {
+  for (const t of countedTransactions(data.transactions ?? []).filter((x) => x.tripId === trip.id && x.fx?.kind === "exchange")) {
     const code = t.fx!.code;
     paid[code] = (paid[code] ?? 0) + toUSD(t.amount, t.currency, t.date);
     got[code] = (got[code] ?? 0) + t.fx!.amount;
@@ -251,6 +253,7 @@ export function tripCategoryView(data: LocalFinancials, trip: StoredTrip): { row
   const counted: Record<string, number> = {};
   let exchanges = 0;
   for (const t of actual.rows) {
+    if (!isCounted(t)) continue; // TODO 152, PR B: listed, never counted
     const usd = sign(t) * toUSD(t.amount, t.currency, t.date);
     if (t.fx?.kind === "exchange" || t.fx?.kind === "back") exchanges += usd;
     else counted[t.category ?? ""] = (counted[t.category ?? ""] ?? 0) + usd;

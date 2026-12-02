@@ -22,7 +22,7 @@ export interface LogAgainEntry {
 export function logAgainEntry(t: StoredTransaction, cards: StoredCard[]): LogAgainEntry | null {
   if (t.bucket !== "NEEDS" && t.bucket !== "WANTS" && t.bucket !== "SAVINGS" && t.bucket !== "INCOME") return null;
   if (t.goalId || t.debtId || t.recurringId || t.linkedPaymentId || t.fx) return null;
-  if (!(t.amount > 0)) return null;
+  if (t.amount === null || !(t.amount > 0)) return null; // TODO 152, PR B: nothing to copy from a missing amount
   const method: PaymentMethod = t.paymentMethod ?? "cash";
   const card = cardRef(cards, method, t.cardId);
   const paymentMethod: PaymentMethod = method === "card" && !card.cardId ? "cash" : method;
