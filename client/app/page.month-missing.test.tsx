@@ -18,6 +18,12 @@ vi.mock("../lib/syncService", async (o) => ({
   fetchAndMerge: vi.fn(async () => ({ ok: true, skipped: true })), pullFromServer: vi.fn(async () => ({ ok: false, error: "none" })),
   pushToServer: vi.fn(async () => ({ ok: true, syncedAt: "x" })), hasAutoPulled: () => true, markAutoPulled: vi.fn(), checkEmailExists: vi.fn(async () => true),
 }));
+// The test's own safety, as page.snapshot-not-a-number's: a write after every save never lets go of the page, so it's cut here.
+let worked = 0;
+vi.mock("../lib/computeDashboard", async (o) => {
+  const actual = await o<typeof import("../lib/computeDashboard")>();
+  return { ...actual, computeDashboard: (d: LocalFinancials) => { if (++worked > 300) throw new Error("worked out without end"); return actual.computeDashboard(d); } };
+});
 import Home from "./page";
 import { DEFAULT_DATA } from "../lib/localData";
 import { computeDashboard } from "../lib/computeDashboard";
@@ -26,7 +32,7 @@ const AT = "2026-11-20T09:00:00.000Z";
 const OFF = { enabled: false, decidedAt: AT };
 const NOV = { ym: "2026-11", value: 480 };
 const account = (o: object) => ({ ...DEFAULT_DATA, income: 3000, syncChoice: OFF, emergencyFundBalance: 500, emergencyFundOpeningBalance: 500, recurringModelNoticeSeen: true, netWorthHistory: [NOV], ...o }) as unknown as LocalFinancials;
-beforeEach(() => { vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date("2026-12-02T10:00:00") }); localStorage.clear(); saves = []; });
+beforeEach(() => { vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date("2026-12-02T10:00:00") }); localStorage.clear(); saves = []; worked = 0; });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 async function open(d: LocalFinancials) {
   given = d;
@@ -45,6 +51,13 @@ it.each([
   await open(account(o));
   expect(december()).toMatchObject({ ym: "2026-12", value: null });
   expect(saves.at(-1)!.netWorthHistory.find((m) => m.ym === "2026-11")).toEqual(NOV);
+});
+
+it("written once: a few saves at most, never again after every save", async () => {
+  await open(account({ assets: [{ id: "a1", name: "Car", value: null, currency: "USD", createdAt: AT }] }));
+  await act(async () => { await vi.advanceTimersByTimeAsync(1500); });
+  expect(saves.length).toBeLessThan(5);
+  expect(december()).toMatchObject({ value: null });
 });
 
 it("a figure stored for the month already: replaced by missing while one is (the month's figure is its last)", async () => {

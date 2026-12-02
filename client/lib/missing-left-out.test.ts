@@ -6,6 +6,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { computeDashboard, computeHoldingsByCurrency, toDebtInputs } from "./computeDashboard";
 import { DEFAULT_DATA, debtPayoff, goalAchievement, type LocalFinancials } from "./localData";
 import { buildReportHtml } from "./printReport";
+import { spentByBucket, spentByCategory } from "./spending";
 import { tripActual } from "./trips";
 import { sheet } from "./foreignCash";
 import { notCountedLine, MISSING_EDIT, MISSING_READD, MISSING_UPDATE } from "./missing";
@@ -88,6 +89,17 @@ describe("what isn't counted is named, for the line under each total", () => {
   });
 });
 
+it("a goal with a figure missing takes no share of what's saved: the other goals' pace is the same", () => {
+  const SAVE = { ...TEA, id: "s1", amount: 50, bucket: "SAVINGS", description: "Save" };
+  const pace = (d: LocalFinancials) => computeDashboard(d).goals.find((g) => g.name === "Cedar bike")!.projection.paceRatio;
+  const base = acct({ transactions: [TEA, SAVE] });
+  expect(pace(base)).toBeGreaterThan(0);
+  expect(pace(base)).toBeLessThan(1);
+  for (const missing of [{ openingAmount: undefined, currentAmount: null }, { targetAmount: null }]) {
+    expect(pace(acct({ transactions: [TEA, SAVE], goals: [BIKE, { ...BIKE, id: "g2", name: "Hazel desk", ...missing }] }))).toBe(pace(base));
+  }
+});
+
 describe("M3: a goal whose target is missing", () => {
   const d = () => plus("goals", { ...BIKE, id: "g2", name: "Dove camera", targetAmount: null, openingAmount: 400 });
   it("what's saved toward it counts in net worth and cash and assets", () => {
@@ -130,6 +142,11 @@ it("M7: the only debt with its minimum missing: no plan, so no debt-free date", 
 });
 
 describe("the other sums, with an entry whose amount is NaN (in memory)", () => {
+  it("the spending rule, as the screens call it with their own lists (Transactions, Categories, This month)", () => {
+    const rows = [TEA, { ...TEA, id: "x9", amount: NaN }, { ...TEA, id: "x8", amount: null }] as unknown as LocalFinancials["transactions"];
+    expect(spentByBucket(rows, (t) => t.amount)).toEqual(spentByBucket([TEA] as unknown as LocalFinancials["transactions"], (t) => t.amount));
+    expect([...spentByCategory(rows, (t) => t.amount)]).toEqual([...spentByCategory([TEA] as unknown as LocalFinancials["transactions"], (t) => t.amount)]);
+  });
   it("a trip's spending", () => {
     const trip = { id: "t1", name: "Fir trip", startDate: "2026-11-28", endDate: "2026-12-05", budgetUSD: 500, createdAt: AT, updatedAt: AT };
     const tagged = (o: object) => acct({ trips: [trip], transactions: [{ ...TEA, tripId: "t1" }, ...[o].filter((r) => Object.keys(r).length)] });
