@@ -53,14 +53,14 @@ function closeOn(d: LocalFinancials, closedAt: string, counted: number, opts: { 
   const record = buildPeriodClose({
     cycleKey: CYCLE, startDay: START_DAY, closedAt: new Date(closedAt), lbpRate: 89_500,
     accounts: [{
-      tb, actual: counted, actualUSD: counted, expectedAtClose: tb.startingBalance, anchoredAt: ANCHOR,
-      ...(opts.note ? { acknowledgement: { note: opts.note, acknowledgedAt: closedAt, discrepancy: counted - tb.startingBalance, startingAt: ANCHOR } } : {}),
+      tb, actual: counted, actualUSD: counted, expectedAtClose: tb.startingBalance!, anchoredAt: ANCHOR,
+      ...(opts.note ? { acknowledgement: { note: opts.note, acknowledgedAt: closedAt, discrepancy: counted - tb.startingBalance!, startingAt: ANCHOR } } : {}),
     }],
     ...(ef2 ? { emergencyFund: { expectedUSD: 1200, countedUSD: 1200 + opts.efDelta!, deltaUSD: opts.efDelta!, transactionId: ef2.id } } : {}),
   });
   return {
     ...d,
-    trackedBalances: (d.trackedBalances ?? []).map((t) => (t.id === tb.id ? reanchorTrackedBalance(t, counted, tb.startingBalance, 89_500, ANCHOR) : t)),
+    trackedBalances: (d.trackedBalances ?? []).map((t) => (t.id === tb.id ? reanchorTrackedBalance(t, counted, tb.startingBalance!, 89_500, ANCHOR) : t)),
     transactions: ef2 ? [ef2, ...(d.transactions ?? [])] : d.transactions,
     periodCloses: [...(d.periodCloses ?? []), record],
   };

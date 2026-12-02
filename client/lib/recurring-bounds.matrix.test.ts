@@ -74,7 +74,7 @@ describe("case 2 — totalAmount + endDate, the endDate binds first", () => {
     // Premise for this case's whole point: byAmount is 9, and the answer is
     // fewer than 9 -- so the endDate, not the cap, is what limits it. A
     // byAmount limit on the walk must therefore not bind here.
-    expect(Math.ceil((r.totalAmount! - 0) / r.amount)).toBe(9);
+    expect(Math.ceil((r.totalAmount! - 0) / r.amount!)).toBe(9);
     expect(remaining!.count).toBe(5); // Aug, Sep, Oct, Nov, Dec
     expect(iso(remaining!.endsOn)).toBe("2026-12-01");
     expect(iso(capacityFreedFrom(r, [], DEFAULT_DATA, asDay(NOW)))).toBe("2026-12-01");

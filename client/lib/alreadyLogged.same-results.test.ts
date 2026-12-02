@@ -22,7 +22,7 @@ function refEarlier(a: StoredTransaction, b: StoredTransaction): boolean {
   return a.id < b.id;
 }
 function reference(r: StoredRecurring, dueISO: string, transactions: readonly StoredTransaction[]): StoredTransaction | null {
-  if (!(r.amount > 0)) return null;
+  if (r.amount === null || !(r.amount > 0)) return null;
   const key = billHintKey(r.name, r.currency);
   const due = refDay(dueISO);
   const half = REF_HALF[r.frequency];
@@ -70,7 +70,8 @@ function generate(seed: number): StoredTransaction[] {
   for (const { r, due } of BILLS) {
     const half = REF_HALF[r.frequency];
     const names = [r.name, r.name.toUpperCase(), `  ${r.name.toLowerCase()}  `, r.name.replace(/ /g, "  "), `${r.name} extra`, pick(BILLS).r.name, ""];
-    const amounts = [r.amount, r.amount * 0.5, r.amount * 1.5, r.amount * 0.5 - 0.01, r.amount * 1.5 + 0.01, r.amount * (0.6 + rand() * 0.8), 0, -r.amount];
+    const ra = r.amount!;
+    const amounts = [ra, ra * 0.5, ra * 1.5, ra * 0.5 - 0.01, ra * 1.5 + 0.01, ra * (0.6 + rand() * 0.8), 0, -ra];
     const offsets = [0, half, -half, half + 1, -(half + 1), Math.round((rand() - 0.5) * 2 * half), 1, -1];
     for (let i = 0; i < 60; i++) {
       const date = addDays(due, pick(offsets));
