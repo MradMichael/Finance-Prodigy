@@ -100,6 +100,9 @@ describe("its sheet starts with the box empty, and saving the rest leaves it mis
   it("Edit debt", () => {
     const writes = sheet((d, c) => <EditDebtSheet debt={d.debts[0]} financials={d} onChange={c} onClose={vi.fn()} />, base({ debts: [LOAN] }));
     expect([box("edit-debt-balance").value, box("edit-debt-apr").value, box("edit-debt-min").value]).toEqual(["", "", ""]);
+    // A number box clears text that isn't a number by itself (browsers warn in the console); what the sheet gave it is the
+    // value attribute React wrote, which must be empty, never "null" (TODO 152, the owner's question 3).
+    expect(box("edit-debt-apr").getAttribute("value")).toBe("");
     fireEvent.change(box("edit-debt-name"), { target: { value: "Birch loan 2" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(writes).toHaveLength(1);
