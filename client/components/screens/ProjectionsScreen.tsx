@@ -323,6 +323,10 @@ export default function ProjectionsScreen({
       }
     }
   }
+  // TODO 152, PR B (owner, before merging #38): a stage at 0 months is "already there" only when nothing
+  // was left out of it. A debt out of the plan (M7) or a goal with a figure missing (M3) leaves its stage
+  // at 0 too, and the step list says so in place of "already there", as "debt-free" never shows then.
+  const leftOutOf: Record<PriorityKey, readonly string[]> = { ef: [], debt: dashData.notCounted.debtPlan, goals: dashData.notCounted.goals };
   // Computed only when asked for, and only once the plan actually reaches
   // the goals stage -- same guard the per-goal rows below already use, so
   // the toggle can never surface dates for a stage the plan never got to.
@@ -596,7 +600,9 @@ export default function ProjectionsScreen({
 
               <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs mt-3" style={{ color: T.mute }}>
                 {priority.map((key, i) => (
-                  <span key={key}>{i + 1}. {PRIORITY_META[key].label}: <span style={{ color: T.text }}>{stages[key].months === 0 ? "already there" : stages[key].dateDisplay ?? "…"}</span></span>
+                  <span key={key}>{i + 1}. {PRIORITY_META[key].label}: {stages[key].months === 0 && leftOutOf[key].length > 0
+                    ? <span style={{ color: T.coral }}>amount missing</span>
+                    : <span style={{ color: T.text }}>{stages[key].months === 0 ? "already there" : stages[key].dateDisplay ?? "…"}</span>}</span>
                 ))}
               </div>
             </>
