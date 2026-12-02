@@ -12,6 +12,7 @@ import EditRecurringSheet from "./EditRecurringSheet";
 import RecurringScreen from "./screens/RecurringScreen";
 import DebtsScreen from "./screens/DebtsScreen";
 import TripsScreen from "./screens/TripsScreen";
+import StatisticsScreen from "./screens/StatisticsScreen";
 import { ThemeProvider } from "../contexts/ThemeContext";
 import { computeDashboard } from "../lib/computeDashboard";
 import { DEFAULT_DATA, derivedDebtBalance, type LocalFinancials, type StoredDebt, type StoredGoal, type StoredRecurring } from "../lib/localData";
@@ -54,13 +55,16 @@ describe("the row says so", () => {
   it("Debts (My Finances): APR and minimum", () => {
     manage(/Debts/, base({ debts: [{ ...LOAN, openingBalance: 900, balance: 900 }] }));
     const row = rowOf("Birch loan");
-    expect(row.textContent).toContain("Amount missing");
-    expect(row.textContent).not.toMatch(/null|NaN|undefined|Infinity/);
+    expect(row.textContent).toContain("APR: Amount missing");
+    expect(row.textContent).toContain("minimum: Amount missing");
+    expect(row.textContent).not.toMatch(/null|NaN|undefined|Infinity|min \$?0/);
   });
   it("Debts screen: APR, minimum and interest", () => {
     const d = base({ debts: [{ ...LOAN, openingBalance: 900, balance: 900 }] });
     render(<ThemeProvider><DebtsScreen financials={d} dashData={computeDashboard(d)} onEdit={vi.fn()} onPay={vi.fn()} {...({} as object)} /></ThemeProvider>);
-    expect(document.body.textContent).toContain("Amount missing");
+    expect(document.body.textContent).toContain("APR Amount missing");
+    expect(document.body.textContent).toContain("Min payment Amount missing");
+    expect(document.body.textContent).toContain("Monthly interest Amount missing");
     expect(document.body.textContent).not.toMatch(/null|NaN|undefined|Infinity/);
   });
   it("Recurring screen: the row, and nothing to confirm", () => {
@@ -69,6 +73,12 @@ describe("the row says so", () => {
     expect(document.body.textContent).toContain("Amount missing");
     expect(document.body.textContent).not.toMatch(/null|NaN|undefined|Infinity/);
     expect(screen.queryByText(/Is it paid/)).toBeNull();
+  });
+  it("Statistics: nothing planned from a missing amount", () => {
+    const d = base({ recurring: [{ ...RENT, startDate: "2026-11-05" }, { ...RENT, id: "r2", name: "Elm gym", amount: 40, startDate: "2026-11-06" }] });
+    render(<ThemeProvider><StatisticsScreen financials={d} dashData={computeDashboard(d)} /></ThemeProvider>);
+    expect(document.body.textContent).toContain("Elm gym");
+    expect(document.body.textContent).not.toContain("Dune rent");
   });
   it("Trips: a lira entry of the trip (it stopped the screen)", () => {
     const d = base({ trips: [{ id: "t1", name: "Fir trip", startDate: "2026-11-28", endDate: "2026-12-05", budgetUSD: 100, createdAt: AT, updatedAt: AT }], transactions: [{ id: "x1", amount: null, currency: "LBP", lbpRateAtEntry: 89_500, bucket: "WANTS", description: "Gum", date: "2026-12-01", paymentMethod: "cash", tripId: "t1", createdAt: AT, updatedAt: AT }, { id: "x2", amount: null, currency: "LBP", bucket: "WANTS", description: "Kebab", date: "2026-12-01", paymentMethod: "cash", createdAt: AT, updatedAt: AT }] });
@@ -117,6 +127,7 @@ describe("its sheet starts with the box empty, and saving the rest leaves it mis
     it("with nothing paid: becomes its opening balance, with no correction entry, and the line says so", () => {
       const writes = sheet((d, c) => <EditDebtSheet debt={d.debts[0]} financials={d} onChange={c} onClose={vi.fn()} />, base({ debts: [LOAN] }));
       expect(screen.getByText("The balance you type becomes this debt's opening balance. No correction entry is added.")).toBeTruthy();
+      expect(screen.queryByText(/Paid off|saved as a correction/)).toBeNull(); // its balance reads 0 until PR B: not the paid-off line
       expect(box("edit-debt-balance").getAttribute("aria-describedby")).toContain("edit-debt-opening-line");
       fireEvent.change(box("edit-debt-balance"), { target: { value: "1000" } });
       fireEvent.click(screen.getByRole("button", { name: "Save" }));

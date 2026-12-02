@@ -16,6 +16,9 @@ import { restoreFromExport } from "./syncMerge";
 import { backUpForSignOut } from "./signOutBackup";
 import { downloadDataFile } from "./exportData";
 import { AMOUNT_MISSING } from "./amount";
+import { buildReportHtml } from "./printReport";
+import { buildMonthlyReport } from "./monthlyReport";
+import { currentCycleKey } from "./period";
 import { fmtCur, money } from "../components/screens/shared";
 import { money as overviewMoney } from "../components/overview/format";
 import { fmtForeign } from "./foreignCash";
@@ -226,6 +229,30 @@ describe("a contribution to a goal whose target is missing", () => {
     const r = applyGoalContribution([{ ...BIKE, targetAmount: 120, currentAmount: 0 } as unknown as StoredGoal], "g1", 50, 89_500, {}, [])!;
     expect(r.goals[0].achievedAt).toBeTruthy();
   });
+});
+
+describe("the printed report and the month's report", () => {
+  const now = new Date("2026-12-01T10:00:00");
+  beforeEach(() => { vi.useFakeTimers({ now, toFake: ["Date"] }); });
+  afterEach(() => { vi.useRealTimers(); });
+  const d = () => account({ debts: [{ ...LOAN, openingBalance: 900, balance: 900 }], goals: [BIKE, { ...BIKE, id: "g2", name: "Dove camera", targetAmount: 1200, currentAmount: 0, openingAmount: 0 }], transactions: [], netWorthHistory: [] });
+  it("printed: the debt's minimum and the goal's target say so", () => {
+    const html = buildReportHtml("U", d(), computeDashboard(d()));
+    const row = (name: string) => html.slice(html.indexOf(name), html.indexOf("</tr>", html.indexOf(name)));
+    expect(row("Loan")).toContain("Amount missing");
+    expect(row("Loan")).not.toMatch(/\$0\/mo/);
+    expect(row("Bike")).toContain("Amount missing");
+    expect(row("Dove camera")).toContain("$1,200");
+  });
+  it("the month's report: no line for a goal with no target", () => {
+    const r = buildMonthlyReport(d(), currentCycleKey(now, 1), now);
+    expect(r.goals.map((g) => g.name)).toEqual(["Dove camera"]);
+  });
+});
+
+it("a figure not a number in memory counts as nothing too", () => {
+  const x = computeDashboard(account({ assets: [{ ...CAR, value: NaN }, { ...CAR, id: "a2", value: Infinity }], netWorthHistory: [] }));
+  expect(x.netWorth.total).toBe(100);
 });
 
 it("sums take nothing for a missing figure, as before #36", () => {
