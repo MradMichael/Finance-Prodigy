@@ -4,7 +4,8 @@ import { useState, useRef } from "react";
 import { useDialogFocus } from "./useDialogFocus";
 import { useDismiss } from "./useDismiss";
 import type { LocalFinancials, StoredDebt } from "../lib/localData";
-import { derivedDebtBalance, debtPayoff, buildDebtAdjustmentTx, roundMoney, moneyMaxFor, edited, lbpRateOf, fmtDate } from "../lib/localData";
+import { derivedDebtBalance, debtPaidSoFar, debtPayoff, buildDebtAdjustmentTx, roundMoney, moneyMaxFor, edited, lbpRateOf, fmtDate } from "../lib/localData";
+import { fmtCur } from "./screens/shared";
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, DateFieldDMY } from "./form/Primitives";
 import { parseAmount } from "../lib/amount";
@@ -33,8 +34,11 @@ export default function EditDebtSheet({
   const update = (patch: Partial<LocalFinancials>) => onChange({ ...financials, ...patch });
 
   const [name,    setName]    = useState(debt.name);
-  const [apr,     setApr]     = useState(String(debt.apr));
-  const [min,     setMin]     = useState(String(debt.minPayment));
+  // TODO 152: a missing figure starts empty, never "null" or 0, and stays missing unless a figure is typed.
+  const [apr,     setApr]     = useState(debt.apr === null ? "" : String(debt.apr));
+  const [min,     setMin]     = useState(debt.minPayment === null ? "" : String(debt.minPayment));
+  const balanceMissing = debt.openingBalance === null;
+  const paidSoFar = roundMoney(debtPaidSoFar(debt, financials.transactions, financials));
   const [opened,  setOpened]  = useState(debt.openedDate ?? "");
   // Phase 2.6.4 step 3: null = show the live derived value. What is typed is a draft until Save (TODO 147).
   const [balanceInput, setBalanceInput] = useState<string | null>(null);
@@ -55,13 +59,23 @@ export default function EditDebtSheet({
     // A different Balance is a correction entry, in this same write; the debt's own openingBalance isn't edited. Mirrors
     // SetupScreen's commitEfBalance, but with the OPPOSITE sign: derivedDebtBalance SUBTRACTS from openingBalance
     // (derivedEfBalance ADDS contributions), so a correction here is `current - stated`, not `stated - current`.
+    const typedApr = parseAmount(apr), typedMin = parseAmount(min);
+    const kept = { apr: typedApr === null ? (debt.apr === null ? null : 0) : Math.max(0, typedApr), minPayment: typedMin ?? (debt.minPayment === null ? null : 0) };
+    // TODO 152 (owner, 2026-12-01): a debt whose balance is missing has no figure to correct. A balance typed for it becomes
+    // its opening balance, with what's been paid to it added, so its balance is what was typed; no correction entry.
+    if (balanceMissing) {
+      const typed = typedBalance();
+      const opening = typed === null ? null : roundMoney(typed + paidSoFar);
+      update({ debts: financials.debts.map((d) => d.id !== debt.id ? d : edited({ ...d, name: name.trim(), ...kept, openedDate: opened || undefined, ...(opening === null ? {} : { openingBalance: opening, balance: opening }) })) });
+      onClose();
+      return;
+    }
     const stated = typedBalance() ?? balance;
     const delta = roundMoney(balance - stated);
     update({
       debts: financials.debts.map((d) => d.id !== debt.id ? d : edited({
         ...d, name: name.trim(),
-        apr: Math.max(0, parseAmount(apr) ?? 0),
-        minPayment: parseAmount(min) ?? 0,
+        ...kept,
         openedDate: opened || undefined,
       })),
       ...(delta !== 0 ? { transactions: [buildDebtAdjustmentTx(debt, delta, { stated, base: balance }), ...financials.transactions] } : {}),
@@ -101,18 +115,25 @@ export default function EditDebtSheet({
                 type="number" inputMode="decimal" min="0" step="1"
                 className="w-full rounded-lg px-3 py-2 text-sm tabular-nums"
                 style={{ background: T.ink, border: `1px solid ${T.line}`, color: T.text, outline: "none" }}
-                value={balanceInput ?? balance}
+                value={balanceInput ?? (balanceMissing ? "" : balance)}
                 onChange={(e) => setBalanceInput(e.target.value)}
                 // Left empty, it shows the balance again: the placeholder would read as a 0 that Save doesn't write.
                 onBlur={() => { if (typedBalance() === null) setBalanceInput(null); }}
                 placeholder="0"
-                aria-describedby={payoff.paidOff ? "edit-debt-paid-off" : undefined}
+                aria-describedby={balanceMissing ? "edit-debt-opening-line" : payoff.paidOff ? "edit-debt-paid-off" : undefined}
               />
             </div>
             <div><Label htmlFor="edit-debt-apr">APR (%)</Label><FocusInput id="edit-debt-apr" type="number" inputMode="decimal" min="0" step="0.1" value={apr} onChange={(e) => setApr(e.target.value)} placeholder="0" /></div>
             <div><Label htmlFor="edit-debt-min">Min/mo</Label><MoneyInput id="edit-debt-min" value={min} onChange={setMin} placeholder="0" max={moneyMaxFor(debt.currency, lbpRateOf(financials))} /></div>
           </div>
-          {payoff.paidOff && (
+          {balanceMissing && (
+            <p id="edit-debt-opening-line" className="text-[11px] px-1" style={{ color: T.mute }}>
+              {paidSoFar > 0
+                ? `The balance you type, plus the ${fmtCur(paidSoFar, debt.currency)} already paid, becomes this debt's opening balance. No correction entry is added.`
+                : "The balance you type becomes this debt's opening balance. No correction entry is added."}
+            </p>
+          )}
+          {payoff.paidOff && !balanceMissing && (
             <p id="edit-debt-paid-off" className="text-[11px] px-1" style={{ color: T.mute }}>
               {payoff.on
                 ? `Paid off on ${fmtDate(payoff.on)}. Type a balance only if you still owe something; it's saved as a correction.`

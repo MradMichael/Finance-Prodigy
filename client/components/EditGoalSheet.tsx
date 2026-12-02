@@ -31,8 +31,10 @@ export default function EditGoalSheet({
 
   const [name,    setName]    = useState(goal.name);
   const [emoji,   setEmoji]   = useState(goal.emoji);
-  const [target,  setTarget]  = useState(String(goal.targetAmount));
-  const [current, setCurrent] = useState(String(goalProgress(goal, financials)));
+  // TODO 152: a missing figure starts empty, never "null" or 0.
+  const savedMissing = goal.openingAmount == null && goal.currentAmount === null;
+  const [target,  setTarget]  = useState(goal.targetAmount === null ? "" : String(goal.targetAmount));
+  const [current, setCurrent] = useState(savedMissing ? "" : String(goalProgress(goal, financials)));
   const [date,    setDate]    = useState(goal.targetDate);
 
   function save() {
@@ -49,17 +51,19 @@ export default function EditGoalSheet({
     // Review fix 1 (owner, 2026-11-10): an empty or non-numeric "Saved" box is NO CHANGE, so it reads as what's
     // saved now. It used to read as 0 (`|| 0`): one cleared box and a Save wrote a correction for minus everything
     // saved and cleared the achieved stamp. A typed 0 is still 0.
-    const currentNum = parseAmount(current) ?? progress;
-    const delta = roundMoney(currentNum - progress);
+    const typedSaved = parseAmount(current);
+    // TODO 152: a missing stored total stays missing unless a figure is typed.
+    const currentNum = typedSaved ?? (savedMissing ? null : progress);
+    const delta = currentNum === null ? 0 : roundMoney(currentNum - progress); // only a goal not yet migrated can have none
     update({
       goals: financials.goals.map((g) => g.id !== goal.id ? g : edited({
         ...g, name: name.trim(), emoji: emoji || "🎯",
-        targetAmount: targetNum, targetDate: date, ...(migrated ? {} : { currentAmount: currentNum }),
+        targetAmount: targetNum, targetDate: date, ...(migrated || currentNum === null ? {} : { currentAmount: currentNum }),
         // Review fix 2 (owner, 2026-11-10): the LOCAL day, as a contribution stamps it (TIME-02). toISOString() is
         // the UTC instant, and the screens show its first ten characters: a day early after local midnight east of UTC.
-        achievedAt: currentNum >= targetNum ? (g.achievedAt ?? todayISO()) : undefined,
+        achievedAt: currentNum === null ? g.achievedAt : currentNum >= targetNum ? (g.achievedAt ?? todayISO()) : undefined,
       })),
-      ...(migrated && delta !== 0 ? { transactions: [buildGoalCorrectionTx(goal, delta, { stated: currentNum, base: progress }), ...financials.transactions] } : {}),
+      ...(migrated && delta !== 0 ? { transactions: [buildGoalCorrectionTx(goal, delta, { stated: currentNum ?? progress, base: progress }), ...financials.transactions] } : {}),
     });
     onClose();
   }

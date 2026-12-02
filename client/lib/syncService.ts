@@ -4,7 +4,6 @@ import type { LocalFinancials, StoredTransaction, SettingKey } from "./localData
 import { isEmptyFinancials, isFromNewerVersion, migrateIfOlder, schemaVersionOf, CURRENT_SCHEMA_VERSION, BUDGET_RULES, DELETED_COLLECTIONS } from "./localData";
 import { mergeFinancials, stableStringify, unknownFieldsOf, MERGED_FIELDS, RULE_FIELDS, type MergeFinancialsResult, type MergeClash } from "./syncMerge";
 import { cycleLabelLong, dayLabel } from "./period";
-import { readableNumbers } from "./readableNumbers";
 import { getSyncToken } from "./crypto";
 import { getRecoveryTokenForSync, getSession } from "./auth";
 import { loadSeen, saveSeen } from "./syncSeen";
@@ -426,7 +425,7 @@ export async function pullFromServer(
     if (json === null || typeof json.syncedAt !== "string" || !("data" in json)) {
       return { ok: false, error: serverTrouble(res.status) }; // not our reply (session 41)
     }
-    return { ok: true, data: readableNumbers(json.data as LocalFinancials), syncedAt: json.syncedAt, hasRecoveryCode: json.hasRecoveryCode === true };
+    return { ok: true, data: json.data as LocalFinancials, syncedAt: json.syncedAt, hasRecoveryCode: json.hasRecoveryCode === true };
   } catch {
     return { ok: false, unreachable: true, error: UNREACHABLE };
   }

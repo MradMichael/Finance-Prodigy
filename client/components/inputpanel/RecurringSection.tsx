@@ -12,7 +12,7 @@ import { LOGGED_TEXT, loggedEntries } from "../../lib/alreadyLogged";
 import { useLoggedLink, LinkedNotice, FoundLine, foundLineId, choiceStyles, type LinkLogged } from "../LoggedLink";
 import CategoryOptions from "../form/CategoryOptions";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY } from "../form/Primitives";
-import { parseAmount } from "../../lib/amount";
+import { parseAmount, AMOUNT_MISSING, isMissing } from "../../lib/amount";
 
 /** Recurring Payments: its form's state. InputPanel calls this, so the state lives there and what is typed survives closing the section, as before the move. */
 export function useRecurringForm() {
@@ -164,7 +164,7 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
                               <wbr /><span className="ml-1.5 text-[9px] uppercase tracking-wider px-1 rounded" style={{ background: cur === "LBP" ? T.brass + "22" : T.jade + "15", color: cur === "LBP" ? T.brass : T.jade }}>{cur}</span>
                             </p>
                             <p className="text-[10px] mt-0.5 tabular-nums" style={{ color: T.mute }}>
-                              {sym}{r.amount.toLocaleString("en-US")} · {FREQ_LABELS[r.frequency]}
+                              {isMissing(r.amount) ? AMOUNT_MISSING : `${sym}${r.amount.toLocaleString("en-US")}`} · {FREQ_LABELS[r.frequency]}
                               <span style={{ color: b.color }}> · {b.label}</span>
                             </p>
                             {r.createdAt && (
@@ -193,9 +193,11 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
                             )}
                           </div>
                           <div className="flex flex-col items-end gap-1 flex-shrink-0">
+                            {!isMissing(r.amount) && ( // TODO 152: no monthly figure from a missing amount
                             <span className="text-xs font-semibold tabular-nums" style={{ color: b.color }}>
                               {sym}{Math.round(mo).toLocaleString("en-US")}<span className="font-normal" style={{ color: T.mute }}>/mo</span>
                             </span>
+                            )}
                             {/* AUDIT 2.4.175 (owner, session 65; session 58's form): the 70% fading moved from this group
                                 to its two icon-only buttons (edit, delete), which keep their look (edit 70%, 56% on hover;
                                 delete 70%), so "Confirm" and "+extra", 10 px text, reach 4.5:1 in every theme. Those two
@@ -219,7 +221,7 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
                                   {loggingRecurringIds?.has(r.id) ? "Confirming…" : justConfirmed ? "Confirmed ✓" : "Confirm"}
                                 </button>
                               )}
-                              {!ended && (
+                              {!ended && !isMissing(r.amount) && ( // TODO 152: no extra payment logged against a missing amount
                                 <button
                                   onClick={() => { setExtraRecId(isAddingExtra ? null : r.id); setExtraRecAmt(""); }}
                                   aria-label="Log an extra payment"

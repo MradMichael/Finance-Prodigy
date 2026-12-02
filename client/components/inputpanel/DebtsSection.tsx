@@ -10,7 +10,7 @@ import type { LbpAbout } from "../LbpMistypeDialog";
 import { useTheme } from "../../contexts/ThemeContext";
 import { fmtCur } from "../screens/shared";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY } from "../form/Primitives";
-import { parseAmount } from "../../lib/amount";
+import { parseAmount, AMOUNT_MISSING } from "../../lib/amount";
 
 /** Debts: its form's state. InputPanel calls this, so the state lives there and what is typed survives closing the section, as before the move. */
 export function useDebtForm() {
@@ -105,7 +105,7 @@ export default function DebtsSection({ financials, update, lbpRate, onEdit, onPa
                       )}
                     </p>
                     <p className="text-[10px] tabular-nums mt-0.5" style={{ color: T.mute }}>
-                      {fmtCur(balance, d.currency)} · {d.apr}% APR · min {fmtCur(d.minPayment, d.currency)}/mo
+                      {fmtCur(balance, d.currency)} · {d.apr === null ? `APR: ${AMOUNT_MISSING}` : `${d.apr}% APR`} · {d.minPayment === null ? `minimum: ${AMOUNT_MISSING}` : `min ${fmtCur(d.minPayment, d.currency)}/mo`}
                     </p>
                     {(d.openedDate || d.createdAt || payoff.on) && (
                       <p className="text-[9px] mt-1" style={{ color: T.mute }}>

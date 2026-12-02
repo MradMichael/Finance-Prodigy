@@ -7,8 +7,7 @@ import { stableStringify, tieBreak } from "./canonical";
 import { type CalendarDay, asCalendarDay, storedDay, calendarDayOf, todayCalendarDay, dayStart, occurrenceDay, addDays } from "./calendarDay";
 export type { CycleKey, CalendarKey, CycleHistory, CalendarHistory } from "./period";
 import type { StoredTrip } from "./trips";
-import { parseAmount } from "./amount";
-import { readableNumbers } from "./readableNumbers";
+import { parseAmount, orZero, isMissing } from "./amount";
 
 export type Currency = "USD" | "LBP";
 export type PaymentMethod = "cash" | "card" | "other";
@@ -182,7 +181,7 @@ export interface PeriodCloseAccount {
    * was exhaustive.
    */
   priorState: {
-    startingBalance: number;
+    startingBalance: number | null; // TODO 152: as the balance held it
     startingDate: string;
     startingAt?: string;
     actualBalance?: number;
@@ -617,11 +616,11 @@ export interface StoredGoal {
   id: string;
   name: string;
   emoji: string;
-  targetAmount: number;
+  targetAmount: number | null; // TODO 152: null when stored as not-a-number (a missing amount)
   // LEGACY since schema v7 (plan H 5a, session 5): no longer written after
   // a goal is created, and read only by older clients. Progress is
   // goalProgress(): openingAmount + the goal's live contributions.
-  currentAmount: number;
+  currentAmount: number | null; // TODO 152: null when stored as not-a-number (a missing amount)
   // Schema v7: progress the ledger doesn't hold -- the stored total minus the
   // goal's live contributions at the migration, or what a new goal starts
   // with. Can be negative (a stored total smaller than its contributions);
@@ -670,7 +669,7 @@ export interface TrackedBalance {
   name: string;             // "Cash", "Chase Checking"…
   paymentMethod: PaymentMethod;
   cardId?: string;          // set when paymentMethod === "card" — which saved card this tracks
-  startingBalance: number;
+  startingBalance: number | null; // TODO 152: null when stored as not-a-number (a missing amount)
   startingDate: string;     // YYYY-MM-DD
   currency: Currency;
   // Rate at startingDate only. A TrackedBalance actually has TWO
@@ -710,7 +709,7 @@ export interface TrackedBalance {
 export interface StoredAsset {
   id: string;
   name: string;      // e.g. "Car", "Brokerage account"
-  value: number;
+  value: number | null; // TODO 152: null when stored as not-a-number (a missing amount)
   currency: Currency;
   lbpRateAtEntry?: number;
   createdAt: string; // ISO
@@ -721,9 +720,9 @@ export interface StoredAsset {
 export interface StoredDebt {
   id: string;
   name: string;
-  balance: number;
-  apr: number;
-  minPayment: number;
+  balance: number | null; // TODO 152: null when stored as not-a-number (a missing amount)
+  apr: number | null; // TODO 152: null when stored as not-a-number (a missing amount)
+  minPayment: number | null; // TODO 152: null when stored as not-a-number (a missing amount)
   // Added in schema v2 -- see StoredGoal.currency's comment, same reasoning.
   currency: Currency;
   lbpRateAtEntry?: number;
@@ -741,7 +740,7 @@ export interface StoredDebt {
   // minus every linked (debtId-matching) transaction since. Migration
   // snapshots the CURRENT `balance` into this, once, non-clobbering --
   // nothing retroactive, the balance a user already saw doesn't change.
-  openingBalance: number;
+  openingBalance: number | null; // TODO 152: null when stored as not-a-number (a missing amount)
   // Plan H 5b: when a person last edited this record. Stamped by every user edit, never by an automatic write; it orders only a two-sided clash (the fingerprint rule decides everything else).
   updatedAt?: string;
 }
@@ -779,7 +778,7 @@ export interface StoredRecurring {
   id: string;
   name: string;
   emoji: string;
-  amount: number;
+  amount: number | null; // TODO 152: null when stored as not-a-number (a missing amount)
   currency: Currency;
   // Deliberately NEVER populated, unlike every other currency-bearing type
   // -- kept only for structural consistency across the monetary-record
@@ -994,7 +993,7 @@ export interface LocalFinancials {
   assets: StoredAsset[];
   trackedBalances: TrackedBalance[];
   /** One entry per calendar month (YYYY-MM), appended/updated as the dashboard is computed — powers the net worth trend chart. */
-  netWorthHistory: CalendarHistory;
+  netWorthHistory: CalendarHistory<{ value: number | null }>; // TODO 152: a month stored without a figure stays stored, and is skipped where months are read
   /** One entry per calendar month (YYYY-MM) that `income` actually changed in — lets past months be judged against what income was *then*, not whatever it is today. Absent/empty on accounts predating this field. */
   incomeHistory?: CycleHistory;
   /** Same idea as incomeHistory, for `lbpRate` — LBP is volatile enough that using today's rate to re-convert a past month's LBP transactions silently rewrites history every time the rate is updated. */
@@ -1595,7 +1594,8 @@ function addGoalOpenings(d: LocalFinancials): LocalFinancials {
   return {
     ...withFrozen,
     schemaVersion: 7,
-    goals: (d.goals ?? []).map((g) => (g.openingAmount != null ? g : { ...g, openingAmount: roundMoney(g.currentAmount - goalContributions(g, withFrozen)) })),
+    // TODO 152: a goal whose stored total is missing gets no opening made up for it.
+    goals: (d.goals ?? []).map((g) => (g.openingAmount != null || g.currentAmount === null ? g : { ...g, openingAmount: roundMoney(g.currentAmount - goalContributions(g, withFrozen)) })),
   };
 }
 /**
@@ -1688,7 +1688,7 @@ function movePaidOffFlag(d: LocalFinancials): LocalFinancials {
   const debts = (d.debts ?? []).map((deb) => {
     const { paidOffAt, ...rest } = deb as StoredDebt & { paidOffAt?: string };
     if (paidOffAt === undefined) return deb;
-    return paidOffAt && rest.openingBalance <= 0 && !rest.paidOffBeforeLedger ? { ...rest, paidOffBeforeLedger: paidOffAt } : rest;
+    return paidOffAt && rest.openingBalance !== null && rest.openingBalance <= 0 && !rest.paidOffBeforeLedger ? { ...rest, paidOffBeforeLedger: paidOffAt } : rest;
   });
   return { ...d, schemaVersion: 10, debts };
 }
@@ -1733,7 +1733,7 @@ export function isFromNewerVersion(raw: unknown): boolean {
  * before it gets here (isFromNewerVersion).
  */
 export function migrateIfOlder(raw: LocalFinancials): LocalFinancials {
-  return schemaVersionOf(raw) < CURRENT_SCHEMA_VERSION ? migrateFinancials(raw) : readableNumbers(raw);
+  return schemaVersionOf(raw) < CURRENT_SCHEMA_VERSION ? migrateFinancials(raw) : raw;
 }
 
 /**
@@ -1783,7 +1783,7 @@ export function migrateFinancials(raw: unknown, migrations: typeof MIGRATIONS = 
   for (const step of migrations) {
     if (data.schemaVersion === step.fromVersion) data = step.migrate(data);
   }
-  return readableNumbers({ // TODO 150: a figure stored as not-a-number, in every load and save
+  return {
     // Travel slice 0: a copy from newer code keeps its own version. Stamped
     // with this one, newer code would take it for an older copy and run its
     // own steps on it again. No step here ran on it (each needs an exact
@@ -1795,7 +1795,7 @@ export function migrateFinancials(raw: unknown, migrations: typeof MIGRATIONS = 
     // missing the field -- shouldn't happen in practice, but the type
     // promises a real number, not undefined.
     emergencyFundOpeningBalance: data.emergencyFundOpeningBalance ?? data.emergencyFundBalance,
-  });
+  };
 }
 
 /**
@@ -3115,7 +3115,7 @@ export function isPaidThisCycle(r: StoredRecurring, asOf: Date = new Date()): bo
 export function monthlyEquivalent(r: StoredRecurring, asOf: Date = new Date()): number {
   if (!isRecurringActive(r, asOf)) return 0;
   if (isPaidThisCycle(r, asOf)) return 0;
-  return r.amount * FREQ_MONTHLY[r.frequency];
+  return orZero(r.amount) * FREQ_MONTHLY[r.frequency];
 }
 
 /**
@@ -3142,7 +3142,7 @@ export function nominalMonthlyEquivalent(
 ): number {
   if (!isRecurringActive(r, asOf)) return 0;
   if (r.totalAmount != null && r.totalAmount > 0 && recurringPaidSoFar(r, transactions, data) >= r.totalAmount) return 0;
-  return r.amount * FREQ_MONTHLY[r.frequency];
+  return orZero(r.amount) * FREQ_MONTHLY[r.frequency];
 }
 
 /**
@@ -3176,7 +3176,7 @@ const MONTH_FREQ_LENGTH: Partial<Record<RecurringFrequency, number>> = {
  */
 function withinRecurringBounds(r: StoredRecurring, candidate: Date, cycleIndex: number): boolean {
   if (r.endDate && candidate > new Date(r.endDate)) return false;
-  if (r.totalAmount != null && r.totalAmount > 0 && r.amount > 0 && (cycleIndex + 1) * r.amount > r.totalAmount) return false;
+  if (r.totalAmount != null && r.totalAmount > 0 && r.amount !== null && r.amount > 0 && (cycleIndex + 1) * r.amount > r.totalAmount) return false;
   return true;
 }
 
@@ -3288,7 +3288,7 @@ export function nextOccurrence(r: StoredRecurring, asOf: CalendarDay = todayCale
  * the cap.
  */
 export function recurringPaidSoFar(r: StoredRecurring, transactions: StoredTransaction[], data: LocalFinancials): number {
-  if (!r.totalAmount || r.amount <= 0) return 0;
+  if (!r.totalAmount || r.amount === null || r.amount <= 0) return 0;
   // Phase 2.6.3b: a soft-deleted confirming transaction no longer counts --
   // same reasoning as isCycleConfirmed above.
   // Item 3d (owner, session 25): each row in the item's own currency, at the
@@ -3314,7 +3314,7 @@ export function recurringPaidSoFar(r: StoredRecurring, transactions: StoredTrans
  * correct only through an explicit action, never the reverse.
  */
 export function pendingBackfillCycles(r: StoredRecurring, transactions: StoredTransaction[]): Date[] {
-  if (!r.confirmCutoverDate || !r.totalAmount) return [];
+  if (!r.confirmCutoverDate || !r.totalAmount || isMissing(r.amount)) return [];
   const cutover = storedDay(r.confirmCutoverDate);
   const uncapped: StoredRecurring = { ...r, totalAmount: null };
   return dueCycles(uncapped, storedDay(r.startDate), cutover)
@@ -3356,6 +3356,7 @@ export function pendingBackfillCycles(r: StoredRecurring, transactions: StoredTr
  * StoredRecurring's own comment).
  */
 export function buildRecurringPaymentLog(r: StoredRecurring, lbpRate: number, now: Date = new Date()): { tx: StoredTransaction; cycleYm: string } | null {
+  if (isMissing(r.amount)) return null; // TODO 152: no entry from a missing amount
   const due = nextOccurrence(r, calendarDayOf(now));
   if (!due) return null;
   const dueISO = due.toISOString().slice(0, 10);
@@ -3465,6 +3466,7 @@ export function remainingInstallments(
     return cycles.length ? { count: cycles.length, endsOn: cycles[cycles.length - 1] } : null;
   }
 
+  if (isMissing(r.amount)) return null; // TODO 152: no instalments worked out from a missing amount
   const remainingAmount = r.totalAmount - recurringPaidSoFar(r, transactions, data);
   if (remainingAmount <= 0) return null;
   const byAmount = Math.ceil(remainingAmount / r.amount);
@@ -3683,7 +3685,8 @@ export function isCycleOverdue(r: StoredRecurring, dueDate: Date, asOf: Calendar
  * `cycleDate` is always `dueDate`, so isCycleConfirmed can't lose track of
  * which cycle this is just because it was paid a few days late.
  */
-export function buildRecurringConfirmLog(r: StoredRecurring, lbpRate: number, dueDate: Date, paidDate: Date = dueDate): { tx: StoredTransaction; cycleYm: string } {
+export function buildRecurringConfirmLog(r: StoredRecurring, lbpRate: number, dueDate: Date, paidDate: Date = dueDate): { tx: StoredTransaction; cycleYm: string } | null {
+  if (isMissing(r.amount)) return null; // TODO 152: no entry from a missing amount
   const dueISO = dueDate.toISOString().slice(0, 10);
   const paidISO = paidDate.toISOString().slice(0, 10);
   const cycleYm = dueISO.slice(0, 7);
@@ -3726,6 +3729,7 @@ export function buildRecurringConfirmLog(r: StoredRecurring, lbpRate: number, du
  * must skip past all of them, not just the first.
  */
 export function nextConfirmTarget(r: StoredRecurring, transactions: StoredTransaction[], data: LocalFinancials, asOf: CalendarDay): { dueDate: Date; overdueCount: number } | null {
+  if (isMissing(r.amount)) return null; // TODO 152: nothing to confirm, so nothing is asked
   if (r.totalAmount != null && r.totalAmount > 0 && recurringPaidSoFar(r, transactions, data) >= r.totalAmount) return null;
   const uncapped: StoredRecurring = r.totalAmount != null ? { ...r, totalAmount: null } : r;
   const from = storedDay(r.confirmCutoverDate ?? r.startDate);
@@ -3871,12 +3875,12 @@ export function applyGoalContribution(
   const migrated = goal.openingAmount != null;
   const progress = migrated
     ? goalProgress(goal, { ...DEFAULT_DATA, lbpRate, transactions: [...transactions, transaction] } as LocalFinancials)
-    : roundMoney(goal.currentAmount + amount);
+    : roundMoney(orZero(goal.currentAmount) + amount);
   const updatedGoals = goals.map((g) => {
     if (g.id !== goalId) return g;
     const bumped = migrated ? g : { ...g, currentAmount: progress };
     // TIME-02: the LOCAL day; toISOString() is the UTC one, a day early after local midnight east of UTC.
-    return progress >= g.targetAmount && !g.achievedAt ? { ...bumped, achievedAt: todayISO() } : bumped;
+    return g.targetAmount !== null && progress >= g.targetAmount && !g.achievedAt ? { ...bumped, achievedAt: todayISO() } : bumped; // TODO 152: never against a missing target
   });
   return { goals: updatedGoals, transaction };
 }
@@ -3921,7 +3925,7 @@ export function goalContributions(g: StoredGoal, d: LocalFinancials): number {
  * goal not yet migrated (no openingAmount) reads its stored total, as before.
  */
 export function goalProgress(g: StoredGoal, d: LocalFinancials): number {
-  return g.openingAmount == null ? g.currentAmount : roundMoney(g.openingAmount + goalContributions(g, d));
+  return g.openingAmount == null ? orZero(g.currentAmount) : roundMoney(g.openingAmount + goalContributions(g, d));
 }
 
 /**
@@ -3942,7 +3946,8 @@ export function goalProgress(g: StoredGoal, d: LocalFinancials): number {
  * that date, and 2.8.4 stops writing it.
  */
 export function goalAchievement(g: StoredGoal, d: LocalFinancials): { achieved: boolean; on: string | null } {
-  if (!(g.targetAmount <= 0 || goalProgress(g, d) >= g.targetAmount)) return { achieved: false, on: null };
+  const target = orZero(g.targetAmount); // TODO 152, PR B: a missing target isn't a target of 0
+  if (!(target <= 0 || goalProgress(g, d) >= target)) return { achieved: false, on: null };
   if (g.openingAmount == null) return { achieved: true, on: localDayOfStamp(g.achievedAt) };
   const rows = (d.transactions ?? [])
     .filter((t) => t.goalId === g.id && t.deletedAt == null && t.purgedAt == null)
@@ -3955,7 +3960,7 @@ export function goalAchievement(g: StoredGoal, d: LocalFinancials): { achieved: 
   for (const t of rows) {
     sum += contributionToGoal(t, g, d);
     const after = roundMoney(g.openingAmount + roundMoney(sum));
-    if (before < g.targetAmount && after >= g.targetAmount) on = t.date;
+    if (before < target && after >= target) on = t.date;
     before = after;
   }
   return { achieved: true, on: on ?? localDayOfStamp(g.achievedAt) };
@@ -3998,7 +4003,7 @@ function localDayOfStamp(stamp: string | undefined): string | null {
 export function negativeGoalOpenings(d: LocalFinancials): { id: string; name: string; currency: Currency; storedTotal: number; contributions: number; openingAmount: number }[] {
   return (d.goals ?? [])
     .filter((g) => (g.openingAmount ?? 0) < 0)
-    .map((g) => ({ id: g.id, name: g.name, currency: g.currency, storedTotal: g.currentAmount, contributions: goalContributions(g, d), openingAmount: g.openingAmount! }));
+    .map((g) => ({ id: g.id, name: g.name, currency: g.currency, storedTotal: orZero(g.currentAmount), contributions: goalContributions(g, d), openingAmount: g.openingAmount! }));
 }
 
 /**
@@ -4070,7 +4075,7 @@ export function buildLoanReceiptTx(
 ): StoredTransaction {
   const now = new Date().toISOString();
   return {
-    id: uid(), amount: Math.abs(debt.openingBalance), currency: debt.currency, bucket: "TRANSFER",
+    id: uid(), amount: Math.abs(orZero(debt.openingBalance)), currency: debt.currency, bucket: "TRANSFER",
     description: `Borrowed: ${debt.name}`, date,
     paymentMethod: pool.paymentMethod,
     ...(pool.paymentMethod === "card" && pool.cardId ? { cardId: pool.cardId, cardLabel: pool.cardLabel } : {}),
@@ -4520,12 +4525,18 @@ export function derivedEfBalance(data: LocalFinancials): number {
  * calculation (mirrors efAmount's own comment on derivedEfBalance).
  */
 export function derivedDebtBalance(debt: StoredDebt, transactions: StoredTransaction[], data: LocalFinancials): number {
-  // Session 24, item 3 (DI-03): a linked transaction in the other currency converts into the debt's, at the
-  // rate on the payment's own day (plan J). It was subtracted raw: L£1,000,000 cleared a $1,200 debt.
-  const paid = transactions
+  return roundMoney(Math.max(0, orZero(debt.openingBalance) - debtPaidSoFar(debt, transactions, data)));
+}
+
+/**
+ * What's been paid to a debt (and corrected), in the debt's currency. Session 24, item 3 (DI-03): a linked transaction in
+ * the other currency converts into the debt's, at the rate on the payment's own day (plan J). It was subtracted raw:
+ * L£1,000,000 cleared a $1,200 debt. TODO 152: Edit debt adds it to a balance typed for a debt whose balance is missing.
+ */
+export function debtPaidSoFar(debt: StoredDebt, transactions: StoredTransaction[], data: LocalFinancials): number {
+  return transactions
     .filter((t) => t.debtId === debt.id && t.deletedAt == null)
     .reduce((s, t) => s + inCurrencyOn(data, t.amount + (t.debtAdjustment ?? 0), t.currency, debt.currency, t.date), 0);
-  return roundMoney(Math.max(0, debt.openingBalance - paid));
 }
 
 /**
@@ -4543,7 +4554,7 @@ export function debtPayoff(debt: StoredDebt, transactions: StoredTransaction[], 
   const rows = transactions
     .filter((t) => t.debtId === debt.id && t.deletedAt == null)
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.createdAt ?? "") < (b.createdAt ?? "") ? -1 : (a.createdAt ?? "") > (b.createdAt ?? "") ? 1 : 0));
-  let balance = debt.openingBalance;
+  let balance = orZero(debt.openingBalance);
   let on: string | null = null;
   for (const t of rows) {
     const before = roundMoney(balance);

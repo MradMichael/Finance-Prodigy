@@ -5,6 +5,7 @@ import { fmtDate, toUSD as toUSDShared, derivedDebtBalance, lbpRateOf, debtPayof
 import type { computeDashboard } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, NUMS, money, fmtCur } from "./shared";
+import { AMOUNT_MISSING, orZero } from "../../lib/amount";
 
 export default function DebtsScreen({ financials, dashData, onEdit, onPay }: { financials: LocalFinancials; dashData: ReturnType<typeof computeDashboard>; onEdit: (id: string) => void; onPay: (id: string) => void }) {
   const T = useTheme();
@@ -26,7 +27,7 @@ export default function DebtsScreen({ financials, dashData, onEdit, onPay }: { f
   // only sensible display for a combined figure (same reasoning as every
   // other cross-record aggregation in Phase 1.4).
   const totalBal  = activeDebts.reduce((s, d) => s + toUSDShared(debtBalances.get(d.id) ?? 0, d.currency, lbpRate), 0);
-  const totalMin  = activeDebts.reduce((s, d) => s + toUSDShared(d.minPayment, d.currency, lbpRate), 0);
+  const totalMin  = activeDebts.reduce((s, d) => s + toUSDShared(orZero(d.minPayment), d.currency, lbpRate), 0);
   const plan      = dashData.debt.plan;
 
   return (
@@ -116,7 +117,7 @@ export default function DebtsScreen({ financials, dashData, onEdit, onPay }: { f
           <div className="space-y-3">
             {financials.debts.map((d) => {
                 const balance = debtBalances.get(d.id) ?? 0;
-                const monthlyInt = (d.apr / 100 / 12) * balance;
+                const monthlyInt = d.apr === null ? null : (d.apr / 100 / 12) * balance; // TODO 152: none from a missing APR
                 const payoff = debtPayoff(d, financials.transactions, financials); // DI-01 (session 30): from the balance, not a stored flag
                 return (
                   <div key={d.id} className="rounded-2xl p-5 group" style={{ background: T.panel, border: `1px solid ${T.line}`, opacity: payoff.paidOff ? 0.65 : 1 }}>
@@ -144,7 +145,7 @@ export default function DebtsScreen({ financials, dashData, onEdit, onPay }: { f
                       <p className="text-xl font-semibold tabular-nums flex-shrink-0" style={{ ...SERIF, color: payoff.paidOff ? T.jade : T.coral }}>{fmtCur(balance, d.currency)}</p>
                     </div>
                     <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs" style={{ color: T.mute }}>
-                      <span>APR <span style={{ color: T.text }}>{d.apr}%</span></span>
+                      <span>APR <span style={{ color: T.text }}>{d.apr === null ? AMOUNT_MISSING : `${d.apr}%`}</span></span>
                       <span>Min payment <span style={{ color: T.text }}>{fmtCur(d.minPayment, d.currency)}/mo</span></span>
                       <span>Monthly interest <span style={{ color: T.coral }}>{fmtCur(monthlyInt, d.currency)}</span></span>
                       {payoff.on && <span style={{ color: T.jade }}>Paid {fmtDate(payoff.on)}</span>}

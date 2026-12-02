@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import type { Currency } from "../../lib/localData";
+import { AMOUNT_MISSING, isMissing } from "../../lib/amount";
 
 // "conflict" (2.4.38): the server's data has moved on since this device
 // last synced -- a real conflict, not a transient failure, so it's kept
@@ -39,7 +40,8 @@ export const NUMS:  CSSProperties = { fontVariantNumeric: "tabular-nums" };
 // Intl.NumberFormat here, and toLocaleString with options in fmtCur, which builds one internally) cost
 // 481 ms a render at 15,000 entries. Same locale and options, so the same strings.
 const moneyFormats = new Map<number, Intl.NumberFormat>();
-export const money  = (n: number, d = 0) => {
+export const money  = (n: number | null, d = 0) => {
+  if (isMissing(n)) return AMOUNT_MISSING; // TODO 152: never $0 for a missing figure
   let f = moneyFormats.get(d);
   if (!f) { f = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: d }); moneyFormats.set(d, f); }
   return f.format(n);
@@ -49,7 +51,8 @@ const USD_AMOUNT = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, ma
 /** A record's own amount in its own currency -- for a native-currency figure, not a cross-record USD total (use money() for those). */
 // Session 52 (owner, R12): a negative amount reads "-$2,336.78", the sign before the symbol (it read "$-2,336.78"),
 // as money() does. Negative zero is zero.
-export const fmtCur = (amt: number, cur: Currency) => {
+export const fmtCur = (amt: number | null, cur: Currency) => {
+  if (isMissing(amt)) return AMOUNT_MISSING; // TODO 152: never $0 for a missing figure
   const abs = Math.abs(amt);
   return `${amt < 0 ? "-" : ""}${cur === "LBP" ? `L£${LBP_AMOUNT.format(abs)}` : `$${USD_AMOUNT.format(abs)}`}`;
 };

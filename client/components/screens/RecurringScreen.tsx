@@ -10,6 +10,7 @@ import { billHints, addBillAsRecurring, setBillAside, undoBillAside, BILL_TEXT, 
 import type { computeDashboard } from "../../lib/computeDashboard";
 import { LOGGED_TEXT, type LoggedEntry } from "../../lib/alreadyLogged";
 import { useLoggedLink, LinkedNotice, FoundLine, foundLineId, choiceStyles, type LinkLogged } from "../LoggedLink";
+import { orZero } from "../../lib/amount";
 
 type Renewal = ReturnType<typeof computeDashboard>["upcomingRenewals"][number];
 
@@ -78,7 +79,7 @@ export default function RecurringScreen({ financials, onEdit, renewals, onConfir
     const active = financials.recurring.filter((r) => { const f = freedDayOf.get(r.id); return r.startDate < next && (f === null || f === undefined || f > first); });
     return {
       label: new Date(now.getFullYear(), now.getMonth() + i, 1).toLocaleDateString("en-GB", { month: "short", year: "numeric" }),
-      committedUSD: active.reduce((s, r) => s + toUSD(r.amount * FREQ_MONTHLY[r.frequency], r.currency), 0),
+      committedUSD: active.reduce((s, r) => s + toUSD(orZero(r.amount) * FREQ_MONTHLY[r.frequency], r.currency), 0),
       starts: financials.recurring.filter((r) => r.startDate >= first && r.startDate < next).map((r) => r.name),
       ends: financials.recurring.filter((r) => { const f = freedDayOf.get(r.id); return !!f && f >= first && f < next; }).map((r) => r.name),
     };

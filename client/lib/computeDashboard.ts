@@ -5,6 +5,7 @@ import { currentCycleKey, calendarKeyForDate, transactionsInCycle, cycleProgress
 import { simulateDebtPayoff, type DebtInput } from "./debtEngine";
 import { calendarDayOf, dayStart } from "./calendarDay";
 import { rateAge } from "./rateAge";
+import { orZero, isMissing } from "./amount";
 
 interface Projection {
   pctComplete: number; monthsRemaining: number; requiredMonthly: number;
@@ -90,7 +91,8 @@ export interface DashboardPayload {
     id: number; name: string; emoji: string | null; type: string;
     /** Session 52: the stored goal's own id. `id` is only this list's numbering (1, 2, ...); look a goal up by this. */
     storedId: string;
-    targetAmount: number; currentAmount: number; currency: Currency; projection: Projection;
+    /** TODO 152: null when stored as not-a-number. */
+    targetAmount: number | null; currentAmount: number; currency: Currency; projection: Projection;
     paused: boolean;
     /** Phase 2.8.3: the one rule (goalAchievement): achieved, and since when (a local day; null when nothing dates it). */
     achieved: boolean; achievedOn: string | null;
@@ -248,7 +250,7 @@ function rawExpectedFromRelevantTx(
   // opposite of efAmount's, undocumented drift a future reader would have
   // had no way to catch from the code alone.
   const spentOf = relevantTx.reduce((s, t) => s + (t.bucket === "INCOME" || t.bucket === "TRANSFER" ? -1 : 1) * toUSDOn(t.amount, t.currency, t.date), 0);
-  const startingUSD = toUSDOn(tb.startingBalance, tb.currency, tb.startingDate);
+  const startingUSD = toUSDOn(orZero(tb.startingBalance), tb.currency, tb.startingDate);
   return startingUSD - spentOf + salaryUSD;
 }
 
@@ -402,6 +404,11 @@ export function periodTotals(
  * d.balance -- the stored field stops being read anywhere debt payoff math
  * happens.
  */
+/** The months of net worth stored with a figure (TODO 152: one stored without stays stored, and is left out here). */
+export function storedMonths(d: Pick<LocalFinancials, "netWorthHistory">): CalendarHistory {
+  return (d.netWorthHistory ?? []).flatMap((h) => (isMissing(h.value) ? [] : [{ ...h, value: h.value }]));
+}
+
 export function toDebtInputs(debts: StoredDebt[], lbpRate: number, transactions: StoredTransaction[], data: LocalFinancials): DebtInput[] {
   return debts
     .map((d) => ({ d, balance: derivedDebtBalance(d, transactions, data) }))
@@ -409,8 +416,8 @@ export function toDebtInputs(debts: StoredDebt[], lbpRate: number, transactions:
     .map(({ d, balance }) => ({
       id: d.id, name: d.name,
       balance: toUSDShared(balance, d.currency, lbpRate),
-      aprPct: d.apr,
-      minimumPayment: toUSDShared(d.minPayment, d.currency, lbpRate),
+      aprPct: orZero(d.apr),
+      minimumPayment: toUSDShared(orZero(d.minPayment), d.currency, lbpRate),
     }));
 }
 
@@ -431,10 +438,10 @@ export function toDebtInputs(debts: StoredDebt[], lbpRate: number, transactions:
  */
 export function computeHoldingsByCurrency(data: LocalFinancials, lbpRate: number): { usdAssets: number; lbpAssets: number; holdingsTotalUSD: number } {
   const trackedNative = (b: TrackedBalance) => trackedBalanceNowOf(b, data).native;
-  const usdAssets = data.assets.filter((a) => a.currency === "USD").reduce((s, a) => s + a.value, 0)
+  const usdAssets = data.assets.filter((a) => a.currency === "USD").reduce((s, a) => s + orZero(a.value), 0)
     + data.trackedBalances.filter((b) => b.currency === "USD").reduce((s, b) => s + trackedNative(b), 0)
     + data.goals.filter((g) => g.currency === "USD").reduce((s, g) => s + goalProgress(g, data), 0);
-  const lbpAssets = data.assets.filter((a) => a.currency === "LBP").reduce((s, a) => s + a.value, 0)
+  const lbpAssets = data.assets.filter((a) => a.currency === "LBP").reduce((s, a) => s + orZero(a.value), 0)
     + data.trackedBalances.filter((b) => b.currency === "LBP").reduce((s, b) => s + trackedNative(b), 0)
     + data.goals.filter((g) => g.currency === "LBP").reduce((s, g) => s + goalProgress(g, data), 0);
   const holdingsTotalUSD = toUSDShared(usdAssets, "USD", lbpRate) + toUSDShared(lbpAssets, "LBP", lbpRate);
@@ -601,7 +608,7 @@ export function computeDashboard(data: LocalFinancials): DashboardPayload {
   // derived balance reaches 0, not via a separate stored flag.
   // Converted per-debt before summing (Phase 1.4) -- debts can now be LBP,
   // and this feeds debtPressurePct, a ratio against USD income.
-  const totalMinPayments = data.debts.filter((d) => (debtBalances.get(d.id) ?? 0) > 0).reduce((s, d) => s + toUSD(d.minPayment, d.currency), 0);
+  const totalMinPayments = data.debts.filter((d) => (debtBalances.get(d.id) ?? 0) > 0).reduce((s, d) => s + toUSD(orZero(d.minPayment), d.currency), 0);
   const debtPressurePct  = totalMinPayments / incomeSafe;
   const debtScore = Math.max(0, 100 - debtPressurePct * 400);
 
@@ -622,7 +629,7 @@ export function computeDashboard(data: LocalFinancials): DashboardPayload {
    * disagreeing -- not just tested to currently agree.
    */
   const goalRequirement = (g: LocalFinancials["goals"][number]) => {
-    const rem = Math.max(0, g.targetAmount - goalProgress(g, data));
+    const rem = Math.max(0, orZero(g.targetAmount) - goalProgress(g, data));
     const rawMs = Math.round((new Date(g.targetDate).getTime() - now.getTime()) / (30.44 * 24 * 3600 * 1000));
     const ms = Math.max(1, rawMs); // safe denominator -- never displayed directly
     const req = rem / ms; // native currency -- GoalsScreen's quick-add seed
@@ -772,7 +779,7 @@ export function computeDashboard(data: LocalFinancials): DashboardPayload {
         // targetAmount of exactly 0 (e.g. a goal saved before an amount was
         // entered) would otherwise divide 0/0 into NaN — treat it as met.
         // Phase 2.8.3: 100 only when achieved, else at most 99 (goalPercent).
-        pctComplete: goalPercent(goalProgress(g, data), g.targetAmount, achievement.achieved),
+        pctComplete: goalPercent(goalProgress(g, data), orZero(g.targetAmount), achievement.achieved),
         // Raw (only floored at 0, not 1) — an overdue goal should read "0 mo
         // left", not the misleading "1 mo left" the div-by-zero-safe `ms`
         // above would otherwise leak into display.
@@ -875,7 +882,7 @@ export function computeDashboard(data: LocalFinancials): DashboardPayload {
     // USD until Phase 1.4 added a currency picker. Passing g.currency here
     // is what the line next to it (a.currency, one line down) already did.
     + data.goals.reduce((s, g) => s + toUSD(goalProgress(g, data), g.currency), 0)
-    + data.assets.reduce((s, a) => s + toUSD(a.value, a.currency), 0)
+    + data.assets.reduce((s, a) => s + toUSD(orZero(a.value), a.currency), 0)
     + trackedTodayUSD.reduce((s, v) => s + Math.max(0, v), 0);
   const nwLiabilities = totalDebtBalance + trackedTodayUSD.reduce((s, v) => s + Math.max(0, -v), 0);
   const nwTotal       = nwAssets - nwLiabilities;
@@ -885,7 +892,7 @@ export function computeDashboard(data: LocalFinancials): DashboardPayload {
   // talks about ("Set a goal..." beside two goals; "shrinking each month" with no look at the
   // trend; "ahead of most people your age" with no age). Each line now reads what it claims,
   // or claims less. "Last month" is the latest calendar month in netWorthHistory before this one.
-  const nwLastMonth = (data.netWorthHistory ?? []).filter((h) => h.ym < calendarKeyForDate(now)).reduce<{ ym: string; value: number } | null>((a, h) => (!a || h.ym > a.ym ? h : a), null);
+  const nwLastMonth = storedMonths(data).filter((h) => h.ym < calendarKeyForDate(now)).reduce<{ ym: string; value: number } | null>((a, h) => (!a || h.ym > a.ym ? h : a), null);
   const nwUpOnLastMonth = nwLastMonth !== null && nwTotal > nwLastMonth.value;
   const hasActiveGoalsForAdvice = data.goals.some((g) => !g.pausedAt);
   // Sorted ascending by `max` (the upper bound each tier applies below);
@@ -1224,6 +1231,7 @@ export function computeDashboard(data: LocalFinancials): DashboardPayload {
       // Overdue never ages out of visibility -- only a plain (not yet due)
       // upcoming cycle is subject to the 7-day window.
       if (target.overdueCount === 0 && dueInDays > RENEWAL_WINDOW_DAYS) return null;
+      if (isMissing(r.amount)) return null; // TODO 152 (nextConfirmTarget gives none: here for the type)
       return { id: r.id, name: r.name, emoji: r.emoji, amount: r.amount, currency: r.currency, dueDate: target.dueDate.toISOString().slice(0, 10), dueInDays, overdueCount: target.overdueCount };
     })
     .filter((x): x is NonNullable<typeof x> => x !== null)
@@ -1236,7 +1244,7 @@ export function computeDashboard(data: LocalFinancials): DashboardPayload {
   // snapshots, not as-of values. Different constructor on purpose; the two
   // key spaces do not mix, and the compiler now enforces that.
   const currentYm: CalendarKey = calendarKeyForDate(now);
-  const netWorthTrend = [...data.netWorthHistory.filter((h) => h.ym !== currentYm), { ym: currentYm, value: Math.round(nwTotal) }]
+  const netWorthTrend = [...storedMonths(data).filter((h) => h.ym !== currentYm), { ym: currentYm, value: Math.round(nwTotal) }]
     .sort((a, b) => a.ym.localeCompare(b.ym))
     .slice(-12);
 

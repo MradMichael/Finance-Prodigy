@@ -11,6 +11,7 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, NUMS, money } from "./shared";
 import { periodNoun } from "../../lib/period";
 import { calendarDayOf } from "../../lib/calendarDay";
+import { orZero } from "../../lib/amount";
 
 type PriorityKey = "ef" | "debt" | "goals";
 const PRIORITY_META: Record<PriorityKey, { label: string; color: (T: ReturnType<typeof useTheme>) => string }> = {
@@ -124,7 +125,7 @@ export default function ProjectionsScreen({
     .map((r) => ({
       r,
       freed: capacityFreedFrom(r, financials.transactions, financials, calendarDayOf(capacityNow)),
-      monthlyAmountUSD: toUSDShared(r.amount, r.currency, lbpRate),
+      monthlyAmountUSD: toUSDShared(orZero(r.amount), r.currency, lbpRate),
     }))
     .filter((o): o is typeof o & { freed: Date } => o.freed !== null)
     .sort((a, b) => a.freed.getTime() - b.freed.getTime());
@@ -153,7 +154,7 @@ export default function ProjectionsScreen({
   const monthYear = (d: Date) => d.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
   const openGoals = goals.filter((g) => !g.achieved && !g.paused); // Phase 2.8.3: the one rule, not the rounded percent
   const totalGoalsRemaining = openGoals.reduce((s, g) => {
-    const remaining = Math.max(0, g.targetAmount - g.currentAmount);
+    const remaining = Math.max(0, orZero(g.targetAmount) - g.currentAmount);
     return s + toUSDShared(remaining, g.currency, lbpRate);
   }, 0);
 
@@ -169,7 +170,7 @@ export default function ProjectionsScreen({
   const goalCapacityInputs: GoalCapacityInput[] = openGoalsWithId.map(({ stored }) => ({
     id: stored.id,
     name: stored.name,
-    targetAmountUSD: toUSDShared(stored.targetAmount, stored.currency, lbpRate),
+    targetAmountUSD: toUSDShared(orZero(stored.targetAmount), stored.currency, lbpRate),
     currentAmountUSD: toUSDShared(goalProgress(stored, financials), stored.currency, lbpRate),
     targetDate: stored.targetDate,
   }));

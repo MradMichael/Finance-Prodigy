@@ -19,9 +19,9 @@ import { Label, FocusInput, MoneyInput, DateFieldDMY, CurrencyToggle, PaymentMet
 import { buildExchange, buildLiraExchange, buildForeignEntry, fmtForeign, isValidForeignCode, sheet, sheetCodes } from "../lib/foreignCash";
 import { suggestedTripId } from "../lib/trips";
 import CategoryOptions from "./form/CategoryOptions";
-import { parseAmount } from "../lib/amount";
+import { parseAmount, AMOUNT_MISSING, isMissing } from "../lib/amount";
 
-const usd = (n: number, digits = 2) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
+const usd = (n: number | null, digits = 2) => isMissing(n) ? AMOUNT_MISSING : new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
 const num = (s: string) => parseAmount(s) ?? 0; // every amount here must be over 0
 
 interface FormProps {
