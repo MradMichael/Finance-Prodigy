@@ -91,7 +91,7 @@ describe("Transfer: the form's guard", () => {
     fireEvent.click(go());
     expect(latest.transactions).toHaveLength(2);
     expect(latest.transactions.every((t) => t.bucket === "TRANSFER")).toBe(true);
-    expect(latest.transactions.map((t) => t.amount).sort((a, b) => a - b)).toEqual([-50, 50]);
+    expect(latest.transactions.map((t) => t.amount as number).sort((a, b) => a - b)).toEqual([-50, 50]);
     expect(latest.transactions[0].linkedPaymentId).toBeTruthy();
     expect(latest.transactions[0].linkedPaymentId).toBe(latest.transactions[1].linkedPaymentId);
     expect(latest.transactions.map((t) => t.date)).toEqual(["2026-11-13", "2026-11-13"]);

@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { LocalFinancials } from "../../lib/localData";
 import { settingsEdited, BUDGET_RULES, goalProgress, moneyEquals, capacityFreedFrom, committedMonthlyUSD, isRecurringActive, toUSD as toUSDShared, cycleStartDayOf, lbpRateOf } from "../../lib/localData";
 import { dateFmt, toDebtInputs, type computeDashboard } from "../../lib/computeDashboard";
+import { NotCountedLine } from "../MissingLines";
 import { simulateDebtPayoff, addMonths, type DebtInput } from "../../lib/debtEngine";
 import { projectCompletion } from "../../lib/projections";
 import { allocateGoalCapacity, allocateGoalCapacityScheduled, fastestGoalCompletion, capacityByMonth, type GoalCapacityInput, type GoalAllocationReport, type GoalFastestReport, type GoalFeasibilityStatus, type RecurringCapacityInput } from "../../lib/goalFeasibility";
@@ -152,9 +153,10 @@ export default function ProjectionsScreen({
   // What's free from each step's month: the base plus everything freed by then.
   const freeFrom = (freed: Date) => freeNowUSD + boundedObligations.filter((o) => o.freed <= freed).reduce((s, o) => s + o.monthlyAmountUSD, 0);
   const monthYear = (d: Date) => d.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
-  const openGoals = goals.filter((g) => !g.achieved && !g.paused); // Phase 2.8.3: the one rule, not the rounded percent
+  // Phase 2.8.3: the one rule, not the rounded percent. TODO 152, PR B (M3): a goal with a figure missing isn't planned.
+  const openGoals = goals.filter((g) => !g.achieved && !g.paused && !g.missing);
   const totalGoalsRemaining = openGoals.reduce((s, g) => {
-    const remaining = Math.max(0, orZero(g.targetAmount) - g.currentAmount);
+    const remaining = Math.max(0, orZero(g.targetAmount) - orZero(g.currentAmount)); // both there (not missing)
     return s + toUSDShared(remaining, g.currency, lbpRate);
   }, 0);
 
@@ -166,7 +168,7 @@ export default function ProjectionsScreen({
   // dashboard hadn't seen yet used to have no partner (it threw).
   const openGoalsWithId = goals
     .flatMap((dash) => { const stored = financials.goals.find((s) => s.id === dash.storedId); return stored ? [{ stored, dash }] : []; })
-    .filter(({ dash }) => !dash.achieved && !dash.paused);
+    .filter(({ dash }) => !dash.achieved && !dash.paused && !dash.missing);
   const goalCapacityInputs: GoalCapacityInput[] = openGoalsWithId.map(({ stored }) => ({
     id: stored.id,
     name: stored.name,
@@ -357,6 +359,7 @@ export default function ProjectionsScreen({
             <p className="text-[11px] mt-1" style={{ color: T.mute }}>
               {money(efRemaining)} to finish the safety net + {money(debt.totalBalance)} of debt + {money(totalGoalsRemaining)} across open goals.
             </p>
+            <NotCountedLine names={dashData.notCounted.plan} className="text-[11px] mt-1" />
           </div>
         )}
 
@@ -576,9 +579,11 @@ export default function ProjectionsScreen({
           ) : totalMonths !== null ? (
             <>
               <p className="text-4xl" style={{ ...SERIF, ...NUMS, color: T.brass }}>{stabilityDateDisplay}</p>
+              {dashData.notCounted.plan.length > 0 ? <NotCountedLine names={dashData.notCounted.plan} className="text-xs mt-1" /> : (
               <p className="text-xs mt-1" style={{ color: T.mute }}>
                 Safety net funded, debt-free, and every current goal met, {totalMonths === 0 ? "today" : `${totalMonths} month${totalMonths === 1 ? "" : "s"} from now`}, at {money(testAmount)}/mo.
               </p>
+              )}
 
               {/* Simple proportional timeline "graph" */}
               <div className="h-3 rounded-full overflow-hidden flex mt-4" style={{ background: T.line }}>
@@ -625,7 +630,9 @@ export default function ProjectionsScreen({
             <p className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>Debt</p>
             {liveDebts.length > 0 && <span className="text-xs tabular-nums" style={{ color: T.coral }}>{money(debt.totalBalance)} owed</span>}
           </div>
-          {liveDebts.length === 0 ? (
+          {liveDebts.length === 0 && dashData.notCounted.debtPlan.length > 0 ? (
+            <NotCountedLine names={dashData.notCounted.debtPlan} className="text-sm" />
+          ) : liveDebts.length === 0 ? (
             <p className="text-sm" style={{ color: T.jade }}>Debt-free already. 🏁</p>
           ) : (
             <div className="grid grid-cols-2 gap-4">
@@ -641,6 +648,7 @@ export default function ProjectionsScreen({
           {stages.debt.warning && (
             <p className="text-xs mt-3" style={{ color: T.coral }}>{stages.debt.warning}</p>
           )}
+          {liveDebts.length > 0 && <NotCountedLine names={dashData.notCounted.debtPlan} className="text-xs mt-3" />}
         </div>
 
         {/* Goals -- F3 (Goal Feasibility Engine) sub-phase 3: per-goal breakdown + conflict banner, replacing the old lumped "combined" pair (2.4.44, live bug fixed as a side effect of this wiring). */}
@@ -663,7 +671,8 @@ export default function ProjectionsScreen({
               </button>
             )}
           </div>
-          {openGoalsWithId.length === 0 ? (
+          <NotCountedLine names={dashData.notCounted.goals} className="text-xs mb-3" />
+          {openGoalsWithId.length === 0 && dashData.notCounted.goals.length > 0 ? null : openGoalsWithId.length === 0 ? (
             <p className="text-sm" style={{ color: T.mute }}>{goals.length === 0 ? "No goals yet. Add one in Goals." : goals.every((g) => g.achieved) ? "All goals achieved. 🎉" : "Nothing left to plan: every goal is achieved or paused."}</p>
           ) : !hasIncome ? (
             <p className="text-sm" style={{ color: T.mute }}>Set your monthly income to see this.</p>

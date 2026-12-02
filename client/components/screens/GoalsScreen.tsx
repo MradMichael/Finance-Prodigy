@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { LocalFinancials, PaymentMethod, StoredCard } from "../../lib/localData";
-import { todayISO, applyGoalContribution, toUSD as toUSDShared, activeTransactions, cycleStartDayOf, edited, saveCard as storeCard, cardRef, lbpRateOf, moneyMaxFor } from "../../lib/localData";
+import { todayISO, applyGoalContribution, toUSD as toUSDShared, countedTransactions, cycleStartDayOf, edited, saveCard as storeCard, cardRef, lbpRateOf, moneyMaxFor } from "../../lib/localData";
 import { looksLikeMistypedLbp } from "../../lib/entryGuards";
 import LbpMistypeDialog from "../LbpMistypeDialog";
 import type { computeDashboard } from "../../lib/computeDashboard";
@@ -12,6 +12,8 @@ import { PaymentMethodPicker, Label, DateFieldDMY, MoneyInput } from "../form/Pr
 import FutureDateNote from "../form/FutureDateNote";
 import { currentCycleKey, isInCycle, periodNoun } from "../../lib/period";
 import { parseAmount, orZero } from "../../lib/amount";
+import { MISSING_EDIT } from "../../lib/missing";
+import { MissingRowLine, NotCountedLine } from "../MissingLines";
 
 export default function GoalsScreen({
   dashData,
@@ -62,7 +64,8 @@ export default function GoalsScreen({
   // The cost of tier 2, accepted deliberately and pinned by a test: a
   // user-typed Savings row beginning "Goal:" is counted. Dropping real
   // history is the worse of the two errors.
-  const goalTxThisMonth = activeTransactions(financials.transactions ?? []).filter(
+  // TODO 152, PR B: a payment whose amount is missing is left out of this sum and its count.
+  const goalTxThisMonth = countedTransactions(financials.transactions ?? []).filter(
     (t) => t.bucket === "SAVINGS" && isInCycle(t.date, prefix, startDay)
       && (t.goalId !== undefined || t.description.startsWith("Goal:"))
   );
@@ -194,6 +197,7 @@ export default function GoalsScreen({
           </div>
         )}
 
+        <NotCountedLine names={dashData.notCounted.goals} className="text-sm" />
         {goals.length === 0 ? (
           <div className="text-center py-20">
             <p className="text-2xl mb-2">🎯</p>
@@ -202,6 +206,39 @@ export default function GoalsScreen({
         ) : (
           <div className="grid gap-5 sm:grid-cols-2">
             {goals.map((g) => {
+              // TODO 152, PR B (M3): a goal with its target or saved figure missing: what's saved (when it's there) and its
+              // line, Edit and pause; no ring, percent, pace, badge or payment until it's edited.
+              if (g.missing) return (
+                <div key={g.id} className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
+                  <div className="flex items-start justify-between gap-2 mb-3">
+                    <p className="text-base font-medium leading-snug" style={{ color: T.text }}>{g.emoji} {g.name}</p>
+                    <div className="flex items-center gap-1.5 flex-shrink-0">
+                      <button
+                        onClick={() => editGoal(g.storedId)}
+                        aria-label="Edit goal"
+                        className="text-[10px] px-1.5 py-0.5 rounded transition-all opacity-70 hover:!opacity-100"
+                        style={{ color: T.brass, border: `1px solid ${T.brass}40` }}
+                      >✎</button>
+                      <button
+                        onClick={() => togglePause(g.storedId)}
+                        aria-label={g.paused ? "Resume goal" : "Pause goal"}
+                        title={g.paused ? "Resume this goal" : "Pause this goal — won't count toward pace/score until resumed"}
+                        className="text-[10px] px-2 py-0.5 rounded-full whitespace-nowrap transition-all hover:opacity-80"
+                        style={{ border: `1px solid ${T.mute}50`, color: T.mute }}
+                      >
+                        {g.paused ? "▶ resume" : "⏸ pause"}
+                      </button>
+                    </div>
+                  </div>
+                  {g.currentAmount !== null && (
+                    <div className="mb-2">
+                      <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>Saved</p>
+                      <p className="text-xl font-medium tabular-nums" style={{ ...SERIF, color: T.text }}>{fmtCur(g.currentAmount, g.currency)}</p>
+                    </div>
+                  )}
+                  <MissingRowLine text={MISSING_EDIT} className="text-sm" />
+                </div>
+              );
               const pct      = g.projection.pctComplete;
               const color    = g.projection.onTrack ? T.jade : T.brass;
               const r        = 38;
@@ -209,7 +246,7 @@ export default function GoalsScreen({
               const dash     = (pct / 100) * circ;
               const isPaying = payGoalId === g.id;
               const isSuccess = paySuccess === g.id;
-              const remaining = Math.max(0, orZero(g.targetAmount) - g.currentAmount);
+              const remaining = Math.max(0, orZero(g.targetAmount) - orZero(g.currentAmount)); // both there (missing returned above)
               const suggested = g.projection.requiredMonthly;
               const quickAmts = [
                 Math.round(suggested * 0.5 / 5) * 5,

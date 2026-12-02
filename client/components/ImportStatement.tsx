@@ -181,7 +181,7 @@ export default function ImportStatement({
       .filter((e) => e.paymentMethod === "card" && e.cardId === cardId && (e.currency ?? "USD") === "USD");
     setRows((rs) => rs.map((r) => {
       const amount = parseAmount(r.amount);
-      const same = amount === null ? [] : onCard.filter((e) => e.date === r.date && moneyEquals(e.amount, amount));
+      const same = amount === null ? [] : onCard.filter((e) => e.date === r.date && e.amount !== null && moneyEquals(e.amount, amount)); // TODO 152, PR B: a missing amount matches nothing
       const isDuplicate = same.some((e) => normalizeDescription(e.description) === normalizeDescription(r.description));
       const possiblySame = !isDuplicate && same.length > 0;
       return { ...r, isDuplicate, possiblySame, include: !isDuplicate && !possiblySame };

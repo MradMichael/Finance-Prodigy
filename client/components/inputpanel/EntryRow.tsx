@@ -9,6 +9,8 @@ import { fmtDate, categoryIcon, categoryLabel } from "../../lib/localData";
 import { logAgainEntry } from "../../lib/logAgain";
 import { useTheme } from "../../contexts/ThemeContext";
 import { fmtCur } from "../screens/shared";
+import { isMissing } from "../../lib/amount";
+import { MISSING_EDIT } from "../../lib/missing";
 
 export default function EntryRow({ variant, tx, b, divergence, financials, cards, logAgain, onEdit, softDeleteTransaction }: {
   variant: "month" | "history";
@@ -24,6 +26,8 @@ export default function EntryRow({ variant, tx, b, divergence, financials, cards
   softDeleteTransaction: (txId: string) => void;
 }) {
   const T = useTheme();
+  // TODO 152, PR B (M6): an entry whose amount is missing says so under its description, in place of the amount.
+  const missing = isMissing(tx.amount);
   if (variant === "month") {
     return (
       <div
@@ -41,6 +45,7 @@ export default function EntryRow({ variant, tx, b, divergence, financials, cards
             {divergence && (
               <span className="text-[9px] block" style={{ color: T.brass }}>{divergence}</span>
             )}
+            {missing && <span className="text-[9px] block" style={{ color: T.coral }}>{MISSING_EDIT}</span>}
             {(tx.paymentMethod || tx.category) && (
               <span className="text-[9px]" style={{ color: T.mute }}>
                 {tx.paymentMethod && (
@@ -66,9 +71,9 @@ export default function EntryRow({ variant, tx, b, divergence, financials, cards
               category line). Its button keeps the tap size (globals.css, .log-again-tap). From md
               up, beside the amount as before. */}
           <div className="flex flex-col items-end gap-0.5 md:flex-row md:items-center md:gap-1.5">
-            <span className="text-xs font-semibold tabular-nums" style={{ color: b.color }}>
+            {!missing && <span className="text-xs font-semibold tabular-nums" style={{ color: b.color }}>
               {fmtCur(tx.amount, tx.currency ?? "USD")}
-            </span>
+            </span>}
             {logAgainEntry(tx, cards) && (
               <button
                 onClick={() => logAgain(tx)}
@@ -110,11 +115,12 @@ export default function EntryRow({ variant, tx, b, divergence, financials, cards
           {divergence && (
             <p className="text-[9px]" style={{ color: T.brass }}>{divergence}</p>
           )}
+          {missing && <p className="text-[9px]" style={{ color: T.coral }}>{MISSING_EDIT}</p>}
         </div>
         <div className="flex items-center gap-1.5 flex-shrink-0">
           {/* Session 54 (owner): as in This month, under the amount below md. */}
           <div className="flex flex-col items-end gap-0.5 md:flex-row md:items-center md:gap-1.5">
-            <span className="text-xs tabular-nums font-medium" style={{ color: b.color }}>{fmtCur(tx.amount, tx.currency ?? "USD")}</span>
+            {!missing && <span className="text-xs tabular-nums font-medium" style={{ color: b.color }}>{fmtCur(tx.amount, tx.currency ?? "USD")}</span>}
             {logAgainEntry(tx, cards) && (
               <button
                 onClick={() => logAgain(tx)}

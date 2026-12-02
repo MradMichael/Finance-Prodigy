@@ -12,6 +12,8 @@ import Donut from "../charts/Donut";
 import ForeignCashPanel from "../ForeignCashPanel";
 import {currentCycleKey, isInCycle, periodNoun, cycleLabel, type CycleKey } from "../../lib/period";
 import { parseAmount } from "../../lib/amount";
+import { holdingsNotCounted } from "../../lib/missing";
+import { NotCountedLine } from "../MissingLines";
 
 /**
  * Moved here from SetupScreen 2026-09-13, behaviour unchanged. The rate is
@@ -127,6 +129,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
   // See computeHoldingsByCurrency's own doc comment for why debts are
   // deliberately excluded from this bucket while goals are included.
   const { usdAssets, lbpAssets, holdingsTotalUSD } = computeHoldingsByCurrency(financials, lbpRate);
+  const holdingsLeftOut = holdingsNotCounted(financials); // TODO 152, PR B (M4)
 
   const lbpAtStress = stressRate > 0 ? lbpAssets / stressRate : 0;
   const lbpAtCurrent = toUSD(lbpAssets, "LBP");
@@ -235,7 +238,8 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
           <p className="text-[11px] mb-4" style={{ color: T.mute }}>
             Tracked balances, assets, and goals — each counted in whichever currency it&apos;s held in. Your safety net is always USD. Debts aren&apos;t counted here: a liability moves the opposite direction from an asset when LBP devalues, so it isn&apos;t &ldquo;exposure&rdquo; in the same sense.
           </p>
-          {moneyEquals(holdingsTotalUSD, 0) ? (
+          <NotCountedLine names={holdingsLeftOut} className="text-xs mb-3" />
+          {moneyEquals(holdingsTotalUSD, 0) && holdingsLeftOut.length > 0 ? null : moneyEquals(holdingsTotalUSD, 0) ? (
             <p className="text-sm" style={{ color: T.mute }}>No LBP or USD assets/balances tracked yet.</p>
           ) : (
             <div className="flex items-center gap-6 flex-wrap">

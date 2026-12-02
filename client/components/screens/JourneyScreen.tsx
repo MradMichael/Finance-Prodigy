@@ -4,7 +4,8 @@ import { spendingEffect, spentByBucket } from "../../lib/spending";
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import type { LocalFinancials } from "../../lib/localData";
 import { activeTransactions, cycleStartDayOf, makeToUSDOn, debtPayoff, goalAchievement } from "../../lib/localData";
-import type { computeDashboard } from "../../lib/computeDashboard";
+import { storedMonths, type computeDashboard } from "../../lib/computeDashboard";
+import { NotCountedLine } from "../MissingLines";
 import { projectCompletion } from "../../lib/projections";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, NUMS, money, type Screen } from "./shared";
@@ -40,7 +41,8 @@ export default function JourneyScreen({
 
   // ── Net worth arc ────────────────────────────────────────────────
   const startDay = cycleStartDayOf(financials);
-  const nwHistory = financials.netWorthHistory ?? [];
+  // TODO 152, PR B (M5): a month stored as missing (a gap) has no figure, so it's no point of this arc.
+  const nwHistory = storedMonths(financials);
   const hasNwArc = nwHistory.length >= 2;
   const nwFirst = hasNwArc ? nwHistory[0].value : null;
   const nwLatest = dashData.netWorth.total;
@@ -174,6 +176,7 @@ export default function JourneyScreen({
               Right now your net worth is <span style={{ ...NUMS, color: nwLatest >= 0 ? T.jade : T.coral }}>{money(nwLatest)}</span>. That&apos;s today&apos;s starting line, come back next month to see the first chapter.{/* "month" is correct here and deliberately not the period noun: this sentence is about netWorthHistory, the one CALENDAR-keyed series (2.4.87), whose next point genuinely is a calendar month-end. */}
             </p>
           )}
+          <NotCountedLine names={dashData.notCounted.netWorth} />
         </Beat>
 
         {/* Savings rate arc */}

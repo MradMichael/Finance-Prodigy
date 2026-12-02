@@ -25,7 +25,8 @@ import { buildChangeBack, buildForeignEntry, editForeignEntry, fmtForeign, isVal
 import { suggestedTripId } from "../lib/trips";
 import { ExchangeForm, SpendForm, TripSelect } from "./ForeignCashForms";
 import CategoryOptions from "./form/CategoryOptions";
-import { parseAmount } from "../lib/amount";
+import { parseAmount, isMissing } from "../lib/amount";
+import { MISSING_EDIT } from "../lib/missing";
 
 const num = (s: string) => parseAmount(s) ?? 0; // every amount here must be over 0
 const signed = (n: number, code: string) => `${n < 0 ? "−" : "+"}${fmtForeign(Math.abs(n), code)}`;
@@ -117,7 +118,7 @@ export default function ForeignCashPanel({ financials, onChange }: { financials:
     if (editing === id) { setEditing(null); return; }
     const e = (financials.foreignEntries ?? []).find((x) => x.id === id);
     if (!e) return;
-    setEditing(id); setEdAmount(String(e.amount)); setEdDesc(e.description); setEdDate(e.date);
+    setEditing(id); setEdAmount(isMissing(e.amount) ? "" : String(e.amount)); setEdDesc(e.description); setEdDate(e.date); // TODO 152, PR B: never "null"
     setEdCategory(e.category ?? ""); setEdTrip(e.tripId ?? ""); setEdError("");
   }
 
@@ -158,7 +159,9 @@ export default function ForeignCashPanel({ financials, onChange }: { financials:
                 <li key={l.id} className="text-[11px] tabular-nums flex items-center justify-between gap-2" style={{ color: T.mute }}>
                   <span className="min-w-0">{`${fmtDate(l.date)} · ${l.description}`}</span>
                   <span className="flex items-center gap-2 flex-shrink-0">
-                    <span className="whitespace-nowrap" style={{ color: l.delta < 0 ? T.text : T.jade }}>{signed(l.delta, c)}</span>
+                    {/* TODO 152, PR B (M6): an entry whose amount is missing says so, and the balance doesn't move. */}
+                    {l.delta === null ? <span className="whitespace-nowrap" style={{ color: T.coral }}>{MISSING_EDIT}</span>
+                      : <span className="whitespace-nowrap" style={{ color: l.delta < 0 ? T.text : T.jade }}>{signed(l.delta, c)}</span>}
                     <span className="whitespace-nowrap">{fmtForeign(l.balance, c)}</span>
                     {(l.source === "spend" || l.source === "in") && (
                       <>

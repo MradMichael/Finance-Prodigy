@@ -6,6 +6,8 @@ import type { computeDashboard } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, NUMS, money, fmtCur } from "./shared";
 import { AMOUNT_MISSING, orZero } from "../../lib/amount";
+import { MISSING_EDIT, debtBalanceMissing, debtTermsMissing } from "../../lib/missing";
+import { MissingRowLine, NotCountedLine } from "../MissingLines";
 
 export default function DebtsScreen({ financials, dashData, onEdit, onPay }: { financials: LocalFinancials; dashData: ReturnType<typeof computeDashboard>; onEdit: (id: string) => void; onPay: (id: string) => void }) {
   const T = useTheme();
@@ -29,6 +31,10 @@ export default function DebtsScreen({ financials, dashData, onEdit, onPay }: { f
   const totalBal  = activeDebts.reduce((s, d) => s + toUSDShared(debtBalances.get(d.id) ?? 0, d.currency, lbpRate), 0);
   const totalMin  = activeDebts.reduce((s, d) => s + toUSDShared(orZero(d.minPayment), d.currency, lbpRate), 0);
   const plan      = dashData.debt.plan;
+  // TODO 152, PR B: a debt whose balance is missing is in no total and never paid off, so the screen never says debt-free
+  // while one is there; the line under the total names it, and the one under the debt-free date names what the plan leaves out.
+  const { debts: notInTotal, debtPlan: notInPlan } = dashData.notCounted;
+  const planOnly = notInPlan.filter((n) => !notInTotal.includes(n));
 
   return (
     <main className="min-h-screen px-4 py-8 md:px-10" style={{ background: T.ink }}>
@@ -38,7 +44,8 @@ export default function DebtsScreen({ financials, dashData, onEdit, onPay }: { f
           <h1 className="text-3xl mt-1" style={SERIF}>Debts</h1>
         </div>
 
-        {activeDebts.length === 0 && (
+        {activeDebts.length === 0 && notInTotal.length > 0 && <NotCountedLine names={notInTotal} className="text-sm" />}
+        {activeDebts.length === 0 && notInTotal.length === 0 && (
           <div className="text-center py-20">
             {financials.debts.length > 0 ? (
               // Genuinely earned -- every debt below was paid down to $0,
@@ -68,6 +75,7 @@ export default function DebtsScreen({ financials, dashData, onEdit, onPay }: { f
                 <p className="text-2xl font-medium tabular-nums" style={{ ...SERIF, color: T.text }}>{money(totalMin)}</p>
               </div>
             </div>
+            <NotCountedLine names={notInTotal} className="text-xs -mt-3" />
 
             {/* Debt-free date banner */}
             {plan?.feasible && plan.debtFreeDateDisplay && (
@@ -79,6 +87,7 @@ export default function DebtsScreen({ financials, dashData, onEdit, onPay }: { f
                   <span>at <span style={{ color: T.text }}>{money(plan.monthlyCommitment)}/mo</span></span>
                   <span>lifetime interest <span style={{ color: T.coral }}>{money(plan.totalInterest)}</span></span>
                 </div>
+                <NotCountedLine names={planOnly} />
               </div>
             )}
 
@@ -116,8 +125,9 @@ export default function DebtsScreen({ financials, dashData, onEdit, onPay }: { f
         {financials.debts.length > 0 && (
           <div className="space-y-3">
             {financials.debts.map((d) => {
-                const balance = debtBalances.get(d.id) ?? 0;
-                const monthlyInt = d.apr === null ? null : (d.apr / 100 / 12) * balance; // TODO 152: none from a missing APR
+                const balanceMissing = debtBalanceMissing(d);
+                const balance = balanceMissing ? null : (debtBalances.get(d.id) ?? 0); // TODO 152, PR B: never shown as $0
+                const monthlyInt = d.apr === null || balance === null ? null : (d.apr / 100 / 12) * balance; // TODO 152: none from a missing APR or balance
                 const payoff = debtPayoff(d, financials.transactions, financials); // DI-01 (session 30): from the balance, not a stored flag
                 return (
                   <div key={d.id} className="rounded-2xl p-5 group" style={{ background: T.panel, border: `1px solid ${T.line}`, opacity: payoff.paidOff ? 0.65 : 1 }}>
@@ -133,7 +143,7 @@ export default function DebtsScreen({ financials, dashData, onEdit, onPay }: { f
                           className="flex-shrink-0 text-[10px] px-1.5 py-0.5 rounded transition-all opacity-70 hover:!opacity-100"
                           style={{ color: T.brass, border: `1px solid ${T.brass}40` }}
                         >✎</button>
-                        {!payoff.paidOff && (
+                        {!payoff.paidOff && !balanceMissing && (
                           <button
                             onClick={() => onPay(d.id)}
                             aria-label="Record a payment"
@@ -150,6 +160,7 @@ export default function DebtsScreen({ financials, dashData, onEdit, onPay }: { f
                       <span>Monthly interest <span style={{ color: T.coral }}>{fmtCur(monthlyInt, d.currency)}</span></span>
                       {payoff.on && <span style={{ color: T.jade }}>Paid {fmtDate(payoff.on)}</span>}
                     </div>
+                    {(balanceMissing || debtTermsMissing(d)) && <MissingRowLine text={MISSING_EDIT} className="text-xs mt-2" />}
                   </div>
                 );
               })}

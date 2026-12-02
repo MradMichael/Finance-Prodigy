@@ -13,6 +13,8 @@ import { useLoggedLink, LinkedNotice, FoundLine, foundLineId, choiceStyles, type
 import CategoryOptions from "../form/CategoryOptions";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY } from "../form/Primitives";
 import { parseAmount, AMOUNT_MISSING, isMissing } from "../../lib/amount";
+import { MISSING_EDIT } from "../../lib/missing";
+import { MissingRowLine, NotCountedLine } from "../MissingLines";
 
 /** Recurring Payments: its form's state. InputPanel calls this, so the state lives there and what is typed survives closing the section, as before the move. */
 export function useRecurringForm() {
@@ -167,6 +169,7 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
                               {isMissing(r.amount) ? AMOUNT_MISSING : `${sym}${r.amount.toLocaleString("en-US")}`} · {FREQ_LABELS[r.frequency]}
                               <span style={{ color: b.color }}> · {b.label}</span>
                             </p>
+                            {isMissing(r.amount) && <MissingRowLine text={MISSING_EDIT} className="text-[10px] mt-0.5" />}
                             {r.createdAt && (
                               <p className="text-[9px] mt-0.5" style={{ color: T.mute }}>Added {fmtDate(r.createdAt)}</p>
                             )}
@@ -385,6 +388,7 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
                     ${Math.round(totalMonthly).toLocaleString("en-US")}<span style={{ color: T.mute }}>/mo total</span>
                   </span>
                 </div>
+                <NotCountedLine names={recs.filter((r) => isMissing(r.amount)).map((r) => r.name)} className="text-[10px] px-3" />
               </div>
             )}
 

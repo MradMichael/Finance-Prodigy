@@ -8,6 +8,8 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, NUMS, money, fmtCur } from "./shared";
 import Donut from "../charts/Donut";
 import { fmtForeign } from "../../lib/foreignCash";
+import { MISSING_EDIT } from "../../lib/missing";
+import { MissingRowLine } from "../MissingLines";
 import {currentCycleKey, cycleKeyForISO, cycleLabel, cycleBounds, cycleKeyMinus, isInCycle, asCycleKey, type CycleKey } from "../../lib/period";
 
 type TrendPeriod = "monthly" | "quarterly" | "yearly";
@@ -163,8 +165,8 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
     if (!q) return true;
     return (
       t.description.toLowerCase().includes(q)
-      || String(t.amount).includes(q)
-      || toUSDOn(t.amount, t.currency, t.date).toFixed(2).includes(q)
+      || (t.amount !== null && String(t.amount).includes(q)) // TODO 152, PR B: a missing amount matches no figure
+      || (t.amount !== null && toUSDOn(t.amount, t.currency, t.date).toFixed(2).includes(q))
       || t.bucket.toLowerCase().includes(q)
       || (t.cardLabel ?? "").toLowerCase().includes(q)
       || (t.paymentNote ?? "").toLowerCase().includes(q)
@@ -413,7 +415,7 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
                     </p>
                   </div>
                   <div className="text-right flex-shrink-0">
-                    <p className="text-sm font-medium tabular-nums" style={{ color: BC[t.bucket] }}>{money(toUSDOn(t.amount, t.currency, t.date), 2)}</p>
+                    <p className="text-sm font-medium tabular-nums" style={{ color: BC[t.bucket] }}>{money(t.amount === null ? null : toUSDOn(t.amount, t.currency, t.date), 2)}</p>
                   </div>
                   <button
                     onClick={() => restoreTransaction(t.id)}
@@ -619,7 +621,7 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
                                 row's amount, unsigned on both rows (lira in lira); a real split payment keeps its caption. */}
                             {splitSibling && t.bucket === "TRANSFER" && splitSibling.bucket === "TRANSFER" ? (
                               <p className="text-[10px]" style={{ color: T.jade }}>
-                                ⇄ transfer · also {fmtCur(Math.abs(splitSibling.amount), splitSibling.currency)}
+                                ⇄ transfer · also {fmtCur(splitSibling.amount === null ? null : Math.abs(splitSibling.amount), splitSibling.currency)}
                               </p>
                             ) : splitSibling && (
                               <p className="text-[10px]" style={{ color: T.jade }}>
@@ -657,10 +659,13 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
                     >✎</button>
                     <div className="text-right flex-shrink-0">
                       {/* T8 (session 33): the entry's own currency first, as My Finances shows it; a lira entry's dollars beneath. */}
+                      {/* TODO 152, PR B (M6): a missing amount says so, in place of the figure. */}
+                      {t.amount === null ? <MissingRowLine text={MISSING_EDIT} /> : (<>
                       <p className="text-sm font-medium tabular-nums" style={{ color: BC[t.bucket] }}>{fmtCur(t.amount, t.currency ?? "USD")}</p>
                       {t.currency === "LBP" && (
                         <p className="text-[10px]" style={{ color: T.mute }}>{money(toUSDOn(t.amount, t.currency, t.date), 2)}</p>
                       )}
+                      </>)}
                     </div>
                   </div>
                 ))}

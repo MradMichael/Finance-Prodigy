@@ -47,7 +47,8 @@ async function manage(section: RegExp) {
   fireEvent.click(screen.getAllByRole("button", { name: section }).at(-1)!); await pass(80);
 }
 const body = () => (document.body.textContent ?? "").replace(/\s+/g, " ");
-const NEVER = /Debt-free|debt-free|No debts|Zero debts|All goals achieved|every goal is achieved/;
+/** Each sentence that says there's no debt left, or every goal is met (grep of "ebt-free", "No debts", "achieved" in the screens). */
+const NEVER = /Debt-free\. |Debt-free already|debt-free, and every|debt-free \d|No debts|Zero debts|All goals achieved|every goal is achieved/;
 
 beforeEach(() => { vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date("2026-12-02T10:00:00") }); localStorage.clear(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
@@ -126,7 +127,7 @@ describe("the only goal has no target", () => {
   it("Projections: no \"All goals achieved\"; the line", async () => {
     await open(d());
     await go("Projections");
-    expect(body()).not.toMatch(NEVER);
+    expect(body()).not.toMatch(/All goals achieved|every goal is achieved|every current goal met/);
     expect(body()).toContain("Not counted, amount missing: Cedar bike.");
   });
   it("Journey: not a goal achieved", async () => {

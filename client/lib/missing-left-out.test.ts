@@ -6,6 +6,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { computeDashboard, computeHoldingsByCurrency, toDebtInputs } from "./computeDashboard";
 import { DEFAULT_DATA, debtPayoff, goalAchievement, type LocalFinancials } from "./localData";
 import { buildReportHtml } from "./printReport";
+import { tripActual } from "./trips";
+import { sheet } from "./foreignCash";
 import { notCountedLine, MISSING_EDIT, MISSING_READD, MISSING_UPDATE } from "./missing";
 
 const NOW = new Date("2026-12-02T10:00:00");
@@ -43,9 +45,12 @@ describe("left out: the same figures as the account without the row", () => {
     ["an asset with no value", "assets", { ...CAR, id: "a2", name: "Lira flat", value: null }],
     ["a debt with no balance", "debts", { ...LOAN, id: "d2", name: "Oak loan", openingBalance: null, balance: null }],
     ["a recurring payment with no amount", "recurring", { ...RENT, id: "r2", name: "Gym", amount: null }],
-    ["a tracked balance with no starting figure", "trackedBalances", { ...WALLET, id: "b2", name: "Fir card", paymentMethod: "other", startingBalance: null }],
+    // On cash, as the wallet: the tea would be its spending alone.
+    ["a tracked balance with no starting figure", "trackedBalances", { ...WALLET, id: "b2", name: "Fir card", startingBalance: null }],
     ["an entry with no amount", "transactions", { ...TEA, id: "x2", amount: null, description: "Cake" }],
+    ["an entry whose amount is NaN (in memory)", "transactions", { ...TEA, id: "x3", amount: NaN, description: "Bun" }],
     ["a goal with no saved figure (from before openings)", "goals", { ...BIKE, id: "g2", name: "Dove camera", openingAmount: undefined, currentAmount: null }],
+    ["a goal whose opening is NaN (in memory)", "goals", { ...BIKE, id: "g3", name: "Elm kite", openingAmount: NaN }],
   ] as const)("%s", (_w, list, row) => {
     expect(figures(plus(list, row))).toEqual(figures(acct()));
   });
@@ -63,6 +68,7 @@ describe("what isn't counted is named, for the line under each total", () => {
     expect(computeDashboard(d).notCounted).toEqual({
       netWorth: ["Lira flat", "Oak loan", "Hazel desk", "Fir card"],
       debts: ["Oak loan"],
+      debtPlan: ["Oak loan", "Pine card"],
       plan: ["Oak loan", "Pine card", "Dove camera", "Hazel desk"],
       goals: ["Dove camera", "Hazel desk"],
       recurring: ["Gym"],
@@ -70,7 +76,7 @@ describe("what isn't counted is named, for the line under each total", () => {
     });
   });
   it("none on a known account", () => {
-    expect(computeDashboard(acct()).notCounted).toEqual({ netWorth: [], debts: [], plan: [], goals: [], recurring: [], holdings: [] });
+    expect(computeDashboard(acct()).notCounted).toEqual({ netWorth: [], debts: [], debtPlan: [], plan: [], goals: [], recurring: [], holdings: [] });
   });
   it("the words", () => {
     expect(MISSING_EDIT).toBe("Amount missing: edit or remove");
@@ -112,6 +118,28 @@ describe("M7: a debt with only its minimum or its APR missing", () => {
     expect(toDebtInputs(d.debts, 89_500, d.transactions, d).map((i) => i.name)).toEqual(["Birch loan"]);
     expect(x.debt.plan).toEqual(base.debt.plan);
     expect(x.notCounted.plan).toEqual(["Pine card"]);
+    expect(x.notCounted.debtPlan).toEqual(["Pine card"]);
+    expect(x.notCounted.debts).toEqual([]);
+  });
+});
+
+it("M7: the only debt with its minimum missing: no plan, so no debt-free date", () => {
+  const x = computeDashboard(acct({ debts: [{ ...LOAN, minPayment: null }] }));
+  expect(x.debt.plan).toBeNull();
+  expect(x.debt.totalBalance).toBe(900);
+});
+
+describe("the other sums, with an entry whose amount is NaN (in memory)", () => {
+  it("a trip's spending", () => {
+    const trip = { id: "t1", name: "Fir trip", startDate: "2026-11-28", endDate: "2026-12-05", budgetUSD: 500, createdAt: AT, updatedAt: AT };
+    const tagged = (o: object) => acct({ trips: [trip], transactions: [{ ...TEA, tripId: "t1" }, ...[o].filter((r) => Object.keys(r).length)] });
+    expect(tripActual(tagged({ ...TEA, id: "x9", amount: NaN, tripId: "t1" }), trip as never).totalUSD).toBe(tripActual(tagged({}), trip as never).totalUSD);
+  });
+  it("a foreign cash sheet: the line is there with no figure, and the balance doesn't move", () => {
+    const e = (id: string, amount: number | null) => ({ id, kind: "in", code: "EUR", amount, date: "2026-12-01", description: id, createdAt: AT, updatedAt: AT });
+    const s = sheet(acct({ foreignEntries: [e("a", 20), e("b", NaN), e("c", null)] }), "EUR");
+    expect(s.balance).toBe(20);
+    expect(s.lines.map((l) => l.delta)).toEqual([20, null, null]);
   });
 });
 
@@ -133,15 +161,18 @@ describe("a debt with no balance isn't paid off, and nothing says there are no d
 });
 
 describe("the printed report", () => {
-  it("a debt with no balance: \"Amount missing\", not paid off, not in the totals; a goal with no target: no percent; a recurring payment with none: not listed", () => {
+  it("a debt with no balance: \"Amount missing\", not paid off, not in the totals; a goal with no target: no percent; a recurring payment with none: not in the table, named under it", () => {
     const d = acct({ debts: [LOAN, { ...LOAN, id: "d2", name: "Oak loan", openingBalance: null, balance: null }], goals: [BIKE, { ...BIKE, id: "g2", name: "Dove camera", targetAmount: null }], recurring: [RENT, { ...RENT, id: "r2", name: "Gym", amount: null }] });
     const html = buildReportHtml("U", d, computeDashboard(d));
-    const row = (name: string) => html.slice(html.indexOf(name), html.indexOf("</tr>", html.indexOf(name)));
+    const at = (name: string) => html.indexOf(name, html.indexOf("<table"));
+    const row = (name: string) => html.slice(at(name), html.indexOf("</tr>", at(name)));
     expect(row("Oak loan")).toContain("Amount missing");
     expect(row("Oak loan")).not.toMatch(/paid off|\$0(?![,\d])/);
     expect(row("Dove camera")).toContain("Amount missing");
     expect(row("Dove camera")).not.toMatch(/100%|\d%/);
-    expect(html).not.toContain("Gym");
+    expect(html).not.toMatch(/<td>R Gym/);
     expect(html).toContain("Not counted, amount missing: Oak loan.");
+    expect(html).toContain("Not counted, amount missing: Gym.");
+    expect(html).toContain("Not counted, amount missing: Dove camera.");
   });
 });

@@ -3,7 +3,7 @@
 // as a total short of it; the chart and "last month" skip it. Once the row is fixed in the same month, the month gets its
 // figure. A month that ends with it missing stays a gap. A goal's missing target, or a recurring amount, isn't in net worth.
 import { it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, cleanup, act } from "@testing-library/react";
+import { render, screen, cleanup, act, fireEvent } from "@testing-library/react";
 import type { LocalFinancials } from "../lib/localData";
 
 const SESSION = { userId: "u1", email: "u1@example.invalid", name: "U One" };
@@ -62,6 +62,20 @@ it("a month that ended missing stays a gap: the chart and \"last month\" skip it
   vi.setSystemTime(new Date("2027-01-03T10:00:00"));
   const x = computeDashboard(account({ netWorthHistory: [NOV, { ym: "2026-12", value: null, at: AT }] }));
   expect(x.netWorthTrend.map((m) => m.ym)).toEqual(["2026-11", "2027-01"]);
+});
+
+it("this month isn't in the chart while a figure is missing (a gap, as stored)", () => {
+  const x = computeDashboard(account({ assets: [{ id: "a1", name: "Car", value: null, currency: "USD", createdAt: AT }] }));
+  expect(x.netWorthTrend.map((m) => m.ym)).toEqual(["2026-11"]);
+});
+
+it("Journey starts from the first month with a figure, never from a gap", async () => {
+  await open(account({ netWorthHistory: [{ ym: "2026-10", value: null, at: AT }, NOV] }));
+  fireEvent.click(screen.getAllByRole("button", { name: "Journey" })[0]);
+  await act(async () => { await vi.advanceTimersByTimeAsync(400); });
+  const text = (document.body.textContent ?? "").replace(/\s+/g, " ");
+  expect(text).toMatch(/You started at \$480/);
+  expect(text).not.toMatch(/started at Amount missing/);
 });
 
 it.each([

@@ -10,7 +10,9 @@ import { billHints, addBillAsRecurring, setBillAside, undoBillAside, BILL_TEXT, 
 import type { computeDashboard } from "../../lib/computeDashboard";
 import { LOGGED_TEXT, type LoggedEntry } from "../../lib/alreadyLogged";
 import { useLoggedLink, LinkedNotice, FoundLine, foundLineId, choiceStyles, type LinkLogged } from "../LoggedLink";
-import { orZero } from "../../lib/amount";
+import { orZero, isMissing } from "../../lib/amount";
+import { MISSING_EDIT } from "../../lib/missing";
+import { MissingRowLine, NotCountedLine } from "../MissingLines";
 
 type Renewal = ReturnType<typeof computeDashboard>["upcomingRenewals"][number];
 
@@ -145,6 +147,7 @@ export default function RecurringScreen({ financials, onEdit, renewals, onConfir
             <div className="rounded-2xl px-5 py-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
               <p className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>Total committed monthly</p>
               <p className="text-4xl font-medium tabular-nums mt-1" style={{ ...SERIF, color: T.text }}>{money(totalMonthly)}</p>
+              <NotCountedLine names={(financials.recurring ?? []).filter((r) => isMissing(r.amount)).map((r) => r.name)} />
             </div>
 
             {/* By bucket */}
@@ -194,6 +197,7 @@ export default function RecurringScreen({ financials, onEdit, renewals, onConfir
                             {r.category && ` · ${categoryIcon(r.category, financials.customCategories)} ${categoryLabel(r.category, financials.customCategories)}`}
                             {remaining && ` · ${remaining.count} left, ends ${fmtDate(remaining.endsOn.toISOString().slice(0, 10))}`}
                           </p>
+                          {isMissing(r.amount) && <MissingRowLine text={MISSING_EDIT} className="text-[11px] mt-1" />}
                           {due && (
                             <p className="text-[11px] flex flex-wrap items-center gap-2 mt-1">
                               <span className="whitespace-nowrap" style={{ color: due.overdueCount > 0 || due.dueInDays <= 2 ? T.coral : T.brass, fontWeight: due.overdueCount > 0 ? 600 : undefined }}>
@@ -229,9 +233,10 @@ export default function RecurringScreen({ financials, onEdit, renewals, onConfir
                             <LinkedNotice text={linkedHere ? logged.linked!.text : ""} busy={logged.busy} onUndo={onUnlink ? logged.undo : undefined} className={linkedHere ? "mt-1" : ""} />
                           )}
                         </div>
-                        <p className="text-sm font-medium tabular-nums" style={{ color: BC[bucket] }}>
+                        {/* TODO 152, PR B: no monthly figure from a missing amount (it would read $0/mo). */}
+                        {!isMissing(r.amount) && <p className="text-sm font-medium tabular-nums" style={{ color: BC[bucket] }}>
                           {money(monthly)}/mo
-                        </p>
+                        </p>}
                       </div>
                     );
                   })}

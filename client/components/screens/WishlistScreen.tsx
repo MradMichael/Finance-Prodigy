@@ -7,7 +7,9 @@ import { addMonths } from "../../lib/debtEngine";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money, fmtCur } from "./shared";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle } from "../form/Primitives";
-import { parseAmount } from "../../lib/amount";
+import { parseAmount, isMissing } from "../../lib/amount";
+import { MISSING_READD } from "../../lib/missing";
+import { MissingRowLine, NotCountedLine } from "../MissingLines";
 
 const PRIORITIES: { value: WishlistItem["priority"]; label: string }[] = [
   { value: "high", label: "High" },
@@ -40,7 +42,9 @@ export default function WishlistScreen({
     if (priorityRank[a.priority] !== priorityRank[b.priority]) return priorityRank[a.priority] - priorityRank[b.priority];
     return b.createdAt.localeCompare(a.createdAt);
   });
-  const activeTotal = wishlist.filter((w) => !w.boughtAt).reduce((s, w) => s + toUSD(w.price, w.currency), 0);
+  // TODO 152, PR B (M6): a wish whose price is missing is left out of the total, and named under it.
+  const activeTotal = wishlist.filter((w) => !w.boughtAt).reduce((s, w) => s + (isMissing(w.price) ? 0 : toUSD(w.price, w.currency)), 0);
+  const priceMissing = wishlist.filter((w) => !w.boughtAt && isMissing(w.price)).map((w) => w.name);
 
   function addItem() {
     const trimmed = name.trim();
@@ -84,6 +88,7 @@ export default function WishlistScreen({
   // as buildRecurringPaymentLog: "the rate at which this was entered"
   // means the rate at the moment of *this* action.
   function saveTowardGoal(item: WishlistItem) {
+    if (isMissing(item.price)) return; // TODO 152, PR B: no goal from a missing price (the button isn't shown)
     // TIME-03: clamped to the target month's last day (31 Aug + 6 months is
     // 28 Feb, not 3 Mar). TIME-02: dated by the LOCAL day below.
     const targetDate = addMonths(new Date(), 6);
@@ -110,8 +115,10 @@ export default function WishlistScreen({
           <div className="rounded-2xl px-5 py-4" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
             <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>Wishlist total</p>
             <p className="text-2xl font-medium tabular-nums mt-0.5" style={{ ...SERIF, color: T.text }}>{money(activeTotal)}</p>
+            <NotCountedLine names={priceMissing} />
           </div>
         )}
+        {activeTotal <= 0 && <NotCountedLine names={priceMissing} className="text-sm" />}
 
         {/* Add item */}
         <div className="rounded-2xl p-5 space-y-3" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
@@ -183,13 +190,15 @@ export default function WishlistScreen({
                           <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ border: `1px solid ${priorityColor}`, color: priorityColor }}>{w.priority}</span>
                         )}
                       </p>
+                      {isMissing(w.price) ? <MissingRowLine text={MISSING_READD} className="text-xs mt-1" /> : (
                       <p className="text-xs mt-1 tabular-nums" style={{ color: T.mute }}>
                         {fmtCur(w.price, w.currency)}
                         {w.currency === "LBP" && ` · ${money(toUSD(w.price, w.currency))}`}
                       </p>
+                      )}
                     </div>
                     <div className="flex gap-1.5 flex-shrink-0">
-                      {!w.boughtAt && (
+                      {!w.boughtAt && !isMissing(w.price) && (
                         <button
                           onClick={() => saveTowardGoal(w)}
                           disabled={savedGoalIds[w.id]}

@@ -17,7 +17,7 @@
 // Several: the nearest D; on a tie the earlier date, then the earlier createdAt, then the id. The person decides:
 // the rule only finds the row to offer, and the link re-checks it.
 import { BILL_BAND, billHintKey } from "./billHints";
-import { nextConfirmTarget, type Currency, type LocalFinancials, type RecurringFrequency, type StoredRecurring, type StoredTransaction } from "./localData";
+import { nextConfirmTarget, isCounted, type CountedTransaction, type Currency, type LocalFinancials, type RecurringFrequency, type StoredRecurring, type StoredTransaction } from "./localData";
 import type { CalendarDay } from "./calendarDay";
 
 /** Half a cycle, in days: how far from the due day a row may be dated and still be offered for that cycle. */
@@ -50,7 +50,7 @@ function tiedToNothing(t: StoredTransaction): boolean {
 }
 
 /** The row already logged for R's cycle due on `dueISO` (YYYY-MM-DD), or null. */
-export function loggedEntryFor(r: StoredRecurring, dueISO: string, transactions: readonly StoredTransaction[]): StoredTransaction | null {
+export function loggedEntryFor(r: StoredRecurring, dueISO: string, transactions: readonly StoredTransaction[]): CountedTransaction | null {
   return findLogged(r, dueISO, transactions, (t) => billHintKey(t.description, t.currency));
 }
 
@@ -60,16 +60,16 @@ export function loggedEntryFor(r: StoredRecurring, dueISO: string, transactions:
  * of one call. Every check must hold and the tie-break runs only on rows that pass them all, so the order changes the
  * cost, not the answer (alreadyLogged.same-results.test.ts holds it to session 63's rule).
  */
-function findLogged(r: StoredRecurring, dueISO: string, transactions: readonly StoredTransaction[], keyOf: (t: StoredTransaction) => string): StoredTransaction | null {
+function findLogged(r: StoredRecurring, dueISO: string, transactions: readonly StoredTransaction[], keyOf: (t: StoredTransaction) => string): CountedTransaction | null {
   if (r.amount === null || !(r.amount > 0)) return null;
   let key: string | undefined; // the bill's own, built the first time a row needs it
   const due = dayNumber(dueISO);
   const half = HALF_CYCLE_DAYS[r.frequency];
-  let best: StoredTransaction | null = null, bestGap = Infinity;
+  let best: CountedTransaction | null = null, bestGap = Infinity;
   for (const t of transactions) {
     if (t.deletedAt != null || t.purgedAt != null || !tiedToNothing(t)) continue;
     if (t.bucket !== "NEEDS" && t.bucket !== "WANTS" && t.bucket !== "SAVINGS") continue;
-    if (!(t.amount > 0) || Math.abs(t.amount - r.amount) > BILL_BAND * r.amount) continue;
+    if (!isCounted(t) || !(t.amount > 0) || Math.abs(t.amount - r.amount) > BILL_BAND * r.amount) continue; // TODO 152, PR B: a missing amount matches nothing
     const gap = Math.abs(dayNumber(t.date) - due);
     if (!(gap <= half)) continue;
     if (keyOf(t) !== (key ??= billHintKey(r.name, r.currency))) continue;

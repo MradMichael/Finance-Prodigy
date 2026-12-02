@@ -464,7 +464,7 @@ export type MergeClash =
   // sentences; the merging device names it from the merge's own conflicts.
   // `how`: "newer" (the kept copy's edit time is later, or only it has one),
   // "tie" (the same time), "versions" (neither has one).
-  | { kind: "transaction"; name: string; kept: number; other: number; how: "newer" | "tie" | "versions"; keptCurrency?: "USD" | "LBP"; otherCurrency?: "USD" | "LBP" }
+  | { kind: "transaction"; name: string; kept: number | null; other: number | null; how: "newer" | "tie" | "versions"; keptCurrency?: "USD" | "LBP"; otherCurrency?: "USD" | "LBP" }
   // Phase 2.8.5d: two devices' corrections to one account (lib/concurrentCorrections.ts).
   | Omit<CorrectionClash, "id">;
 

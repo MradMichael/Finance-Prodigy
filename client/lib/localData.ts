@@ -8,6 +8,7 @@ import { type CalendarDay, asCalendarDay, storedDay, calendarDayOf, todayCalenda
 export type { CycleKey, CalendarKey, CycleHistory, CalendarHistory } from "./period";
 import type { StoredTrip } from "./trips";
 import { parseAmount, orZero, isMissing } from "./amount";
+import { debtBalanceMissing, goalMissing, goalSavedMissing } from "./missing";
 
 export type Currency = "USD" | "LBP";
 export type PaymentMethod = "cash" | "card" | "other";
@@ -293,7 +294,7 @@ export interface StoredForeignEntry {
   id: string;
   kind: "spend" | "in";
   code: string;
-  amount: number;
+  amount: number | null; // TODO 152, PR B: null when stored as not-a-number (a missing amount)
   date: string; // YYYY-MM-DD
   description: string;
   category?: string;
@@ -304,7 +305,7 @@ export interface StoredForeignEntry {
 
 export interface StoredTransaction {
   id: string;
-  amount: number;
+  amount: number | null; // TODO 152, PR B: null when stored as not-a-number (a missing amount)
   currency: Currency;
   // The USD/LBP rate that was live when this record was TYPED -- only ever
   // set when currency is "LBP"; USD needs no conversion. Written by
@@ -645,7 +646,7 @@ export interface WishlistItem {
   id: string;
   name: string;
   emoji: string;
-  price: number;
+  price: number | null; // TODO 152, PR B: null when stored as not-a-number (a missing amount)
   currency: Currency;
   lbpRateAtEntry?: number;
   priority: "low" | "medium" | "high";
@@ -1586,7 +1587,7 @@ function addGoalOpenings(d: LocalFinancials): LocalFinancials {
   const frozen = (d.transactions ?? []).map((t) => {
     if (!t.goalId || t.goalAmount != null) return t;
     const g = (d.goals ?? []).find((x) => x.id === t.goalId);
-    if (!g || t.currency === g.currency || t.lbpRateAtEntry) return t;
+    if (!g || t.currency === g.currency || t.lbpRateAtEntry || t.amount === null) return t; // TODO 152, PR B: nothing frozen from a missing amount
     const rate = rateForMonth(d.lbpRateHistory, cycleKeyForISO(t.date, cycleStartDayOf(d)), d.lbpRate);
     return { ...t, goalAmount: roundMoney(g.currency === "LBP" ? t.amount * rate : t.amount / rate) };
   });
@@ -1632,7 +1633,8 @@ function convertForeignCash(d: LocalFinancials): LocalFinancials {
     const { linkedPaymentId: _link, fx: _fx, tripId: _trip, ...rest } = source;
     const tripId = source.tripId ?? leg.tripId;
     return {
-      ...rest, amount: Math.abs(source.amount), bucket: "WANTS", category: source.category ?? "travel",
+      // TODO 152, PR B: a missing amount stays missing (Math.abs(null) is 0).
+      ...rest, amount: source.amount === null ? null : Math.abs(source.amount), bucket: "WANTS", category: source.category ?? "travel",
       fx: { code: leg.fx!.code, amount: leg.fx!.amount, kind: "exchange" },
       ...(tripId ? { tripId } : {}),
     };
@@ -3295,8 +3297,8 @@ export function recurringPaidSoFar(r: StoredRecurring, transactions: StoredTrans
   // rate on the row's own day. A confirmed row can be in the other currency
   // (the edit sheet changes it), and its raw amount was added as is: one
   // L£8,950,000 payment read as 8,950,000 toward a $300 cap.
-  const confirmedSum = transactions
-    .filter((t) => t.deletedAt == null && t.recurringId === r.id)
+  const confirmedSum = countedTransactions(transactions)
+    .filter((t) => t.recurringId === r.id)
     .reduce((s, t) => s + inCurrencyOn(data, t.amount, t.currency, r.currency, t.date), 0);
   return Math.min(r.totalAmount, confirmedSum);
 }
@@ -3886,7 +3888,7 @@ export function applyGoalContribution(
 }
 
 /** One live contribution, in its goal's currency: frozen if stored, else at its own stored rate (its cycle's rate when it has none). */
-export function contributionToGoal(t: StoredTransaction, g: StoredGoal, d: LocalFinancials): number {
+export function contributionToGoal(t: CountedTransaction, g: StoredGoal, d: LocalFinancials): number {
   if (t.goalAmount != null) return t.goalAmount;
   if (t.currency === g.currency) return t.amount;
   // Plan J: its stored rate as before, else the rate on its own day (it was its cycle's).
@@ -3900,13 +3902,13 @@ export function contributionToGoal(t: StoredTransaction, g: StoredGoal, d: Local
  * as the list lives, as the confirmed-cycles index above (lists are never changed in place). Keyed by the row's
  * `goalId` as it is, so a goal's lookup matches exactly the rows `t.goalId === g.id` matched.
  */
-const goalRowsIndex = new WeakMap<readonly StoredTransaction[], Map<string | undefined, StoredTransaction[]>>();
-export function liveGoalRows(transactions: readonly StoredTransaction[], goalId: string): readonly StoredTransaction[] {
+const goalRowsIndex = new WeakMap<readonly StoredTransaction[], Map<string | undefined, CountedTransaction[]>>();
+export function liveGoalRows(transactions: readonly StoredTransaction[], goalId: string): readonly CountedTransaction[] {
   let index = goalRowsIndex.get(transactions);
   if (!index) {
     index = new Map();
     for (const t of transactions) {
-      if (t.deletedAt != null || t.purgedAt != null) continue;
+      if (t.deletedAt != null || t.purgedAt != null || !isCounted(t)) continue; // TODO 152, PR B: a missing amount is left out
       const rows = index.get(t.goalId);
       if (rows) rows.push(t); else index.set(t.goalId, [t]);
     }
@@ -3925,6 +3927,9 @@ export function goalContributions(g: StoredGoal, d: LocalFinancials): number {
  * goal not yet migrated (no openingAmount) reads its stored total, as before.
  */
 export function goalProgress(g: StoredGoal, d: LocalFinancials): number {
+  // TODO 152, PR B: a missing saved figure adds nothing to the sums that read this (net worth, holdings); every screen and
+  // the dashboard's goals say it's missing instead of showing it (goalSavedMissing).
+  if (goalSavedMissing(g)) return 0;
   return g.openingAmount == null ? orZero(g.currentAmount) : roundMoney(g.openingAmount + goalContributions(g, d));
 }
 
@@ -3946,11 +3951,12 @@ export function goalProgress(g: StoredGoal, d: LocalFinancials): number {
  * that date, and 2.8.4 stops writing it.
  */
 export function goalAchievement(g: StoredGoal, d: LocalFinancials): { achieved: boolean; on: string | null } {
-  const target = orZero(g.targetAmount); // TODO 152, PR B: a missing target isn't a target of 0
+  // TODO 152, PR B (M3): a goal whose target or saved figure is missing is never achieved (a missing target isn't a target of 0).
+  if (goalMissing(g) || g.targetAmount === null) return { achieved: false, on: null };
+  const target = g.targetAmount;
   if (!(target <= 0 || goalProgress(g, d) >= target)) return { achieved: false, on: null };
   if (g.openingAmount == null) return { achieved: true, on: localDayOfStamp(g.achievedAt) };
-  const rows = (d.transactions ?? [])
-    .filter((t) => t.goalId === g.id && t.deletedAt == null && t.purgedAt == null)
+  const rows = [...liveGoalRows(d.transactions ?? [], g.id)]
     .sort((a, b) => (a.date !== b.date ? (a.date < b.date ? -1 : 1)
       : (a.createdAt ?? "") !== (b.createdAt ?? "") ? ((a.createdAt ?? "") < (b.createdAt ?? "") ? -1 : 1)
       : a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
@@ -4491,8 +4497,9 @@ export function quickRecurringStart(name: string, transactions: readonly StoredT
  * recomputes fresh from whatever the transaction list now says.
  */
 export function derivedEfBalance(data: LocalFinancials): number {
-  const contributions = data.transactions
-    .filter((t) => t.deletedAt == null && t.efAmount != null)
+  // TODO 152, PR B: a row whose amount is missing is left out whole, its safety-net share too.
+  const contributions = countedTransactions(data.transactions)
+    .filter((t) => t.efAmount != null)
     .reduce((s, t) => s + (t.efAmount as number), 0);
   return roundMoney(data.emergencyFundOpeningBalance + contributions);
 }
@@ -4534,8 +4541,8 @@ export function derivedDebtBalance(debt: StoredDebt, transactions: StoredTransac
  * L£1,000,000 cleared a $1,200 debt. TODO 152: Edit debt adds it to a balance typed for a debt whose balance is missing.
  */
 export function debtPaidSoFar(debt: StoredDebt, transactions: StoredTransaction[], data: LocalFinancials): number {
-  return transactions
-    .filter((t) => t.debtId === debt.id && t.deletedAt == null)
+  return countedTransactions(transactions)
+    .filter((t) => t.debtId === debt.id)
     .reduce((s, t) => s + inCurrencyOn(data, t.amount + (t.debtAdjustment ?? 0), t.currency, debt.currency, t.date), 0);
 }
 
@@ -4550,9 +4557,10 @@ export function debtPaidSoFar(debt: StoredDebt, transactions: StoredTransaction[
  * local day, or nothing does (null).
  */
 export function debtPayoff(debt: StoredDebt, transactions: StoredTransaction[], data: LocalFinancials): { paidOff: boolean; on: string | null } {
-  if (derivedDebtBalance(debt, transactions, data) > 0) return { paidOff: false, on: null };
-  const rows = transactions
-    .filter((t) => t.debtId === debt.id && t.deletedAt == null)
+  // TODO 152, PR B: a debt whose balance is missing isn't paid off (its balance isn't known to be 0).
+  if (debtBalanceMissing(debt) || derivedDebtBalance(debt, transactions, data) > 0) return { paidOff: false, on: null };
+  const rows = countedTransactions(transactions)
+    .filter((t) => t.debtId === debt.id)
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.createdAt ?? "") < (b.createdAt ?? "") ? -1 : (a.createdAt ?? "") > (b.createdAt ?? "") ? 1 : 0));
   let balance = orZero(debt.openingBalance);
   let on: string | null = null;
@@ -4576,6 +4584,18 @@ export function debtPayoff(debt: StoredDebt, transactions: StoredTransaction[], 
  */
 export function activeTransactions(transactions: readonly StoredTransaction[]): StoredTransaction[] {
   return transactions.filter((t) => t.deletedAt == null);
+}
+
+/** TODO 152, PR B: a ledger row with its amount, the only kind a total reads. */
+export type CountedTransaction = StoredTransaction & { amount: number };
+/** Whether a row's amount is there (a stored figure that isn't a number is missing, never 0). */
+export const isCounted = (t: StoredTransaction): t is CountedTransaction => !isMissing(t.amount);
+/**
+ * TODO 152, PR B (owner, 2026-12-02, M6): the live rows every total, balance and plan counts. A row whose amount is
+ * missing is left out of all of them (what each figure would be without it) and stays in the lists, where it says so.
+ */
+export function countedTransactions(transactions: readonly StoredTransaction[]): CountedTransaction[] {
+  return transactions.filter((t): t is CountedTransaction => t.deletedAt == null && isCounted(t));
 }
 
 /**

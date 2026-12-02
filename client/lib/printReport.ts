@@ -1,10 +1,11 @@
 import { totalSpent } from "./spending";
-import type { LocalFinancials } from "./localData";
+import type { LocalFinancials, StoredRecurring } from "./localData";
 import { cycleStartDayOf, BUDGET_RULES, nominalMonthlyEquivalent, nextConfirmTarget, isCycleConfirmed, categoryLabel, derivedDebtBalance, debtPayoff, activeTransactions, makeToUSDOn, makeToUSDLive } from "./localData";
 import { currentCycleKey, cycleLabelLong, periodNoun, dayLabel } from "./period";
 import type { computeDashboard } from "./computeDashboard";
 import { todayCalendarDay } from "./calendarDay";
 import { AMOUNT_MISSING, isMissing } from "./amount";
+import { notCountedLine, debtBalanceMissing } from "./missing";
 
 type DashboardPayload = ReturnType<typeof computeDashboard>;
 
@@ -67,6 +68,9 @@ export function buildReportHtml(userName: string, data: LocalFinancials, dash: D
   // A rate is a number. A stored value that isn't one shows as "—", never as markup.
   const pct = (v: unknown) => (v !== "" && v !== null && Number.isFinite(Number(v)) ? `${Number(v)}%` : "—");
 
+  // TODO 152, PR B (M4): the line under a total naming what it leaves out (escaped: names are typed text).
+  const notCounted = (names: string[]) => (names.length > 0 ? `<p class="sub">${escapeHtml(notCountedLine(names))}</p>` : "");
+
   const ledgerTx = options.detailed
     // Phase 2.6.3b: a soft-deleted transaction must not appear in the
     // exported ledger.
@@ -88,7 +92,7 @@ export function buildReportHtml(userName: string, data: LocalFinancials, dash: D
       <td>${escapeHtml(t.description)}</td>
       <td>${h(BL[t.bucket] ?? t.bucket)}</td>
       <td>${t.category ? escapeHtml(categoryLabel(t.category, data.customCategories)) : "—"}</td>
-      <td class="num">${money(toUSDOn(t.amount, t.currency, t.date))}</td>
+      <td class="num">${money(isMissing(t.amount) ? null : toUSDOn(t.amount, t.currency, t.date))}</td>
     </tr>`).join("");
   const rangeLabel = options.dateFrom || options.dateTo
     ? `${options.dateFrom ? options.dateFrom.split("-").reverse().join("/") : "the start"} to ${options.dateTo ? options.dateTo.split("-").reverse().join("/") : "today"}`
@@ -97,17 +101,17 @@ export function buildReportHtml(userName: string, data: LocalFinancials, dash: D
   const goalRows = dash.goals.map((g) => `
     <tr>
       <td>${escapeHtml(g.emoji ?? "")} ${escapeHtml(g.name)}${g.paused ? ' <span class="tag">paused</span>' : ""}</td>
-      <td class="num">${money(toUSD(g.currentAmount, g.currency))}</td>
+      <td class="num">${money(isMissing(g.currentAmount) ? null : toUSD(g.currentAmount, g.currency))}</td>
       <td class="num">${money(isMissing(g.targetAmount) ? null : toUSD(g.targetAmount, g.currency))}</td>
-      <td class="num">${h(g.projection.pctComplete)}%</td>
+      <td class="num">${g.missing ? "—" : `${h(g.projection.pctComplete)}%`}</td>
       <td class="num">${h(g.projection.targetDateDisplay)}</td>
     </tr>`).join("");
 
   const debtRows = data.debts.map((d) => `
     <tr>
       <td>${escapeHtml(d.name)}${debtPayoff(d, data.transactions, data).paidOff ? ' <span class="tag">paid off</span>' : ""}</td>
-      <td class="num">${money(toUSD(derivedDebtBalance(d, data.transactions, data), d.currency))}</td>
-      <td class="num">${pct(d.apr)}</td>
+      <td class="num">${money(debtBalanceMissing(d) ? null : toUSD(derivedDebtBalance(d, data.transactions, data), d.currency))}</td>
+      <td class="num">${isMissing(d.apr) ? AMOUNT_MISSING : pct(d.apr)}</td>
       <td class="num">${money(isMissing(d.minPayment) ? null : toUSD(d.minPayment, d.currency))}/mo</td>
     </tr>`).join("");
 
@@ -116,7 +120,8 @@ export function buildReportHtml(userName: string, data: LocalFinancials, dash: D
   // real recurring obligation and belongs in this durable record; suppressing
   // it here (matching monthlyEquivalent's actual-spend-only semantics) used
   // to make it vanish from the report entirely the moment it got logged paid.
-  const activeRecurring = (data.recurring ?? []).filter((r) => toUSD(nominalMonthlyEquivalent(r, data.transactions ?? [], data), r.currency) > 0);
+  // TODO 152, PR B: a recurring payment whose amount is missing isn't in this table or its total; the line under it names it.
+  const activeRecurring = (data.recurring ?? []).filter((r): r is StoredRecurring & { amount: number } => !isMissing(r.amount) && toUSD(nominalMonthlyEquivalent(r, data.transactions ?? [], data), r.currency) > 0);
   const recurringMonthlyTotal = activeRecurring.reduce((s, r) => s + toUSD(nominalMonthlyEquivalent(r, data.transactions ?? [], data), r.currency), 0);
   // The recurring engine takes calendar days: the report's day, on this device.
   const reportToday = todayCalendarDay();
@@ -133,7 +138,7 @@ export function buildReportHtml(userName: string, data: LocalFinancials, dash: D
       <td>${h(BL[r.bucket] ?? r.bucket)}</td>
       <td>${r.category ? escapeHtml(categoryLabel(r.category, data.customCategories)) : "—"}</td>
       <td>${h(FREQ_LABEL[r.frequency] ?? r.frequency)}</td>
-      <td class="num">${money(isMissing(r.amount) ? null : toUSD(r.amount, r.currency))}</td>
+      <td class="num">${money(toUSD(r.amount, r.currency))}</td>
     </tr>`;
   }).join("");
 
@@ -170,7 +175,7 @@ export function buildReportHtml(userName: string, data: LocalFinancials, dash: D
   <div class="grid">
     <div class="card"><div class="label">Score</div><div class="value">${dash.health.measured ? `${h(dash.health.score)} / 100 &middot; ${escapeHtml(dash.health.grade)}` : "No score yet"}</div></div>
     <div class="card"><div class="label">Net worth</div><div class="value">${money(dash.netWorth.total)}${dash.netWorth.tier ? ` &middot; ${escapeHtml(dash.netWorth.tier)}` : ""}</div></div>
-  </div>
+  </div>${notCounted(dash.notCounted.netWorth)}
 
   <h2>This ${h(periodNoun(startDay))}${startDay > 1 ? ` &middot; ${h(cycleLabelLong(reportPeriod, startDay))}` : ""}</h2>
   <div class="grid">
@@ -195,25 +200,25 @@ export function buildReportHtml(userName: string, data: LocalFinancials, dash: D
   </div>
 
   ${data.debts.length > 0 ? `
-  <h2>Debts &middot; ${money(dash.debt.totalBalance)} owed${dash.debt.plan?.feasible && dash.debt.plan.debtFreeDateDisplay ? ` &middot; debt-free ${h(dash.debt.plan.debtFreeDateDisplay)}` : ""}</h2>
+  <h2>Debts &middot; ${money(dash.debt.totalBalance)} owed${dash.debt.plan?.feasible && dash.debt.plan.debtFreeDateDisplay && dash.notCounted.debtPlan.length === 0 ? ` &middot; debt-free ${h(dash.debt.plan.debtFreeDateDisplay)}` : ""}</h2>
   <table>
     <tr><th>Name</th><th class="num">Balance</th><th class="num">APR</th><th class="num">Min payment</th></tr>
     ${debtRows}
-  </table>` : ""}
+  </table>${notCounted(dash.notCounted.debts)}` : ""}
 
-  ${activeRecurring.length > 0 ? `
+  ${activeRecurring.length > 0 || dash.notCounted.recurring.length > 0 ? `
   <h2>Recurring payments &middot; ${money(recurringMonthlyTotal)}/mo</h2>
-  <table>
+  ${activeRecurring.length > 0 ? `<table>
     <tr><th>Name</th><th>Bucket</th><th>Category</th><th>Frequency</th><th class="num">Amount</th></tr>
     ${recurringRows}
-  </table>` : ""}
+  </table>` : ""}${notCounted(dash.notCounted.recurring)}` : ""}
 
   ${dash.goals.length > 0 ? `
   <h2>Goals</h2>
   <table>
     <tr><th>Goal</th><th class="num">Saved</th><th class="num">Target</th><th class="num">Progress</th><th class="num">By</th></tr>
     ${goalRows}
-  </table>` : ""}
+  </table>${notCounted(dash.notCounted.goals)}` : ""}
 
   ${options.detailed ? `
   <h2>Transaction ledger &middot; ${escapeHtml(rangeLabel)} &middot; ${ledgerTx.length} entries &middot; ${money(ledgerTotal)}</h2>

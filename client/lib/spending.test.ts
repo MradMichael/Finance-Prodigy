@@ -15,7 +15,7 @@ const BACK = row("back", 105, { bucket: "TRANSFER", category: "travel", fx: { co
 const REIMB = row("reimb", 20, { bucket: "TRANSFER", category: "dining" }); // an ordinary reimbursement
 const LEG_OUT = row("out", -200, { bucket: "TRANSFER", linkedPaymentId: "L1" });
 const LEG_IN = row("in", 200, { bucket: "TRANSFER", linkedPaymentId: "L1" });
-const usd = (t: StoredTransaction) => t.amount;
+const usd = (t: { amount: number }) => t.amount;
 
 describe("the one rule: how a row counts in spending", () => {
   it("Needs, Wants and Savings count in their bucket; a change-back counts against Wants; nothing else counts", () => {

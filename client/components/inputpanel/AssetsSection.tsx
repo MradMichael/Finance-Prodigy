@@ -7,7 +7,9 @@ import type { LocalFinancials, Currency } from "../../lib/localData";
 import { uid, withRate, lbpRateOf, edited, recordDeletion, moneyMaxFor } from "../../lib/localData";
 import { useTheme } from "../../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle } from "../form/Primitives";
-import { parseAmount, AMOUNT_MISSING, isMissing } from "../../lib/amount";
+import { parseAmount, isMissing } from "../../lib/amount";
+import { MISSING_READD } from "../../lib/missing";
+import { MissingRowLine } from "../MissingLines";
 
 /** Other Assets: its form's state. InputPanel calls this, so the state lives there and what is typed survives closing the section, as before the move. */
 export function useAssetsForm() {
@@ -57,9 +59,12 @@ export default function AssetsSection({ financials, update, lbpRate, form }: {
             <div key={a.id} className="rounded-xl p-3 flex items-center justify-between gap-2" style={{ background: T.panelSoft, border: `1px solid ${T.line}` }}>
               <div>
                 <p className="text-sm font-medium" style={{ color: T.text }}>{a.name}</p>
+                {/* TODO 152, PR B (M2): an asset has no Edit (TODO 145 adds one), so its line says to add it again. */}
+                {isMissing(a.value) ? <MissingRowLine text={MISSING_READD} /> : (
                 <p className="text-xs tabular-nums" style={{ color: T.jade }}>
-                  {isMissing(a.value) ? AMOUNT_MISSING : `${a.currency === "LBP" ? "L£" : "$"}${a.value.toLocaleString("en-US")}`}
+                  {`${a.currency === "LBP" ? "L£" : "$"}${a.value.toLocaleString("en-US")}`}
                 </p>
+                )}
               </div>
               <button
                 onClick={() => deleteAsset(a.id)}
