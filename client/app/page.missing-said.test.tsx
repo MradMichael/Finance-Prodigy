@@ -49,6 +49,11 @@ async function manage(section: RegExp) {
 const body = () => (document.body.textContent ?? "").replace(/\s+/g, " ");
 /** Each sentence that says there's no debt left, or every goal is met (grep of "ebt-free", "No debts", "achieved" in the screens). */
 const NEVER = /Debt-free\. |Debt-free already|debt-free, and every|debt-free \d|No debts|Zero debts|All goals achieved|every goal is achieved/;
+/** Projections' step list under "Your plan" ("1. Safety net: ... 2. Debt: ... 3. Goals: ..."), as one line of text. */
+const steps = () => {
+  const debt = [...document.querySelectorAll("span")].find((s) => /^2\. Debt: /.test(s.textContent ?? ""));
+  return (debt?.parentElement?.textContent ?? "(no step list)").replace(/\s+/g, " ");
+};
 
 beforeEach(() => { vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date("2026-12-02T10:00:00") }); localStorage.clear(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
@@ -85,6 +90,12 @@ describe("the only debt has no balance", () => {
     expect(body()).not.toMatch(NEVER);
     expect(body()).toContain("Not counted, amount missing: Birch loan.");
   });
+  it("Projections' step list: the debt step says the amount is missing, never \"already there\" (owner, before merging #38)", async () => {
+    await open(d());
+    await go("Projections");
+    expect(steps()).toContain("2. Debt: amount missing");
+    expect(steps()).not.toMatch(/Debt: already there/);
+  });
   it("Journey: not a debt paid off", async () => {
     await open(d());
     await go("Journey");
@@ -99,6 +110,8 @@ it("M7: a debt with only its minimum missing: its balance shows, and the row say
   expect(body()).toContain(EDIT);
   await go("Projections");
   expect(body()).toContain("Not counted, amount missing: Birch loan.");
+  expect(steps()).toContain("2. Debt: amount missing");
+  expect(steps()).not.toMatch(/Debt: already there/);
 });
 
 describe("the only goal has no target", () => {
@@ -129,6 +142,12 @@ describe("the only goal has no target", () => {
     await go("Projections");
     expect(body()).not.toMatch(/All goals achieved|every goal is achieved|every current goal met/);
     expect(body()).toContain("Not counted, amount missing: Cedar bike.");
+  });
+  it("Projections' step list: the goals step says the amount is missing, never \"already there\"", async () => {
+    await open(d());
+    await go("Projections");
+    expect(steps()).toContain("3. Goals: amount missing");
+    expect(steps()).not.toMatch(/Goals: already there/);
   });
   it("Journey: not a goal achieved", async () => {
     await open(d());
@@ -197,4 +216,8 @@ it("a 0 that was typed is a 0: paid off and achieved, as before", async () => {
   expect(body()).not.toContain(EDIT);
   await go("Goals");
   expect(body()).toMatch(/achieved/);
+  await go("Projections");
+  expect(steps()).toContain("2. Debt: already there");
+  expect(steps()).toContain("3. Goals: already there");
+  expect(steps()).not.toMatch(/amount missing/);
 });
