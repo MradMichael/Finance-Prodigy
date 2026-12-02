@@ -19,10 +19,18 @@ vi.mock("../lib/syncService", async (o) => ({
   pushToServer: vi.fn(async () => ({ ok: true, syncedAt: "x" })), hasAutoPulled: () => true, markAutoPulled: vi.fn(), checkEmailExists: vi.fn(async () => true),
 }));
 // The test's own safety, as page.snapshot-not-a-number's: a write after every save never lets go of the page, so it's cut here.
+// Once it's cut, React's report of each throw is muted: hundreds of them, captured, kept the run from ending.
 let worked = 0;
+let muted: { mockRestore: () => void } | null = null;
 vi.mock("../lib/computeDashboard", async (o) => {
   const actual = await o<typeof import("../lib/computeDashboard")>();
-  return { ...actual, computeDashboard: (d: LocalFinancials) => { if (++worked > 300) throw new Error("worked out without end"); return actual.computeDashboard(d); } };
+  return {
+    ...actual,
+    computeDashboard: (d: LocalFinancials) => {
+      if (++worked > 300) { muted ??= vi.spyOn(console, "error").mockImplementation(() => {}); throw new Error("worked out without end"); }
+      return actual.computeDashboard(d);
+    },
+  };
 });
 import Home from "./page";
 import { DEFAULT_DATA } from "../lib/localData";
@@ -33,7 +41,7 @@ const OFF = { enabled: false, decidedAt: AT };
 const NOV = { ym: "2026-11", value: 480 };
 const account = (o: object) => ({ ...DEFAULT_DATA, income: 3000, syncChoice: OFF, emergencyFundBalance: 500, emergencyFundOpeningBalance: 500, recurringModelNoticeSeen: true, netWorthHistory: [NOV], ...o }) as unknown as LocalFinancials;
 beforeEach(() => { vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date("2026-12-02T10:00:00") }); localStorage.clear(); saves = []; worked = 0; });
-afterEach(() => { cleanup(); vi.useRealTimers(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); muted?.mockRestore(); muted = null; });
 async function open(d: LocalFinancials) {
   given = d;
   render(<Home />);
