@@ -14,6 +14,7 @@ import { currentCycleKey, isInCycle, periodNoun } from "../../lib/period";
 import { parseAmount, orZero } from "../../lib/amount";
 import { MISSING_EDIT } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
+import { goalFixSentence } from "../../lib/missingEntries";
 
 export default function GoalsScreen({
   dashData,
@@ -340,7 +341,10 @@ export default function GoalsScreen({
 
                     {/* Timeline row */}
                     <div className="mt-3 flex flex-wrap gap-x-4 text-xs" style={{ color: T.mute }}>
-                      <span><span style={{ color }}>{fmtCur(suggested, g.currency)}/mo</span> needed</span>
+                      {/* TODO 152 (owner, 2026-12-03): at its target with an entry left out, what to fix, not "$0.00/mo needed". */}
+                      {g.leftOut.length > 0 && suggested === 0
+                        ? <span style={{ color: T.text }}>{goalFixSentence(g.leftOut)}</span>
+                        : <span><span style={{ color }}>{fmtCur(suggested, g.currency)}/mo</span> needed</span>}
                       <span>{g.projection.monthsRemaining} mo left</span>
                       <span>by {g.projection.targetDateDisplay}</span>
                     </div>

@@ -28,7 +28,7 @@ import { downloadDataFile } from "../lib/exportData";
 import { periodTotals, bucketDisplayState, type DashboardPayload } from "../lib/computeDashboard";
 import OnboardingChecklist from "./OnboardingChecklist";
 import { MissingRowLine, NotCountedLine, IncompleteMonthLines } from "./MissingLines";
-import { cyclesEntriesLeftOut } from "../lib/missingEntries";
+import { cyclesEntriesLeftOut, goalFixSentence } from "../lib/missingEntries";
 import { MISSING_EDIT } from "../lib/missing";
 import { fmtCur, type Screen } from "./screens/shared";
 import { useLoggedLink, LinkedNotice, FoundLine, foundLineId, choiceStyles, type LinkLogged } from "./LoggedLink";
@@ -775,7 +775,10 @@ export default function FinancialDashboard({
                   <span style={NUMS}>{g.projection.pctComplete.toFixed(0)}%</span>
                 </div>
                 <NotCountedLine names={g.leftOut} />
-                {!g.paused && !achieved && (
+                {/* TODO 152 (owner, 2026-12-03): at its target with an entry left out, what to fix, not "$0.00/mo". */}
+                {!g.paused && !achieved && g.leftOut.length > 0 && g.projection.requiredMonthly === 0 ? (
+                  <p className="text-xs mt-2" style={{ color: T.text }}>{goalFixSentence(g.leftOut)}</p>
+                ) : !g.paused && !achieved && (
                   <p className="text-xs mt-2" style={{ color: T.text }}>
                     <span style={{ ...NUMS, color: T.brass }}>{fmtCur(g.projection.requiredMonthly, g.currency)}/mo</span> keeps this on schedule for {g.projection.targetDateDisplay}
                   </p>
