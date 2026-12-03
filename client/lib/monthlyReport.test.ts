@@ -89,8 +89,8 @@ describe("one period's figures", () => {
 
   it("goals: what each goal had at the period's end, and what was added in it (corrections not added)", () => {
     expect(r.goals).toEqual([
-      { name: "Laptop", currency: "USD", saved: 450, target: 1500, percent: 30, added: 200 },
-      { name: "Car", currency: "LBP", saved: 1_790_000, target: 900_000_000, percent: 0, added: 1_790_000 },
+      { name: "Laptop", currency: "USD", saved: 450, target: 1500, percent: 30, added: 200, leftOut: [] }, // PR B3a: none left out
+      { name: "Car", currency: "LBP", saved: 1_790_000, target: 900_000_000, percent: 0, added: 1_790_000, leftOut: [] },
     ]);
   });
 

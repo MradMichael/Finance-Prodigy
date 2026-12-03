@@ -209,6 +209,7 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
       "currentAmount": 500,
       "emoji": null,
       "id": 1,
+      "leftOut": [],
       "missing": false,
       "name": "Trip",
       "paused": false,
@@ -228,6 +229,7 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
       "currentAmount": 0,
       "emoji": null,
       "id": 2,
+      "leftOut": [],
       "missing": false,
       "name": "Laptop",
       "paused": false,
@@ -308,6 +310,18 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
     "tierColor": "brass",
     "total": -1660,
   },
+  "netWorthBase": {
+    "earliest": {
+      "firstTracked": true,
+      "value": 400,
+      "ym": "2026-05",
+    },
+    "incomplete": false,
+    "latest": {
+      "value": 1100,
+      "ym": "2026-08",
+    },
+  },
   "netWorthTrend": [
     {
       "value": 400,
@@ -336,11 +350,14 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
     "debts": [],
     "goals": [],
     "holdings": [],
+    "month": [],
     "netWorth": [],
     "netWorthEntries": [],
     "plan": [],
     "recurring": [],
     "safetyNet": [],
+    "sixMonths": [],
+    "walletEntries": {},
   },
   "period": {
     "month": 9,
@@ -552,6 +569,7 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
       "currentAmount": 500,
       "emoji": null,
       "id": 1,
+      "leftOut": [],
       "missing": false,
       "name": "Trip",
       "paused": false,
@@ -571,6 +589,7 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
       "currentAmount": 0,
       "emoji": null,
       "id": 2,
+      "leftOut": [],
       "missing": false,
       "name": "Laptop",
       "paused": false,
@@ -651,6 +670,18 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
     "tierColor": "brass",
     "total": -1660,
   },
+  "netWorthBase": {
+    "earliest": {
+      "firstTracked": true,
+      "value": 400,
+      "ym": "2026-05",
+    },
+    "incomplete": false,
+    "latest": {
+      "value": 1100,
+      "ym": "2026-08",
+    },
+  },
   "netWorthTrend": [
     {
       "value": 400,
@@ -679,11 +710,14 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
     "debts": [],
     "goals": [],
     "holdings": [],
+    "month": [],
     "netWorth": [],
     "netWorthEntries": [],
     "plan": [],
     "recurring": [],
     "safetyNet": [],
+    "sixMonths": [],
+    "walletEntries": {},
   },
   "period": {
     "month": 9,
@@ -895,6 +929,7 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
       "currentAmount": 500,
       "emoji": null,
       "id": 1,
+      "leftOut": [],
       "missing": false,
       "name": "Trip",
       "paused": false,
@@ -914,6 +949,7 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
       "currentAmount": 0,
       "emoji": null,
       "id": 2,
+      "leftOut": [],
       "missing": false,
       "name": "Laptop",
       "paused": false,
@@ -994,6 +1030,18 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
     "tierColor": "brass",
     "total": -1660,
   },
+  "netWorthBase": {
+    "earliest": {
+      "firstTracked": true,
+      "value": 400,
+      "ym": "2026-05",
+    },
+    "incomplete": false,
+    "latest": {
+      "value": 1100,
+      "ym": "2026-08",
+    },
+  },
   "netWorthTrend": [
     {
       "value": 400,
@@ -1022,11 +1070,14 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
     "debts": [],
     "goals": [],
     "holdings": [],
+    "month": [],
     "netWorth": [],
     "netWorthEntries": [],
     "plan": [],
     "recurring": [],
     "safetyNet": [],
+    "sixMonths": [],
+    "walletEntries": {},
   },
   "period": {
     "month": 9,

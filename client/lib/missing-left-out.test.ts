@@ -76,10 +76,11 @@ describe("what isn't counted is named, for the line under each total", () => {
       holdings: ["Lira flat", "Hazel desk", "Fir card"],
       // PR B2: entries whose amount is missing (none here; lib/missing-entries.test.ts has them).
       debtEntries: {}, safetyNet: [], netWorthEntries: [],
+      walletEntries: {}, month: [], sixMonths: [], // PR B3a: none here
     });
   });
   it("none on a known account", () => {
-    expect(computeDashboard(acct()).notCounted).toEqual({ netWorth: [], debts: [], debtPlan: [], plan: [], goals: [], recurring: [], holdings: [], debtEntries: {}, safetyNet: [], netWorthEntries: [] });
+    expect(computeDashboard(acct()).notCounted).toEqual({ netWorth: [], debts: [], debtPlan: [], plan: [], goals: [], recurring: [], holdings: [], debtEntries: {}, safetyNet: [], netWorthEntries: [], walletEntries: {}, month: [], sixMonths: [] });
   });
   it("the words", () => {
     expect(MISSING_EDIT).toBe("Amount missing: edit or remove");

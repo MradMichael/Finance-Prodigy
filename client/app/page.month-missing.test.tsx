@@ -95,8 +95,10 @@ it("Journey starts from the first month with a figure, never from a gap", async 
   fireEvent.click(screen.getAllByRole("button", { name: "Journey" })[0]);
   await act(async () => { await vi.advanceTimersByTimeAsync(400); });
   const text = (document.body.textContent ?? "").replace(/\s+/g, " ");
-  expect(text).toMatch(/You started at \$480/);
-  expect(text).not.toMatch(/started at Amount missing/);
+  // PR B3a (N5; owner, 2026-12-03): October, stored as a gap, is the first tracked month, so November, the first complete
+  // one, is named ("In September, your first complete month, you were at $X.", the owner's sentence).
+  expect(text).toMatch(/In November, your first complete month, you were at \$480\./);
+  expect(text).not.toMatch(/started at Amount missing|You started at/);
 });
 
 it.each([
