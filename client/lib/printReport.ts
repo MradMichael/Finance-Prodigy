@@ -5,7 +5,7 @@ import { currentCycleKey, cycleLabelLong, periodNoun, dayLabel } from "./period"
 import type { computeDashboard } from "./computeDashboard";
 import { todayCalendarDay } from "./calendarDay";
 import { AMOUNT_MISSING, isMissing } from "./amount";
-import { notCountedLine, debtBalanceMissing } from "./missing";
+import { notCountedLine, debtBalanceMissing, incompleteMonthLine } from "./missing";
 
 type DashboardPayload = ReturnType<typeof computeDashboard>;
 
@@ -175,7 +175,7 @@ export function buildReportHtml(userName: string, data: LocalFinancials, dash: D
   <div class="grid">
     <div class="card"><div class="label">Score</div><div class="value">${dash.health.measured ? `${h(dash.health.score)} / 100 &middot; ${escapeHtml(dash.health.grade)}` : "No score yet"}</div></div>
     <div class="card"><div class="label">Net worth</div><div class="value">${money(dash.netWorth.total)}${dash.netWorth.tier ? ` &middot; ${escapeHtml(dash.netWorth.tier)}` : ""}</div></div>
-  </div>${notCounted([...dash.notCounted.netWorth, ...dash.notCounted.netWorthEntries])}
+  </div>${notCounted([...dash.notCounted.netWorth, ...dash.notCounted.netWorthEntries])}${dash.netWorthTrend.filter((p) => Array.isArray(p.leftOut) && p.leftOut.length > 0).map((p) => `<p class="sub">${escapeHtml(incompleteMonthLine(p.ym, p.leftOut!))}</p>`).join("")}
 
   <h2>This ${h(periodNoun(startDay))}${startDay > 1 ? ` &middot; ${h(cycleLabelLong(reportPeriod, startDay))}` : ""}</h2>
   <div class="grid">

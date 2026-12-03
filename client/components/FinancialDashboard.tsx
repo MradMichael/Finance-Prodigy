@@ -27,7 +27,7 @@ import { exportReminderState, snoozeExportReminder } from "../lib/exportReminder
 import { downloadDataFile } from "../lib/exportData";
 import { periodTotals, bucketDisplayState, type DashboardPayload } from "../lib/computeDashboard";
 import OnboardingChecklist from "./OnboardingChecklist";
-import { MissingRowLine, NotCountedLine } from "./MissingLines";
+import { MissingRowLine, NotCountedLine, IncompleteMonthLines } from "./MissingLines";
 import { cyclesEntriesLeftOut } from "../lib/missingEntries";
 import { MISSING_EDIT } from "../lib/missing";
 import { fmtCur, type Screen } from "./screens/shared";
@@ -724,6 +724,8 @@ export default function FinancialDashboard({
                   <NetWorthChart data={netWorthTrend} color={nwColor} />
                 </div>
               )}
+              {/* TODO 152, PR B3b (N4): each month in the chart marked incomplete, in words (a chart isn't read aloud). */}
+              {netWorthTrend.length >= 2 && <div className="mb-2"><IncompleteMonthLines points={netWorthTrend} /></div>}
 
               <div className="space-y-2 pt-4" style={{ borderTop: `1px solid ${T.line}` }}>
                 <p className="text-[10px] uppercase tracking-widest mb-2" style={{ color: T.mute }}>To grow your net worth</p>
