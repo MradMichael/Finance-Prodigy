@@ -161,6 +161,8 @@ export default function DebtsScreen({ financials, dashData, onEdit, onPay }: { f
                       {payoff.on && <span style={{ color: T.jade }}>Paid {fmtDate(payoff.on)}</span>}
                     </div>
                     {(balanceMissing || debtTermsMissing(d)) && <MissingRowLine text={MISSING_EDIT} className="text-xs mt-2" />}
+                    {/* PR B2: the payments left out of this debt's balance. */}
+                    <NotCountedLine names={dashData.notCounted.debtEntries[d.id] ?? []} className="text-xs mt-2" />
                   </div>
                 );
               })}

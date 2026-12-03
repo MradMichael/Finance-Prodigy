@@ -175,7 +175,7 @@ export function buildReportHtml(userName: string, data: LocalFinancials, dash: D
   <div class="grid">
     <div class="card"><div class="label">Score</div><div class="value">${dash.health.measured ? `${h(dash.health.score)} / 100 &middot; ${escapeHtml(dash.health.grade)}` : "No score yet"}</div></div>
     <div class="card"><div class="label">Net worth</div><div class="value">${money(dash.netWorth.total)}${dash.netWorth.tier ? ` &middot; ${escapeHtml(dash.netWorth.tier)}` : ""}</div></div>
-  </div>${notCounted(dash.notCounted.netWorth)}
+  </div>${notCounted([...dash.notCounted.netWorth, ...dash.notCounted.netWorthEntries])}
 
   <h2>This ${h(periodNoun(startDay))}${startDay > 1 ? ` &middot; ${h(cycleLabelLong(reportPeriod, startDay))}` : ""}</h2>
   <div class="grid">
@@ -197,7 +197,7 @@ export function buildReportHtml(userName: string, data: LocalFinancials, dash: D
     <div class="card"><div class="label">Balance</div><div class="value">${money(dash.emergencyFund.balance)} / ${money(dash.emergencyFund.targetAmount)}</div></div>
     <div class="card"><div class="label">Funded</div><div class="value">${h(dash.emergencyFund.pctFunded)}%</div></div>
     <div class="card"><div class="label">Coverage</div><div class="value">${h(dash.emergencyFund.coverageMonths)} mo of needs</div></div>
-  </div>
+  </div>${notCounted(dash.notCounted.safetyNet)}
 
   ${data.debts.length > 0 ? `
   <h2>Debts &middot; ${money(dash.debt.totalBalance)} owed${dash.debt.plan?.feasible && dash.debt.plan.debtFreeDateDisplay && dash.notCounted.debtPlan.length === 0 ? ` &middot; debt-free ${h(dash.debt.plan.debtFreeDateDisplay)}` : ""}</h2>

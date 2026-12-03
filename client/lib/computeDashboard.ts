@@ -7,6 +7,7 @@ import { calendarDayOf, dayStart } from "./calendarDay";
 import { rateAge } from "./rateAge";
 import { orZero, isMissing } from "./amount";
 import { debtBalanceMissing, debtTermsMissing, goalMissing, goalSavedMissing, holdingsNotCounted } from "./missing";
+import { entriesLeftOut, entryName, safetyNetName, shareWasSet } from "./missingEntries";
 
 interface Projection {
   pctComplete: number; monthsRemaining: number; requiredMonthly: number;
@@ -161,8 +162,17 @@ export interface DashboardPayload {
    * missing, M7) and goals with either figure missing. goals: goals with either figure missing. recurring: recurring payments
    * with no amount. holdings: net worth's, less the debts (Currency's "Cash & assets, by currency"). debtPlan: plan's debts, for
    * the line beside a debt-free date.
+   *
+   * PR B2 (owner, 2026-12-02, E0 to E3): an entry whose amount is missing, named ("Gum (01/12/2026)"). debtEntries: by debt id,
+   * the payments left out of that debt's balance (a debt whose balance is missing is named itself instead). safetyNet: the
+   * entries left out of the safety net ("share unknown" when the share is missing too). These join debts, debtPlan and plan.
+   * netWorthEntries: both, once each, for the line under net worth; kept apart from netWorth, which alone makes this month a
+   * gap (M5): an entry doesn't (PR B).
    */
-  notCounted: { netWorth: string[]; debts: string[]; debtPlan: string[]; plan: string[]; goals: string[]; recurring: string[]; holdings: string[] };
+  notCounted: {
+    netWorth: string[]; debts: string[]; debtPlan: string[]; plan: string[]; goals: string[]; recurring: string[]; holdings: string[];
+    debtEntries: Record<string, string[]>; safetyNet: string[]; netWorthEntries: string[];
+  };
 }
 
 /** A projected local date as DD/MM/YYYY (Q26, owner, session 22: one date format everywhere; it was DD-MM-YYYY). */
@@ -1265,14 +1275,30 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   const balanceMissing = (b: { startingBalance: number | null }) => isMissing(b.startingBalance);
   // M7: out of the plan with no balance, or with a balance and its APR or minimum missing (a paid-off one isn't in any plan).
   const debtOutOfPlan = (d: StoredDebt) => debtBalanceMissing(d) || ((debtBalances.get(d.id) ?? 0) > 0 && debtTermsMissing(d));
+  // PR B2: the entries left out. A payment counts against a debt whose balance is there (one whose balance is missing is named
+  // itself); one with a safety-net share set is left out of the safety net too, and named as the safety net names it wherever
+  // the two meet (the plan, net worth).
+  const leftOut = entriesLeftOut(input); // input's ledger: `data`'s holds the counted rows only
+  const plain = (t: StoredTransaction) => entryName(t, data.customCategories);
+  const asShown = (t: StoredTransaction) => (shareWasSet(t) ? safetyNetName(t, data.customCategories) : plain(t));
+  const counted = new Map(data.debts.filter((d) => !debtBalanceMissing(d)).map((d) => [d.id, d]));
+  const onDebts = leftOut.filter((t) => t.debtId != null && counted.has(t.debtId));
+  const onPlanDebts = onDebts.filter((t) => !debtOutOfPlan(counted.get(t.debtId!)!));
+  const onNet = leftOut.filter(shareWasSet);
+  const debtEntries: Record<string, string[]> = {};
+  for (const t of onDebts) (debtEntries[t.debtId!] ??= []).push(plain(t));
+  const netWorthEntries = [...onDebts, ...onNet.filter((t) => !onDebts.includes(t))].map(asShown);
   const notCounted: DashboardPayload["notCounted"] = {
     netWorth: [...named(data.assets, assetMissing), ...named(data.debts, debtBalanceMissing), ...named(data.goals, goalSavedMissing), ...named(data.trackedBalances, balanceMissing)],
-    debts: named(data.debts, debtBalanceMissing),
-    debtPlan: named(data.debts, debtOutOfPlan),
-    plan: [...named(data.debts, debtOutOfPlan), ...named(data.goals, goalMissing)],
+    debts: [...named(data.debts, debtBalanceMissing), ...onDebts.map(plain)],
+    debtPlan: [...named(data.debts, debtOutOfPlan), ...onPlanDebts.map(plain)],
+    plan: [...named(data.debts, debtOutOfPlan), ...onPlanDebts.map(asShown), ...named(data.goals, goalMissing), ...onNet.filter((t) => !onPlanDebts.includes(t)).map(asShown)],
     goals: named(data.goals, goalMissing),
     recurring: named(data.recurring, (r) => isMissing(r.amount)),
     holdings: holdingsNotCounted(data),
+    debtEntries,
+    safetyNet: onNet.map(asShown),
+    netWorthEntries,
   };
 
   // ── Net worth trend — today's value merged into the persisted history ──

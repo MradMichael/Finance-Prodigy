@@ -7,6 +7,8 @@ import { useTheme } from "../contexts/ThemeContext";
 import { MoneyInput, Label, FocusInput } from "./form/Primitives";
 import { fmtCur } from "./screens/shared";
 import { parseAmount } from "../lib/amount";
+import { fixFirstSentence } from "../lib/missingEntries";
+import { NotCountedLine } from "./MissingLines";
 
 /**
  * Phase 5a: an adjustment-based row -- the emergency fund, or one debt.
@@ -33,6 +35,8 @@ export interface AdjustmentRow {
   expected: number;
   /** Why the figure is asked for differently -- a debt is read, not counted. */
   hint: string;
+  /** PR B2 (E3): the entries whose amount is missing, left out of `expected`; a figure typed here is corrected against it. */
+  leftOut?: readonly string[];
 }
 
 /** One account's state inside the dialog. */
@@ -323,6 +327,12 @@ export default function CloseCycleModal({
                   placeholder={String(r.expected)}
                   max={moneyMaxFor(r.currency, lbpRateAtClose)}
                 />
+                {r.leftOut && r.leftOut.length > 0 && (
+                  <div className="space-y-1">
+                    <NotCountedLine names={r.leftOut} className="text-[10px]" />
+                    <p className="text-[10px]" style={{ color: T.mute }}>{fixFirstSentence(r.leftOut)}</p>
+                  </div>
+                )}
                 <p className="text-[10px]" style={{ color: delta ? T.coral : T.mute }}>
                   {delta == null
                     ? "Enter a figure, or leave the one on record."

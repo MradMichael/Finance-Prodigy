@@ -17,6 +17,7 @@ import {
 } from "../form/Primitives";
 import { parseAmount, isMissing } from "../../lib/amount";
 import { MISSING_UPDATE } from "../../lib/missing";
+import { debtEntriesLeftOut, safetyNetEntriesLeftOut } from "../../lib/missingEntries";
 import { MissingRowLine } from "../MissingLines";
 
 /**
@@ -222,7 +223,7 @@ export default function BalanceCheckScreen({
   const adjustmentRows: AdjustmentRow[] = [
     ...(efInUse
       ? [{ key: "ef", name: "Emergency fund", currency: "USD" as Currency,
-           expected: efExpectedUSD, hint: "What the fund actually holds" }]
+           expected: efExpectedUSD, hint: "What the fund actually holds", leftOut: safetyNetEntriesLeftOut(financials) }]
       : []),
     // "owed", not "held": for a debt the counterparty holds the truth, so
     // the figure comes off a statement rather than off a count. Saying so
@@ -230,7 +231,7 @@ export default function BalanceCheckScreen({
     // guess.
     ...openDebts.map(({ d, expectedNative }) => ({
       key: d.id, name: d.name, currency: d.currency,
-      expected: expectedNative, hint: `What ${d.name} says is owed`,
+      expected: expectedNative, hint: `What ${d.name} says is owed`, leftOut: debtEntriesLeftOut(d.id, financials),
     })),
   ];
 

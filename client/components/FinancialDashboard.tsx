@@ -660,7 +660,9 @@ export default function FinancialDashboard({
             </div>
             <div className="mt-3"><Bar pct={ef.pctFunded} color={T.jade} /></div>
             <p className="text-xs mt-3" style={{ color: T.mute }}>
-              {money(ef.balance)} banked ·{" "}
+              {money(ef.balance)} banked
+              {/* PR B2: never "fully funded" while an entry is left out of the safety net (it may have been a draw). */}
+              {ef.targetAmount > 0 && ef.remaining <= 0 && notCounted.safetyNet.length > 0 ? null : <> ·{" "}
               {ef.targetAmount <= 0
                 ? (month.income <= 0
                     ? "set your income to calculate a real target"
@@ -669,8 +671,9 @@ export default function FinancialDashboard({
                     // with real income the only other way targetAmount hits 0
                     // is an unset months-of-coverage target.
                     : "set a target number of months in Setup to calculate a real target")
-                : ef.remaining > 0 ? `${money(ef.remaining)} to a fully funded net` : "fully funded, exhale"}
+                : ef.remaining > 0 ? `${money(ef.remaining)} to a fully funded net` : "fully funded, exhale"}</>}
             </p>
+            <NotCountedLine names={notCounted.safetyNet} />
           </Panel>
         </div>
 
@@ -684,7 +687,7 @@ export default function FinancialDashboard({
                   <p className="text-5xl font-medium" style={{ ...SERIF, ...NUMS, color: netWorth.total >= 0 ? T.jade : T.coral }}>
                     {netWorth.total >= 0 ? "+" : ""}{money(netWorth.total)}
                   </p>
-                  <NotCountedLine names={notCounted.netWorth} />
+                  <NotCountedLine names={[...notCounted.netWorth, ...notCounted.netWorthEntries]} />
                   {netWorth.tier && (
                     <span
                       className="inline-block mt-2 text-xs px-2.5 py-1 rounded-full font-medium"

@@ -8,6 +8,8 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF } from "./shared";
 import { cycleLabel, currentCycleKey, periodNoun, type CycleKey } from "../../lib/period";
 import { parseAmount } from "../../lib/amount";
+import { fixFirstSentence } from "../../lib/missingEntries";
+import { NotCountedLine } from "../MissingLines";
 
 /**
  * Ceiling on monthly income. This field had a floor (`min="0"`, and a
@@ -312,7 +314,15 @@ export default function SetupScreen({
                 onChange={(e) => setEfBalanceInput(e.target.value)}
                 onBlur={(e) => commitEfBalance(e.target.value)}
                 placeholder="0"
+                aria-describedby={dashData.notCounted.safetyNet.length > 0 ? "ef-balance-left-out" : undefined}
               />
+              {/* PR B2 (E3): a figure typed here is a correction against a balance that leaves these entries out. */}
+              {dashData.notCounted.safetyNet.length > 0 && (
+                <div id="ef-balance-left-out" className="mt-1.5 space-y-1">
+                  <NotCountedLine names={dashData.notCounted.safetyNet} className="text-[11px]" />
+                  <p className="text-[11px]" style={{ color: T.mute }}>{fixFirstSentence(dashData.notCounted.safetyNet)}</p>
+                </div>
+              )}
             </div>
           </div>
           {financials.income > 0 && (

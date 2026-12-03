@@ -20,6 +20,7 @@ import { looksBorrowedOrPaidBack } from "../../lib/notIncome";
 import { borrowedForPick, NEW_DEBT } from "../../lib/borrowedFor";
 import type { LbpAbout } from "../LbpMistypeDialog";
 import { parseAmount } from "../../lib/amount";
+import { NotCountedLine } from "../MissingLines";
 
 /**
  * U5 (owner, session 33, DECISIONS_PENDING 14 (a)): the last currency and payment method (and card) an entry
@@ -472,7 +473,8 @@ export default function EntrySection({ financials, dashData, session, update, lb
         const efTarget  = dashData.emergencyFund.targetAmount;
         const efBalance = dashData.emergencyFund.balance;
         const efRemaining = dashData.emergencyFund.remaining;
-        const efFull = efTarget > 0 && efRemaining <= 0;
+        // PR B2: never "fully funded" while an entry is left out of the safety net (it may have been a draw).
+        const efFull = efTarget > 0 && efRemaining <= 0 && dashData.notCounted.safetyNet.length === 0;
         return (
           <div className="space-y-2">
             {/* Target hint */}
@@ -512,6 +514,8 @@ export default function EntrySection({ financials, dashData, session, update, lb
                   </div>
                   <span className="text-base ml-2">{txAddToEF ? "✓" : "○"}</span>
                 </button>
+                {/* PR B2: what the safety net's figure leaves out. */}
+                <NotCountedLine names={dashData.notCounted.safetyNet} className="text-[10px] px-1" />
                 {/* Blank = full transaction amount -- only needed to type
                     something here for a PARTIAL EF contribution. */}
                 {txAddToEF && (
@@ -552,6 +556,8 @@ export default function EntrySection({ financials, dashData, session, update, lb
             </div>
             <span className="text-base ml-2">{txFromEF ? "✓" : "○"}</span>
           </button>
+          {/* PR B2: what the safety net's figure leaves out. */}
+          <NotCountedLine names={dashData.notCounted.safetyNet} className="text-[10px] px-1" />
           {/* Blank = full transaction amount -- type a smaller number to
               represent only PART of this payment coming from EF (2.4.27's
               exact case: $300 of a $325 payment). */}
