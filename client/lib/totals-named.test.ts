@@ -142,6 +142,12 @@ describe("3. the month (M1)", () => {
     expect(oct.goals[0].leftOut).toEqual([]);
     expect(nov.goals[0].leftOut).toEqual(["Top-up (25/11/2026)"]);
   });
+  it("the period's last day: an entry dated the next period's first day isn't the period's", () => {
+    const d = acct({ goals: [{ ...CAR, createdAt: "2026-10-01T00:00:00.000Z" }], transactions: [{ ...TOPUP, date: "2026-11-01" }] });
+    const oct = buildMonthlyReport(d, asCycleKey("2026-10"), NOW);
+    expect(oct.goals[0]).toMatchObject({ percent: 100, leftOut: [] });
+    expect(buildMonthlyReport(d, asCycleKey("2026-11"), NOW).goals[0]).toMatchObject({ percent: 99, leftOut: ["Top-up (01/11/2026)"] });
+  });
   it("the printed report: under This month and the budget, and under the goals", () => {
     const d = acct({ goals: [CAR], transactions: [SNACK, TOPUP] });
     const html = buildReportHtml("U One", d, computeDashboard(d));
