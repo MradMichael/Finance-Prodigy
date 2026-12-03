@@ -38,6 +38,7 @@ describe("G2: Edit goal", () => {
   const goal = (o: Partial<StoredGoal> = {}): StoredGoal =>
     ({ id: "g1", name: "Car", emoji: "🚗", targetAmount: 1000, currentAmount: 1000, openingAmount: 1000, currency: "USD", targetDate: "2027-01-01", ...o }) as StoredGoal;
   function saveWith(d: LocalFinancials, fields: Record<string, string>) {
+    cleanup(); // one sheet at a time (a test may save twice)
     const onChange = vi.fn<(f: LocalFinancials) => void>();
     render(<ThemeProvider><EditGoalSheet goal={d.goals[0]} financials={d} onChange={onChange} onClose={vi.fn()} /></ThemeProvider>);
     for (const [id, value] of Object.entries(fields)) fireEvent.change(document.getElementById(id)!, { target: { value } });
