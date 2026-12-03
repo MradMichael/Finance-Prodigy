@@ -5,7 +5,7 @@
 // a correction, one sentence names them all. The month is still stored with its figure: an entry doesn't make it a gap (B).
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { computeDashboard } from "./computeDashboard";
-import { DEFAULT_DATA, type LocalFinancials } from "./localData";
+import { DEFAULT_DATA, migrateFinancials, type LocalFinancials } from "./localData";
 import { buildReportHtml } from "./printReport";
 import { entryName, shareWasSet, debtEntriesLeftOut, safetyNetEntriesLeftOut, fixFirstSentence } from "./missingEntries";
 
@@ -66,6 +66,17 @@ describe("what's left out of a debt and of the safety net", () => {
   it("the safety net: not a deleted entry, nor one with an amount", () => {
     const d = acct({ transactions: [{ ...JAR, deletedAt: AT }, { ...COIN, amount: 0 }] });
     expect(safetyNetEntriesLeftOut(d)).toEqual([]);
+  });
+});
+
+describe("a share that isn't a number, saved and read back as a pull or an import reads it (the plan's 6.5, 2)", () => {
+  it("NaN on this device is null once saved, and still named \"share unknown\"; an entry with no share stays unnamed", () => {
+    const here = acct({ transactions: [{ ...JAR, efAmount: NaN }, PLAIN] });
+    const back = migrateFinancials(JSON.parse(JSON.stringify(here)));
+    const jar = back.transactions.find((t) => t.id === "x3")!;
+    expect("efAmount" in jar && jar.efAmount === null).toBe(true);
+    expect("efAmount" in back.transactions.find((t) => t.id === "x5")!).toBe(false);
+    expect(computeDashboard(back).notCounted.safetyNet).toEqual(["Jar (28/11/2026, share unknown)"]);
   });
 });
 
