@@ -176,7 +176,7 @@ export default function JourneyScreen({
               Right now your net worth is <span style={{ ...NUMS, color: nwLatest >= 0 ? T.jade : T.coral }}>{money(nwLatest)}</span>. That&apos;s today&apos;s starting line, come back next month to see the first chapter.{/* "month" is correct here and deliberately not the period noun: this sentence is about netWorthHistory, the one CALENDAR-keyed series (2.4.87), whose next point genuinely is a calendar month-end. */}
             </p>
           )}
-          <NotCountedLine names={dashData.notCounted.netWorth} />
+          <NotCountedLine names={[...dashData.notCounted.netWorth, ...dashData.notCounted.netWorthEntries]} />
         </Beat>
 
         {/* Savings rate arc */}
@@ -293,6 +293,7 @@ export default function JourneyScreen({
                 <div>
                   <p className="text-2xl" style={{ ...SERIF, ...NUMS, color: T.jade }}>{money(dashData.emergencyFund.balance)}</p>
                   <p className="text-xs" style={{ color: T.mute }}>built into your safety net</p>
+                  <NotCountedLine names={dashData.notCounted.safetyNet} className="text-xs mt-1" />
                 </div>
               )}
             </div>

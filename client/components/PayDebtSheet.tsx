@@ -10,6 +10,8 @@ import { Label, MoneyInput, DateFieldDMY, PaymentMethodPicker } from "./form/Pri
 import { fmtCur } from "./screens/shared";
 import CategoryOptions from "./form/CategoryOptions";
 import { parseAmount } from "../lib/amount";
+import { debtEntriesLeftOut, safetyNetEntriesLeftOut } from "../lib/missingEntries";
+import { NotCountedLine } from "./MissingLines";
 
 type Bucket = "NEEDS" | "WANTS" | "SAVINGS";
 const BUCKET_META: { value: Bucket; label: string; icon: string }[] = [
@@ -104,6 +106,8 @@ export default function PayDebtSheet({
           <button onClick={onClose} aria-label="Close" className="text-lg leading-none" style={{ color: T.mute }}>✕</button>
         </div>
         <p className="text-sm mb-4" style={{ color: T.text }}>{debt.name} · {fmtCur(balance, debt.currency)} owed</p>
+        {/* PR B2: the payments left out of what's owed. */}
+        <NotCountedLine names={debtEntriesLeftOut(debt.id, financials)} className="text-[11px] -mt-3 mb-4" />
 
         <div className="space-y-2.5">
           <div>
@@ -158,6 +162,8 @@ export default function PayDebtSheet({
                 <p className="text-[10px] font-medium" style={{ color: fromEF ? T.coral : T.text }}>Pay this from Safety net</p>
                 <span className="text-sm">{fromEF ? "✓" : "○"}</span>
               </button>
+              {/* PR B2: what the safety net's figure leaves out. */}
+              <NotCountedLine names={safetyNetEntriesLeftOut(financials)} className="text-[10px] px-1" />
               {fromEF && (
                 <MoneyInput value={efAmt} onChange={setEfAmt} placeholder={`Full amount (${amt || "0"})`} max={moneyMaxFor(debt.currency, lbpRateOf(financials))} />
               )}

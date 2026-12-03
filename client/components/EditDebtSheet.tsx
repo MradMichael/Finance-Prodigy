@@ -9,6 +9,8 @@ import { fmtCur } from "./screens/shared";
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, DateFieldDMY } from "./form/Primitives";
 import { parseAmount } from "../lib/amount";
+import { debtEntriesLeftOut, fixFirstSentence } from "../lib/missingEntries";
+import { NotCountedLine } from "./MissingLines";
 
 /**
  * Shared edit surface for a debt -- opened from InputPanel's Manage tab and
@@ -47,6 +49,9 @@ export default function EditDebtSheet({
   // Session 68's plan, step A (owner approved, session 69, D4 (a)): a paid-off debt shows 0, not a blank field, and
   // says why; the field stays editable (a typed balance is a correction, as before). A 0 balance is always paid off.
   const payoff = debtPayoff(debt, financials.transactions, financials);
+  // PR B2 (E3): payments whose amount is missing are left out of the balance shown and of what's been paid, so a balance typed
+  // now is corrected (or opened) against a figure without them; once they're fixed the balance moves again by their amounts.
+  const leftOut = debtEntriesLeftOut(debt.id, financials);
 
   // TODO 147 (AUDIT 2.4.195): an empty or unreadable box is no change. It read as 0 and paid the debt off. A typed 0 is 0.
   function typedBalance(): number | null {
@@ -120,12 +125,18 @@ export default function EditDebtSheet({
                 // Left empty, it shows the balance again: the placeholder would read as a 0 that Save doesn't write.
                 onBlur={() => { if (typedBalance() === null) setBalanceInput(null); }}
                 placeholder="0"
-                aria-describedby={balanceMissing ? "edit-debt-opening-line" : payoff.paidOff ? "edit-debt-paid-off" : undefined}
+                aria-describedby={[balanceMissing ? "edit-debt-opening-line" : payoff.paidOff ? "edit-debt-paid-off" : null, leftOut.length > 0 ? "edit-debt-left-out" : null].filter(Boolean).join(" ") || undefined}
               />
             </div>
             <div><Label htmlFor="edit-debt-apr">APR (%)</Label><FocusInput id="edit-debt-apr" type="number" inputMode="decimal" min="0" step="0.1" value={apr} onChange={(e) => setApr(e.target.value)} placeholder="0" /></div>
             <div><Label htmlFor="edit-debt-min">Min/mo</Label><MoneyInput id="edit-debt-min" value={min} onChange={setMin} placeholder="0" max={moneyMaxFor(debt.currency, lbpRateOf(financials))} /></div>
           </div>
+          {leftOut.length > 0 && (
+            <div id="edit-debt-left-out" className="px-1 space-y-1">
+              <NotCountedLine names={leftOut} className="text-[11px]" />
+              <p className="text-[11px]" style={{ color: T.mute }}>{fixFirstSentence(leftOut)}</p>
+            </div>
+          )}
           {balanceMissing && (
             <p id="edit-debt-opening-line" className="text-[11px] px-1" style={{ color: T.mute }}>
               {paidSoFar > 0

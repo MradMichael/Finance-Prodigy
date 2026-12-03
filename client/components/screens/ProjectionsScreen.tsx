@@ -326,7 +326,8 @@ export default function ProjectionsScreen({
   // TODO 152, PR B (owner, before merging #38): a stage at 0 months is "already there" only when nothing
   // was left out of it. A debt out of the plan (M7) or a goal with a figure missing (M3) leaves its stage
   // at 0 too, and the step list says so in place of "already there", as "debt-free" never shows then.
-  const leftOutOf: Record<PriorityKey, readonly string[]> = { ef: [], debt: dashData.notCounted.debtPlan, goals: dashData.notCounted.goals };
+  // PR B2: and the safety net, while an entry is left out of it (it may have been a draw).
+  const leftOutOf: Record<PriorityKey, readonly string[]> = { ef: dashData.notCounted.safetyNet, debt: dashData.notCounted.debtPlan, goals: dashData.notCounted.goals };
   // Computed only when asked for, and only once the plan actually reaches
   // the goals stage -- same guard the per-goal rows below already use, so
   // the toggle can never surface dates for a stage the plan never got to.
@@ -618,9 +619,11 @@ export default function ProjectionsScreen({
             <span className="text-xs tabular-nums" style={{ color: T.mute }}>{money(emergencyFund.balance)} of {money(emergencyFund.targetAmount)}</span>
           </div>
           <Bar pct={emergencyFund.pctFunded} color={T.jade} T={T} />
+          {/* PR B2: what the safety net's figure leaves out; never "Fully funded already" while it does. */}
+          <NotCountedLine names={dashData.notCounted.safetyNet} className="text-xs mt-3" />
           {!hasIncome || emergencyFund.targetAmount <= 0 ? (
             <p className="text-sm mt-4" style={{ color: T.mute }}>Set your income to calculate a real target here.</p>
-          ) : emergencyFund.remaining <= 0 ? (
+          ) : emergencyFund.remaining <= 0 && dashData.notCounted.safetyNet.length > 0 ? null : emergencyFund.remaining <= 0 ? (
             <p className="text-sm mt-4" style={{ color: T.jade }}>Fully funded already. 🎉</p>
           ) : (
             <div className="grid grid-cols-2 gap-4 mt-4">

@@ -12,7 +12,8 @@ import { fmtCur } from "../screens/shared";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY } from "../form/Primitives";
 import { parseAmount, AMOUNT_MISSING } from "../../lib/amount";
 import { MISSING_EDIT, debtBalanceMissing, debtTermsMissing } from "../../lib/missing";
-import { MissingRowLine } from "../MissingLines";
+import { debtEntriesLeftOut } from "../../lib/missingEntries";
+import { MissingRowLine, NotCountedLine } from "../MissingLines";
 
 /** Debts: its form's state. InputPanel calls this, so the state lives there and what is typed survives closing the section, as before the move. */
 export function useDebtForm() {
@@ -111,6 +112,8 @@ export default function DebtsSection({ financials, update, lbpRate, onEdit, onPa
                       {fmtCur(balance, d.currency)} · {d.apr === null ? `APR: ${AMOUNT_MISSING}` : `${d.apr}% APR`} · {d.minPayment === null ? `minimum: ${AMOUNT_MISSING}` : `min ${fmtCur(d.minPayment, d.currency)}/mo`}
                     </p>
                     {(balanceMissing || debtTermsMissing(d)) && <MissingRowLine text={MISSING_EDIT} className="text-[10px] mt-0.5" />}
+                    {/* PR B2: the payments left out of this debt's balance (none named for a debt whose balance is missing: it's named itself). */}
+                    {!balanceMissing && <NotCountedLine names={debtEntriesLeftOut(d.id, financials)} className="text-[10px] mt-0.5" />}
                     {(d.openedDate || d.createdAt || payoff.on) && (
                       <p className="text-[9px] mt-1" style={{ color: T.mute }}>
                         {d.openedDate && <span>Opened {fmtDate(d.openedDate)}</span>}

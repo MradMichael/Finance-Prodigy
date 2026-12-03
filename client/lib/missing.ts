@@ -11,10 +11,14 @@ export const MISSING_READD = "Amount missing: remove it and add it again";
 /** M2: a tracked balance, whose figure is given by a check-in. */
 export const MISSING_UPDATE = "Amount missing: update or remove";
 
+/** Names as a sentence lists them: "A", "A and B", "A, B and C". */
+export function joinNames(names: readonly string[]): string {
+  return names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
 /** M4: the line under a total, naming what it leaves out ("A", "A and B", "A, B and C"). */
 export function notCountedLine(names: readonly string[]): string {
-  const list = names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-  return `Not counted, amount missing: ${list}.`;
+  return `Not counted, amount missing: ${joinNames(names)}.`;
 }
 
 /** A debt whose balance is missing: out of every total, the plan and net worth, never paid off. */
