@@ -4,7 +4,7 @@
 // an entry feeding it is left out, and keeps a stamp already there; with none left out it stamps and clears as before.
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
-import { NetWorthDot, netWorthTooltipValue } from "./overview/netWorthMarks";
+import { NetWorthDot, netWorthTooltipValue, useTooltipTrigger } from "./overview/netWorthMarks";
 import EditGoalSheet from "./EditGoalSheet";
 import { ThemeProvider } from "../contexts/ThemeContext";
 import { DEFAULT_DATA, type LocalFinancials, type StoredGoal, type StoredTransaction } from "../lib/localData";
@@ -30,6 +30,29 @@ describe("N4: the dot and the tooltip", () => {
     expect(netWorthTooltipValue(480, { ym: "2026-11", value: 480, leftOut: [] } as never)).toBe("$480");
     render(<div>{netWorthTooltipValue(480, { ym: "2026-11", value: 480, leftOut: ["A", "B", "C", "D"] } as never)}</div>);
     expect(document.body.textContent).toBe("$480Incomplete. Not counted, amount missing: A, B, C and D.");
+  });
+});
+
+describe("N4: the tooltip opens by tap on a phone", () => {
+  // Seen live (2026-12-03): at 390 with touch, a tap left the tooltip hidden on both charts. The plan's fallback: open on
+  // click, where the device can't hover; a computer keeps hover, as today.
+  const triggerWith = (matches: boolean | null) => {
+    const original = window.matchMedia;
+    if (matches === null) (window as { matchMedia?: unknown }).matchMedia = undefined;
+    else window.matchMedia = ((q: string) => ({ matches: q === "(hover: none)" ? matches : false, media: q, addEventListener() {}, removeEventListener() {} })) as never;
+    let seen = "";
+    function Probe() { seen = useTooltipTrigger(); return null; }
+    render(<Probe />);
+    window.matchMedia = original;
+    cleanup();
+    return seen;
+  };
+  it("a device that can't hover (a phone): click, so a tap opens it", () => {
+    expect(triggerWith(true)).toBe("click");
+  });
+  it("a device that can hover, or no media queries at all: hover, as today", () => {
+    expect(triggerWith(false)).toBe("hover");
+    expect(triggerWith(null)).toBe("hover");
   });
 });
 
