@@ -3877,14 +3877,15 @@ export function applyGoalContribution(
   // migrated (no openingAmount; never on a device, since loading migrates)
   // still bumps its stored total, which is what its progress reads.
   const migrated = goal.openingAmount != null;
-  const progress = migrated
-    ? goalProgress(goal, { ...DEFAULT_DATA, lbpRate, transactions: [...transactions, transaction] } as LocalFinancials)
-    : roundMoney(orZero(goal.currentAmount) + amount);
+  const after = { ...DEFAULT_DATA, lbpRate, transactions: [...transactions, transaction] } as LocalFinancials;
+  const progress = migrated ? goalProgress(goal, after) : roundMoney(orZero(goal.currentAmount) + amount);
   const updatedGoals = goals.map((g) => {
     if (g.id !== goalId) return g;
     const bumped = migrated ? g : { ...g, currentAmount: progress };
+    // TODO 152, PR B3b (G2): achieved by the one rule (goalAchievement), so never while a figure is missing (TODO 152) nor while
+    // an entry feeding the goal is left out (B3a). A stamp already there is never cleared here.
     // TIME-02: the LOCAL day; toISOString() is the UTC one, a day early after local midnight east of UTC.
-    return g.targetAmount !== null && progress >= g.targetAmount && !g.achievedAt ? { ...bumped, achievedAt: todayISO() } : bumped; // TODO 152: never against a missing target
+    return !g.achievedAt && goalAchievement(bumped, after).achieved ? { ...bumped, achievedAt: todayISO() } : bumped;
   });
   return { goals: updatedGoals, transaction };
 }

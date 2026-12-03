@@ -4,7 +4,7 @@ import { useState, useRef } from "react";
 import { useDialogFocus } from "./useDialogFocus";
 import { useDismiss } from "./useDismiss";
 import type { LocalFinancials, StoredGoal } from "../lib/localData";
-import { moneyMaxFor, goalProgress, buildGoalCorrectionTx, roundMoney, edited, lbpRateOf, todayISO } from "../lib/localData";
+import { moneyMaxFor, goalProgress, goalAchievement, goalRowsLeftOut, buildGoalCorrectionTx, roundMoney, edited, lbpRateOf, todayISO } from "../lib/localData";
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, DateFieldDMY } from "./form/Primitives";
 import { parseAmount } from "../lib/amount";
@@ -55,15 +55,26 @@ export default function EditGoalSheet({
     // TODO 152: a missing stored total stays missing unless a figure is typed.
     const currentNum = typedSaved ?? (savedMissing ? null : progress);
     const delta = currentNum === null ? 0 : roundMoney(currentNum - progress); // only a goal not yet migrated can have none
+    const correction = migrated && delta !== 0 ? buildGoalCorrectionTx(goal, delta, { stated: currentNum ?? progress, base: progress }) : null;
+    const transactions = correction ? [correction, ...financials.transactions] : financials.transactions;
     update({
-      goals: financials.goals.map((g) => g.id !== goal.id ? g : edited({
-        ...g, name: name.trim(), emoji: emoji || "🎯",
-        targetAmount: targetNum, targetDate: date, ...(migrated || currentNum === null ? {} : { currentAmount: currentNum }),
+      goals: financials.goals.map((g) => {
+        if (g.id !== goal.id) return g;
+        const next = {
+          ...g, name: name.trim(), emoji: emoji || "🎯",
+          targetAmount: targetNum, targetDate: date, ...(migrated || currentNum === null ? {} : { currentAmount: currentNum }),
+        };
+        // TODO 152, PR B3b (G2): achieved by the one rule (goalAchievement), on the goal as saved and its ledger with the
+        // correction. While an entry feeding it is left out, what's saved isn't known: no stamp is added, none is cleared.
+        const unknown = currentNum === null || goalRowsLeftOut(transactions, g.id).length > 0;
         // Review fix 2 (owner, 2026-11-10): the LOCAL day, as a contribution stamps it (TIME-02). toISOString() is
         // the UTC instant, and the screens show its first ten characters: a day early after local midnight east of UTC.
-        achievedAt: currentNum === null ? g.achievedAt : currentNum >= targetNum ? (g.achievedAt ?? todayISO()) : undefined,
-      })),
-      ...(migrated && delta !== 0 ? { transactions: [buildGoalCorrectionTx(goal, delta, { stated: currentNum ?? progress, base: progress }), ...financials.transactions] } : {}),
+        return edited({
+          ...next,
+          achievedAt: unknown ? g.achievedAt : goalAchievement(next, { ...financials, transactions }).achieved ? (g.achievedAt ?? todayISO()) : undefined,
+        });
+      }),
+      ...(correction ? { transactions } : {}),
     });
     onClose();
   }
