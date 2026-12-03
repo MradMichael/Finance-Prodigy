@@ -316,15 +316,16 @@ export default function SetupScreen({
                 placeholder="0"
                 aria-describedby={dashData.notCounted.safetyNet.length > 0 ? "ef-balance-left-out" : undefined}
               />
-              {/* PR B2 (E3): a figure typed here is a correction against a balance that leaves these entries out. */}
-              {dashData.notCounted.safetyNet.length > 0 && (
-                <div id="ef-balance-left-out" className="mt-1.5 space-y-1">
-                  <NotCountedLine names={dashData.notCounted.safetyNet} className="text-[11px]" />
-                  <p className="text-[11px]" style={{ color: T.mute }}>{fixFirstSentence(dashData.notCounted.safetyNet)}</p>
-                </div>
-              )}
             </div>
           </div>
+          {/* PR B2 (E3): a figure typed in the balance box is a correction against a balance that leaves these entries out.
+              Full width under the two boxes, so the target box beside it stays level with it on a phone. */}
+          {dashData.notCounted.safetyNet.length > 0 && (
+            <div id="ef-balance-left-out" className="space-y-1">
+              <NotCountedLine names={dashData.notCounted.safetyNet} className="text-[11px]" />
+              <p className="text-[11px]" style={{ color: T.mute }}>{fixFirstSentence(dashData.notCounted.safetyNet)}</p>
+            </div>
+          )}
           {financials.income > 0 && (
             <div className="rounded-xl px-4 py-3 flex items-center justify-between" style={{ background: T.ink }}>
               <span className="text-xs" style={{ color: T.mute }}>Target amount</span>

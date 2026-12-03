@@ -86,10 +86,12 @@ describe("a payment to Birch loan and a safety-net entry, their amounts missing"
   it("Setup: the safety-net box names Jar, with E3's sentence", async () => {
     await open(base());
     await go("Setup");
-    const box = document.getElementById("ef-balance")!.parentElement!;
-    expect(box.textContent).toContain(ON_NET);
-    expect(box.textContent).toContain(FIX_JAR);
+    // Under the two boxes, full width; the balance box is described by it.
+    const lines = document.getElementById("ef-balance-left-out")!;
+    expect(lines.textContent).toContain(ON_NET);
+    expect(lines.textContent).toContain(FIX_JAR);
     expect(document.getElementById("ef-balance")!.getAttribute("aria-describedby")).toBe("ef-balance-left-out");
+    expect(document.getElementById("ef-balance")!.closest("div.grid")!.contains(lines)).toBe(false);
   });
 });
 
