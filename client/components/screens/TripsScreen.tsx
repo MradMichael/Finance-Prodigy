@@ -27,7 +27,8 @@ import { countryName, loadCities, type CityRow } from "../../lib/places";
 import { todayCalendarDay } from "../../lib/calendarDay";
 import { parseAmount, AMOUNT_MISSING, isMissing } from "../../lib/amount";
 import { MISSING_EDIT } from "../../lib/missing";
-import { MissingRowLine } from "../MissingLines";
+import { MissingRowLine, NotCountedLine } from "../MissingLines";
+import { tripEntriesLeftOut, foreignEntriesLeftOut } from "../../lib/missingEntries";
 
 /**
  * Travel map plan, Phase 1c: the Map view's panel (components/travel/MapPanel.tsx), loaded only by the dynamic
@@ -286,6 +287,7 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
           const euros = tripForeignSpends(financials, trip);
           const view = tripCategoryView(financials, trip);
           const untagged = untaggedDuringTrip(financials, trip);
+          const tripLeftOut = tripEntriesLeftOut(financials, trip); // TODO 152, PR B3a
           return (
             <section key={trip.id} id={`trip-card-${trip.id}`} tabIndex={-1} aria-label={trip.name} className="rounded-2xl p-5 space-y-3" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
               <div className="flex items-start justify-between gap-3">
@@ -318,6 +320,8 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
               ) : !moneyEquals(actual.totalUSD, 0) && (
                 <p className="text-sm tabular-nums" style={{ color: T.text }}>{`Spent ${usd(actual.totalUSD)}`}</p>
               )}
+              {/* TODO 152, PR B3a: its entries and foreign-cash spends left out of what's spent. */}
+              <NotCountedLine names={tripLeftOut} className="text-xs" />
               {/* Session 22, item 1d (approved and merged in session 23, 2f5d30c): the trip by category. The exchanges count in the total
                   and in no category: they're the money moving, not a purchase. */}
               {(view.rows.length > 0 || view.exchangesUSD !== 0) && (
@@ -338,7 +342,10 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
               ))}
               {/* Session 20, item 1: what's left, in view while spending (the sheet's approved heading). */}
               {codes.map((c) => (
-                <p key={c} className="text-[11px] tabular-nums" style={{ color: T.text }}>{`${c} cash · balance ${fmtForeign(sheet(financials, c).balance, c)}`}</p>
+                <Fragment key={c}>
+                  <p className="text-[11px] tabular-nums" style={{ color: T.text }}>{`${c} cash · balance ${fmtForeign(sheet(financials, c).balance, c)}`}</p>
+                  <NotCountedLine names={foreignEntriesLeftOut(financials, c)} className="text-[11px]" />
+                </Fragment>
               ))}
               <div className="flex flex-wrap gap-2">
                 {codes.length > 0 && (

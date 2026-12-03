@@ -24,7 +24,7 @@
 //   least CHANGE_MIN_USD, at most three, the largest move first. Compared in whole cents, so the edges are exact.
 //   A figure that was 0 before has no percent to give and isn't compared.
 import {
-  cycleStartDayOf, makeToUSDOn, incomeForCycle, categoryLabel, goalProgress, goalPercent, liveGoalRows, contributionToGoal,
+  cycleStartDayOf, makeToUSDOn, incomeForCycle, categoryLabel, goalProgress, goalPercent, goalAchievement, liveGoalRows, contributionToGoal,
   roundMoney, transferLegLinks, isCounted, type CountedTransaction, type Currency, type LocalFinancials, type StoredTransaction,
 } from "./localData";
 import { transactionsInCycle, cycleKeyMinus, cycleKeyForISO, currentCycleKey, cycleBounds, cycleLabel, cycleLabelLong, periodNoun, type CycleKey } from "./period";
@@ -32,6 +32,7 @@ import { spendingEffect, spentByBucket, spentByCategory, categoryKey, isChangeBa
 import { fmtCur } from "../components/screens/shared";
 import { isMissing } from "./amount";
 import { goalMissing } from "./missing";
+import { cyclesEntriesLeftOut, goalEntriesLeftOut } from "./missingEntries";
 
 export const CHANGE_MIN_PCT = 25;
 export const CHANGE_MIN_USD = 50;
@@ -70,13 +71,15 @@ const LINE = { income: "Income", extraIncome: "Extra income", savings: "Savings"
 
 export interface ReportLine { label: string; usd: number }
 export interface ReportSection { total: number; lines: ReportLine[] }
-export interface GoalLine { name: string; currency: Currency; saved: number; target: number; percent: number; added: number }
+export interface GoalLine { name: string; currency: Currency; saved: number; target: number; percent: number; added: number; /** TODO 152, PR B3a: left out of `saved`. */ leftOut: string[] }
 export interface ReportChange { name: string; percent: number; amount: number; up: boolean }
 export interface MonthlyReport {
   key: CycleKey; previous: CycleKey; noun: string; label: string; longLabel: string; previousLabel: string;
   empty: boolean; first: boolean;
   moneyIn: ReportSection; paidBackAndBorrowed: { lines: ReportLine[] }; bills: ReportSection; whereItWent: ReportSection; saved: { lines: ReportLine[] };
   goals: GoalLine[]; changes: ReportChange[];
+  /** TODO 152, PR B3a (M1): the period's entries whose amount is missing, left out of its figures, any type. */
+  leftOut: string[];
 }
 
 /** The local day of a Date, as the rows store it. */
@@ -162,7 +165,7 @@ export function buildMonthlyReport(data: LocalFinancials, key: CycleKey, now: Da
   const startDay = cycleStartDayOf(data);
   const previous = cycleKeyMinus(key, 1);
   const { start, end } = cycleBounds(key, startDay);
-  const startISO = dayOf(start), endISO = dayOf(end);
+  const startISO = dayOf(start), endISO = dayOf(end), lastISO = dayOf(new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1));
   const cur = figures(data, key);
   const empty = cur.rows.length === 0;
   const first = !(data.transactions ?? []).some((t) => t.deletedAt == null && t.purgedAt == null && t.date < startISO);
@@ -174,10 +177,14 @@ export function buildMonthlyReport(data: LocalFinancials, key: CycleKey, now: Da
     .flatMap((g) => (isMissing(g.targetAmount) || goalMissing(g) ? [] : [{ ...g, targetAmount: g.targetAmount }]))
     .map((g) => {
       const rows = liveGoalRows(data.transactions ?? [], g.id);
-      const saved = isCurrent || g.openingAmount == null ? goalProgress(g, data)
-        : roundMoney(g.openingAmount + rows.filter((t) => t.date < endISO).reduce((s, t) => s + contributionToGoal(t, g, data), 0));
+      // TODO 152, PR B3a (owner, 2026-12-03, addition 1): the goal as it stood at the period's end, by the one rule
+      // (goalAchievement, goalPercent): never achieved nor 100% while an entry feeding it by then is left out. The current
+      // period reads today's figure, as the Goals screen.
+      const asOf = isCurrent ? undefined : lastISO;
+      const saved = goalProgress(g, data, asOf);
       const added = roundMoney(rows.filter((t) => t.amount !== 0 && t.date >= startISO && t.date < endISO).reduce((s, t) => s + contributionToGoal(t, g, data), 0));
-      return { name: g.name, currency: g.currency, saved, target: g.targetAmount, percent: goalPercent(saved, g.targetAmount, g.targetAmount <= 0 || saved >= g.targetAmount), added };
+      const achieved = goalAchievement(g, data, asOf).achieved;
+      return { name: g.name, currency: g.currency, saved, target: g.targetAmount, percent: goalPercent(saved, g.targetAmount, achieved), added, leftOut: goalEntriesLeftOut(g.id, data, asOf) };
     });
 
   let changes: ReportChange[] = [];
@@ -206,6 +213,7 @@ export function buildMonthlyReport(data: LocalFinancials, key: CycleKey, now: Da
     empty, first,
     moneyIn: cur.moneyIn, paidBackAndBorrowed: cur.paidBackAndBorrowed, bills: cur.bills, whereItWent: cur.whereItWent, saved: cur.saved,
     goals, changes,
+    leftOut: cyclesEntriesLeftOut(data, [key], startDay),
   };
 }
 

@@ -335,6 +335,9 @@ export default function GoalsScreen({
                       />
                     </div>
 
+                    {/* TODO 152, PR B3a: the entries left out of what's saved. */}
+                    <NotCountedLine names={g.leftOut} className="text-xs mt-3" />
+
                     {/* Timeline row */}
                     <div className="mt-3 flex flex-wrap gap-x-4 text-xs" style={{ color: T.mute }}>
                       <span><span style={{ color }}>{fmtCur(suggested, g.currency)}/mo</span> needed</span>

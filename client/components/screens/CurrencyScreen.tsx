@@ -13,6 +13,7 @@ import ForeignCashPanel from "../ForeignCashPanel";
 import {currentCycleKey, isInCycle, periodNoun, cycleLabel, type CycleKey } from "../../lib/period";
 import { parseAmount } from "../../lib/amount";
 import { holdingsNotCounted } from "../../lib/missing";
+import { holdingsEntriesLeftOut } from "../../lib/missingEntries";
 import { NotCountedLine } from "../MissingLines";
 
 /**
@@ -129,7 +130,8 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
   // See computeHoldingsByCurrency's own doc comment for why debts are
   // deliberately excluded from this bucket while goals are included.
   const { usdAssets, lbpAssets, holdingsTotalUSD } = computeHoldingsByCurrency(financials, lbpRate);
-  const holdingsLeftOut = holdingsNotCounted(financials); // TODO 152, PR B (M4)
+  // TODO 152, PR B (M4); PR B3a: and the entries left out of the goals' saved figures and the balances' expected ones.
+  const holdingsLeftOut = [...holdingsNotCounted(financials), ...holdingsEntriesLeftOut(financials)];
 
   const lbpAtStress = stressRate > 0 ? lbpAssets / stressRate : 0;
   const lbpAtCurrent = toUSD(lbpAssets, "LBP");

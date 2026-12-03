@@ -10,6 +10,8 @@ import {currentCycleKey, cycleKeyMinus, cycleBounds, cycleLabel, ymKeyToCycleKey
 import { calendarDayOf } from "../../lib/calendarDay";
 import { usualMonth, usualSentence, USUAL_TEXT } from "../../lib/usualMonth";
 import { isMissing } from "../../lib/amount";
+import { cyclesEntriesLeftOut } from "../../lib/missingEntries";
+import { NotCountedLine } from "../MissingLines";
 
 
 /**
@@ -145,6 +147,8 @@ export default function StatisticsScreen({
               </div>
             </div>
           )}
+          {/* TODO 152, PR B3a (M1): the entries in these six left out of them. */}
+          <NotCountedLine names={dashData.notCounted.sixMonths} className="text-xs mt-3" />
         </div>
 
         {/* Period comparison */}
@@ -182,6 +186,7 @@ export default function StatisticsScreen({
             })}
           </div>
           )}
+          <NotCountedLine names={cyclesEntriesLeftOut(financials, [lastYm, thisYm], startDay)} className="text-xs mt-3" />
         </div>
 
         {/* Your usual month (ROADMAP Phase 6, F5; session 60, approved in session 61): this period so far against the average of the
@@ -220,6 +225,8 @@ export default function StatisticsScreen({
               </table>
             </>
           )}
+          {/* This period and the three before it. */}
+          <NotCountedLine names={cyclesEntriesLeftOut(financials, [0, 1, 2, 3].map((i) => cycleKeyMinus(thisYm, i)), startDay)} className="text-xs mt-3" />
         </section>
 
         {/* Planned payments timeline */}

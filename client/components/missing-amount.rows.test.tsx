@@ -83,7 +83,9 @@ describe("the row says so", () => {
     const d = base({ trips: [{ id: "t1", name: "Fir trip", startDate: "2026-11-28", endDate: "2026-12-05", budgetUSD: 100, createdAt: AT, updatedAt: AT }], transactions: [{ id: "x1", amount: null, currency: "LBP", lbpRateAtEntry: 89_500, bucket: "WANTS", description: "Gum", date: "2026-12-01", paymentMethod: "cash", tripId: "t1", createdAt: AT, updatedAt: AT }, { id: "x2", amount: null, currency: "LBP", bucket: "WANTS", description: "Kebab", date: "2026-12-01", paymentMethod: "cash", createdAt: AT, updatedAt: AT }] });
     render(<ThemeProvider><TripsScreen financials={d} onChange={vi.fn()} /></ThemeProvider>);
     fireEvent.click(screen.getByRole("button", { name: "List" }));
-    expect(screen.getByText(/Gum/).closest("li")!.textContent).toContain("Amount missing");
+    // PR B3a: the trip's line names Gum too, so the row is the one in a list item.
+    expect(screen.getAllByText(/Gum/).map((e) => e.closest("li")).find(Boolean)!.textContent).toContain("Amount missing");
+    expect(document.body.textContent).toContain("Not counted, amount missing: Gum (01/12/2026).");
     expect(document.body.textContent).not.toMatch(/null|NaN|undefined|Infinity/);
   });
 });

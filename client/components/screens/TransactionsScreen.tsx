@@ -9,7 +9,8 @@ import { SERIF, NUMS, money, fmtCur } from "./shared";
 import Donut from "../charts/Donut";
 import { fmtForeign } from "../../lib/foreignCash";
 import { MISSING_EDIT } from "../../lib/missing";
-import { MissingRowLine } from "../MissingLines";
+import { MissingRowLine, NotCountedLine } from "../MissingLines";
+import { leftOutAmong } from "../../lib/missingEntries";
 import {currentCycleKey, cycleKeyForISO, cycleLabel, cycleBounds, cycleKeyMinus, isInCycle, asCycleKey, type CycleKey } from "../../lib/period";
 
 type TrendPeriod = "monthly" | "quarterly" | "yearly";
@@ -234,6 +235,10 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
     return { bucket: b, value: txSum + recurSum };
   });
   const bucketTotal = bucketBreakdown.reduce((s, b) => s + b.value, 0);
+  // TODO 152, PR B3a (M1): the entries in this filter left out of its figures, in the ledger's order (as every screen names
+  // them; this list is sorted by date).
+  const inFilter = new Set(filtered.map((t) => t.id));
+  const leftOutHere = leftOutAmong((financials.transactions ?? []).filter((t) => inFilter.has(t.id)), financials.customCategories);
 
   // Finer-grained than bucket -- same "spend only" scope as bucketBreakdown
   // above (INCOME excluded, recurring blended in only for a specific month,
@@ -522,8 +527,12 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
                 </>
               )}
             </div>
+            {/* TODO 152, PR B3a (M1): the entries in this filter left out of these figures. */}
+            <NotCountedLine names={leftOutHere} className="text-xs mt-3" />
           </div>
         )}
+        {/* With nothing counted there's no breakdown, and the line stands alone. */}
+        {!(bucketTotal > 0 || categoryTotal > 0) && <NotCountedLine names={leftOutHere} className="text-xs" />}
 
         {/* Category trends */}
         {allTx.length > 0 && (

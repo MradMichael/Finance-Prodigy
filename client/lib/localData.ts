@@ -994,7 +994,9 @@ export interface LocalFinancials {
   assets: StoredAsset[];
   trackedBalances: TrackedBalance[];
   /** One entry per calendar month (YYYY-MM), appended/updated as the dashboard is computed — powers the net worth trend chart. */
-  netWorthHistory: CalendarHistory<{ value: number | null }>; // TODO 152: a month stored without a figure stays stored, and is skipped where months are read
+  // TODO 152: a month stored without a figure stays stored, and is skipped where months are read. PR B3a reads `leftOut` (the
+  // entries a month's figure left out, by name): such a month is never a comparison's base (N5). Written from PR B3b.
+  netWorthHistory: CalendarHistory<{ value: number | null; leftOut?: string[] }>;
   /** One entry per calendar month (YYYY-MM) that `income` actually changed in — lets past months be judged against what income was *then*, not whatever it is today. Absent/empty on accounts predating this field. */
   incomeHistory?: CycleHistory;
   /** Same idea as incomeHistory, for `lbpRate` — LBP is volatile enough that using today's rate to re-convert a past month's LBP transactions silently rewrites history every time the rate is updated. */
@@ -3917,20 +3919,42 @@ export function liveGoalRows(transactions: readonly StoredTransaction[], goalId:
   return index.get(goalId) ?? [];
 }
 
-/** The sum of a goal's live contributions (and corrections), in the goal's currency. */
-export function goalContributions(g: StoredGoal, d: LocalFinancials): number {
-  return roundMoney(liveGoalRows(d.transactions ?? [], g.id).reduce((s, t) => s + contributionToGoal(t, g, d), 0));
+/**
+ * TODO 152, PR B3a (owner, 2026-12-03): each goal's live entries whose amount is missing, left out of its saved figure (PR B),
+ * from one pass per transaction list, as liveGoalRows above. One of these stops the goal being achieved (goalAchievement).
+ */
+const goalLeftOutIndex = new WeakMap<readonly StoredTransaction[], Map<string | undefined, StoredTransaction[]>>();
+export function goalRowsLeftOut(transactions: readonly StoredTransaction[], goalId: string): readonly StoredTransaction[] {
+  let index = goalLeftOutIndex.get(transactions);
+  if (!index) {
+    index = new Map();
+    for (const t of transactions) {
+      if (t.deletedAt != null || t.purgedAt != null || isCounted(t)) continue;
+      const rows = index.get(t.goalId);
+      if (rows) rows.push(t); else index.set(t.goalId, [t]);
+    }
+    goalLeftOutIndex.set(transactions, index);
+  }
+  return index.get(goalId) ?? [];
+}
+
+/** The sum of a goal's live contributions (and corrections), in the goal's currency; up to a day (`asOf`) when given. */
+export function goalContributions(g: StoredGoal, d: LocalFinancials, asOf?: string): number {
+  const rows = liveGoalRows(d.transactions ?? [], g.id);
+  return roundMoney((asOf === undefined ? rows : rows.filter((t) => t.date <= asOf)).reduce((s, t) => s + contributionToGoal(t, g, d), 0));
 }
 
 /**
  * A goal's progress (plan H 5a): openingAmount + its live contributions. A
  * goal not yet migrated (no openingAmount) reads its stored total, as before.
  */
-export function goalProgress(g: StoredGoal, d: LocalFinancials): number {
+export function goalProgress(g: StoredGoal, d: LocalFinancials, asOf?: string): number {
   // TODO 152, PR B: a missing saved figure adds nothing to the sums that read this (net worth, holdings); every screen and
   // the dashboard's goals say it's missing instead of showing it (goalSavedMissing).
   if (goalSavedMissing(g)) return 0;
-  return g.openingAmount == null ? orZero(g.currentAmount) : roundMoney(g.openingAmount + goalContributions(g, d));
+  // PR B3a: as of a day (`asOf`, the monthly report's past period), its rows up to that day. A goal not yet migrated has
+  // only its stored total, today's.
+  return g.openingAmount == null ? orZero(g.currentAmount) : roundMoney(g.openingAmount + goalContributions(g, d, asOf));
 }
 
 /**
@@ -3950,13 +3974,18 @@ export function goalProgress(g: StoredGoal, d: LocalFinancials): number {
  * migration and no schema bump (owner, session 47): the stamp already holds
  * that date, and 2.8.4 stops writing it.
  */
-export function goalAchievement(g: StoredGoal, d: LocalFinancials): { achieved: boolean; on: string | null } {
+export function goalAchievement(g: StoredGoal, d: LocalFinancials, asOf?: string): { achieved: boolean; on: string | null } {
   // TODO 152, PR B (M3): a goal whose target or saved figure is missing is never achieved (a missing target isn't a target of 0).
   if (goalMissing(g) || g.targetAmount === null) return { achieved: false, on: null };
+  // PR B3a (owner, 2026-12-03, item 1): nor while an entry feeding it is left out (its amount is missing): it may have been a
+  // withdrawal. `asOf` (a day; the monthly report's past period): the goal as it stood then, its rows and entries up to it.
+  // `d` is the whole ledger: the dashboard's own copy holds the counted rows only.
+  const upTo = (t: { date: string }) => asOf === undefined || t.date <= asOf;
+  if (goalRowsLeftOut(d.transactions ?? [], g.id).some(upTo)) return { achieved: false, on: null };
   const target = g.targetAmount;
-  if (!(target <= 0 || goalProgress(g, d) >= target)) return { achieved: false, on: null };
+  if (!(target <= 0 || goalProgress(g, d, asOf) >= target)) return { achieved: false, on: null };
   if (g.openingAmount == null) return { achieved: true, on: localDayOfStamp(g.achievedAt) };
-  const rows = [...liveGoalRows(d.transactions ?? [], g.id)]
+  const rows = liveGoalRows(d.transactions ?? [], g.id).filter(upTo)
     .sort((a, b) => (a.date !== b.date ? (a.date < b.date ? -1 : 1)
       : (a.createdAt ?? "") !== (b.createdAt ?? "") ? ((a.createdAt ?? "") < (b.createdAt ?? "") ? -1 : 1)
       : a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
@@ -3979,7 +4008,11 @@ export function goalAchievement(g: StoredGoal, d: LocalFinancials): { achieved: 
  * less is achieved, so 100. Unitless: saved and target in the goal's currency.
  */
 export function goalPercent(saved: number, target: number, achieved: boolean): number {
-  return achieved ? 100 : Math.min(99, Math.round((saved / target) * 100));
+  if (achieved) return 100;
+  // TODO 152, PR B3a: a target of 0 or less is met, so it's not achieved only while an entry feeding it is left out: 99, the
+  // most short of achieved, never a percent of nothing (NaN, or Infinity read as 99).
+  if (!(target > 0)) return 99;
+  return Math.min(99, Math.round((saved / target) * 100));
 }
 
 /**
@@ -4274,6 +4307,20 @@ export function isAfterBalanceBaseline(
   if (t.date > tb.startingDate) return true;
   if (t.createdAt && tb.startingAt) return t.createdAt >= tb.startingAt;
   return true;
+}
+
+/**
+ * TODO 152, PR B3a: whether a row moves a tracked balance: its payment method (and card, for a card) is the balance's, and
+ * it's after the balance's starting point. The one rule for its expected figure (computeDashboard's relevantTxOf and the
+ * as-of figure at a late close) and for the entries named as left out of it, so the two can't disagree.
+ */
+export function movesTrackedBalance(
+  t: Pick<StoredTransaction, "paymentMethod" | "cardId" | "date" | "createdAt" | "statementImportId">,
+  tb: Pick<TrackedBalance, "paymentMethod" | "cardId" | "startingDate" | "startingAt" | "startingImportId">,
+): boolean {
+  const key = `${tb.paymentMethod}|${tb.paymentMethod === "card" ? (tb.cardId ?? "") : ""}`;
+  const tKey = `${t.paymentMethod ?? ""}|${t.paymentMethod === "card" ? (t.cardId ?? "") : ""}`;
+  return tKey === key && isAfterBalanceBaseline(t, tb);
 }
 
 /**

@@ -10,6 +10,8 @@ import { Label, FocusInput, PrimaryBtn } from "../form/Primitives";
 import Donut from "../charts/Donut";
 import {currentCycleKey, isInCycle, periodNoun } from "../../lib/period";
 import CategoryOptions from "../form/CategoryOptions";
+import { NotCountedLine } from "../MissingLines";
+import { leftOutAmong } from "../../lib/missingEntries";
 
 function slugify(name: string): string {
   return name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "category";
@@ -396,6 +398,8 @@ export default function CategoriesScreen({
               </div>
             </div>
           )}
+          {/* TODO 152, PR B3a (M1): the entries in this scope left out of it. */}
+          <NotCountedLine names={leftOutAmong(txInScope, customCategories)} className="text-xs mt-3" />
         </div>
 
       </div>

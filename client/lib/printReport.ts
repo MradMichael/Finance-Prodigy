@@ -182,7 +182,7 @@ export function buildReportHtml(userName: string, data: LocalFinancials, dash: D
     <div class="card"><div class="label">Income</div><div class="value">${money(dash.month.income)}</div></div>
     <div class="card"><div class="label">Spent</div><div class="value">${money(dash.month.totalSpend)}</div></div>
     <div class="card"><div class="label">Saved</div><div class="value">${money(dash.month.income - dash.month.totalSpend)} &middot; ${h(Number(dash.month.savingsRatePct).toFixed(1))}%</div></div>
-  </div>
+  </div>${notCounted(dash.notCounted.month)}
 
   <h2>Budget &middot; ${escapeHtml(ruleLabel)}</h2>
   <table>
@@ -190,7 +190,7 @@ export function buildReportHtml(userName: string, data: LocalFinancials, dash: D
     <tr><td>Needs</td><td class="num">${h(dash.budgetTargetPct.needs)}%</td><td class="num">${money(dash.budgetTargets.needs)}</td><td class="num">${money(dash.month.needsSpend)}</td></tr>
     <tr><td>Wants</td><td class="num">${h(dash.budgetTargetPct.wants)}%</td><td class="num">${money(dash.budgetTargets.wants)}</td><td class="num">${money(dash.month.wantsSpend)}</td></tr>
     <tr><td>Savings</td><td class="num">${h(dash.budgetTargetPct.savings)}%</td><td class="num">${money(dash.budgetTargets.savings)}</td><td class="num">${money(dash.month.savingsContrib)}</td></tr>
-  </table>
+  </table>${notCounted(dash.notCounted.month)}
 
   <h2>Safety net</h2>
   <div class="grid">

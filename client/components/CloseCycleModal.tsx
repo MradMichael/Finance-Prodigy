@@ -56,6 +56,8 @@ export interface CloseRow {
    * discrepancy, and with the baseline unchanged it would clear nothing.
    */
   recordedOnly?: boolean;
+  /** TODO 152, PR B3a (E3): the entries left out of `expectedAtClose`, up to the close; a figure typed here is corrected against it. */
+  leftOut?: readonly string[];
 }
 
 /**
@@ -261,6 +263,12 @@ export default function CloseCycleModal({
                       max={moneyMaxFor("LBP", lbpRateAtClose)}
                     />
                     <p className="text-[10px] mt-1" style={{ color: T.mute }}>Added to the dollars at the rate for the period being closed.</p>
+                  </div>
+                )}
+                {r.leftOut && r.leftOut.length > 0 && (
+                  <div className="space-y-1">
+                    <NotCountedLine names={r.leftOut} className="text-[10px]" />
+                    <p className="text-[10px]" style={{ color: T.mute }}>{fixFirstSentence(r.leftOut)}</p>
                   </div>
                 )}
                 {r.recordedOnly && (

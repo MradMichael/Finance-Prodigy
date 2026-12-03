@@ -8,6 +8,7 @@ import type { computeDashboard } from "../../lib/computeDashboard";
 import { bucketDisplayState } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money } from "./shared";
+import { NotCountedLine } from "../MissingLines";
 
 export default function BudgetScreen({
   financials,
@@ -372,6 +373,8 @@ export default function BudgetScreen({
                 </p>
               </div>
             </div>
+            {/* TODO 152, PR B3a (M1): this cycle's entries left out of these figures. */}
+            <NotCountedLine names={dashData.notCounted.month} className="text-xs" />
           </div>
         )}
 

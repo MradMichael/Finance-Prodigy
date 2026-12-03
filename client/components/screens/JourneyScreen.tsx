@@ -4,7 +4,7 @@ import { spendingEffect, spentByBucket } from "../../lib/spending";
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import type { LocalFinancials } from "../../lib/localData";
 import { activeTransactions, cycleStartDayOf, makeToUSDOn, debtPayoff, goalAchievement } from "../../lib/localData";
-import { storedMonths, type computeDashboard } from "../../lib/computeDashboard";
+import { monthNamed, type computeDashboard } from "../../lib/computeDashboard";
 import { NotCountedLine } from "../MissingLines";
 import { projectCompletion } from "../../lib/projections";
 import { useTheme } from "../../contexts/ThemeContext";
@@ -41,10 +41,13 @@ export default function JourneyScreen({
 
   // ── Net worth arc ────────────────────────────────────────────────
   const startDay = cycleStartDayOf(financials);
-  // TODO 152, PR B (M5): a month stored as missing (a gap) has no figure, so it's no point of this arc.
-  const nwHistory = storedMonths(financials);
-  const hasNwArc = nwHistory.length >= 2;
-  const nwFirst = hasNwArc ? nwHistory[0].value : null;
+  // TODO 152, PR B (M5): a month stored as missing (a gap) has no figure, so it's no point of this arc. PR B3a (N5; owner,
+  // 2026-12-03): nor one marked incomplete. The base is the earliest complete month before this one, named when it isn't the
+  // first tracked month; none while this month's own figure leaves something out (C1).
+  const nwBase = dashData.netWorthBase;
+  const hasNwArc = nwBase.earliest !== null && !nwBase.incomplete;
+  const nwFirst = hasNwArc ? nwBase.earliest!.value : null;
+  const nwSince = hasNwArc && !nwBase.earliest!.firstTracked ? monthNamed(nwBase.earliest!.ym, dashData.anchor) : null;
   const nwLatest = dashData.netWorth.total;
   const nwChange = nwFirst !== null ? nwLatest - nwFirst : 0;
 
@@ -142,12 +145,20 @@ export default function JourneyScreen({
           {hasNwArc ? (
             <>
               <p className="text-xl leading-snug" style={SERIF}>
-                You started at <span style={{ ...NUMS, color: T.mute }}>{money(nwFirst!)}</span>. Today you&apos;re at{" "}
+                {nwSince ? <>In {nwSince}, your first complete month, you were at</> : <>You started at</>} <span style={{ ...NUMS, color: T.mute }}>{money(nwFirst!)}</span>. Today you&apos;re at{" "}
                 <span style={{ ...NUMS, color: nwChange >= 0 ? T.jade : T.coral }}>{money(nwLatest)}</span>.
               </p>
               <p className="text-sm mt-2" style={{ color: T.mute }}>
-                That&apos;s {nwChange >= 0 ? "up" : "down"} <span style={{ color: nwChange >= 0 ? T.jade : T.coral, ...NUMS }}>{money(Math.abs(nwChange))}</span> since your first tracked month, {nwChange >= 0 ? "real progress worth noticing." : "and now you know exactly where to focus."}
+                That&apos;s {nwChange >= 0 ? "up" : "down"} <span style={{ color: nwChange >= 0 ? T.jade : T.coral, ...NUMS }}>{money(Math.abs(nwChange))}</span> since {nwSince ?? "your first tracked month"}, {nwChange >= 0 ? "real progress worth noticing." : "and now you know exactly where to focus."}
               </p>
+            </>
+          ) : (
+            <p className="text-xl leading-snug" style={SERIF}>
+              Right now your net worth is <span style={{ ...NUMS, color: nwLatest >= 0 ? T.jade : T.coral }}>{money(nwLatest)}</span>.{nwBase.incomplete && nwBase.earliest ? null : <> That&apos;s today&apos;s starting line, come back next month to see the first chapter.</>}{/* "month" is correct here and deliberately not the period noun: this sentence is about netWorthHistory, the one CALENDAR-keyed series (2.4.87), whose next point genuinely is a calendar month-end. C1 (B3a): with months behind it, it says no more than today's figure. */}
+            </p>
+          )}
+          {(hasNwArc || nwBase.incomplete) && (
+            <>
               {dashData.netWorthTrend.length >= 2 && startDay > 1 && (
                 <p className="text-[10px] mt-4" style={{ color: T.mute }}>
                   Calendar month-ends &mdash; net worth is a snapshot of a moment, so it is dated by the calendar, not by your {periodNoun(startDay)}.
@@ -171,10 +182,6 @@ export default function JourneyScreen({
                 </div>
               )}
             </>
-          ) : (
-            <p className="text-xl leading-snug" style={SERIF}>
-              Right now your net worth is <span style={{ ...NUMS, color: nwLatest >= 0 ? T.jade : T.coral }}>{money(nwLatest)}</span>. That&apos;s today&apos;s starting line, come back next month to see the first chapter.{/* "month" is correct here and deliberately not the period noun: this sentence is about netWorthHistory, the one CALENDAR-keyed series (2.4.87), whose next point genuinely is a calendar month-end. */}
-            </p>
           )}
           <NotCountedLine names={[...dashData.notCounted.netWorth, ...dashData.notCounted.netWorthEntries]} />
         </Beat>
