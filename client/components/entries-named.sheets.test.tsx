@@ -32,6 +32,10 @@ describe("Edit debt: the balance box", () => {
     render(<ThemeProvider><EditDebtSheet debt={LOAN} financials={base()} onChange={vi.fn()} onClose={vi.fn()} /></ThemeProvider>);
     expect(text()).toContain(ON_DEBT);
     expect(text()).toContain(FIX_GUM);
+    // A screen reader hears both on the balance box.
+    const box = document.getElementById("edit-debt-balance")!;
+    expect(box.getAttribute("aria-describedby")).toBe("edit-debt-left-out");
+    expect(document.getElementById("edit-debt-left-out")!.textContent).toContain(FIX_GUM);
   });
   it("two: one sentence naming both", () => {
     render(<ThemeProvider><EditDebtSheet debt={LOAN} financials={base({ transactions: [GUM, RENT] })} onChange={vi.fn()} onClose={vi.fn()} /></ThemeProvider>);
@@ -70,6 +74,16 @@ describe("the entry form's safety-net lines", () => {
     panel(); toggle("Needs");
     const from = screen.getByRole("button", { name: /Pay this from Safety net/ });
     expect(from.parentElement!.textContent).toContain(ON_NET);
+  });
+  const full = (o: object) => { const d = base({ emergencyFundBalance: 100_000, emergencyFundOpeningBalance: 100_000, ...o }); render(<ThemeProvider><InputPanel financials={d} dashData={computeDashboard(d)} onChange={vi.fn()} onEdit={vi.fn()} onPay={vi.fn()} /></ThemeProvider>); toggle("Savings"); };
+  it("Savings, the fund over its target with Jar left out: not \"fully funded\"; the toggle stays, with the line", () => {
+    full({});
+    expect(text()).not.toContain("Safety net is fully funded");
+    expect(screen.getByRole("button", { name: /Also add to Safety net/ }).parentElement!.textContent).toContain(ON_NET);
+  });
+  it("the same with nothing left out: \"Safety net is fully funded\", as before", () => {
+    full({ transactions: [] });
+    expect(text()).toContain("Safety net is fully funded");
   });
 });
 

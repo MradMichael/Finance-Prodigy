@@ -89,6 +89,7 @@ describe("a payment to Birch loan and a safety-net entry, their amounts missing"
     const box = document.getElementById("ef-balance")!.parentElement!;
     expect(box.textContent).toContain(ON_NET);
     expect(box.textContent).toContain(FIX_JAR);
+    expect(document.getElementById("ef-balance")!.getAttribute("aria-describedby")).toBe("ef-balance-left-out");
   });
 });
 
