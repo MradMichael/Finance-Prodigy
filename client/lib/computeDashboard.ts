@@ -104,8 +104,11 @@ export interface DashboardPayload {
     leftOut: string[];
   }[];
   sixMonthTrend: { ymKey: number; income: number; spend: number; savingsContrib: number }[];
-  /** CALENDAR-keyed, unlike every other history (2.4.87). */
-  netWorthTrend: CalendarHistory;
+  /**
+   * CALENDAR-keyed, unlike every other history (2.4.87). TODO 152, PR B3b (N4): a point's `leftOut`, the entries its figure
+   * left out: a stored month's as stored, this month's from netWorthEntries (none when nothing is left out).
+   */
+  netWorthTrend: CalendarHistory<{ value: number; leftOut?: string[] }>;
   upcomingRenewals: {
     id: string; name: string; emoji: string; amount: number; currency: Currency;
     dueDate: string; dueInDays: number;
@@ -1381,7 +1384,7 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   // key spaces do not mix, and the compiler now enforces that.
   const currentYm: CalendarKey = calendarKeyForDate(now);
   // TODO 152, PR B (M5): while a figure net worth counts is missing, this month has no figure (a gap), as it's stored.
-  const netWorthTrend = [...storedMonths(data).filter((h) => h.ym !== currentYm), ...(notCounted.netWorth.length > 0 ? [] : [{ ym: currentYm, value: Math.round(nwTotal) }])]
+  const netWorthTrend = [...storedMonths(data).filter((h) => h.ym !== currentYm), ...(notCounted.netWorth.length > 0 ? [] : [{ ym: currentYm, value: Math.round(nwTotal), ...(notCounted.netWorthEntries.length > 0 ? { leftOut: notCounted.netWorthEntries } : {}) }])]
     .sort((a, b) => a.ym.localeCompare(b.ym))
     .slice(-12);
 
