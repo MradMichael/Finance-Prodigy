@@ -28,6 +28,7 @@ import { downloadDataFile } from "../lib/exportData";
 import { periodTotals, bucketDisplayState, type DashboardPayload } from "../lib/computeDashboard";
 import OnboardingChecklist from "./OnboardingChecklist";
 import { MissingRowLine, NotCountedLine } from "./MissingLines";
+import { cyclesEntriesLeftOut } from "../lib/missingEntries";
 import { MISSING_EDIT } from "../lib/missing";
 import { fmtCur, type Screen } from "./screens/shared";
 import { useLoggedLink, LinkedNotice, FoundLine, foundLineId, choiceStyles, type LinkLogged } from "./LoggedLink";
@@ -366,8 +367,8 @@ export default function FinancialDashboard({
           </div>
         )}
 
-        {/* Month at a glance */}
-        {month.income > 0 && (
+        {/* Month at a glance. TODO 152, PR B3a (M1): the line under it names this cycle's entries left out. */}
+        {month.income > 0 && (<div>
           <div className="grid grid-cols-3 gap-3">
             {[
               { label: "Income",  value: money(month.income),        sub: `this ${noun}`,                       color: T.text  },
@@ -382,7 +383,8 @@ export default function FinancialDashboard({
               </div>
             ))}
           </div>
-        )}
+          <NotCountedLine names={notCounted.month} />
+        </div>)}
 
         {/* Past-month review (2.4.55 sub-phase 3) -- a closed month's own
             Income/Spent/Saved, reusing periodTotals (shared with
@@ -430,6 +432,7 @@ export default function FinancialDashboard({
                 <p className="col-span-3 text-[10px]" style={{ color: T.mute }}>
                   Net: {money(pastMonthReview.income - pastMonthReview.needs - pastMonthReview.wants - pastMonthReview.savings)} · {cycleLabel(asCycleKey(selectedPastMonth), startDay)}
                 </p>
+                <NotCountedLine names={financials ? cyclesEntriesLeftOut(financials, [asCycleKey(selectedPastMonth)], startDay) : []} className="col-span-3 text-xs" />
               </div>
             )}
           </div>
@@ -596,12 +599,14 @@ export default function FinancialDashboard({
             <p className="text-xs mt-5 pt-4" style={{ color: T.mute, borderTop: `1px solid ${T.line}` }}>
               Savings rate this {noun}: <span style={{ ...NUMS, color: T.jade }}>{month.savingsRatePct.toFixed(1)}%</span> of income
             </p>
+            {month.income > 0 && <NotCountedLine names={notCounted.month} />}
           </Panel>
 
           <Panel title={`Cash flow · last 6 ${noun}s`}>
             <div className="h-56">
               <CashFlowChart data={sixMonthTrend} startDay={startDay} />
             </div>
+            <NotCountedLine names={notCounted.sixMonths} />
             <p className="text-xs mt-2" style={{ color: T.mute }}>
               The gap between the lines is your progress so far. {periodLabel} is still in progress, so its spend line will keep rising (and the gap will keep shrinking) as the rest of it gets logged.
             </p>
@@ -767,6 +772,7 @@ export default function FinancialDashboard({
                   <span style={NUMS}>{fmtCur(g.currentAmount, g.currency)} of {fmtCur(g.targetAmount, g.currency)}</span>
                   <span style={NUMS}>{g.projection.pctComplete.toFixed(0)}%</span>
                 </div>
+                <NotCountedLine names={g.leftOut} />
                 {!g.paused && !achieved && (
                   <p className="text-xs mt-2" style={{ color: T.text }}>
                     <span style={{ ...NUMS, color: T.brass }}>{fmtCur(g.projection.requiredMonthly, g.currency)}/mo</span> keeps this on schedule for {g.projection.targetDateDisplay}

@@ -13,6 +13,7 @@ import { shareReport } from "../../lib/reportImage";
 import { useTheme } from "../../contexts/ThemeContext";
 import { useDialogFocus } from "../useDialogFocus";
 import { SERIF, NUMS, fmtCur } from "./shared";
+import { NotCountedLine } from "../MissingLines";
 
 export default function MonthlyReportScreen({ financials }: { financials: LocalFinancials }) {
   const T = useTheme();
@@ -93,7 +94,10 @@ export default function MonthlyReportScreen({ financials }: { financials: LocalF
         </div>
 
         {report.empty ? (
-          <p className="text-sm" style={{ color: T.mute }}>{REPORT_TEXT.empty(report.noun)}</p>
+          <>
+            <p className="text-sm" style={{ color: T.mute }}>{REPORT_TEXT.empty(report.noun)}</p>
+            <NotCountedLine names={report.leftOut} className="text-xs" />
+          </>
         ) : (
           <>
             <section className={card} style={cardStyle}><Heading total={report.moneyIn.total}>{REPORT_TEXT.moneyIn}</Heading><Lines lines={report.moneyIn.lines} /></section>
@@ -108,12 +112,15 @@ export default function MonthlyReportScreen({ financials }: { financials: LocalF
             <section className={card} style={cardStyle}><Heading total={report.bills.total}>{REPORT_TEXT.bills}</Heading><Lines lines={report.bills.lines} /></section>
             <section className={card} style={cardStyle}><Heading total={report.whereItWent.total}>{REPORT_TEXT.whereItWent}</Heading><Lines lines={report.whereItWent.lines} /></section>
             <section className={card} style={cardStyle}><Heading>{REPORT_TEXT.saved}</Heading><Lines lines={report.saved.lines} /></section>
+            {/* TODO 152, PR B3a (M1): this period's entries left out of the figures above. */}
+            <NotCountedLine names={report.leftOut} className="text-xs" />
             {report.goals.length > 0 && (
               <section className={card} style={cardStyle}>
                 <Heading>{REPORT_TEXT.goals}</Heading>
                 <ul className="mt-3 space-y-1.5">
                   {report.goals.map((g) => <li key={g.name} className="text-sm" style={{ ...NUMS, color: T.text }}>{goalSentence(g, report.noun)}</li>)}
                 </ul>
+                <NotCountedLine names={[...new Set(report.goals.flatMap((g) => g.leftOut))]} className="text-xs mt-2" />
               </section>
             )}
             <section className={card} style={cardStyle}>

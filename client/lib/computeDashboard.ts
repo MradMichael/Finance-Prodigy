@@ -1,13 +1,13 @@
 import { spentByBucket, spendingEffect, totalSpent } from "./spending";
 import type { LocalFinancials, BudgetRuleKey, StoredDebt, StoredTransaction, StoredRecurring, TrackedBalance, Currency, PeriodCloseAcknowledgement, CountedTransaction } from "./localData";
-import { goalProgress, goalAchievement, goalPercent, acknowledgementFor, historizedRecurringContribution, nextConfirmTarget, BUDGET_RULES, cycleStartDayOf, incomeForCycle, makeToUSDForMonth, makeToUSDOn, budgetPctForMonth, toUSD as toUSDShared, floorCustomSplit, derivedEfBalance, derivedDebtBalance, activeTransactions, countedTransactions, parseLocalDate, isRecurringActive, isAfterBalanceBaseline, lbpRateOf, rateOn } from "./localData";
+import { goalProgress, goalAchievement, goalPercent, acknowledgementFor, historizedRecurringContribution, nextConfirmTarget, BUDGET_RULES, cycleStartDayOf, incomeForCycle, makeToUSDForMonth, makeToUSDOn, budgetPctForMonth, toUSD as toUSDShared, floorCustomSplit, derivedEfBalance, derivedDebtBalance, activeTransactions, countedTransactions, parseLocalDate, isRecurringActive, movesTrackedBalance, lbpRateOf, rateOn } from "./localData";
 import { currentCycleKey, calendarKeyForDate, transactionsInCycle, cycleProgress, cycleBounds, cycleKeyMinus, cycleKeyForISO, periodNoun, cycleLabel, type CycleKey, type CalendarKey, type CalendarHistory } from "./period";
 import { simulateDebtPayoff, type DebtInput } from "./debtEngine";
 import { calendarDayOf, dayStart } from "./calendarDay";
 import { rateAge } from "./rateAge";
 import { orZero, isMissing } from "./amount";
 import { debtBalanceMissing, debtTermsMissing, goalMissing, goalSavedMissing, holdingsNotCounted } from "./missing";
-import { entriesLeftOut, entryName, safetyNetName, shareWasSet } from "./missingEntries";
+import { entriesLeftOut, entryName, safetyNetName, shareWasSet, goalEntriesLeftOut, cyclesEntriesLeftOut, holdingsEntriesLeftOut, walletEntriesLeftOut } from "./missingEntries";
 
 interface Projection {
   pctComplete: number; monthsRemaining: number; requiredMonthly: number;
@@ -100,6 +100,8 @@ export interface DashboardPayload {
     paused: boolean;
     /** Phase 2.8.3: the one rule (goalAchievement): achieved, and since when (a local day; null when nothing dates it). */
     achieved: boolean; achievedOn: string | null;
+    /** TODO 152, PR B3a: the entries left out of its saved figure (none for a goal whose saved figure is missing: it's named itself). */
+    leftOut: string[];
   }[];
   sixMonthTrend: { ymKey: number; income: number; spend: number; savingsContrib: number }[];
   /** CALENDAR-keyed, unlike every other history (2.4.87). */
@@ -169,10 +171,17 @@ export interface DashboardPayload {
    * netWorthEntries: both, once each, for the line under net worth; kept apart from netWorth, which alone makes this month a
    * gap (M5): an entry doesn't (PR B).
    */
+  //
+  // PR B3a (owner, 2026-12-03): goals, holdings, plan and netWorthEntries add the entries left out of a goal's saved figure
+  // and of a tracked balance's expected one. walletEntries: by tracked balance id. month: this cycle's (M1, any type);
+  // sixMonths: the six cycles the cash-flow chart and Statistics cover.
   notCounted: {
     netWorth: string[]; debts: string[]; debtPlan: string[]; plan: string[]; goals: string[]; recurring: string[]; holdings: string[];
     debtEntries: Record<string, string[]>; safetyNet: string[]; netWorthEntries: string[];
+    walletEntries: Record<string, string[]>; month: string[]; sixMonths: string[];
   };
+  /** N5 (TODO 152, PR B3a): the months a comparison may take as its base, and whether this month leaves something out (C1). */
+  netWorthBase: NetWorthBase;
 }
 
 /** A projected local date as DD/MM/YYYY (Q26, owner, session 22: one date format everywhere; it was DD-MM-YYYY). */
@@ -314,12 +323,20 @@ export function trackedBalanceExpectedAsOf(
   asOfInstant: string,
 ): number {
   const cutoff = localDayOfInstant(asOfInstant);
-  const key = `${tb.paymentMethod}|${tb.paymentMethod === "card" ? (tb.cardId ?? "") : ""}`;
-  const relevantTx = countedTransactions(data.transactions ?? []).filter((t) => {
-    const tKey = `${t.paymentMethod ?? ""}|${t.paymentMethod === "card" ? (t.cardId ?? "") : ""}`;
-    return tKey === key && isAfterBalanceBaseline(t, tb) && t.date <= cutoff;
-  });
+  const relevantTx = countedTransactions(data.transactions ?? []).filter((t) => movesTrackedBalance(t, tb) && t.date <= cutoff);
   return expectedFromRelevantTx(tb, relevantTx, makeToUSDOn(data), salaryCreditUSD(tb, data, cutoff));
+}
+
+/**
+ * TODO 152, PR B3a: the entries left out of trackedBalanceExpectedAsOf's figure: the ones that move the balance, dated up to the
+ * instant's local day (the same cut-off), whose amount is missing.
+ */
+export function trackedBalanceLeftOutAsOf(
+  tb: Pick<TrackedBalance, "paymentMethod" | "cardId" | "startingDate" | "startingAt" | "startingImportId">,
+  data: LocalFinancials,
+  asOfInstant: string,
+): string[] {
+  return walletEntriesLeftOut(tb, data, localDayOfInstant(asOfInstant));
 }
 
 /** An ISO instant's LOCAL calendar day. Transaction dates are local. */
@@ -335,11 +352,7 @@ export function trackedBalanceExpected(
 }
 
 function relevantTxOf(tb: Pick<TrackedBalance, "paymentMethod" | "cardId" | "startingDate" | "startingAt">, data: LocalFinancials): CountedTransaction[] {
-  const key = `${tb.paymentMethod}|${tb.paymentMethod === "card" ? (tb.cardId ?? "") : ""}`;
-  return countedTransactions(data.transactions ?? []).filter((t) => {
-    const tKey = `${t.paymentMethod ?? ""}|${t.paymentMethod === "card" ? (t.cardId ?? "") : ""}`;
-    return tKey === key && isAfterBalanceBaseline(t, tb);
-  });
+  return countedTransactions(data.transactions ?? []).filter((t) => movesTrackedBalance(t, tb)); // TODO 152, PR B3a: the one rule
 }
 
 /**
@@ -427,8 +440,43 @@ export function periodTotals(
  * happens.
  */
 /** The months of net worth stored with a figure (TODO 152: one stored without stays stored, and is left out here). */
-export function storedMonths(d: Pick<LocalFinancials, "netWorthHistory">): CalendarHistory {
+export function storedMonths(d: Pick<LocalFinancials, "netWorthHistory">): CalendarHistory<{ value: number; leftOut?: string[] }> {
   return (d.netWorthHistory ?? []).flatMap((h) => (isMissing(h.value) ? [] : [{ ...h, value: h.value }]));
+}
+
+/** TODO 152, PR B3a (N5): a month stored with a figure and no mark of an entry left out (`leftOut`, written from B3b). */
+export function completeMonths(d: Pick<LocalFinancials, "netWorthHistory">): CalendarHistory {
+  return storedMonths(d).filter((h) => !(Array.isArray(h.leftOut) && h.leftOut.length > 0)).map(({ ym, value, at }) => ({ ym, value, ...(at ? { at } : {}) }));
+}
+
+export interface NetWorthBase {
+  /** The latest complete month before this one: Overview's "up on last month". */
+  latest: { ym: CalendarKey; value: number } | null;
+  /** The earliest: Journey's "You started at"; firstTracked when no month was stored before it (a gap or a marked one). */
+  earliest: { ym: CalendarKey; value: number; firstTracked: boolean } | null;
+  /** C1: this month's own figure leaves something out (a row's figure missing, or an entry), so it's compared with nothing. */
+  incomplete: boolean;
+}
+
+/** N5 (owner, 2026-12-03): a comparison's base, from the months stored before this calendar month. */
+export function comparisonBase(d: Pick<LocalFinancials, "netWorthHistory">, now: Date, incomplete: boolean): NetWorthBase {
+  const thisYm = calendarKeyForDate(now);
+  const before = (d.netWorthHistory ?? []).filter((h) => h.ym < thisYm);
+  const complete = completeMonths(d).filter((h) => h.ym < thisYm).sort((a, b) => a.ym.localeCompare(b.ym));
+  if (complete.length === 0) return { latest: null, earliest: null, incomplete };
+  const first = complete[0], last = complete[complete.length - 1];
+  return {
+    latest: { ym: last.ym, value: last.value },
+    earliest: { ym: first.ym, value: first.value, firstTracked: !before.some((h) => h.ym < first.ym) },
+    incomplete,
+  };
+}
+
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** N5: a calendar month as a comparison names it: "October", with its year when it isn't this one ("October 2025"). */
+export function monthNamed(ym: CalendarKey, now: Date): string {
+  const [y, m] = ym.split("-").map(Number);
+  return y === now.getFullYear() ? MONTH_NAMES[m - 1] : `${MONTH_NAMES[m - 1]} ${y}`;
 }
 
 export function toDebtInputs(debts: StoredDebt[], lbpRate: number, transactions: StoredTransaction[], data: LocalFinancials): DebtInput[] {
@@ -494,6 +542,9 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
     trackedBalances:  input.trackedBalances  ?? [],
     netWorthHistory:  input.netWorthHistory  ?? [],
   };
+  // TODO 152, PR B3a: the whole ledger, for the one rule that reads the entries left out (goalAchievement); `data` holds the
+  // counted rows only.
+  const ledger = { ...data, transactions: input.transactions ?? [] } as LocalFinancials;
 
   // The one anchor -- see DashboardPayload.anchor. Everything time-relative
   // in this file, and every consumer of the payload, measures from this.
@@ -797,13 +848,14 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
     // goal -- structurally the same numbers, not just independently
     // re-derived to (hopefully) match.
     const { rawMs, req, pace } = goalPace(g);
-    const achievement = goalAchievement(g, data);
+    const achievement = goalAchievement(g, ledger);
     const missing = goalMissing(g);
     return {
       id: i + 1, storedId: g.id, name: g.name, emoji: g.emoji || null, type: "SAVINGS",
       targetAmount: g.targetAmount, currentAmount: goalSavedMissing(g) ? null : goalProgress(g, data), currency: g.currency,
       paused: !!g.pausedAt, missing,
       achieved: achievement.achieved, achievedOn: achievement.on,
+      leftOut: goalSavedMissing(g) ? [] : goalEntriesLeftOut(g.id, input),
       // TODO 152, PR B (M3): a goal with a figure missing has no percent or pace; no screen shows this projection.
       projection: missing ? { pctComplete: 0, monthsRemaining: Math.max(0, rawMs), requiredMonthly: 0, paceRatio: 0, onTrack: false, targetDateDisplay: dateFmt(td) } : {
         // targetAmount of exactly 0 (e.g. a goal saved before an amount was
@@ -859,7 +911,7 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   // Check says so on its row.
   const balanceChecks: DashboardPayload["balanceChecks"] = data.trackedBalances.filter((tb) => !isMissing(tb.startingBalance)).map((tb) => {
     const key = `${tb.paymentMethod}|${tb.paymentMethod === "card" ? (tb.cardId ?? "") : ""}`;
-    const relevantTx = (txByPaymentKey.get(key) ?? []).filter((t) => isAfterBalanceBaseline(t, tb));
+    const relevantTx = (txByPaymentKey.get(key) ?? []).filter((t) => movesTrackedBalance(t, tb)); // TODO 152, PR B3a: the one rule, on its group
     const expectedRaw = rawExpectedFromRelevantTx(tb, relevantTx, toUSDOn, salaryCreditUSD(tb, data, calendarDayOf(now)));
     const expected = Math.round(expectedRaw * 100) / 100;
     const actual = tb.actualBalance != null
@@ -899,6 +951,53 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
     };
   });
 
+  // ── What isn't counted (TODO 152, PR B, M4) ──────────────────────
+  // Ahead of net worth: N5's comparisons read it (PR B3a).
+  const named = <R extends { name: string }>(rows: readonly R[], missing: (r: R) => boolean) => rows.filter(missing).map((r) => r.name);
+  const assetMissing = (a: { value: number | null }) => isMissing(a.value);
+  const balanceMissing = (b: { startingBalance: number | null }) => isMissing(b.startingBalance);
+  // M7: out of the plan with no balance, or with a balance and its APR or minimum missing (a paid-off one isn't in any plan).
+  const debtOutOfPlan = (d: StoredDebt) => debtBalanceMissing(d) || ((debtBalances.get(d.id) ?? 0) > 0 && debtTermsMissing(d));
+  // PR B2: the entries left out. A payment counts against a debt whose balance is there (one whose balance is missing is named
+  // itself); one with a safety-net share set is left out of the safety net too, and named as the safety net names it wherever
+  // the two meet (the plan, net worth).
+  const leftOut = entriesLeftOut(input); // input's ledger: `data`'s holds the counted rows only
+  const plain = (t: StoredTransaction) => entryName(t, data.customCategories);
+  const asShown = (t: StoredTransaction) => (shareWasSet(t) ? safetyNetName(t, data.customCategories) : plain(t));
+  const counted = new Map(data.debts.filter((d) => !debtBalanceMissing(d)).map((d) => [d.id, d]));
+  const onDebts = leftOut.filter((t) => t.debtId != null && counted.has(t.debtId));
+  const onPlanDebts = onDebts.filter((t) => !debtOutOfPlan(counted.get(t.debtId!)!));
+  const onNet = leftOut.filter(shareWasSet);
+  const debtEntries: Record<string, string[]> = {};
+  for (const t of onDebts) (debtEntries[t.debtId!] ??= []).push(plain(t));
+  // PR B3a: an entry feeding a goal whose saved figure is there, and one moving a tracked balance with a starting figure (its
+  // own rule, movesTrackedBalance); a goal or a balance whose own figure is missing is named itself (PR B). Where figures meet
+  // (net worth, the plan) each entry is named once, as the safety net names it when it's one of its own too.
+  const goalsCounted = new Set(data.goals.filter((g) => !goalSavedMissing(g)).map((g) => g.id));
+  const onGoals = leftOut.filter((t) => t.goalId != null && goalsCounted.has(t.goalId));
+  const balancesCounted = data.trackedBalances.filter((b) => !balanceMissing(b));
+  const walletEntries: Record<string, string[]> = {};
+  for (const b of balancesCounted) { const on = leftOut.filter((t) => movesTrackedBalance(t, b)); if (on.length > 0) walletEntries[b.id] = on.map(plain); }
+  const onWallets = leftOut.filter((t) => balancesCounted.some((b) => movesTrackedBalance(t, b)));
+  const eachOnce = (...lists: StoredTransaction[][]) => [...new Set(lists.flat())]; // first-seen order
+  const netWorthEntries = eachOnce(onDebts, onNet, onGoals, onWallets).map(asShown);
+  const notCounted: DashboardPayload["notCounted"] = {
+    netWorth: [...named(data.assets, assetMissing), ...named(data.debts, debtBalanceMissing), ...named(data.goals, goalSavedMissing), ...named(data.trackedBalances, balanceMissing)],
+    debts: [...named(data.debts, debtBalanceMissing), ...onDebts.map(plain)],
+    debtPlan: [...named(data.debts, debtOutOfPlan), ...onPlanDebts.map(plain)],
+    plan: [...named(data.debts, debtOutOfPlan), ...onPlanDebts.map(asShown), ...named(data.goals, goalMissing), ...eachOnce(onNet, onGoals).filter((t) => !onPlanDebts.includes(t)).map(asShown)],
+    goals: [...named(data.goals, goalMissing), ...onGoals.map(plain)],
+    recurring: named(data.recurring, (r) => isMissing(r.amount)),
+    holdings: [...holdingsNotCounted(data), ...holdingsEntriesLeftOut(input)],
+    debtEntries,
+    safetyNet: onNet.map(asShown),
+    netWorthEntries,
+    walletEntries,
+    // M1: any type, dated in this cycle; and in the six the cash-flow chart and Statistics cover.
+    month: cyclesEntriesLeftOut(input, [currentCycle], startDay),
+    sixMonths: cyclesEntriesLeftOut(input, Array.from({ length: 6 }, (_, i) => cycleKeyMinus(currentCycle, 5 - i)), startDay),
+  };
+
   // ── Net worth ─────────────────────────────────────────────────────
   // Phase 2.6.3a: reuses the same derived efBalance computed above, not a
   // second direct read of data.emergencyFundBalance -- one number, not two
@@ -923,9 +1022,14 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   // COPY-09 (session 22; approved and merged in session 23, b173718): the advice was fixed per tier and never read the data it
   // talks about ("Set a goal..." beside two goals; "shrinking each month" with no look at the
   // trend; "ahead of most people your age" with no age). Each line now reads what it claims,
-  // or claims less. "Last month" is the latest calendar month in netWorthHistory before this one.
-  const nwLastMonth = storedMonths(data).filter((h) => h.ym < calendarKeyForDate(now)).reduce<{ ym: string; value: number } | null>((a, h) => (!a || h.ym > a.ym ? h : a), null);
-  const nwUpOnLastMonth = nwLastMonth !== null && nwTotal > nwLastMonth.value;
+  // or claims less.
+  // N5 (TODO 152, PR B3a; owner, 2026-12-03): the base is the latest complete month before this one (a figure, no mark of
+  // an entry left out). "last month" when it's the calendar month before this one; otherwise it's named ("in October",
+  // "October 2025" in another year). C1: no comparison while this month's own figure leaves something out.
+  const netWorthBase = comparisonBase(data, now, notCounted.netWorth.length > 0 || notCounted.netWorthEntries.length > 0);
+  const nwBase = netWorthBase.incomplete ? null : netWorthBase.latest;
+  const nwUpOnLastMonth = nwBase !== null && nwTotal > nwBase.value;
+  const nwSince = nwBase === null || nwBase.ym === calendarKeyForDate(new Date(now.getFullYear(), now.getMonth() - 1, 1)) ? null : monthNamed(nwBase.ym, now);
   const hasActiveGoalsForAdvice = data.goals.some((g) => !g.pausedAt);
   // Sorted ascending by `max` (the upper bound each tier applies below);
   // the last row's `max` is Infinity so every net worth lands somewhere.
@@ -944,7 +1048,7 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
     {
       max: -2, tier: "Rebuilding", tierColor: "coral",
       suggestions: [
-        nwUpOnLastMonth ? "You're climbing: your net worth is higher than last month." : "Every month you owe a little less brings zero closer.", // the owner's wording (session 23)
+        nwUpOnLastMonth ? `You're climbing: your net worth is higher than ${nwSince ? `in ${nwSince}` : "last month"}.` : "Every month you owe a little less brings zero closer.", // the owner's wording (session 23); N5 (B3a)
         "A small side income for a few months, even a little each month, speeds this up.", // item 4a: the owner's words (session 26)
         "Once you clear the debt, redirect that minimum payment into savings automatically.",
       ],
@@ -954,7 +1058,7 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
       suggestions: [
         "You're within reach of zero. A few focused months can get you there.",
         "Direct any extra income straight at your smallest remaining debt to build momentum.",
-        nwUpOnLastMonth ? "You've cut the deficit since last month. This is the home stretch, not the starting line." : "This is the home stretch, not the starting line.",
+        nwUpOnLastMonth ? `You've cut the deficit since ${nwSince ?? "last month"}. This is the home stretch, not the starting line.` : "This is the home stretch, not the starting line.", // N5 (B3a)
       ],
     },
     {
@@ -1269,38 +1373,6 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
     .filter((x): x is NonNullable<typeof x> => x !== null)
     .sort((a, b) => a.dueInDays - b.dueInDays); // overdue items have negative dueInDays -- sort first for free, most-overdue first
 
-  // ── What isn't counted (TODO 152, PR B, M4) ──────────────────────
-  const named = <R extends { name: string }>(rows: readonly R[], missing: (r: R) => boolean) => rows.filter(missing).map((r) => r.name);
-  const assetMissing = (a: { value: number | null }) => isMissing(a.value);
-  const balanceMissing = (b: { startingBalance: number | null }) => isMissing(b.startingBalance);
-  // M7: out of the plan with no balance, or with a balance and its APR or minimum missing (a paid-off one isn't in any plan).
-  const debtOutOfPlan = (d: StoredDebt) => debtBalanceMissing(d) || ((debtBalances.get(d.id) ?? 0) > 0 && debtTermsMissing(d));
-  // PR B2: the entries left out. A payment counts against a debt whose balance is there (one whose balance is missing is named
-  // itself); one with a safety-net share set is left out of the safety net too, and named as the safety net names it wherever
-  // the two meet (the plan, net worth).
-  const leftOut = entriesLeftOut(input); // input's ledger: `data`'s holds the counted rows only
-  const plain = (t: StoredTransaction) => entryName(t, data.customCategories);
-  const asShown = (t: StoredTransaction) => (shareWasSet(t) ? safetyNetName(t, data.customCategories) : plain(t));
-  const counted = new Map(data.debts.filter((d) => !debtBalanceMissing(d)).map((d) => [d.id, d]));
-  const onDebts = leftOut.filter((t) => t.debtId != null && counted.has(t.debtId));
-  const onPlanDebts = onDebts.filter((t) => !debtOutOfPlan(counted.get(t.debtId!)!));
-  const onNet = leftOut.filter(shareWasSet);
-  const debtEntries: Record<string, string[]> = {};
-  for (const t of onDebts) (debtEntries[t.debtId!] ??= []).push(plain(t));
-  const netWorthEntries = [...onDebts, ...onNet.filter((t) => !onDebts.includes(t))].map(asShown);
-  const notCounted: DashboardPayload["notCounted"] = {
-    netWorth: [...named(data.assets, assetMissing), ...named(data.debts, debtBalanceMissing), ...named(data.goals, goalSavedMissing), ...named(data.trackedBalances, balanceMissing)],
-    debts: [...named(data.debts, debtBalanceMissing), ...onDebts.map(plain)],
-    debtPlan: [...named(data.debts, debtOutOfPlan), ...onPlanDebts.map(plain)],
-    plan: [...named(data.debts, debtOutOfPlan), ...onPlanDebts.map(asShown), ...named(data.goals, goalMissing), ...onNet.filter((t) => !onPlanDebts.includes(t)).map(asShown)],
-    goals: named(data.goals, goalMissing),
-    recurring: named(data.recurring, (r) => isMissing(r.amount)),
-    holdings: holdingsNotCounted(data),
-    debtEntries,
-    safetyNet: onNet.map(asShown),
-    netWorthEntries,
-  };
-
   // ── Net worth trend — today's value merged into the persisted history ──
   // (Persisting the snapshot back into storage happens in the caller —
   // this function stays pure/side-effect-free.)
@@ -1422,6 +1494,7 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
       remaining: Math.max(0, Math.round(efTarget - efBalance)),
     },
     notCounted,
+    netWorthBase,
     debt: { totalBalance: totalDebtBalance, count: data.debts.filter((d) => (debtBalances.get(d.id) ?? 0) > 0).length, plan: debtPlan, comparison: debtComparison },
     goals,
     sixMonthTrend,

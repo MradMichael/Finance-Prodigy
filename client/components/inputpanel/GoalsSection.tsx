@@ -5,7 +5,8 @@
 import { useState } from "react";
 import type { LocalFinancials, Currency, PaymentMethod, StoredCard } from "../../lib/localData";
 import { MISSING_EDIT, goalMissing, goalSavedMissing } from "../../lib/missing";
-import { MissingRowLine } from "../MissingLines";
+import { MissingRowLine, NotCountedLine } from "../MissingLines";
+import { goalEntriesLeftOut } from "../../lib/missingEntries";
 import { buildNewGoal, goalProgress, goalAchievement, goalPercent, todayISO, fmtDate, lbpRateOf, edited, recordDeletion, moneyMaxFor, cardRef, applyGoalContribution } from "../../lib/localData";
 import { useTheme } from "../../contexts/ThemeContext";
 import { fmtCur } from "../screens/shared";
@@ -121,11 +122,15 @@ export default function GoalsSection({ financials, update, lbpRate, cards, saveC
         // which read dashData.goals) for a goal edited down to a $0 target.
         const saved = goalProgress(g, financials);
         const target = orZero(g.targetAmount); // TODO 152, PR B: a missing target isn't a target of 0
-        const pct = target > 0 ? Math.min(100, (saved / target) * 100) : 100;
         // Phase 2.8.3: achieved, its date and the percent shown follow the one
         // rule (goalAchievement, goalPercent), as every other goal screen does.
         const achievement = goalAchievement(g, financials);
         const pctShown = goalPercent(saved, target, achievement.achieved);
+        // TODO 152, PR B3a (addition 1): the bar fills to the percent shown, the one rule's; it filled from saved / target, so
+        // a goal at 99.6% (or at its target with an entry left out) showed a full bar beside "99%". Never below empty.
+        const pct = Math.max(0, pctShown);
+        // The entries left out of its saved figure (none for a goal whose saved figure is missing: it's named itself).
+        const leftOut = goalSavedMissing(g) ? [] : goalEntriesLeftOut(g.id, financials);
         const remaining = Math.max(0, target - saved);
         const isContrib  = contributeGoalId === g.id;
         // TODO 152, PR B (M3): a goal with its target or saved figure missing shows what's saved (when it's there) and its
@@ -159,6 +164,7 @@ export default function GoalsSection({ financials, update, lbpRate, cards, saveC
                       {remaining > 0 && <span style={{ color: T.brass }}> · {fmtCur(remaining, g.currency)} to go</span>}
                     </p>
                     )}
+                    <NotCountedLine names={leftOut} className="text-[10px] mt-0.5" />
                     {(g.createdAt || achievement.on || g.pausedAt) && (
                       <p className="text-[9px] mt-0.5" style={{ color: T.mute }}>
                         {g.createdAt && <span>Added {fmtDate(g.createdAt)}</span>}

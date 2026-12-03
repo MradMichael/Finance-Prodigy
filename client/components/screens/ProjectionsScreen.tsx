@@ -724,6 +724,9 @@ export default function ProjectionsScreen({
                   const dash = openGoalsWithId.find((x) => x.stored.id === result.id)!.dash;
                   const meta = GOAL_STATUS_META[result.status];
                   const fastest = fastestReport?.goals.find((f) => f.id === result.id) ?? null;
+                  // TODO 152, PR B3a: at 0 months with an entry feeding it left out, the goal isn't "already there" (the step
+                  // list's rule, #38): its saved figure is short by an amount nobody knows.
+                  const there = dash.leftOut.length > 0 ? <span style={{ color: T.coral }}>amount missing</span> : "Already there";
                   return (
                     <div key={result.id} className="rounded-xl px-3 py-2" style={{ background: T.panelSoft }}>
                       <div className="flex items-center justify-between gap-3">
@@ -739,7 +742,7 @@ export default function ProjectionsScreen({
                               avoid, but an unnecessary "Plan ·" on the
                               default view would be noise. */}
                           {showFastest && <span style={{ color: T.mute }}>Plan · </span>}
-                          {result.projectedMonths === null ? "Not reachable" : result.projectedMonths === 0 ? "Already there" : `${result.projectedDateDisplay} (${stages.goals.startMonths + result.projectedMonths} mo)`}
+                          {result.projectedMonths === null ? "Not reachable" : result.projectedMonths === 0 ? there : `${result.projectedDateDisplay} (${stages.goals.startMonths + result.projectedMonths} mo)`}
                         </span>
                       </div>
                       {fastest && (
@@ -747,7 +750,7 @@ export default function ProjectionsScreen({
                           <span className="text-[11px]" style={{ color: T.mute }}>If everything went here first</span>
                           <span className="text-xs tabular-nums" style={{ color: T.brass }}>
                             <span style={{ color: T.mute }}>Fastest · </span>
-                            {fastest.monthsToComplete === null ? "Not reachable" : fastest.monthsToComplete === 0 ? "Already there" : `${fastest.dateDisplay} (${stages.goals.startMonths + fastest.monthsToComplete} mo)`}
+                            {fastest.monthsToComplete === null ? "Not reachable" : fastest.monthsToComplete === 0 ? there : `${fastest.dateDisplay} (${stages.goals.startMonths + fastest.monthsToComplete} mo)`}
                           </span>
                         </div>
                       )}

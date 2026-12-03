@@ -7,7 +7,7 @@ import {
   buildPeriodClose, cycleStartDayOf, unclosedCycles, isCycleClosedBySpan,
   closeMovesBaselineBackwards, canReopen, reopenCycle, planReopen, activeCloseForCycle, rateForMonth,
   derivedEfBalance, derivedDebtBalance, planEfClose, planDebtClose, recordDeletion, closeHistoryFor, saveCard as storeCard, rateOn, isoLocalDay, lbpRateOf } from "../../lib/localData";
-import { balanceCheckReconciliation, trackedBalanceExpectedAsOf, type computeDashboard } from "../../lib/computeDashboard";
+import { balanceCheckReconciliation, trackedBalanceExpectedAsOf, trackedBalanceLeftOutAsOf, type computeDashboard } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
 import CloseCycleModal, { type CloseRow, type AdjustmentRow } from "../CloseCycleModal";
 import { currentCycleKey, cycleCloseInstant, cycleBounds, cycleLabel as fmtCycle, cycleLabelLong, type CycleKey } from "../../lib/period";
@@ -17,8 +17,8 @@ import {
 } from "../form/Primitives";
 import { parseAmount, isMissing } from "../../lib/amount";
 import { MISSING_UPDATE } from "../../lib/missing";
-import { debtEntriesLeftOut, safetyNetEntriesLeftOut } from "../../lib/missingEntries";
-import { MissingRowLine } from "../MissingLines";
+import { debtEntriesLeftOut, safetyNetEntriesLeftOut, fixFirstSentence } from "../../lib/missingEntries";
+import { MissingRowLine, NotCountedLine } from "../MissingLines";
 
 /**
  * Balance Check, moved out of InputPanel's Manage tab into its own page
@@ -239,6 +239,9 @@ export default function BalanceCheckScreen({
     tb,
     expectedAtClose: trackedBalanceExpectedAsOf(tb, financials, cycleCloseInstant(closingKey, startDay)),
     recordedOnly: closeMovesBaselineBackwards(tb, cycleCloseInstant(closingKey, startDay)),
+    // TODO 152, PR B3a (E3): what its expected figure leaves out, as of the close (the same day rule as the figure). A balance
+    // with no starting figure says so on its own row.
+    leftOut: isMissing(tb.startingBalance) ? [] : trackedBalanceLeftOutAsOf(tb, financials, cycleCloseInstant(closingKey, startDay)),
   }));
 
   const [actualInputs, setActualInputs] = useState<Record<string, string>>({});
@@ -486,6 +489,7 @@ export default function BalanceCheckScreen({
                 const card = tb.cardId ? cards.find((c) => c.id === tb.cardId) : null;
                 const check = dashData.balanceChecks.find((b) => b.id === tb.id);
                 const history = closeHistoryFor(tb.id, financials.periodCloses);
+                const walletLeftOut = dashData.notCounted.walletEntries[tb.id] ?? []; // TODO 152, PR B3a
                 return (
                   <div key={tb.id} className="rounded-xl p-3 space-y-2" style={{ background: T.panelSoft, border: `1px solid ${T.line}` }}>
                     <div className="flex items-center justify-between gap-2">
@@ -519,11 +523,19 @@ export default function BalanceCheckScreen({
                           Expected now: <span style={{ color: T.text }}>{fmtCur(check.nowNative, tb.currency === "LBP" ? "LBP" : "USD")}</span>
                         </p>
                       )}
+                      {/* TODO 152, PR B3a: what Expected now leaves out, and E3's sentence: a figure typed in Update is checked against it. */}
+                      {walletLeftOut.length > 0 && (
+                        <div id={`wallet-left-out-${tb.id}`} className="space-y-1">
+                          <NotCountedLine names={walletLeftOut} className="text-[10px]" />
+                          <p className="text-[10px]" style={{ color: T.mute }}>{fixFirstSentence(walletLeftOut)}</p>
+                        </div>
+                      )}
                       <div className="flex gap-2">
                         <div className="flex-1">
                           <MoneyInput
                             value={actualInputs[tb.id] ?? ""}
                             onChange={(v) => setActualInputs((prev) => ({ ...prev, [tb.id]: v }))}
+                            describedBy={walletLeftOut.length > 0 ? `wallet-left-out-${tb.id}` : undefined}
                             placeholder="What you have now"
                             max={moneyMaxFor(tb.currency, lbpRate)}
                           />

@@ -51,9 +51,11 @@ export function FocusInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
  * currency-blind and cannot scale the ceiling itself.
  */
 export function MoneyInput({
-  value, onChange, placeholder, style, id, max, allowNegative = false,
+  value, onChange, placeholder, style, id, max, allowNegative = false, describedBy,
 }: {
   value: string; onChange: (raw: string) => void; placeholder?: string; style?: React.CSSProperties; id?: string;
+  /** TODO 152, PR B3a: the id of the lines that describe this box (an entry left out of the figure it's checked against). */
+  describedBy?: string;
   /** Ceiling in this field's own currency. Enforced on blur, never mid-typing. */
   max: number;
   /** DI-02: a signed figure (a correction), one leading minus allowed; `max` bounds both directions. */
@@ -83,6 +85,7 @@ export function MoneyInput({
   return (
     <input
       id={id}
+      aria-describedby={describedBy}
       type="text"
       inputMode="decimal"
       value={focused ? value : fmt(value)}

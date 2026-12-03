@@ -26,6 +26,8 @@ import { suggestedTripId } from "../lib/trips";
 import { ExchangeForm, SpendForm, TripSelect } from "./ForeignCashForms";
 import CategoryOptions from "./form/CategoryOptions";
 import { parseAmount, isMissing } from "../lib/amount";
+import { foreignEntriesLeftOut } from "../lib/missingEntries";
+import { NotCountedLine } from "./MissingLines";
 import { MISSING_EDIT } from "../lib/missing";
 
 const num = (s: string) => parseAmount(s) ?? 0; // every amount here must be over 0
@@ -154,6 +156,8 @@ export default function ForeignCashPanel({ financials, onChange }: { financials:
         return (
           <section key={c} aria-label={`${c} cash`} className="rounded-xl px-3 py-2 space-y-1.5" style={{ background: T.ink, border: `1px solid ${T.line}` }}>
             <p className="text-sm tabular-nums" style={{ color: T.text }}>{`${c} cash · balance ${fmtForeign(s.balance, c)}`}</p>
+            {/* TODO 152, PR B3a: its entries left out of the balance. */}
+            <NotCountedLine names={foreignEntriesLeftOut(financials, c)} className="text-[11px]" />
             <ul className="space-y-1">
               {s.lines.map((l) => (
                 <li key={l.id} className="text-[11px] tabular-nums flex items-center justify-between gap-2" style={{ color: T.mute }}>
