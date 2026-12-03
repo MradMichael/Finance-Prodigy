@@ -5,7 +5,7 @@
 // told apart from a filled dot without colour, and its tooltip names every entry. A month with nothing left out, or stored
 // before B3b, is the filled dot and the tooltip as before. Its own module: Journey's chart reads it, and Overview's chart
 // loads after the first paint (../charts.lazy.tsx).
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { notCountedLine } from "../../lib/missing";
 import { money } from "./format";
 
@@ -26,6 +26,19 @@ export function NetWorthDot({ cx, cy, payload, color, hollowFill }: { cx?: numbe
       data-incomplete={marked ? "true" : undefined}
     />
   );
+}
+
+/**
+ * N4: the tooltip opens by tap on a phone. Seen live (2026-12-03, Edge at 390 with touch): a tap left it hidden on both
+ * charts, so where the device can't hover it opens on click (a tap is one), the plan's fallback; a device that can hover
+ * keeps hover, as before. Read after the first render (no window on the server), as the entry form reads its pointer.
+ */
+export function useTooltipTrigger(): "hover" | "click" {
+  const [trigger, setTrigger] = useState<"hover" | "click">("hover");
+  useEffect(() => {
+    try { if (typeof window.matchMedia === "function" && window.matchMedia("(hover: none)").matches) setTrigger("click"); } catch { /* hover, as before */ }
+  }, []);
+  return trigger;
 }
 
 /** The tooltip's figure: as before; for a marked month, then every name ("Incomplete. Not counted, amount missing: ..."). */
