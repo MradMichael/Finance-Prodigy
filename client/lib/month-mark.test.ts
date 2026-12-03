@@ -47,6 +47,10 @@ describe("addition 2: the merge keeps a mark a row written by an older build doe
     const base = hist(DEC({ value: 400, at: "2026-11-01T00:00:00.000Z" }));
     expect(merged(base, hist(DEC({ value: 530, at: LATER, leftOut: [] })), hist(DEC({ leftOut: [GUM] })))).toEqual({ ym: "2026-12", value: 530, at: LATER, leftOut: [] });
   });
+  it("an older build's row picked, an empty list on the other side: nothing carried (an empty list carries nothing)", () => {
+    const base = hist(DEC({ leftOut: [] }));
+    expect(merged(base, base, hist({ ym: "2026-12", value: 520, at: LATER }))).toEqual({ ym: "2026-12", value: 520, at: LATER });
+  });
   it("a gap picked: the gap wins, no mark carried onto it", () => {
     const base = hist(DEC({ leftOut: [GUM] }));
     expect(merged(base, base, hist({ ym: "2026-12", value: null, at: LATER }))).toEqual({ ym: "2026-12", value: null, at: LATER });
