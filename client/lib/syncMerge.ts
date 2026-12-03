@@ -697,6 +697,22 @@ function keepEarliest<T extends { id: string }, K extends keyof T>(merged: T[], 
 const byYm = <T extends { ym: string }>(xs: T[]) => [...xs].sort((a, b) => (a.ym < b.ym ? -1 : a.ym > b.ym ? 1 : 0));
 
 /**
+ * TODO 152, PR B3b (owner, 2026-12-03, addition 2): a month's mark (`leftOut`, the entries its stored net worth left out)
+ * kept through a device on an older build. Such a build rewrites this month as { ym, value, at }, whole, and its row can be
+ * the one picked; the mark would be gone for good once the month ends. An updated build always writes the key ([] when
+ * nothing is left out), so a picked row without it takes the other side's list when that list isn't empty. It only adds:
+ * an empty list carries nothing (a clear stays a clear), a gap (no figure) takes nothing (the gap wins), and two rows
+ * without the key stay exactly as they are.
+ */
+type MonthRow = LocalFinancials["netWorthHistory"][number];
+function keepMarks(merged: MonthRow[], local: MonthRow[] | undefined, server: MonthRow[] | undefined): MonthRow[] {
+  const marked = new Map<string, string[]>();
+  for (const r of [...(local ?? []), ...(server ?? [])]) if (Array.isArray(r.leftOut) && r.leftOut.length > 0) marked.set(r.ym, r.leftOut);
+  if (marked.size === 0) return merged;
+  return merged.map((r) => (r.leftOut === undefined && r.value !== null && marked.has(r.ym) ? { ...r, leftOut: marked.get(r.ym)! } : r));
+}
+
+/**
  * Plan H 5b: everything the fingerprint rule covers, merged under it. Only
  * called with a record of this device's last sync; without one (the first
  * merge after the update) the merge stays exactly today's.
@@ -767,7 +783,7 @@ function mergeUnderRule(local: LocalFinancials, server: LocalFinancials, deleted
       // to the later edit (`at`). Written only when a copy has a log, as trips are.
       ...(local.lbpRateLog || server.lbpRateLog ? { lbpRateLog: mergeBySeen(local.lbpRateLog ?? [], server.lbpRateLog ?? [], (e) => e.from, s("lbpRateLog"), at).items.sort((a, b) => a.from.localeCompare(b.from)) } : {}),
       budgetRuleHistory: hist(local.budgetRuleHistory, server.budgetRuleHistory, "budgetRuleHistory"),
-      netWorthHistory: hist(local.netWorthHistory, server.netWorthHistory, "netWorthHistory"),
+      netWorthHistory: keepMarks(hist(local.netWorthHistory, server.netWorthHistory, "netWorthHistory"), local.netWorthHistory, server.netWorthHistory),
     } as Partial<LocalFinancials>,
     clashes: settled.map((x) => x.clash),
     records: settled.map((x): ClashRecord => ({
