@@ -154,6 +154,19 @@ describe("left: cut to the most, and said; pressed then, nothing past the most i
   });
 });
 
+describe("M9: the button is off while the box is past its limit, on once it's cut", () => {
+  // Goals' pay() already refuses a figure past the limit (it cuts the field: GoalsScreen.money-field), so nothing saved
+  // doesn't show that Pay is off; this does.
+  it("Goals: Pay", () => {
+    const box = goalBox();
+    typeIn(box, OVER);
+    const pay = () => (screen.getByRole("button", { name: "Pay" }) as HTMLButtonElement).disabled;
+    expect(pay()).toBe(true);
+    fireEvent.blur(box);
+    expect(pay()).toBe(false);
+  });
+});
+
 describe("Close this cycle: each box", () => {
   const onConfirm = vi.fn();
   const open = () => render(<ThemeProvider><CloseCycleModal cycleLabel="November 2026" rows={[{ tb: CASH, expectedAtClose: 120 }]} adjustmentRows={[{ key: "d1", name: "Car loan", currency: "USD", expected: 5000, hint: "Read it" }]} daysLate={0} rangeEnd="30/11/2026" lbpRateAtClose={89_500} reopenable onConfirm={onConfirm} onCancel={vi.fn()} /></ThemeProvider>);
