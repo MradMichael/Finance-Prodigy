@@ -37,6 +37,7 @@ import { SYNC_REFUSED_MESSAGE, isSyncRefused, markSyncRefused } from "../lib/syn
 import EditDebtSheet from "../components/EditDebtSheet";
 import EditRecurringSheet from "../components/EditRecurringSheet";
 import EditGoalSheet from "../components/EditGoalSheet";
+import EditAssetSheet from "../components/EditAssetSheet";
 import PayDebtSheet from "../components/PayDebtSheet";
 import EditTransactionSheet from "../components/EditTransactionSheet";
 import { todayCalendarDay } from "../lib/calendarDay";
@@ -116,7 +117,7 @@ export default function Home() {
   // Manage tab, or the entity's own standalone screen), instead of a second,
   // independently-written edit UI per screen -- the exact duplication shape
   // that has already produced five real bugs in this codebase.
-  type EditTarget = { kind: "transaction" | "debt" | "recurring" | "goal"; id: string };
+  type EditTarget = { kind: "transaction" | "debt" | "recurring" | "goal" | "asset"; id: string };
   const [editing, setEditing] = useState<EditTarget | null>(null);
   const handleEdit = (kind: EditTarget["kind"], id: string) => setEditing({ kind, id });
   // "Record a payment" for a debt -- previously only reachable from
@@ -1227,6 +1228,13 @@ export default function Home() {
         const goal = financials.goals.find((g) => g.id === editing.id);
         return goal ? (
           <EditGoalSheet goal={goal} financials={financials} onChange={handleChange} onClose={() => setEditing(null)} />
+        ) : null;
+      })()}
+      {/* TODO 145: Other Assets' Edit. Removed on another device while open, it's gone, so the sheet closes. */}
+      {editing?.kind === "asset" && (() => {
+        const asset = (financials.assets ?? []).find((a) => a.id === editing.id);
+        return asset ? (
+          <EditAssetSheet asset={asset} financials={financials} onChange={handleChange} onClose={() => setEditing(null)} />
         ) : null;
       })()}
       {payingDebtId && (() => {
