@@ -12,7 +12,8 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, NUMS, money } from "./shared";
 import { periodNoun } from "../../lib/period";
 import { calendarDayOf } from "../../lib/calendarDay";
-import { orZero } from "../../lib/amount";
+import { orZero, cutLine } from "../../lib/amount";
+import { LimitLine } from "../form/Primitives";
 
 type PriorityKey = "ef" | "debt" | "goals";
 const PRIORITY_META: Record<PriorityKey, { label: string; color: (T: ReturnType<typeof useTheme>) => string }> = {
@@ -183,6 +184,8 @@ export default function ProjectionsScreen({
   // the plan quietly used $425). Starts at the recommended savings figure
   // since that's a real, explained number, not zero.
   const [testAmount, setTestAmount] = useState(() => Math.max(0, Math.round(budgetTargets.savings)));
+  // TODO 152, PR C (M8): the amount is cut as it's typed, so its line says so until the box changes.
+  const [amountCut, setAmountCut] = useState(false);
   const surplus = Math.max(0, Math.round(month.netCashFlow));
   // The number input had no upper bound at all, so a mis-typed or
   // exploratory entry (e.g. an extra digit or two) could land on something
@@ -401,13 +404,15 @@ export default function ProjectionsScreen({
                 <input
                   type="number" inputMode="numeric" min={0} max={MAX_TEST_AMOUNT} step={10}
                   value={testAmount}
-                  onChange={(e) => setTestAmount(Math.min(MAX_TEST_AMOUNT, Math.max(0, Math.round(Number(e.target.value) || 0))))}
+                  onChange={(e) => { setAmountCut(Math.round(Number(e.target.value) || 0) > MAX_TEST_AMOUNT); setTestAmount(Math.min(MAX_TEST_AMOUNT, Math.max(0, Math.round(Number(e.target.value) || 0)))); }}
                   className="w-24 rounded-lg px-2 py-1 text-sm font-semibold tabular-nums text-right"
                   style={{ background: T.ink, border: `1px solid ${T.line}`, color: T.brass }}
                   aria-label="Monthly amount to plan with"
+                  aria-describedby={amountCut ? "projections-amount-limit" : undefined}
                 />
               </div>
             </div>
+            <LimitLine id="projections-amount-limit" text={amountCut ? cutLine(MAX_TEST_AMOUNT) : ""} />
             <input
               type="range" min={0} max={sliderMax} step={10}
               value={Math.min(testAmount, sliderMax)}
