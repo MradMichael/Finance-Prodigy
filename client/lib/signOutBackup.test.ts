@@ -63,10 +63,18 @@ describe("behind its last backup", () => {
     expect(await isBehind("u1", data({ syncChoice: undefined }))).toBe(false);
   });
 
-  it("never when backup has stopped on this device: refused credentials, or a copy from newer code", async () => {
+  it("never with a copy from newer code", async () => {
     expect(await isBehind("u1", data({ schemaVersion: CURRENT_SCHEMA_VERSION + 1 }))).toBe(false);
+  });
+
+  // TODO 149 (F2): the comparison is asked first, and the refusal doesn't answer for it; the flow then decides between
+  // an upload and B-S8 (components/useSignOut.tsx).
+  it("a refused password doesn't answer for the comparison: behind when something differs, not when nothing does", async () => {
+    await saveSeen("u1", data());
     markSyncRefused("u1");
+    expect(await isBehind("u1", data({ income: 3100 }))).toBe(true);
     expect(await isBehind("u1", data())).toBe(false);
+    expect(await isBehind("u1", data({ income: 3100, syncChoice: { enabled: false, decidedAt: "2026-09-28T12:00:00.000Z" } }))).toBe(false);
   });
 
   it("the record is the account's own", async () => {
@@ -110,16 +118,22 @@ describe("the upload", () => {
     expect(await run()).toBe("failed");
     expect(isSyncRefused("u1")).toBe(false);
   });
-  it("the person kept their backup when asked (COPY-11): nothing left to wait for", async () => {
+  // TODO 149 (C): kept, it's nothing left to wait for, but not an upload: its own answer, so it's never "backed up".
+  it("the person kept their backup when asked (COPY-11): declined, its own answer", async () => {
     push.mockResolvedValue({ ok: false, declined: true, error: "x" });
-    expect(await run()).toBe("done");
+    expect(await run()).toBe("declined");
   });
-  it("refused credentials: it failed, and this device asks no more (each ask counts toward the account's lock)", async () => {
+  it("refused credentials: refused, its own answer, and this device asks no more (each ask counts toward the account's lock)", async () => {
     push.mockResolvedValue({ ok: false, credentialsRefused: true, error: "x" });
-    expect(await run()).toBe("failed");
+    expect(await run()).toBe("refused");
     expect(isSyncRefused("u1")).toBe(true);
-    expect(await run()).toBe("failed");
+    expect(await run()).toBe("refused");
     expect(push).toHaveBeenCalledTimes(1);
+  });
+  it("refused before: refused, with no request", async () => {
+    markSyncRefused("u1");
+    expect(await run()).toBe("refused");
+    expect(push).not.toHaveBeenCalled();
   });
   it("a conflict is merged and uploaded, and nothing is stored or recorded here", async () => {
     push.mockResolvedValue({ ok: false, conflict: true, error: "x" });
@@ -138,12 +152,12 @@ describe("the upload", () => {
     merge.mockResolvedValueOnce({ ok: false, newerVersion: true });
     expect(await run()).toBe("failed");
     merge.mockResolvedValueOnce({ ok: false, credentialsRefused: true, error: "x" });
-    expect(await run()).toBe("failed");
+    expect(await run()).toBe("refused");
     expect(isSyncRefused("u1")).toBe(true);
   });
 });
 
-it("the six sentences, as approved (B-S1 to B-S6)", () => {
+it("the sentences, as approved (B-S1 to B-S6; TODO 149: B-S7 with its button, B-S8)", () => {
   expect(SIGN_OUT).toEqual({
     backingUp: "Backing up your last changes before you sign out.",
     signOutNow: "Sign out now",
@@ -151,5 +165,8 @@ it("the six sentences, as approved (B-S1 to B-S6)", () => {
     tryAgain: "Try again",
     stay: "Stay signed in",
     ifNow: "If you sign out now, your last changes stay only on this device until you sign in here again.",
+    backedUp: "Your last changes are backed up.",
+    signOut: "Sign out",
+    refused: "Your last changes couldn't be backed up: the server didn't accept this device's password. They stay only on this device. If you changed your password on another device, sign in here with the new one.",
   });
 });

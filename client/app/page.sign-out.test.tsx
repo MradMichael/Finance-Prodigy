@@ -1,7 +1,9 @@
 // TODO 142 (AUDIT 2.4.190; plan B, owner-approved): Home's Sign out, on the real page. A change not yet backed up is uploaded
 // first, in a dialog that blocks the page; while it shows, the fetch and the retry wait, so nothing else changes the account.
+// TODO 149 (owner-decided 2026-12-01): the sign-out's upload landing clears the page's "aren't backed up yet" notice and its
+// retries; a refused password is said (B-S8), found before or by the sign-out, and never asked again.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor, act, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act, cleanup, within } from "@testing-library/react";
 import type { LocalFinancials, StoredTransaction } from "../lib/localData";
 
 const SESSION = { userId: "u1", email: "u1@example.com", name: "U One" };
@@ -47,6 +49,10 @@ import { markSyncRefused, isSyncRefused } from "../lib/syncRefused";
 
 const S1 = "Backing up your last changes before you sign out.";
 const S3 = "Your last changes couldn't be backed up. They stay only on this device until you sign in here again.";
+const S7 = "Your last changes are backed up.";
+const S8 = "Your last changes couldn't be backed up: the server didn't accept this device's password. They stay only on this device. If you changed your password on another device, sign in here with the new one.";
+const STOPPED = /Backup has stopped on this device/;
+const NOTICE = /Your latest changes aren.t backed up yet/;
 const ON = { enabled: true, decidedAt: "2026-09-28T12:00:00.000Z" };
 const OK = { ok: true, syncedAt: "2026-10-07T19:00:00.000Z" };
 const FAIL = { ok: false, error: "The server had a problem (error 503). Try again in a minute." };
@@ -76,7 +82,7 @@ beforeEach(() => {
   push.mockResolvedValue(OK);
   fetchImpl = async (_e, local) => ({ ok: true, mergedData: local(), serverCopy: local(), localChanged: false, serverBehind: false, addedFromServer: 0, conflictDetails: [], clashes: [], nonTransactionDivergence: [], replacedCloses: [], firstSync: false, closedEdits: [] });
 });
-afterEach(() => { cleanup(); vi.useRealTimers(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
 const pass = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 async function open() {
@@ -138,12 +144,24 @@ describe("out at once, as before", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it("backup stopped on this device (refused credentials), with a change pending", async () => {
+  // TODO 149 (F2): with a change pending, it was out at once with nothing said; now B-S8 (below). Nothing pending: as before.
+  it("backup stopped on this device (refused credentials), nothing changed since the last backup", async () => {
+    markSyncRefused("u1");
+    await open();
+    await pressSignOut();
+    expectOut();
+    expect(dialog()).toBeNull();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("backup off, with an old refusal kept here and a change pending", async () => {
+    seed = settled({ syncChoice: { enabled: false, decidedAt: "2026-09-28T12:00:00.000Z" } });
     markSyncRefused("u1");
     await open();
     edit();
     await pressSignOut();
     expectOut();
+    expect(dialog()).toBeNull();
     expect(push).not.toHaveBeenCalled();
   });
 
@@ -376,16 +394,139 @@ describe("staying signed in", () => {
     expect(push).toHaveBeenCalledTimes(2);
   });
 
-  it("refused credentials found by the sign-out's upload: the page says so and asks no more", async () => {
+  // TODO 149 (F3): was B-S3, with a "Try again" that couldn't work.
+  it("refused credentials found by the sign-out's upload: B-S8; the page says so and asks no more; Sign out again: B-S8, with no request", async () => {
     await open();
     edit();
     push.mockResolvedValue({ ok: false, credentialsRefused: true, error: "x" });
     await pressSignOut();
-    expect(screen.getByRole("dialog", { name: S3 })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: S8 })).toBeTruthy();
     expect(isSyncRefused("u1")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Stay signed in" }));
     await pass(10_000);
     expect(push).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(/Backup has stopped on this device/)).toBeTruthy();
+    expect(screen.getByText(STOPPED)).toBeTruthy();
+    await pressSignOut();
+    expect(screen.getByRole("dialog", { name: S8 })).toBeTruthy();
+    expect(push).toHaveBeenCalledTimes(1);
+    expectIn();
+  });
+
+  it("refused by the sign-out's upload where storage can't keep the mark: the page stops all the same, one request in all", async () => {
+    const setItem = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, k: string, v: string) {
+      if (k.startsWith("essa_sync_refused_")) throw new Error("QuotaExceededError");
+      setItem.call(this, k, v);
+    });
+    await open();
+    edit();
+    push.mockResolvedValue({ ok: false, credentialsRefused: true, error: "x" });
+    await pressSignOut();
+    expect(screen.getByRole("dialog", { name: S8 })).toBeTruthy();
+    expect(isSyncRefused("u1")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Stay signed in" }));
+    await pass(10_000);
+    expect(screen.getByText(STOPPED)).toBeTruthy();
+    edit();
+    await pass(10_000);
+    expect(push).toHaveBeenCalledTimes(1);
+    await pressSignOut();
+    expect(screen.getByRole("dialog", { name: S8 })).toBeTruthy();
+    expect(push).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("TODO 149 (F2): refused before, with a change not backed up", () => {
+  it("B-S8, with no Backing up and no request; the page's own notice is there; Sign out now goes, the change kept here", async () => {
+    markSyncRefused("u1");
+    await open();
+    edit();
+    await pass(50);
+    await pressSignOut();
+    expect(screen.getByRole("dialog", { name: S8 })).toBeTruthy();
+    expect(screen.queryByText(S1)).toBeNull();
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.getByText(STOPPED)).toBeTruthy();
+    expectIn();
+    fireEvent.click(screen.getByRole("button", { name: "Sign out now" }));
+    expectOut();
+    expect(wishes(saved.at(-1)!)).toEqual(["Amber stool"]);
+    await pass(60_000);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("Stay: the page works again, its notice is there, and nothing is uploaded", async () => {
+    markSyncRefused("u1");
+    await open();
+    edit();
+    await pass(50);
+    await pressSignOut();
+    fireEvent.click(screen.getByRole("button", { name: "Stay signed in" }));
+    expect(dialog()).toBeNull();
+    expect(document.querySelectorAll("[inert]")).toHaveLength(0);
+    expect(screen.getByText(STOPPED)).toBeTruthy();
+    await pass(60_000);
+    expect(push).not.toHaveBeenCalled();
+    expectIn();
+  });
+});
+
+describe("TODO 149 (D): Home's \"aren't backed up yet\" notice and its retries, after the sign-out's upload", () => {
+  /** A change whose upload failed (the notice up, the retries at 1, 5 and 15 minutes armed), then Sign out: B-S3 with both tries out. */
+  async function failedThenB3() {
+    push.mockResolvedValue(FAIL);
+    await open();
+    edit();
+    await pass(3000);
+    expect(screen.getByText(NOTICE)).toBeTruthy();
+    expect(push).toHaveBeenCalledTimes(1);
+    const answer = uploads();
+    await pressSignOut();
+    await pass(30_200);
+    expect(screen.getByRole("dialog", { name: S3 })).toBeTruthy();
+    expect(push).toHaveBeenCalledTimes(3);
+    return answer;
+  }
+  const stay = () => fireEvent.click(within(dialog()!).getByRole("button", { name: "Stay signed in" }));
+
+  it("staying after the landing (B-S7): the notice goes, and no retry's upload or second upload comes", async () => {
+    const answer = await failedThenB3();
+    await answer(1, OK);
+    expect(screen.getByRole("dialog", { name: S7 })).toBeTruthy();
+    stay();
+    await pass(50);
+    expect(screen.queryByText(NOTICE)).toBeNull();
+    await pass(16 * 60_000);
+    expect(push).toHaveBeenCalledTimes(3);
+    expectIn();
+  });
+
+  it("landing just after staying: the same", async () => {
+    const answer = await failedThenB3();
+    stay();
+    await pass(50);
+    expect(screen.getByText(NOTICE)).toBeTruthy();
+    await answer(1, OK);
+    expect(screen.queryByText(NOTICE)).toBeNull();
+    await pass(16 * 60_000);
+    expect(push).toHaveBeenCalledTimes(3);
+  });
+
+  it("not landed: the notice stays", async () => {
+    await failedThenB3();
+    stay();
+    await pass(5000);
+    expect(screen.getByText(NOTICE)).toBeTruthy();
+  });
+
+  it("a change made after staying, then the older copy's upload lands: the notice stays (that copy isn't the latest)", async () => {
+    const answer = await failedThenB3();
+    stay();
+    fireEvent.change(document.getElementById("wish-name")!, { target: { value: "Blue lamp" } });
+    fireEvent.change(document.getElementById("wish-price")!, { target: { value: "9" } });
+    fireEvent.click(screen.getByRole("button", { name: "+ Add to wishlist" }));
+    await pass(50);
+    await answer(1, OK);
+    expect(screen.getByText(NOTICE)).toBeTruthy();
   });
 });

@@ -28,9 +28,11 @@ import { ThemeProvider } from "../../contexts/ThemeContext";
 import { DEFAULT_DATA, saveData, loadData } from "../../lib/localData";
 import { saveSeen } from "../../lib/syncSeen";
 import { activateSessionKey } from "../../lib/crypto";
+import { markSyncRefused, isSyncRefused } from "../../lib/syncRefused";
 
 const S1 = "Backing up your last changes before you sign out.";
 const S3 = "Your last changes couldn't be backed up. They stay only on this device until you sign in here again.";
+const S8 = "Your last changes couldn't be backed up: the server didn't accept this device's password. They stay only on this device. If you changed your password on another device, sign in here with the new one.";
 const BACKED_UP = { ...DEFAULT_DATA, income: 3000, syncChoice: { enabled: true, decidedAt: "2026-09-28T12:00:00.000Z" } } as LocalFinancials;
 const CHANGED = { ...BACKED_UP, income: 3100 } as LocalFinancials;
 
@@ -115,6 +117,49 @@ it("it fails: Sign out now goes, with the change kept here", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Sign out now" }));
   expectOut();
   expect((await loadData("u1")).income).toBe(3100);
+});
+
+// TODO 149 (F2): Profile said nothing and signed out at once; now B-S8 when something isn't backed up.
+it("refused before, a change not backed up: B-S8, with no request; Sign out now goes, the change kept here", async () => {
+  markSyncRefused("u1");
+  await pressSignOut(CHANGED);
+  expect(screen.getByRole("dialog", { name: S8 })).toBeTruthy();
+  expect(screen.queryByText(S1)).toBeNull();
+  expect(push).not.toHaveBeenCalled();
+  expectIn();
+  fireEvent.click(screen.getByRole("button", { name: "Sign out now" }));
+  expectOut();
+  expect((await loadData("u1")).income).toBe(3100);
+});
+
+it("refused before, Stay: the page as it was, and no request", async () => {
+  markSyncRefused("u1");
+  await pressSignOut(CHANGED);
+  fireEvent.click(screen.getByRole("button", { name: "Stay signed in" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await wait(200);
+  expect(push).not.toHaveBeenCalled();
+  expectIn();
+});
+
+it("refused before, nothing changed since the last backup: out at once, as before", async () => {
+  markSyncRefused("u1");
+  await pressSignOut(BACKED_UP);
+  expectOut();
+  expect(push).not.toHaveBeenCalled();
+});
+
+it("refused by the sign-out's upload: B-S8, one request; Stay, then Sign out: B-S8 again, with no request", async () => {
+  push.mockResolvedValue({ ok: false, credentialsRefused: true, error: "x" });
+  await pressSignOut(CHANGED);
+  expect(screen.getByRole("dialog", { name: S8 })).toBeTruthy();
+  expect(isSyncRefused("u1")).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Stay signed in" }));
+  fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+  await wait();
+  expect(screen.getByRole("dialog", { name: S8 })).toBeTruthy();
+  expect(push).toHaveBeenCalledTimes(1);
+  expectIn();
 });
 
 it("the forced sign-out (a session without its key) is as before: at once, with no upload", async () => {
