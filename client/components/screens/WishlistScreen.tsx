@@ -7,7 +7,7 @@ import { addMonths } from "../../lib/debtEngine";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money, fmtCur } from "./shared";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle } from "../form/Primitives";
-import { parseAmount, isMissing } from "../../lib/amount";
+import { parseAmount, isMissing, overLimit } from "../../lib/amount";
 import { MISSING_READD } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
 
@@ -161,7 +161,7 @@ export default function WishlistScreen({
               ))}
             </div>
           </div>
-          <PrimaryBtn onClick={addItem} color={T.brass} disabled={!name.trim() || !price}>+ Add to wishlist</PrimaryBtn>
+          <PrimaryBtn onClick={addItem} color={T.brass} disabled={!name.trim() || !price || overLimit(price, moneyMaxFor(currency, lbpRate))}>+ Add to wishlist</PrimaryBtn>
         </div>
 
         {/* List */}

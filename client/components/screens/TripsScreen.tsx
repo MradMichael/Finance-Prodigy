@@ -25,7 +25,7 @@ import CategoryOptions from "../form/CategoryOptions";
 import StopFields, { placesOf, stopsOf, type CitiesState, type PlaceDraft } from "../travel/StopFields";
 import { countryName, loadCities, type CityRow } from "../../lib/places";
 import { todayCalendarDay } from "../../lib/calendarDay";
-import { parseAmount, AMOUNT_MISSING, isMissing } from "../../lib/amount";
+import { parseAmount, AMOUNT_MISSING, isMissing, overLimit } from "../../lib/amount";
 import { MISSING_EDIT } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
 import { tripEntriesLeftOut, foreignEntriesLeftOut } from "../../lib/missingEntries";
@@ -75,6 +75,8 @@ const REASONS = {
 
 /** A trip form's fields as typed. Travel map plan, Phase 1b: its countries and cities (`places`) and notes. */
 interface Draft { name: string; start: string; end: string; budget: string; catRows: { category: string; amount: string }[]; places: PlaceDraft[]; notes: string }
+/** TODO 152, PR C (M9): a box of the trip's past its limit: its Save is off until the box is left and cut. */
+const draftOver = (d: Draft) => overLimit(d.budget, MONEY_MAX_USD) || d.catRows.some((r) => overLimit(r.amount, MONEY_MAX_USD));
 const EMPTY: Draft = { name: "", start: "", end: "", budget: "", catRows: [], places: [], notes: "" };
 const draftOf = (t: StoredTrip): Draft => ({
   name: t.name, start: t.startDate, end: t.endDate, budget: isMissing(t.budgetUSD) ? "" : String(t.budgetUSD), // TODO 152, PR B: never "null"
@@ -305,7 +307,7 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
                 <form aria-label="Edit trip" className="space-y-3 pb-3" style={{ borderBottom: `1px solid ${T.line}` }} onSubmit={(e) => { e.preventDefault(); saveEdit(trip); }}>
                   <TripFields idPrefix={`trip-edit-${trip.id}`} testIdPrefix="trip-edit" draft={editDraft} onDraft={setEditDraft} financials={financials} cities={cities} needCities={needCities} />
                   <div role="status">{editError && <p className="text-[11px]" style={{ color: T.coral }}>{editError}</p>}</div>
-                  <button type="submit" className="w-full py-2 rounded-xl text-sm font-semibold" style={{ background: T.jade, color: T.ink }}>Save changes</button>
+                  <button type="submit" disabled={draftOver(editDraft)} className="w-full py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save changes</button>
                 </form>
               )}
               {/* Travel map plan, Phase 1b (owner, D9): a $0 budget is no budget. With spending, "Spent $X" in plain
@@ -399,7 +401,7 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
           <p className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>New trip</p>
           <TripFields idPrefix="trip" testIdPrefix="trip" draft={draft} onDraft={setDraft} financials={financials} cities={cities} needCities={needCities} />
           <div role="status">{error && <p className="text-[11px]" style={{ color: T.coral }}>{error}</p>}</div>
-          <button type="submit" className="w-full py-2 rounded-xl text-sm font-semibold" style={{ background: T.jade, color: T.ink }}>Save trip</button>
+          <button type="submit" disabled={draftOver(draft)} className="w-full py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save trip</button>
         </form>
       </div>
     </main>

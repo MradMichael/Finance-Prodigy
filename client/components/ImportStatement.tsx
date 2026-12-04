@@ -17,7 +17,7 @@ import {
 import { guessBucket } from "../lib/statementImport/categorize";
 import CategoryOptions from "./form/CategoryOptions";
 import { suggestedTripId } from "../lib/trips";
-import { parseAmount } from "../lib/amount";
+import { parseAmount, overLimit } from "../lib/amount";
 
 /** PWA P3, owner-approved wording (2026-11-05): a statement can't be read for want of a connection. */
 export const IMPORT_NEEDS_NETWORK = "Reading a statement needs an internet connection right now. Connect, then try again. Nothing was imported.";
@@ -485,7 +485,7 @@ export default function ImportStatement({
               </label>
             )}
 
-            <PrimaryBtn onClick={commit} disabled={includedCount === 0}>Import {includedCount} transaction{includedCount === 1 ? "" : "s"}</PrimaryBtn>
+            <PrimaryBtn onClick={commit} disabled={includedCount === 0 || rows.some((r) => r.include && overLimit(r.amount, MONEY_MAX_USD)) /* TODO 152, PR C (M9) */}>Import {includedCount} transaction{includedCount === 1 ? "" : "s"}</PrimaryBtn>
           </div>
         )}
       </div>

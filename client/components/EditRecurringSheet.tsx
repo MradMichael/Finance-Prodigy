@@ -8,7 +8,7 @@ import { FREQ_LABELS, fmtDate, pendingBackfillCycles, moneyMaxFor, edited, lbpRa
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, DateFieldDMY, CurrencyToggle } from "./form/Primitives";
 import CategoryOptions from "./form/CategoryOptions";
-import { parseAmount } from "../lib/amount";
+import { parseAmount, overLimit } from "../lib/amount";
 
 type Bucket = "NEEDS" | "WANTS" | "SAVINGS";
 
@@ -170,7 +170,7 @@ export default function EditRecurringSheet({
         </div>
 
         <div className="flex gap-2 mt-5">
-          <button onClick={save} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90" style={{ background: T.jade, color: T.ink }}>Save</button>
+          <button onClick={save} disabled={overLimit(amount, moneyMaxFor(currency, lbpRateOf(financials))) || (endType === "amount" && overLimit(totalAmount, moneyMaxFor(currency, lbpRateOf(financials)))) /* TODO 152, PR C (M9) */} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
           <button onClick={onClose} className="px-3 py-2 rounded-xl text-sm hover:opacity-70" style={{ color: T.mute }}>Cancel</button>
         </div>
 

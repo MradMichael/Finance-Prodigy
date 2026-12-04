@@ -13,7 +13,7 @@ import { fmtCur } from "../screens/shared";
 import FutureDateNote from "../form/FutureDateNote";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY, PaymentMethodPicker } from "../form/Primitives";
 import { looksLikeMistypedLbp } from "../../lib/entryGuards";
-import { parseAmount, orZero } from "../../lib/amount";
+import { parseAmount, orZero, overLimit } from "../../lib/amount";
 
 /** Goals: its form's state. InputPanel calls this, so the state lives there and what is typed survives closing the section, as before the move. */
 export function useGoalsForm() {
@@ -228,7 +228,8 @@ export default function GoalsSection({ financials, update, lbpRate, cards, saveC
                   </div>
                   <button
                     onClick={() => contributeToGoal(g.id)}
-                    className="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all hover:opacity-90"
+                    disabled={overLimit(contributeGoalAmt, moneyMaxFor(g.currency, lbpRate))} // TODO 152, PR C (M9)
+                    className="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none"
                     style={{ background: T.jade, color: T.ink }}
                   >Save</button>
                   <button onClick={() => setContributeGoalId(null)} aria-label="Cancel contribution" className="px-2 py-1.5 rounded-xl text-xs" style={{ color: T.mute }}>✕</button>
@@ -292,7 +293,7 @@ export default function GoalsSection({ financials, update, lbpRate, cards, saveC
             <CurrencyToggle value={gCurrency} onChange={setGCurrency} />
           </div>
         </div>
-        <PrimaryBtn onClick={addGoal} color={T.brass} disabled={!gName.trim() || target === null || !gDate}>+ Add goal</PrimaryBtn>
+        <PrimaryBtn onClick={addGoal} color={T.brass} disabled={!gName.trim() || target === null || !gDate || overLimit(gTarget, moneyMaxFor(gCurrency, lbpRate)) || overLimit(gCurrent, moneyMaxFor(gCurrency, lbpRate))}>+ Add goal</PrimaryBtn>
       </div>
     </>
   );

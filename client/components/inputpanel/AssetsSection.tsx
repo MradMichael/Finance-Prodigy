@@ -7,7 +7,7 @@ import type { LocalFinancials, Currency } from "../../lib/localData";
 import { uid, withRate, lbpRateOf, edited, recordDeletion, moneyMaxFor } from "../../lib/localData";
 import { useTheme } from "../../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle } from "../form/Primitives";
-import { parseAmount, isMissing } from "../../lib/amount";
+import { parseAmount, isMissing, overLimit } from "../../lib/amount";
 import { MISSING_READD } from "../../lib/missing";
 import { MissingRowLine } from "../MissingLines";
 
@@ -98,7 +98,7 @@ export default function AssetsSection({ financials, update, lbpRate, form }: {
             <CurrencyToggle value={aCurrency} onChange={setACurrency} />
           </div>
         </div>
-        <PrimaryBtn onClick={addAsset} color={T.jade} disabled={!aName.trim() || value === null}>+ Add asset</PrimaryBtn>
+        <PrimaryBtn onClick={addAsset} color={T.jade} disabled={!aName.trim() || value === null || overLimit(aValue, moneyMaxFor(aCurrency, lbpRate))}>+ Add asset</PrimaryBtn>
       </div>
     </>
   );

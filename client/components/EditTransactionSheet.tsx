@@ -17,7 +17,7 @@ import { cycleKeyForISO, currentCycleKey } from "../lib/period";
 import { foreignCashRole } from "../lib/foreignCash";
 import { looksLikeMistypedLbp, entryDescription } from "../lib/entryGuards";
 import CategoryOptions from "./form/CategoryOptions";
-import { parseAmount } from "../lib/amount";
+import { parseAmount, overLimit } from "../lib/amount";
 
 type TxBucket = "NEEDS" | "WANTS" | "SAVINGS" | "INCOME" | "TRANSFER";
 
@@ -179,7 +179,10 @@ export default function EditTransactionSheet({
   // A row stored at 0 on purpose (a debt, safety net or goal correction: amount 0, the change in its own field)
   // is edited here too and keeps saving at 0; refusing its 0 would lock it.
   const amountOk = (n: number | null): n is number => n !== null && (n > 0 || (transaction.amount === 0 && n === 0));
-  const canSave = amountOk(parseAmount(amt));
+  // TODO 152, PR C (M9): and no box past its limit, until it's left and cut.
+  const boxMax = moneyMaxFor(currency, lbpRateOf(financials));
+  const canSave = amountOk(parseAmount(amt)) && !overLimit(amt, boxMax) && !overLimit(fxAmt, moneyMaxFor("USD", lbpRateOf(financials)))
+    && !(efAmount != null && overLimit(efAmount, boxMax, true)) && !(debtAdjustment != null && overLimit(debtAdjustment, boxMax, true));
 
   function save() {
     if (fxRole && !(fxAmtNum > 0)) return;

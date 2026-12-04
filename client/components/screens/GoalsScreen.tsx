@@ -11,7 +11,7 @@ import { SERIF, money, fmtCur } from "./shared";
 import { PaymentMethodPicker, Label, DateFieldDMY, MoneyInput } from "../form/Primitives";
 import FutureDateNote from "../form/FutureDateNote";
 import { currentCycleKey, isInCycle, periodNoun } from "../../lib/period";
-import { parseAmount, orZero } from "../../lib/amount";
+import { parseAmount, orZero, overLimit } from "../../lib/amount";
 import { MISSING_EDIT } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
 import { goalFixSentence } from "../../lib/missingEntries";
@@ -415,7 +415,7 @@ export default function GoalsScreen({
                             </div>
                             <button
                               onClick={() => pay(g.id, g.storedId)}
-                              disabled={!((parseAmount(payAmt) ?? 0) > 0)}
+                              disabled={!((parseAmount(payAmt) ?? 0) > 0) || overLimit(payAmt, moneyMaxFor(g.currency, lbpRate)) /* TODO 152, PR C (M9) */}
                               className="px-4 py-2 rounded-xl text-xs font-bold transition-all hover:opacity-90 disabled:opacity-40"
                               style={{ background: T.jade, color: T.ink }}
                             >

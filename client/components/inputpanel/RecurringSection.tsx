@@ -12,7 +12,7 @@ import { LOGGED_TEXT, loggedEntries } from "../../lib/alreadyLogged";
 import { useLoggedLink, LinkedNotice, FoundLine, foundLineId, choiceStyles, type LinkLogged } from "../LoggedLink";
 import CategoryOptions from "../form/CategoryOptions";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY } from "../form/Primitives";
-import { parseAmount, AMOUNT_MISSING, isMissing } from "../../lib/amount";
+import { parseAmount, AMOUNT_MISSING, isMissing, overLimit } from "../../lib/amount";
 import { MISSING_EDIT } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
 
@@ -285,7 +285,8 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
                               </div>
                               <button
                                 onClick={() => logExtraPayment(r)}
-                                className="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all hover:opacity-90"
+                                disabled={overLimit(extraRecAmt, moneyMaxFor(r.currency, lbpRate))} // TODO 152, PR C (M9)
+                                className="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none"
                                 style={{ background: T.jade, color: T.ink }}
                               >
                                 Log
@@ -530,7 +531,7 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
                 </p>
               )}
 
-              <PrimaryBtn onClick={addRecurring} color={T.jade} disabled={!rName.trim() || amount === null || !rStart}>+ Add recurring</PrimaryBtn>
+              <PrimaryBtn onClick={addRecurring} color={T.jade} disabled={!rName.trim() || amount === null || !rStart || overLimit(rAmount, moneyMaxFor(rCurrency, lbpRate)) || (rEndType === "amount" && overLimit(rTotalAmount, moneyMaxFor(rCurrency, lbpRate)))}>+ Add recurring</PrimaryBtn>
             </div>
           </>
         );

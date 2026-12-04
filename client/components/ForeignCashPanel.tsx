@@ -25,7 +25,7 @@ import { buildChangeBack, buildForeignEntry, editForeignEntry, fmtForeign, isVal
 import { suggestedTripId } from "../lib/trips";
 import { ExchangeForm, SpendForm, TripSelect } from "./ForeignCashForms";
 import CategoryOptions from "./form/CategoryOptions";
-import { parseAmount, isMissing } from "../lib/amount";
+import { parseAmount, isMissing, overLimit } from "../lib/amount";
 import { foreignEntriesLeftOut } from "../lib/missingEntries";
 import { NotCountedLine } from "./MissingLines";
 import { MISSING_EDIT } from "../lib/missing";
@@ -201,7 +201,7 @@ export default function ForeignCashPanel({ financials, onChange }: { financials:
                 </select>
                 <TripSelect id="fx-ed-trip" value={edTrip} onPick={setEdTrip} financials={financials} />
                 <div role="status">{edError && <p className="text-[11px]" style={{ color: T.coral }}>{edError}</p>}</div>
-                <button type="submit" className="w-full py-2 rounded-xl text-sm font-semibold" style={{ background: T.jade, color: T.ink }}>Save changes</button>
+                <button type="submit" disabled={overLimit(edAmount, moneyMaxFor("USD", lbpRate)) /* TODO 152, PR C (M9) */} className="w-full py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save changes</button>
               </form>
             )}
           </section>
@@ -248,7 +248,7 @@ export default function ForeignCashPanel({ financials, onChange }: { financials:
           <TripSelect id="fx-cb-trip" value={cbTrip} onPick={setCbTripPick} financials={financials} />
           {shortBy(backCode, cbDate, num(given))}
           <div role="status">{cbError && <p className="text-[11px]" style={{ color: T.coral }}>{cbError}</p>}</div>
-          <button type="submit" className="w-full py-2 rounded-xl text-sm font-semibold" style={{ background: T.jade, color: T.ink }}>Save change-back</button>
+          <button type="submit" disabled={overLimit(given, moneyMaxFor("USD", lbpRate)) || overLimit(cbReceived, moneyMaxFor(cbCurrency, lbpRate)) /* TODO 152, PR C (M9) */} className="w-full py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save change-back</button>
         </form>
       )}
 
@@ -273,7 +273,7 @@ export default function ForeignCashPanel({ financials, onChange }: { financials:
             <FocusInput id="fx-in-desc" value={inDesc} onChange={(e) => setInDesc(e.target.value)} />
           </div>
           <div role="status">{inError && <p className="text-[11px]" style={{ color: T.coral }}>{inError}</p>}</div>
-          <button type="submit" className="w-full py-2 rounded-xl text-sm font-semibold" style={{ background: T.jade, color: T.ink }}>Save cash received</button>
+          <button type="submit" disabled={overLimit(inAmount, moneyMaxFor("USD", lbpRate)) /* TODO 152, PR C (M9) */} className="w-full py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save cash received</button>
         </form>
       )}
     </div>

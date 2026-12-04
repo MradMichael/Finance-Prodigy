@@ -19,7 +19,7 @@ import { Label, FocusInput, MoneyInput, DateFieldDMY, CurrencyToggle, PaymentMet
 import { buildExchange, buildLiraExchange, buildForeignEntry, fmtForeign, isValidForeignCode, sheet, sheetCodes } from "../lib/foreignCash";
 import { suggestedTripId } from "../lib/trips";
 import CategoryOptions from "./form/CategoryOptions";
-import { parseAmount, AMOUNT_MISSING, isMissing } from "../lib/amount";
+import { parseAmount, AMOUNT_MISSING, isMissing, overLimit } from "../lib/amount";
 
 const usd = (n: number | null, digits = 2) => isMissing(n) ? AMOUNT_MISSING : new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
 const num = (s: string) => parseAmount(s) ?? 0; // every amount here must be over 0
@@ -149,7 +149,7 @@ export function ExchangeForm({ financials, onChange, onDone, presetTripId, idPre
       {!lira && paidUSD > 0 && <p className="text-[11px]" style={{ color: T.text }}>{`Counts as Travel spending of ${usd(paidUSD)}.`}</p>}
       {lira && paidUSD > 0 && <p className="text-[11px]" style={{ color: T.text }}>{`Moves ${usd(paidUSD)} into lira ${toWhere}. Not counted as spending.`}</p>}
       <div role="status">{error && <p className="text-[11px]" style={{ color: T.coral }}>{error}</p>}</div>
-      <button type="submit" className="w-full py-2 rounded-xl text-sm font-semibold" style={{ background: T.jade, color: T.ink }}>Save exchange</button>
+      <button type="submit" disabled={overLimit(paid, moneyMaxFor(paidCurrency, lbpRate)) || overLimit(received, moneyMaxFor(lira ? "LBP" : "USD", lbpRate)) /* TODO 152, PR C (M9) */} className="w-full py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save exchange</button>
     </form>
   );
 }
@@ -215,7 +215,7 @@ export function SpendForm({ financials, onChange, onDone, presetTripId, idPrefix
       <p className="text-[11px]" style={{ color: T.mute }}>Not counted in your budget: the exchange already was.</p>
       {after < 0 && <p className="text-[11px]" style={{ color: T.brass }}>{`That's ${fmtForeign(-after, spendCode)} more than this cash held on that date.`}</p>}
       <div role="status">{error && <p className="text-[11px]" style={{ color: T.coral }}>{error}</p>}</div>
-      <button type="submit" className="w-full py-2 rounded-xl text-sm font-semibold" style={{ background: T.jade, color: T.ink }}>Save spend</button>
+      <button type="submit" disabled={overLimit(spAmount, moneyMaxFor("USD", lbpRate)) /* TODO 152, PR C (M9) */} className="w-full py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save spend</button>
     </form>
   );
 }

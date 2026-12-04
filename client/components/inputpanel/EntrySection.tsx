@@ -19,7 +19,7 @@ import { looksLikeMistypedLbp, entryDescription } from "../../lib/entryGuards";
 import { looksBorrowedOrPaidBack } from "../../lib/notIncome";
 import { borrowedForPick, NEW_DEBT } from "../../lib/borrowedFor";
 import type { LbpAbout } from "../LbpMistypeDialog";
-import { parseAmount } from "../../lib/amount";
+import { parseAmount, overLimit } from "../../lib/amount";
 import { NotCountedLine } from "../MissingLines";
 
 /**
@@ -721,7 +721,10 @@ export default function EntrySection({ financials, dashData, session, update, lb
       <PrimaryBtn
         onClick={txSplitMode ? addSplitTransaction : addTransaction}
         color={T.jade}
-        disabled={!txBucket || (txSplitMode ? !((parseAmount(txSplitUSD) ?? 0) > 0 && (parseAmount(txSplitLBP) ?? 0) > 0) : !((parseAmount(txAmt) ?? 0) > 0))}
+        disabled={!txBucket || (txSplitMode ? !((parseAmount(txSplitUSD) ?? 0) > 0 && (parseAmount(txSplitLBP) ?? 0) > 0) : !((parseAmount(txAmt) ?? 0) > 0))
+          // TODO 152, PR C (M9): off while a box is past its limit, until it's left and cut.
+          || (txSplitMode ? overLimit(txSplitUSD, MONEY_MAX_USD) || overLimit(txSplitLBP, moneyMaxFor("LBP", lbpRate)) : overLimit(txAmt, moneyMaxFor(txCurrency, lbpRate)))
+          || ((txAddToEF || txFromEF) && overLimit(txEfAmt, moneyMaxFor(txCurrency, lbpRate)))}
       >
         + Add entry
       </PrimaryBtn>
