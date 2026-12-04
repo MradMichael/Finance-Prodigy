@@ -6,7 +6,7 @@ import { pushToServer, mergeAndPush } from "./syncService";
 import { loadSeen, seenOf, sameSeen } from "./syncSeen";
 import { isSyncRefused, markSyncRefused } from "./syncRefused";
 
-/** The owner's words, B-S1 to B-S6 (2026-11-29). */
+/** The owner's words, B-S1 to B-S6 (2026-11-29); B-S7 with its button, and B-S8 (TODO 149, 2026-12-01). */
 export const SIGN_OUT = {
   backingUp: "Backing up your last changes before you sign out.",
   signOutNow: "Sign out now",
@@ -14,19 +14,27 @@ export const SIGN_OUT = {
   tryAgain: "Try again",
   stay: "Stay signed in",
   ifNow: "If you sign out now, your last changes stay only on this device until you sign in here again.",
+  backedUp: "Your last changes are backed up.",
+  signOut: "Sign out",
+  refused: "Your last changes couldn't be backed up: the server didn't accept this device's password. They stay only on this device. If you changed your password on another device, sign in here with the new one.",
 } as const;
 
 /**
- * Whether this copy holds something this device's last backup doesn't. Never with backup off, undecided, or
- * stopped here (refused credentials, or a copy from newer code): there's no upload to wait for.
+ * Whether this copy holds something this device's last backup doesn't. Never with backup off, undecided, or a copy
+ * from newer code: there's no upload to wait for. TODO 149 (F2): a refused password doesn't answer for it; the flow
+ * asks this first, then says B-S8 rather than upload.
  */
 export async function isBehind(userId: string, data: LocalFinancials): Promise<boolean> {
-  if (!syncAllowed(data) || isFromNewerVersion(data) || isSyncRefused(userId)) return false;
+  if (!syncAllowed(data) || isFromNewerVersion(data)) return false;
   const seen = await loadSeen(userId);
   return !seen || !sameSeen(seenOf(data), seen);
 }
 
-export type BackUpOutcome = "done" | "timeout" | "failed";
+/**
+ * "declined": the person kept their backup when asked (COPY-11), so there's nothing left to upload, but nothing was
+ * backed up either (TODO 149, C). "refused": the server didn't accept this device's password, now or before.
+ */
+export type BackUpOutcome = "done" | "declined" | "timeout" | "failed" | "refused";
 
 /**
  * The upload. A conflict is merged and uploaded, so the server has everything, but the merge isn't stored here: it
@@ -35,13 +43,17 @@ export type BackUpOutcome = "done" | "timeout" | "failed";
  */
 export async function backUpForSignOut(userId: string, email: string, data: LocalFinancials): Promise<BackUpOutcome> {
   // Each refused request counts toward the account's lock (SEC-07 amended), so there's never a second.
-  if (isSyncRefused(userId)) return "failed";
+  if (isSyncRefused(userId)) return "refused";
   try {
     const result = await pushToServer(email, data);
-    if (result.ok || result.declined) return "done"; // declined: COPY-11, the person kept their backup when asked
+    if (result.ok) return "done";
+    if (result.declined) return "declined";
     const merged = result.conflict ? await mergeAndPush(email, data) : null;
     if (merged?.ok) return "done";
-    if (result.credentialsRefused || (merged && !merged.newerVersion && merged.credentialsRefused)) markSyncRefused(userId);
+    if (result.credentialsRefused || (merged && !merged.newerVersion && merged.credentialsRefused)) {
+      markSyncRefused(userId);
+      return "refused";
+    }
     return result.timedOut ? "timeout" : "failed";
   } catch {
     return "failed";

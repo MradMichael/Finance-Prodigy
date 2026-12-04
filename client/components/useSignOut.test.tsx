@@ -2,8 +2,11 @@
 // out at once. Behind: a dialog, the upload, then out. The first try that times out (15 s) is retried once by itself; a
 // second timeout, or any try that fails outright, says so (B-S3). "Sign out now" is there throughout. "Stay signed in",
 // Escape, a tap outside and Back keep the person in.
+// TODO 149 (AUDIT 2.4.199, 2.4.200; owner-decided 2026-12-01): an upload of this sign-out that lands after B-S3 turns it
+// into B-S7; one that lands during B-S1 signs out, whichever try it was; an older sign-out's counts for nothing; a kept
+// backup (declined) isn't an upload; a refused password is said (B-S8), with no request and no "Try again".
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup, act } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, act, within } from "@testing-library/react";
 import type { LocalFinancials } from "../lib/localData";
 import type { BackUpOutcome } from "../lib/signOutBackup";
 
@@ -28,8 +31,10 @@ import { DEFAULT_DATA } from "../lib/localData";
 const S1 = "Backing up your last changes before you sign out.";
 const S3 = "Your last changes couldn't be backed up. They stay only on this device until you sign in here again.";
 const S6 = "If you sign out now, your last changes stay only on this device until you sign in here again.";
+const S7 = "Your last changes are backed up.";
+const S8 = "Your last changes couldn't be backed up: the server didn't accept this device's password. They stay only on this device. If you changed your password on another device, sign in here with the new one.";
 const DATA = { ...DEFAULT_DATA, income: 3000 } as LocalFinancials;
-const hold = vi.fn(), release = vi.fn();
+const hold = vi.fn(), release = vi.fn<(landed: () => boolean) => void>(), backedUp = vi.fn(), onRefused = vi.fn();
 
 // Back (TODO 146's stand-in for the browser's CloseWatcher).
 let watching: { destroy(): void; onclose: (() => void) | null }[] = [];
@@ -38,14 +43,14 @@ const back = () => { const w = watching[watching.length - 1]; if (!w) return fal
 
 beforeEach(() => {
   vi.useFakeTimers();
-  signOut.mockReset(); ROUTER.push.mockReset(); behind.mockReset(); backUp.mockReset(); hold.mockReset(); release.mockReset();
+  signOut.mockReset(); ROUTER.push.mockReset(); behind.mockReset(); backUp.mockReset(); hold.mockReset(); release.mockReset(); backedUp.mockReset(); onRefused.mockReset();
   behind.mockResolvedValue(true); refused = false;
   watching = []; (globalThis as { CloseWatcher?: unknown }).CloseWatcher = FakeCloseWatcher;
 });
 afterEach(() => { cleanup(); delete (globalThis as { CloseWatcher?: unknown }).CloseWatcher; vi.useRealTimers(); });
 
 function Page(o: Partial<SignOutOptions>) {
-  const { signOut: go, dialog } = useSignOut({ session: { userId: "u1", email: "u1@example.invalid" }, copy: () => DATA, hold, release, ...o });
+  const { signOut: go, dialog } = useSignOut({ session: { userId: "u1", email: "u1@example.invalid" }, copy: () => DATA, hold, release, backedUp, onRefused, ...o } as SignOutOptions);
   return <ThemeProvider><button onClick={go}>Sign out</button>{dialog}</ThemeProvider>;
 }
 const settle = () => act(async () => { await vi.advanceTimersByTimeAsync(0); });
@@ -66,6 +71,10 @@ function uploads() {
 const dialog = () => screen.queryByRole("dialog");
 const out = () => signOut.mock.calls.length;
 const button = (name: string) => screen.getByRole("button", { name });
+/** A button in the dialog (B-S7's "Sign out" shares its name with the page's). */
+const inDialog = (name: string) => within(dialog()!).getByRole("button", { name });
+const buttons = () => within(dialog()!).getAllByRole("button").map((b) => b.textContent);
+const styleOf = (name: string) => inDialog(name).getAttribute("style");
 const expectIn = () => { expect(out()).toBe(0); expect(ROUTER.push).not.toHaveBeenCalled(); };
 const expectOut = () => { expect(out()).toBe(1); expect(ROUTER.push.mock.calls).toEqual([["/sign-in"]]); };
 
@@ -246,16 +255,16 @@ describe("the timing", () => {
     expectOut();
   });
 
-  it("a try that lands after B-S3 doesn't sign out under the person's finger; Try again then goes at once", async () => {
+  // TODO 149 (F1): it doesn't sign out under the person's finger, and B-S3 isn't left saying something untrue: B-S7.
+  it("a try that lands after B-S3 doesn't sign out under the person's finger: B-S7, and its Sign out goes with no upload", async () => {
     const answer = uploads();
     await ask();
     await pass(30_200);
     expect(screen.getByRole("dialog", { name: S3 })).toBeTruthy();
     await answer(1, "done");
     expectIn();
-    expect(screen.getByRole("dialog", { name: S3 })).toBeTruthy();
-    fireEvent.click(button("Try again"));
-    await settle();
+    expect(screen.getByRole("dialog", { name: S7 })).toBeTruthy();
+    fireEvent.click(inDialog("Sign out"));
     expectOut();
     expect(backUp).toHaveBeenCalledTimes(2);
   });
@@ -330,15 +339,16 @@ describe("Try again", () => {
     expect(backUp).toHaveBeenCalledTimes(1);
   });
 
-  it("refused credentials: B-S3 again, with no request", async () => {
+  // TODO 149 (F3): was B-S3 again; the refusal is said, and there's no "Try again" that can't work.
+  it("refused credentials found meanwhile another way: B-S8, with no request", async () => {
     const answer = uploads();
     await ask();
     refused = true;
     await answer(0, "failed");
-    behind.mockResolvedValue(false); // as isBehind answers once refused
     fireEvent.click(button("Try again"));
     await settle();
-    expect(screen.getByRole("dialog", { name: S3 })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: S8 })).toBeTruthy();
+    expect(buttons()).toEqual(["Sign out now", "Stay signed in"]);
     expect(backUp).toHaveBeenCalledTimes(1);
     expectIn();
   });
@@ -423,6 +433,323 @@ describe("the ways out, at every stage", () => {
     await settle();
     cleanup();
     await act(async () => { answer(false); await vi.advanceTimersByTimeAsync(0); });
+    expectIn();
+  });
+});
+
+describe("TODO 149 (F1): an upload of this sign-out that lands after B-S3", () => {
+  /** B-S3 with both tries still out (two timeouts). */
+  async function atB3() {
+    const answer = uploads();
+    await ask();
+    await pass(30_200);
+    expect(screen.getByRole("dialog", { name: S3 })).toBeTruthy();
+    return answer;
+  }
+
+  it("B-S7, with Sign out as the main button and Stay signed in; no Try again or B-S3; not signed out by itself", async () => {
+    const answer = await atB3();
+    const main = styleOf("Try again"), other = styleOf("Stay signed in");
+    await answer(1, "done");
+    expect(screen.getByRole("dialog", { name: S7 })).toBe(dialog());
+    expect(screen.queryByText(S3)).toBeNull();
+    expect(buttons()).toEqual(["Sign out", "Stay signed in"]);
+    expect(styleOf("Sign out")).toBe(main);
+    expect(styleOf("Stay signed in")).toBe(other);
+    expect(screen.getByText(S7).getAttribute("role")).toBe("status");
+    await pass(60_000);
+    expectIn();
+    expect(backUp).toHaveBeenCalledTimes(2);
+  });
+
+  it("Sign out goes, once, with no further upload", async () => {
+    const answer = await atB3();
+    await answer(1, "done");
+    fireEvent.click(inDialog("Sign out"));
+    expectOut();
+    fireEvent.click(inDialog("Sign out"));
+    await answer(0, "done");
+    await pass(60_000);
+    expectOut();
+    expect(backUp).toHaveBeenCalledTimes(2);
+    expect(release).not.toHaveBeenCalled();
+  });
+
+  for (const [how, close] of [
+    ["Stay signed in", () => fireEvent.click(inDialog("Stay signed in"))],
+    ["Escape", () => fireEvent.keyDown(document, { key: "Escape" })],
+    ["a tap outside", () => fireEvent.click(dialog()!.closest(".fixed")!)],
+    ["Back", () => expect(back()).toBe(true)],
+  ] as [string, () => void][]) {
+    it(`${how}: stays signed in, and nothing more is uploaded (the page is told it landed)`, async () => {
+      const answer = await atB3();
+      await answer(1, "done");
+      expect(screen.getByRole("dialog", { name: S7 })).toBeTruthy();
+      close();
+      expect(dialog()).toBeNull();
+      expect(release).toHaveBeenCalledTimes(1);
+      expect(release.mock.calls[0][0]()).toBe(true);
+      await answer(0, "done");
+      await pass(60_000);
+      expectIn();
+      expect(backUp).toHaveBeenCalledTimes(2);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+  }
+
+  it("after a first try whose 15 s ran out and a second that failed outright, the first lands: B-S7", async () => {
+    const answer = uploads();
+    await ask();
+    await pass(15_100);
+    await answer(1, "failed");
+    expect(screen.getByRole("dialog", { name: S3 })).toBeTruthy();
+    await answer(0, "done");
+    expect(screen.getByRole("dialog", { name: S7 })).toBeTruthy();
+    expectIn();
+  });
+
+  it("the focus: on Try again when it lands, to the dialog; on Sign out now, it stays on that button, now Sign out", async () => {
+    let answer = await atB3();
+    inDialog("Try again").focus();
+    await answer(1, "done");
+    expect(document.activeElement).toBe(dialog());
+    cleanup(); backUp.mockReset();
+    answer = await atB3();
+    const now = inDialog("Sign out now");
+    now.focus();
+    await answer(1, "done");
+    expect(document.activeElement).toBe(now);
+    expect(now.textContent).toBe("Sign out");
+  });
+});
+
+describe("TODO 149 (B): during Try again, an earlier try of this sign-out", () => {
+  async function tryingAgain() {
+    const answer = uploads();
+    await ask();
+    await pass(30_200);
+    fireEvent.click(button("Try again"));
+    await settle();
+    expect(screen.getByRole("dialog", { name: S1 })).toBeTruthy();
+    expect(backUp).toHaveBeenCalledTimes(3);
+    return answer;
+  }
+
+  it("lands: out, once", async () => {
+    const answer = await tryingAgain();
+    await answer(0, "done");
+    expectOut();
+    await answer(2, "done");
+    expectOut();
+  });
+
+  it("lands, then the new try fails: out, and never B-S3", async () => {
+    const answer = await tryingAgain();
+    await answer(1, "done");
+    expectOut();
+    await answer(2, "failed");
+    expect(screen.queryByText(S3)).toBeNull();
+    expectOut();
+  });
+});
+
+it("TODO 149 (A): stay, sign out again: the older sign-out's upload landing changes nothing, and Try again uploads", async () => {
+  const answer = uploads();
+  let now = DATA;
+  await ask({ copy: () => now });
+  await pass(30_200); // B-S3, the first sign-out's two tries still out
+  fireEvent.click(button("Stay signed in"));
+  now = { ...DATA, income: 3100 }; // a change after staying
+  fireEvent.click(screen.getByText("Sign out"));
+  await settle();
+  expect(backUp).toHaveBeenCalledTimes(3);
+  await answer(2, "failed");
+  expect(screen.getByRole("dialog", { name: S3 })).toBeTruthy();
+  await answer(0, "done");
+  expect(screen.getByRole("dialog", { name: S3 })).toBeTruthy();
+  expect(backedUp).not.toHaveBeenCalled();
+  fireEvent.click(button("Try again"));
+  await settle();
+  expect(backUp).toHaveBeenCalledTimes(4);
+  expect(backUp.mock.calls[3][2]).toBe(now);
+  expectIn();
+});
+
+describe("TODO 149 (C): the person kept their backup when asked (declined): nothing left to upload, but nothing backed up", () => {
+  it("during B-S1: out, as before", async () => {
+    const answer = uploads();
+    await ask();
+    await answer(0, "declined");
+    expectOut();
+    expect(backUp).toHaveBeenCalledTimes(1);
+  });
+
+  it("late, after B-S3: B-S3 stays, and Try again goes at once", async () => {
+    const answer = uploads();
+    await ask();
+    await pass(30_200);
+    await answer(1, "declined");
+    expect(screen.getByRole("dialog", { name: S3 })).toBeTruthy();
+    expectIn();
+    fireEvent.click(button("Try again"));
+    await settle();
+    expectOut();
+    expect(backUp).toHaveBeenCalledTimes(2);
+  });
+
+  it("after staying: the page uploads no second copy, and is told", async () => {
+    const answer = uploads();
+    await ask();
+    await pass(30_200);
+    fireEvent.click(button("Stay signed in"));
+    await answer(1, "declined");
+    expect(release.mock.calls[0][0]()).toBe(true);
+    expect(backedUp.mock.calls).toEqual([[DATA]]);
+  });
+});
+
+describe("TODO 149 (D): the page is told when this sign-out's upload lands, with the copy it carried", () => {
+  it("landing just after staying: told, and the page's release hears it landed", async () => {
+    const answer = uploads();
+    await ask();
+    await pass(30_200);
+    fireEvent.click(button("Stay signed in"));
+    expect(release.mock.calls[0][0]()).toBe(false);
+    expect(backedUp).not.toHaveBeenCalled();
+    await answer(1, "done");
+    expect(backedUp.mock.calls).toEqual([[DATA]]);
+    expect(release.mock.calls[0][0]()).toBe(true);
+    expectIn();
+  });
+
+  it("at B-S7: told", async () => {
+    const answer = uploads();
+    await ask();
+    await pass(30_200);
+    await answer(0, "done");
+    expect(backedUp.mock.calls).toEqual([[DATA]]);
+  });
+
+  it("a try that fails, times out or is refused: not told", async () => {
+    const answer = uploads();
+    await ask();
+    await answer(0, "timeout");
+    await answer(1, "failed");
+    fireEvent.click(button("Stay signed in"));
+    await pass(60_000);
+    expect(backedUp).not.toHaveBeenCalled();
+    cleanup();
+    const again = uploads();
+    await ask();
+    await again(0, "refused");
+    expect(backedUp).not.toHaveBeenCalled();
+  });
+});
+
+describe("TODO 149 (F2, F3): the server refused this device's password", () => {
+  it("found before, something not backed up: B-S8 at once, with no Backing up and no request", async () => {
+    refused = true;
+    uploads();
+    await ask();
+    expect(screen.getByRole("dialog", { name: S8 })).toBe(dialog());
+    expect(buttons()).toEqual(["Sign out now", "Stay signed in"]);
+    expect(styleOf("Sign out now")).not.toBe(styleOf("Stay signed in"));
+    expect(screen.queryByText(S6)).toBeNull();
+    expect(screen.getByText(S8).getAttribute("role")).toBe("status");
+    expect(backUp).not.toHaveBeenCalled();
+    expect(hold).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(dialog());
+    await pass(60_000);
+    expect(backUp).not.toHaveBeenCalled();
+    expectIn();
+  });
+
+  it("found before by the page itself (its own stop, which storage may not have kept): the same", async () => {
+    uploads();
+    await ask({ refused: () => true } as Partial<SignOutOptions>);
+    expect(screen.getByRole("dialog", { name: S8 })).toBeTruthy();
+    expect(backUp).not.toHaveBeenCalled();
+  });
+
+  it("found before, nothing differs from the last backup: out at once, as before", async () => {
+    refused = true;
+    behind.mockResolvedValue(false);
+    await ask();
+    expectOut();
+    expect(dialog()).toBeNull();
+  });
+
+  it("found before, with backup stopped another way (a copy from newer code): out at once", async () => {
+    refused = true;
+    await ask({ stopped: () => true, owes: () => true });
+    expectOut();
+    expect(dialog()).toBeNull();
+  });
+
+  it("Sign out now goes, with no request", async () => {
+    refused = true;
+    uploads();
+    await ask();
+    fireEvent.click(inDialog("Sign out now"));
+    expectOut();
+    expect(backUp).not.toHaveBeenCalled();
+  });
+
+  for (const [how, close] of [
+    ["Stay signed in", () => fireEvent.click(inDialog("Stay signed in"))],
+    ["Escape", () => fireEvent.keyDown(document, { key: "Escape" })],
+    ["a tap outside", () => fireEvent.click(dialog()!.closest(".fixed")!)],
+    ["Back", () => expect(back()).toBe(true)],
+  ] as [string, () => void][]) {
+    it(`${how}: stays signed in, with no request`, async () => {
+      refused = true;
+      uploads();
+      await ask();
+      close();
+      expect(dialog()).toBeNull();
+      expect(release).toHaveBeenCalledTimes(1);
+      await pass(60_000);
+      expectIn();
+      expect(backUp).not.toHaveBeenCalled();
+    });
+  }
+
+  it("found by this sign-out: B-S8 in place of B-S3, at once, with no second try: one request in all; the page is told", async () => {
+    const answer = uploads();
+    await ask();
+    const other = styleOf("Sign out now");
+    await answer(0, "refused");
+    expect(screen.getByRole("dialog", { name: S8 })).toBeTruthy();
+    expect(buttons()).toEqual(["Sign out now", "Stay signed in"]);
+    expect(styleOf("Sign out now")).not.toBe(other);
+    expect(styleOf("Stay signed in")).toBe(other);
+    expect(onRefused).toHaveBeenCalledTimes(1);
+    await pass(60_000);
+    expect(backUp).toHaveBeenCalledTimes(1);
+    expectIn();
+  });
+
+  it("found by this sign-out, Stay, then Sign out again: B-S8 again with no request, even where storage didn't keep the mark", async () => {
+    const answer = uploads();
+    await ask();
+    await answer(0, "refused");
+    fireEvent.click(inDialog("Stay signed in"));
+    fireEvent.click(screen.getByText("Sign out"));
+    await settle();
+    expect(screen.getByRole("dialog", { name: S8 })).toBeTruthy();
+    expect(backUp).toHaveBeenCalledTimes(1);
+    expectIn();
+  });
+
+  it("late, after B-S3: B-S8 in place of B-S3, and the focus that was on Try again goes to the dialog", async () => {
+    const answer = uploads();
+    await ask();
+    await pass(30_200);
+    inDialog("Try again").focus();
+    await answer(1, "refused");
+    expect(screen.getByRole("dialog", { name: S8 })).toBeTruthy();
+    expect(buttons()).toEqual(["Sign out now", "Stay signed in"]);
+    expect(document.activeElement).toBe(dialog());
     expectIn();
   });
 });
