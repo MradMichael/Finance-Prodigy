@@ -137,9 +137,15 @@ export function MoneyInput({
           onChange(settled);
         }
       }}
-      // PR C (M9): while it's past its limit, Enter saves nothing (no form's submit, no handler above it); leaving the box cuts
-      // it, and the cut figure is seen before it's saved.
-      onKeyDown={(e) => { if (e.key === "Enter" && overLimit(value, max, allowNegative)) { e.preventDefault(); e.stopPropagation(); } }}
+      // PR C (M9): while it's past its limit, Enter saves nothing (no form's submit, no handler above it) and cuts the box, as
+      // Goals' Enter always did: the cut figure is seen, and said, before it's saved; Enter again goes on.
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" || !overLimit(value, max, allowNegative)) return;
+        e.preventDefault(); e.stopPropagation();
+        const settled = settleAmount(value, max, allowNegative);
+        setCutTo(settled);
+        onChange(settled);
+      }}
       placeholder={placeholder}
       className="w-full rounded-xl px-3 py-2.5 text-sm transition-all duration-150"
       style={{
