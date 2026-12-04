@@ -68,11 +68,11 @@ interface Case { name: string; el: (p: Sheet) => ReactElement; text: string | nu
 const CASES: Case[] = [
   { name: "Edit debt", el: (p) => <EditDebtSheet debt={DEBT} {...p} />, text: "edit-debt-name", date: "edit-debt-opened" },
   { name: "Edit goal", el: (p) => <EditGoalSheet goal={GOAL} {...p} />, text: "edit-goal-name", date: "edit-goal-date" },
-  { name: "Edit asset", el: (p) => <EditAssetSheet asset={ASSET} {...p} />, text: "edit-asset-name" }, // TODO 145
   { name: "Edit recurring", el: (p) => <EditRecurringSheet recurring={REC} {...p} />, text: "edit-rec-name", date: "edit-rec-start", select: "edit-rec-freq", press: ["Wants", "L£ LBP", "📅 Date"] },
   { name: "Record a payment", el: (p) => <PayDebtSheet debt={DEBT} {...p} />, text: "pay-debt-amount", date: "pay-debt-date", select: "pay-debt-category", press: ["✨ Wants", /Pay this from Safety net/] },
   { name: "Edit entry", el: (p) => <EditTransactionSheet transaction={TX} {...p} />, text: "edit-tx-desc", date: "edit-tx-date", select: "edit-tx-debt", press: ["🏠 Needs", "Detach this transaction from its recurring cycle", "Detach this transaction from the emergency fund", "+ Add debt correction", "L£ LBP"] },
   { name: "Import statement", el: (p) => <ImportStatement financials={p.financials} onImport={(patch) => p.onChange({ ...p.financials, ...patch })} onClose={p.onClose} />, text: null },
+  { name: "Edit asset", el: (p) => <EditAssetSheet asset={ASSET} {...p} />, text: "edit-asset-name" }, // TODO 145 (last: tests below pick CASES[0], [3], [4], [5] by place)
 ];
 const WITH_FIELDS = CASES.filter((c) => c.text);
 
@@ -148,21 +148,21 @@ describe("anything changed: neither does anything", () => {
     expectStays();
   });
 
-  it.each(WITH_FIELDS.map((c) => [c.name, c] as const))("%s: one digit in a date box, not yet a date", (_, c) => {
+  it.each(WITH_FIELDS.filter((c) => c.date).map((c) => [c.name, c] as const))("%s: one digit in a date box, not yet a date", (_, c) => {
     open(c.el);
     type(c.date!, "2");
     expectStays();
     expect(field(c.date!).value).toBe("2");
   });
 
-  it.each(WITH_FIELDS.map((c) => [c.name, c] as const))("%s: a date pasted whole (its handler sets the boxes itself, with no change event)", (_, c) => {
+  it.each(WITH_FIELDS.filter((c) => c.date).map((c) => [c.name, c] as const))("%s: a date pasted whole (its handler sets the boxes itself, with no change event)", (_, c) => {
     open(c.el);
     fireEvent.paste(field(c.date!), { clipboardData: { getData: () => "15/02/2026" } });
     expect(field(c.date!).value).toBe("15");
     expectStays();
   });
 
-  it.each(WITH_FIELDS.map((c) => [c.name, c] as const))("%s: a date from the browser's own picker", (_, c) => {
+  it.each(WITH_FIELDS.filter((c) => c.date).map((c) => [c.name, c] as const))("%s: a date from the browser's own picker", (_, c) => {
     open(c.el);
     fireEvent.change(field(c.date!).closest(".dmy-field")!.querySelector('input[type="date"]')!, { target: { value: "2026-02-15" } });
     expectStays();
