@@ -6,7 +6,7 @@ import { signOut as endSession } from "../lib/auth";
 import type { LocalFinancials } from "../lib/localData";
 import { isBehind, backUpForSignOut, type BackUpOutcome } from "../lib/signOutBackup";
 import { isSyncRefused } from "../lib/syncRefused";
-import SignOutDialog from "./SignOutDialog";
+import SignOutDialog, { type SignOutPhase } from "./SignOutDialog";
 
 /** One try's limit, its conflict's merge included: the upload's own. */
 const TRY_MS = 15_000;
@@ -17,12 +17,18 @@ export interface SignOutOptions {
   copy: () => LocalFinancials | null | Promise<LocalFinancials | null>;
   /** Whether this page knows of an upload it still owes (the fingerprints don't cover everything: cards, say). */
   owes?: () => boolean;
-  /** Whether this page has stopped backing up. */
+  /** Whether this page has stopped backing up (a copy from newer code, backup off): out at once. */
   stopped?: () => boolean;
+  /** TODO 149 (F2): whether this page knows the server refused this device's password (its own stop, which storage may not have kept). */
+  refused?: () => boolean;
   /** Sign out was pressed: what could change the account here waits. */
   hold?: () => void;
-  /** The person stayed: it goes on. `landed`: whether an upload of this sign-out's has got through, by when it's asked. */
+  /** The person stayed: it goes on. `landed`: whether this sign-out's upload has got through (or was declined), by when it's asked. */
   release?: (landed: () => boolean) => void;
+  /** TODO 149 (D): this sign-out's upload got through, or the person kept their backup when asked: nothing of `copy` is left to upload. */
+  backedUp?: (copy: LocalFinancials) => void;
+  /** TODO 149: this sign-out's upload found the server refusing this device's password. */
+  onRefused?: () => void;
 }
 
 /**
@@ -31,23 +37,43 @@ export interface SignOutOptions {
  * upload, then out. A first try that times out is retried once by itself; a second timeout, or a try that fails
  * outright, says so and asks. "Sign out now" is there throughout; "Stay signed in", Escape, a tap outside and Back
  * stay. The forced sign-outs (a session without its key) don't come here: they couldn't upload.
+ *
+ * TODO 149 (AUDIT 2.4.199, 2.4.200; owner-decided 2026-12-01): an upload of this sign-out that lands while it's backing
+ * up signs out, whichever try it was (B); once it has said it couldn't, it says B-S7 instead, with "Sign out" and "Stay
+ * signed in" (F1); after the person stayed, the page is told (D). An older sign-out's answers count for nothing (A). A
+ * kept backup leaves nothing to upload, but isn't backed up (C). A refused password is said (B-S8), with no request and
+ * no "Try again": found before, once the comparison says something isn't backed up; found by this sign-out, at once
+ * (F2, F3).
  */
 export function useSignOut(options: SignOutOptions): { signOut: () => void; dialog: ReactNode } {
   const router = useRouter();
-  const [phase, setPhase] = useState<null | "backing" | "failed">(null);
+  const [phase, setPhase] = useState<SignOutPhase | null>(null);
+  // What the dialog says, for answers that come between renders.
+  const shown = useRef<SignOutPhase | null>(null);
   const latest = useRef(options);
   useEffect(() => { latest.current = options; });
-  // The sign-out under way. Leaving, staying, failing and the page's end each begin another, so that what an earlier
-  // try answers afterwards counts for nothing here.
+  // The try under way. Leaving, staying, failing and the page's end each begin another, so that the continuation of
+  // an earlier try counts for nothing here.
   const run = useRef(0);
+  // TODO 149 (A): the sign-out under way. Each press of Sign out begins one, and the page's end too, so that what an
+  // older sign-out's upload answers counts for nothing.
+  const sid = useRef(0);
   const asked = useRef(false);
   const left = useRef(false);
   const owed = useRef(false);
-  const landed = useRef(false);
+  // The sign-out whose upload landed or was declined: nothing of its copy is left to upload.
+  const settled = useRef(0);
+  // The server refused this device's password, as this page saw it (storage may not keep the mark).
+  const refusedSeen = useRef(false);
   const clock = useRef<ReturnType<typeof setTimeout>>(undefined);
   const next = () => { clearTimeout(clock.current); return ++run.current; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => () => { next(); }, []);
+  useEffect(() => () => { next(); sid.current++; }, []);
+
+  function show(p: SignOutPhase | null) {
+    shown.current = p;
+    setPhase(p);
+  }
 
   function leave() {
     if (left.current) return;
@@ -60,51 +86,65 @@ export function useSignOut(options: SignOutOptions): { signOut: () => void; dial
   function stay() {
     next();
     asked.current = false;
-    setPhase(null);
-    latest.current.release?.(() => landed.current);
+    show(null);
+    const mine = sid.current;
+    latest.current.release?.(() => settled.current === mine);
   }
 
   function ask() {
     if (asked.current) return;
     asked.current = true;
-    landed.current = false;
+    sid.current++;
     owed.current = latest.current.owes?.() ?? false; // before the hold, which clears the page's timer
     latest.current.hold?.();
-    void go(next(), false);
+    void go(next(), sid.current);
   }
 
   function tryAgain() {
-    setPhase("backing");
-    void go(next(), true);
+    show("backing");
+    void go(next(), sid.current);
   }
 
-  async function go(mine: number, again: boolean) {
-    const { session, copy, stopped } = latest.current;
+  async function go(mine: number, sign: number) {
+    const { session, copy, stopped, refused } = latest.current;
     let data: LocalFinancials | null = null;
     try { data = await copy(); } catch { /* it can't be opened, so it can't be backed up */ }
     if (run.current !== mine) return;
     if (!session || !data) { leave(); return; }
-    if (again && isSyncRefused(session.userId)) { next(); setPhase("failed"); return; } // not asked twice
-    const behind = !stopped?.() && !landed.current && (owed.current || await isBehind(session.userId, data).catch(() => true));
+    const behind = !stopped?.() && settled.current !== sign && (owed.current || await isBehind(session.userId, data).catch(() => true));
     if (run.current !== mine) return;
     if (!behind) { leave(); return; }
-    setPhase("backing");
+    // F2: refused, so no request (each would count toward the account's lock): said, with the way to fix it.
+    if (refusedSeen.current || isSyncRefused(session.userId) || refused?.()) { next(); show("refused"); return; }
+    show("backing");
     for (let tries = 1; ; tries++) {
-      const outcome = await oneTry(mine, session, data);
+      const outcome = await oneTry(sign, session, data);
       if (run.current !== mine) return;
       if (outcome === "timeout" && tries === 1) continue;
       next(); // what lands from here on doesn't sign out under the person's finger
-      setPhase("failed");
+      show("failed");
       return;
     }
   }
 
-  function oneTry(mine: number, session: { userId: string; email: string }, data: LocalFinancials): Promise<BackUpOutcome> {
+  /** Every answer of every try, whenever it comes: the dialog's, or the page's once the person stayed. */
+  function answered(sign: number, outcome: BackUpOutcome, data: LocalFinancials) {
+    if (sign !== sid.current || left.current) return; // A: an older sign-out's, or gone
+    if (outcome === "done" || outcome === "declined") {
+      settled.current = sign;
+      latest.current.backedUp?.(data);
+      if (shown.current === "backing") leave(); // B: whichever try it was
+      else if (shown.current === "failed" && outcome === "done") { next(); show("backedUp"); } // F1; declined: B-S3 stays (C)
+    } else if (outcome === "refused") {
+      refusedSeen.current = true;
+      latest.current.onRefused?.();
+      if (shown.current === "backing" || shown.current === "failed") { next(); show("refused"); } // F3
+    }
+  }
+
+  function oneTry(sign: number, session: { userId: string; email: string }, data: LocalFinancials): Promise<BackUpOutcome> {
     const upload = backUpForSignOut(session.userId, session.email, data).then((outcome) => {
-      if (outcome === "done") {
-        landed.current = true;
-        if (run.current === mine) leave(); // the first try too, when it lands during the second
-      }
+      answered(sign, outcome, data);
       return outcome;
     });
     const late = new Promise<BackUpOutcome>((resolve) => { clock.current = setTimeout(() => resolve("timeout"), TRY_MS); });
@@ -114,6 +154,6 @@ export function useSignOut(options: SignOutOptions): { signOut: () => void; dial
 
   return {
     signOut: ask,
-    dialog: phase && <SignOutDialog failed={phase === "failed"} onSignOutNow={leave} onTryAgain={tryAgain} onStay={stay} />,
+    dialog: phase && <SignOutDialog phase={phase} onSignOutNow={leave} onTryAgain={tryAgain} onStay={stay} />,
   };
 }

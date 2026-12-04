@@ -697,7 +697,9 @@ export default function Home() {
     session,
     copy: () => financialsRef.current,
     owes: () => (oweRef.current = syncTimer.current !== null || savingRef.current > 0 || backupFailedRef.current),
-    stopped: () => newerBackupRef.current || refusedHere() || !financialsRef.current || !syncAllowed(financialsRef.current),
+    stopped: () => newerBackupRef.current || !financialsRef.current || !syncAllowed(financialsRef.current),
+    // TODO 149 (F2): a refused password isn't "stopped": with something not backed up, it's said (B-S8).
+    refused: refusedHere,
     hold: () => {
       signingOutRef.current = true;
       if (syncTimer.current) { clearTimeout(syncTimer.current); syncTimer.current = null; }
@@ -715,6 +717,17 @@ export default function Home() {
       }, SYNC_DEBOUNCE_MS);
       if (fetchWaitsRef.current) { fetchWaitsRef.current = false; lastFetchAtRef.current = 0; void runFetch(); }
     },
+    // TODO 149 (D): the sign-out's upload got through with the copy this page still holds, so nothing of it is owed:
+    // the "aren't backed up yet" notice and its retries go, as after any upload that lands. A change made since owes
+    // its own upload, and keeps them.
+    backedUp: (copy) => {
+      if (financialsRef.current !== copy) return;
+      setBackupFailed(false); setBackupTooLarge(false);
+      retryTimersRef.current.forEach(clearTimeout); retryTimersRef.current = [];
+      setSyncStatus((s) => (s === "syncing" ? s : "idle"));
+    },
+    // The page stops as its own refused upload would (the mark may not have been kept); it says so once the person stays.
+    onRefused: () => { syncRefusedRef.current = true; },
   });
   function handleProfile() { router.push("/profile"); }
 
