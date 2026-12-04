@@ -469,6 +469,25 @@ describe("TODO 149 (F2): refused before, with a change not backed up", () => {
     expect(push).not.toHaveBeenCalled();
     expectIn();
   });
+
+  it("found by the page's own upload where storage can't keep the mark: B-S8 all the same, with no request", async () => {
+    const setItem = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, k: string, v: string) {
+      if (k.startsWith("essa_sync_refused_")) throw new Error("QuotaExceededError");
+      setItem.call(this, k, v);
+    });
+    push.mockResolvedValue({ ok: false, credentialsRefused: true, error: "x" });
+    await open();
+    edit();
+    await pass(3000);
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(STOPPED)).toBeTruthy();
+    expect(isSyncRefused("u1")).toBe(false);
+    await pressSignOut();
+    expect(screen.getByRole("dialog", { name: S8 })).toBeTruthy();
+    expect(push).toHaveBeenCalledTimes(1);
+    expectIn();
+  });
 });
 
 describe("TODO 149 (D): Home's \"aren't backed up yet\" notice and its retries, after the sign-out's upload", () => {
