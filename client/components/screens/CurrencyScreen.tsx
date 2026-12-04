@@ -11,7 +11,8 @@ import { SERIF, money, fmtCur } from "./shared";
 import Donut from "../charts/Donut";
 import ForeignCashPanel from "../ForeignCashPanel";
 import {currentCycleKey, isInCycle, periodNoun, cycleLabel, type CycleKey } from "../../lib/period";
-import { parseAmount } from "../../lib/amount";
+import { parseAmount, limitLine, cutLine } from "../../lib/amount";
+import { LimitLine } from "../form/Primitives";
 import { holdingsNotCounted } from "../../lib/missing";
 import { holdingsEntriesLeftOut } from "../../lib/missingEntries";
 import { NotCountedLine } from "../MissingLines";
@@ -86,6 +87,10 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
   // display back mid-entry and make a rate impossible to type; bounds are
   // applied once, on blur, against the finished value.
   const [lbpRateInput, setLbpRateInput] = useState<string | null>(null);
+  // TODO 152, PR C (M8): past the most while typed, said; cut when left, said until the box changes.
+  const [rateCut, setRateCut] = useState(false);
+  const rateOver = (parseAmount(lbpRateInput ?? "") ?? 0) > LBP_RATE_MAX;
+  const rateLine = rateOver ? limitLine(LBP_RATE_MAX) : rateCut ? cutLine(LBP_RATE_MAX) : "";
   const [justConfirmed, setJustConfirmed] = useState(false);
   function confirmLbpRate() {
     onChange(confirmRate(financials));
@@ -101,6 +106,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
     // orders a two-device clash. Only a changed value is an edit -- "still
     // correct" is confirmRate's job.
     const clamped = parsed === null ? lbpRate : Math.min(LBP_RATE_MAX, Math.max(LBP_RATE_MIN, parsed));
+    setRateCut(parsed !== null && parsed > LBP_RATE_MAX);
     if (clamped !== lbpRate) {
       // Plan J (merged in session 23, bafa688): the edit goes in the dated log too (recordRateEdit), so entries keep their own day's rate.
       onChange(recordRateEdit(financials, clamped));
@@ -178,10 +184,12 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
             // typed, pasted, or autofilled past them.
             type="number" inputMode="decimal" min={LBP_RATE_MIN} max={LBP_RATE_MAX} step="500"
             value={lbpRateInput ?? lbpRateOf(financials)}
-            onChange={(e) => setLbpRateInput(e.target.value)}
+            onChange={(e) => { setRateCut(false); setLbpRateInput(e.target.value); }}
             onBlur={(e) => commitLbpRate(e.target.value)}
             placeholder="89500"
+            aria-describedby={rateLine ? "currency-lbp-rate-limit" : undefined}
           />
+          <LimitLine id="currency-lbp-rate-limit" text={rateLine} />
           <p className="text-[11px] mt-1.5 px-1" style={{ color: T.mute }}>
             Used to convert L£ amounts to $ across the app. Every figure on this page depends on it.
           </p>

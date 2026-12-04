@@ -9,7 +9,7 @@ import { useTheme } from "../contexts/ThemeContext";
 import { Label, MoneyInput, DateFieldDMY, PaymentMethodPicker } from "./form/Primitives";
 import { fmtCur } from "./screens/shared";
 import CategoryOptions from "./form/CategoryOptions";
-import { parseAmount } from "../lib/amount";
+import { parseAmount, overLimit } from "../lib/amount";
 import { debtEntriesLeftOut, safetyNetEntriesLeftOut } from "../lib/missingEntries";
 import { NotCountedLine } from "./MissingLines";
 
@@ -188,7 +188,7 @@ export default function PayDebtSheet({
         </div>
 
         <div className="flex gap-2 mt-5">
-          <button onClick={save} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90" style={{ background: T.jade, color: T.ink }}>Save</button>
+          <button onClick={save} disabled={overLimit(amt, moneyMaxFor(debt.currency, lbpRateOf(financials))) || (fromEF && overLimit(efAmt, moneyMaxFor(debt.currency, lbpRateOf(financials)))) /* TODO 152, PR C (M9) */} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
           <button onClick={onClose} className="px-3 py-2 rounded-xl text-sm hover:opacity-70" style={{ color: T.mute }}>Cancel</button>
         </div>
       </div>

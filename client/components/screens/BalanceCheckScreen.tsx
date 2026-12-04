@@ -15,7 +15,7 @@ import { SERIF, NUMS, money, fmtCur } from "./shared";
 import {
   Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY, CardPicker,
 } from "../form/Primitives";
-import { parseAmount, isMissing } from "../../lib/amount";
+import { parseAmount, isMissing, overLimit } from "../../lib/amount";
 import { MISSING_UPDATE } from "../../lib/missing";
 import { debtEntriesLeftOut, safetyNetEntriesLeftOut, fixFirstSentence } from "../../lib/missingEntries";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
@@ -553,7 +553,9 @@ export default function BalanceCheckScreen({
                         </div>
                         <button
                           onClick={() => updateActualBalance(tb.id)}
-                          className="px-3 py-1.5 rounded-xl text-xs font-semibold hover:opacity-90 flex-shrink-0"
+                          // TODO 152, PR C (M9): off while a box is past its limit, until it's left and cut.
+                          disabled={overLimit(actualInputs[tb.id] ?? "", moneyMaxFor(tb.currency, lbpRate)) || (takesLira(tb) && overLimit(liraInputs[tb.id] ?? "", moneyMaxFor("LBP", lbpRate)))}
+                          className="px-3 py-1.5 rounded-xl text-xs font-semibold hover:opacity-90 flex-shrink-0 disabled:opacity-40 disabled:pointer-events-none"
                           style={{ background: T.jade, color: T.ink }}
                         >
                           Update
@@ -660,7 +662,7 @@ export default function BalanceCheckScreen({
             <Label htmlFor="new-tb-date">As of date</Label>
             <DateFieldDMY id="new-tb-date" value={tbStartDate} onChange={setTbStartDate} />
           </div>
-          <PrimaryBtn onClick={addTrackedBalance} color={T.jade} disabled={!tbName.trim() || startingBalance === null || (tbMethod === "card" && !tbCardId)}>+ Track this balance</PrimaryBtn>
+          <PrimaryBtn onClick={addTrackedBalance} color={T.jade} disabled={!tbName.trim() || startingBalance === null || (tbMethod === "card" && !tbCardId) || overLimit(tbStartBal, moneyMaxFor(tbCurrency, lbpRate))}>+ Track this balance</PrimaryBtn>
         </div>
 
         {/* Phase 3: the unclosed-cycle list. QUIET BY CONSTRUCTION -- no

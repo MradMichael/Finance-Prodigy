@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useId } from "react";
 import { flushSync } from "react-dom";
 import type { Currency, PaymentMethod, StoredCard } from "../../lib/localData";
 import { useTheme } from "../../contexts/ThemeContext";
-import { settleAmount } from "../../lib/amount";
+import { settleAmount, overLimit, limitLine, cutLine } from "../../lib/amount";
 
 export function Label({ children, htmlFor }: { children: React.ReactNode; htmlFor?: string }) {
   const T = useTheme();
@@ -64,6 +64,14 @@ export function MoneyInput({
   const T = useTheme();
   const [focused, setFocused] = useState(false);
   const focusTurn = useRef(0); // session 10, item 6: a blur before the swap cancels it
+  // TODO 152, PR C (owner: M8): one line under the box when it's past its limit ("The most this box takes is ...") and once
+  // it's cut ("Cut to ..., the most this box takes."), until the box changes. Always in place and empty otherwise, so a screen
+  // reader hears it change (aria-live) and an empty one takes no room; the box is described by it while it says something.
+  const lineId = useId();
+  const [cutTo, setCutTo] = useState<string | null>(null);
+  const over = overLimit(value, max, allowNegative);
+  const line = over ? limitLine(max) : cutTo !== null && cutTo === value ? cutLine(Number(cutTo)) : "";
+  const described = [describedBy, line ? lineId : null].filter(Boolean).join(" ") || undefined;
 
   function fmt(raw: string): string {
     if (!raw) return "";
@@ -79,13 +87,15 @@ export function MoneyInput({
     const raw = typed.replace(/,/g, "").replace(/[^\d.]/g, "");
     const parts = raw.split(".");
     const clean = parts[0] + (parts.length > 1 ? "." + parts.slice(1).join("") : "");
+    setCutTo(null);
     onChange(sign + clean);
   }
 
   return (
+    <div className="w-full">
     <input
       id={id}
-      aria-describedby={describedBy}
+      aria-describedby={described}
       type="text"
       inputMode="decimal"
       value={focused ? value : fmt(value)}
@@ -122,7 +132,19 @@ export function MoneyInput({
         focusTurn.current++;
         setFocused(false);
         const settled = settleAmount(value, max, allowNegative); // TODO 150: and cleared when it isn't a number
-        if (settled !== value) onChange(settled);
+        if (settled !== value) {
+          if (overLimit(value, max, allowNegative)) setCutTo(settled); // PR C: cut, and said
+          onChange(settled);
+        }
+      }}
+      // PR C (M9): while it's past its limit, Enter saves nothing (no form's submit, no handler above it) and cuts the box, as
+      // Goals' Enter always did: the cut figure is seen, and said, before it's saved; Enter again goes on.
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" || !overLimit(value, max, allowNegative)) return;
+        e.preventDefault(); e.stopPropagation();
+        const settled = settleAmount(value, max, allowNegative);
+        setCutTo(settled);
+        onChange(settled);
       }}
       placeholder={placeholder}
       className="w-full rounded-xl px-3 py-2.5 text-sm transition-all duration-150"
@@ -136,7 +158,19 @@ export function MoneyInput({
         ...style,
       }}
     />
+    <p id={lineId} aria-live="polite" className={line ? "text-[10px] mt-1" : ""} style={line ? { color: T.mute } : undefined}>{line}</p>
+    </div>
   );
+}
+
+/**
+ * TODO 152, PR C (M8): the line under a box that cuts without MoneyInput (Setup's income, Currency's rate, Projections' monthly
+ * amount), in MoneyInput's look: always in place (aria-live) and empty, taking no room, when there's nothing to say. The box is
+ * described by `id` while `text` says something.
+ */
+export function LimitLine({ id, text }: { id: string; text: string }) {
+  const T = useTheme();
+  return <p id={id} aria-live="polite" className={text ? "text-[11px] mt-1.5 px-1" : ""} style={text ? { color: T.mute } : undefined}>{text}</p>;
 }
 
 export function PrimaryBtn({ onClick, children, color, small, disabled }: {

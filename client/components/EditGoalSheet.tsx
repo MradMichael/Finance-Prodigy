@@ -7,7 +7,7 @@ import type { LocalFinancials, StoredGoal } from "../lib/localData";
 import { moneyMaxFor, goalProgress, goalAchievement, goalRowsLeftOut, buildGoalCorrectionTx, roundMoney, edited, lbpRateOf, todayISO } from "../lib/localData";
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, DateFieldDMY } from "./form/Primitives";
-import { parseAmount } from "../lib/amount";
+import { parseAmount, overLimit } from "../lib/amount";
 
 /**
  * Shared edit surface for a goal -- opened from InputPanel's Manage tab and
@@ -120,7 +120,7 @@ export default function EditGoalSheet({
         </div>
 
         <div className="flex gap-2 mt-5">
-          <button onClick={save} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90" style={{ background: T.jade, color: T.ink }}>Save</button>
+          <button onClick={save} disabled={overLimit(target, moneyMaxFor(goal.currency, lbpRateOf(financials))) || overLimit(current, moneyMaxFor(goal.currency, lbpRateOf(financials))) /* TODO 152, PR C (M9) */} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
           <button onClick={onClose} className="px-3 py-2 rounded-xl text-sm hover:opacity-70" style={{ color: T.mute }}>Cancel</button>
         </div>
       </div>

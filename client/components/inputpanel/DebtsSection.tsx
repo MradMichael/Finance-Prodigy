@@ -10,7 +10,7 @@ import type { LbpAbout } from "../LbpMistypeDialog";
 import { useTheme } from "../../contexts/ThemeContext";
 import { fmtCur } from "../screens/shared";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY } from "../form/Primitives";
-import { parseAmount, AMOUNT_MISSING } from "../../lib/amount";
+import { parseAmount, AMOUNT_MISSING, overLimit } from "../../lib/amount";
 import { MISSING_EDIT, debtBalanceMissing, debtTermsMissing } from "../../lib/missing";
 import { debtEntriesLeftOut } from "../../lib/missingEntries";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
@@ -206,7 +206,7 @@ export default function DebtsSection({ financials, update, lbpRate, onEdit, onPa
             </p>
           )}
         </div>
-        <PrimaryBtn onClick={addDebt} color={T.coral} disabled={!dName.trim() || typed === null}>+ Add debt</PrimaryBtn>
+        <PrimaryBtn onClick={addDebt} color={T.coral} disabled={!dName.trim() || typed === null || overLimit(dBalance, moneyMaxFor(dCurrency, lbpRate)) || overLimit(dMin, moneyMaxFor(dCurrency, lbpRate))}>+ Add debt</PrimaryBtn>
       </div>
     </>
   );

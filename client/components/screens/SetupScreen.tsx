@@ -7,7 +7,8 @@ import type { computeDashboard } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF } from "./shared";
 import { cycleLabel, currentCycleKey, periodNoun, type CycleKey } from "../../lib/period";
-import { parseAmount } from "../../lib/amount";
+import { parseAmount, cutLine } from "../../lib/amount";
+import { LimitLine } from "../form/Primitives";
 import { fixFirstSentence } from "../../lib/missingEntries";
 import { NotCountedLine } from "../MissingLines";
 
@@ -55,6 +56,8 @@ export default function SetupScreen({
   onChange: (f: LocalFinancials) => void;
 }) {
   const T = useTheme();
+  // TODO 152, PR C (M8): the income is cut as it's typed, so its line says so until the box changes.
+  const [incomeCut, setIncomeCut] = useState(false);
   const update = (patch: Partial<LocalFinancials>) => onChange({ ...financials, ...patch });
 
   // Reads computeDashboard.ts's own emergencyFund.targetAmount instead of
@@ -184,9 +187,11 @@ export default function SetupScreen({
               // spinner/stepper input, and the handler clamps anything that
               // arrives by paste, autofill, or a browser that doesn't honour
               // `max` on direct entry.
-              onChange={(e) => update({ income: Math.min(MAX_INCOME, Math.max(0, parseAmount(e.target.value) ?? 0)), ...settingsEdited(financials, ["income"]) })}
+              onChange={(e) => { setIncomeCut((parseAmount(e.target.value) ?? 0) > MAX_INCOME); update({ income: Math.min(MAX_INCOME, Math.max(0, parseAmount(e.target.value) ?? 0)), ...settingsEdited(financials, ["income"]) }); }}
+              aria-describedby={incomeCut ? "setup-income-limit" : undefined}
               placeholder="e.g. 3500"
             />
+            <LimitLine id="setup-income-limit" text={incomeCut ? cutLine(MAX_INCOME) : ""} />
             <p className="text-[11px] mt-1.5 px-1" style={{ color: T.mute }}>
               Changing this only affects this {periodNoun(startDay)} onward — a raise or a new job never rewrites how past {periodNoun(startDay)}s were judged. A one-off bonus or gift doesn&apos;t belong here; log it as an Income entry in My Finances instead.
             </p>

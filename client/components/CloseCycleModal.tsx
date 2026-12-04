@@ -6,7 +6,7 @@ import { toUSD, moneyMaxFor, type Currency, type TrackedBalance, type PeriodClos
 import { useTheme } from "../contexts/ThemeContext";
 import { MoneyInput, Label, FocusInput } from "./form/Primitives";
 import { fmtCur } from "./screens/shared";
-import { parseAmount } from "../lib/amount";
+import { parseAmount, overLimit } from "../lib/amount";
 import { fixFirstSentence } from "../lib/missingEntries";
 import { NotCountedLine } from "./MissingLines";
 
@@ -179,7 +179,10 @@ export default function CloseCycleModal({
   // Phase 5a: a close is possible with NO tracked balances, if there is a
   // fund or a debt to state. The old `rows.length > 0` was the tracked-only
   // assumption in its last remaining place.
-  const canClose = (rows.length > 0 || adjustmentRows.length > 0) && everyAmountEntered && everyNoteFilled;
+  // TODO 152, PR C (M9): no box past its limit, until it's left and cut.
+  const anyOver = rows.some((r) => overLimit(amounts[r.tb.id] ?? "", moneyMaxFor(r.tb.currency, lbpRateAtClose)) || (takesLira(r.tb) && overLimit(liraAmounts[r.tb.id] ?? "", moneyMaxFor("LBP", lbpRateAtClose))))
+    || adjustmentRows.some((r) => overLimit(adjAmounts[r.key] ?? "", moneyMaxFor(r.currency, lbpRateAtClose)));
+  const canClose = (rows.length > 0 || adjustmentRows.length > 0) && everyAmountEntered && everyNoteFilled && !anyOver;
 
   function confirm() {
     if (!canClose) return;
