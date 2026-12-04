@@ -52,7 +52,7 @@ interface Props {
   /** Recurring item ids that just finished confirming, briefly, before their target moves on to the next cycle (2.4.30, finding 3). */
   justConfirmedIds?: Set<string>;
   /** Opens the shared edit surface (page.tsx) for the given entity -- one implementation per kind, shared with each entity's own standalone screen. */
-  onEdit: (kind: "transaction" | "debt" | "recurring" | "goal", id: string) => void;
+  onEdit: (kind: "transaction" | "debt" | "recurring" | "goal" | "asset", id: string) => void;
   /** Opens the shared "record a payment" surface (page.tsx) for a debt -- shared with DebtsScreen. */
   onPay: (debtId: string) => void;
 }
@@ -327,7 +327,7 @@ export default function InputPanel({ financials, dashData, onChange, session, on
         </Section>
 
         <Section title="Other Assets" icon="🏦" badge={(financials.assets ?? []).length} defaultOpen={false}>
-          <AssetsSection financials={financials} update={update} lbpRate={lbpRate} form={assetsForm} />
+          <AssetsSection financials={financials} update={update} lbpRate={lbpRate} form={assetsForm} onEdit={onEdit} />
         </Section>
 
         <Section title="Transfer" icon="🔁" defaultOpen={false}>

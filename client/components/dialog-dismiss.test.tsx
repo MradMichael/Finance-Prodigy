@@ -13,6 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import EditDebtSheet from "./EditDebtSheet";
 import EditGoalSheet from "./EditGoalSheet";
+import EditAssetSheet from "./EditAssetSheet";
 import EditRecurringSheet from "./EditRecurringSheet";
 import PayDebtSheet from "./PayDebtSheet";
 import EditTransactionSheet from "./EditTransactionSheet";
@@ -21,7 +22,7 @@ import RecoveryCodeModal from "./RecoveryCodeModal";
 import CloseCycleModal from "./CloseCycleModal";
 import RecurringModelNoticeModal from "./RecurringModelNoticeModal";
 import { ThemeProvider } from "../contexts/ThemeContext";
-import { DEFAULT_DATA, type LocalFinancials, type StoredCard, type StoredDebt, type StoredGoal, type StoredRecurring, type StoredTransaction } from "../lib/localData";
+import { DEFAULT_DATA, type LocalFinancials, type StoredCard, type StoredDebt, type StoredGoal, type StoredRecurring, type StoredTransaction, type StoredAsset } from "../lib/localData";
 import { extractPositionedText } from "../lib/statementImport/pdfText";
 import { parseNeoStatement, type ParseResult } from "../lib/statementImport/neoBankAudiParser";
 
@@ -59,7 +60,8 @@ const DEBT = { id: "d1", name: "Car loan", openingBalance: 5000, balance: 5000, 
 const GOAL = { id: "g1", name: "Laptop", emoji: "💻", targetAmount: 1200, currentAmount: 0, openingAmount: 0, currency: "USD", targetDate: "2027-03-01", createdAt: "2026-05-01T09:00:00.000Z" } as StoredGoal;
 const REC = { id: "r1", name: "Uni", emoji: "U", amount: 750, currency: "USD", frequency: "monthly", bucket: "NEEDS", startDate: "2026-06-01", createdAt: "2026-06-01T00:00:00.000Z" } as StoredRecurring;
 const TX = { id: "t1", amount: 46.8, currency: "USD", bucket: "WANTS", description: "Bistro", date: "2026-10-03", efAmount: 5, cycleDate: "2026-10-01", recurringId: "r1", debtId: "d1" } as StoredTransaction;
-const data = { ...DEFAULT_DATA, income: 3000, debts: [DEBT], goals: [GOAL], recurring: [REC], transactions: [TX], cards: [CARD], emergencyFundOpeningBalance: 500 } as LocalFinancials;
+const ASSET = { id: "a1", name: "Car", value: 10000, currency: "USD", createdAt: "2026-09-15T09:00:00.000Z" } as StoredAsset;
+const data = { ...DEFAULT_DATA, income: 3000, debts: [DEBT], goals: [GOAL], recurring: [REC], transactions: [TX], cards: [CARD], emergencyFundOpeningBalance: 500, assets: [ASSET] } as LocalFinancials;
 
 type Sheet = { financials: LocalFinancials; onChange: (d: LocalFinancials) => void; onClose: () => void };
 interface Case { name: string; el: (p: Sheet) => ReactElement; text: string | null; date?: string; select?: string; press?: (string | RegExp)[] }
@@ -70,6 +72,7 @@ const CASES: Case[] = [
   { name: "Record a payment", el: (p) => <PayDebtSheet debt={DEBT} {...p} />, text: "pay-debt-amount", date: "pay-debt-date", select: "pay-debt-category", press: ["✨ Wants", /Pay this from Safety net/] },
   { name: "Edit entry", el: (p) => <EditTransactionSheet transaction={TX} {...p} />, text: "edit-tx-desc", date: "edit-tx-date", select: "edit-tx-debt", press: ["🏠 Needs", "Detach this transaction from its recurring cycle", "Detach this transaction from the emergency fund", "+ Add debt correction", "L£ LBP"] },
   { name: "Import statement", el: (p) => <ImportStatement financials={p.financials} onImport={(patch) => p.onChange({ ...p.financials, ...patch })} onClose={p.onClose} />, text: null },
+  { name: "Edit asset", el: (p) => <EditAssetSheet asset={ASSET} {...p} />, text: "edit-asset-name" }, // TODO 145 (last: tests below pick CASES[0], [3], [4], [5] by place)
 ];
 const WITH_FIELDS = CASES.filter((c) => c.text);
 
@@ -145,21 +148,21 @@ describe("anything changed: neither does anything", () => {
     expectStays();
   });
 
-  it.each(WITH_FIELDS.map((c) => [c.name, c] as const))("%s: one digit in a date box, not yet a date", (_, c) => {
+  it.each(WITH_FIELDS.filter((c) => c.date).map((c) => [c.name, c] as const))("%s: one digit in a date box, not yet a date", (_, c) => {
     open(c.el);
     type(c.date!, "2");
     expectStays();
     expect(field(c.date!).value).toBe("2");
   });
 
-  it.each(WITH_FIELDS.map((c) => [c.name, c] as const))("%s: a date pasted whole (its handler sets the boxes itself, with no change event)", (_, c) => {
+  it.each(WITH_FIELDS.filter((c) => c.date).map((c) => [c.name, c] as const))("%s: a date pasted whole (its handler sets the boxes itself, with no change event)", (_, c) => {
     open(c.el);
     fireEvent.paste(field(c.date!), { clipboardData: { getData: () => "15/02/2026" } });
     expect(field(c.date!).value).toBe("15");
     expectStays();
   });
 
-  it.each(WITH_FIELDS.map((c) => [c.name, c] as const))("%s: a date from the browser's own picker", (_, c) => {
+  it.each(WITH_FIELDS.filter((c) => c.date).map((c) => [c.name, c] as const))("%s: a date from the browser's own picker", (_, c) => {
     open(c.el);
     fireEvent.change(field(c.date!).closest(".dmy-field")!.querySelector('input[type="date"]')!, { target: { value: "2026-02-15" } });
     expectStays();
