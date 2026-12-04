@@ -32,7 +32,7 @@ const S1 = "Backing up your last changes before you sign out.";
 const S3 = "Your last changes couldn't be backed up. They stay only on this device until you sign in here again.";
 const S6 = "If you sign out now, your last changes stay only on this device until you sign in here again.";
 const S7 = "Your last changes are backed up.";
-const S8 = "Your last changes couldn't be backed up: the server didn't accept this device's password. They stay only on this device. If you changed your password on another device, sign in here with the new one.";
+const S8 = "Your last changes couldn't be backed up: the server didn't accept this device's password, which may have been changed on another device. They stay only on this device until you sign in here with the new password.";
 const DATA = { ...DEFAULT_DATA, income: 3000 } as LocalFinancials;
 const hold = vi.fn(), release = vi.fn<(landed: () => boolean) => void>(), backedUp = vi.fn(), onRefused = vi.fn();
 
