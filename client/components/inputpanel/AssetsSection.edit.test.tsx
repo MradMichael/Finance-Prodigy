@@ -37,6 +37,13 @@ it("Edit, before Remove, named with the asset; it opens that asset's sheet", () 
   expect(onEdit.mock.calls).toEqual([["asset", "a2"]]);
 });
 
+// Found live at 1280 (axe, hovered): faded to 70% on hover, Edit's brass falls to 4.09:1 in Ledger and 3.29:1 in Ivory. As
+// "+add" since TODO 133 (owner, session 66), it keeps its strength when hovered.
+it("Edit keeps its strength when hovered: no hover fade", () => {
+  assets(base([CAR]));
+  expect(within(rowOf("Car")).getByRole("button", { name: "Edit Car" }).className).not.toMatch(/hover:opacity|opacity-/);
+});
+
 it("a value that's missing: \"Amount missing: edit or remove\", and Edit is there to fix it", () => {
   assets(base([FLAT]));
   const row = rowOf("Flat");
