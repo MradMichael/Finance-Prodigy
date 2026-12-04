@@ -18,6 +18,23 @@ export function settleAmount(text: string, max: number, allowNegative = false): 
 
 const read = (text: string) => parseFloat(text.replace(/,/g, ""));
 
+/**
+ * TODO 152, PR C (owner: M8, M9): whether what a box holds is past its limit (either way, for a box that takes a minus). Such
+ * a box is cut when it's left (settleAmount); until then its form's Add or Save is off and Enter saves nothing, so the cut
+ * figure is seen before it's saved. Text that isn't a number isn't past anything (TODO 150 empties it).
+ */
+export function overLimit(text: string, max: number, allowNegative = false): boolean {
+  const n = parseAmount(text);
+  return n !== null && (n > max || (allowNegative && n < -max));
+}
+
+/** A limit or a cut figure as the line reads it: its thousands, no currency sign (one box doesn't know its own). */
+const figure = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+/** M8, D-S1: while what's typed is past the limit. */
+export const limitLine = (max: number) => `The most this box takes is ${figure(max)}.`;
+/** M8, D-S2: once it's cut, until the box changes. */
+export const cutLine = (to: number) => `Cut to ${figure(to)}, the most this box takes.`;
+
 /** TODO 152 (owner, 2026-12-01): what a figure stored as not-a-number (null) says, wherever it would be shown. Never $0. */
 export const AMOUNT_MISSING = "Amount missing";
 
