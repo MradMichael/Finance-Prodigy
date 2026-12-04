@@ -69,11 +69,12 @@ export default function AssetsSection({ financials, update, lbpRate, form, onEdi
                 )}
               </div>
               <div className="flex gap-1 flex-shrink-0">
-                {/* TODO 145: Edit, before Remove; a screen reader hears which asset. */}
+                {/* TODO 145: Edit, before Remove; a screen reader hears which asset. No hover fade (as "+add", TODO 133):
+                    at 70% its brass fell to 4.09:1 in Ledger and 3.29:1 in Ivory. */}
                 <button
                   onClick={() => onEdit("asset", a.id)}
                   aria-label={`Edit ${a.name}`}
-                  className="text-xs px-2 py-1 rounded-lg hover:opacity-70 transition-opacity"
+                  className="text-xs px-2 py-1 rounded-lg"
                   style={{ color: T.brass }}
                 >
                   Edit
