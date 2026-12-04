@@ -8,6 +8,7 @@ import { render, screen, fireEvent, cleanup, within, waitFor } from "@testing-li
 import InputPanel from "./InputPanel";
 import EditDebtSheet from "./EditDebtSheet";
 import EditGoalSheet from "./EditGoalSheet";
+import EditAssetSheet from "./EditAssetSheet";
 import EditRecurringSheet from "./EditRecurringSheet";
 import EditTransactionSheet from "./EditTransactionSheet";
 import PayDebtSheet from "./PayDebtSheet";
@@ -95,6 +96,7 @@ const CASES: Case[] = [
   ["Edit debt, Balance", (t) => { live(base({ debts: [DEBT] }), (d, c) => <EditDebtSheet debt={d.debts[0]} financials={d} onChange={c} onClose={close} />); el("edit-debt-balance").type = "text"; type("edit-debt-balance", t); press("Save"); }, (d) => expect(d.transactions).toEqual([])],
   ["Edit debt, APR", (t) => { live(base({ debts: [DEBT] }), (d, c) => <EditDebtSheet debt={d.debts[0]} financials={d} onChange={c} onClose={close} />); el("edit-debt-apr").type = "text"; type("edit-debt-apr", t); press("Save"); }, (d) => expect(d.debts[0].apr).toBe(0)],
   ["Edit goal, Target", (t) => { live(base({ goals: [GOAL] }), (d, c) => <EditGoalSheet goal={d.goals[0]} financials={d} onChange={c} onClose={close} />); type("edit-goal-target", t); press("Save"); }, REFUSED],
+  ["Edit asset, Value", (t) => { live(base({ assets: [{ id: "a1", name: "Car", value: 10000, currency: "USD", createdAt: "2026-09-15T09:00:00.000Z" }] } as Partial<LocalFinancials>), (d, c) => <EditAssetSheet asset={d.assets[0]} financials={d} onChange={c} onClose={close} />); type("edit-asset-value", t); press("Save"); }, REFUSED], // TODO 145: no change
   ["Edit goal, Saved", (t) => { live(base({ goals: [GOAL] }), (d, c) => <EditGoalSheet goal={d.goals[0]} financials={d} onChange={c} onClose={close} />); type("edit-goal-saved", t); press("Save"); }, (d) => expect(d.transactions).toEqual([])],
   ["Edit recurring, Amount", (t) => { live(base({ recurring: [REC] }), (d, c) => <EditRecurringSheet recurring={d.recurring[0]} financials={d} onChange={c} onClose={close} />); type("edit-rec-amount", t); press("Save"); }, REFUSED],
   ["Edit recurring, Total", (t) => { live(base({ recurring: [{ ...REC, totalAmount: 900 }] }), (d, c) => <EditRecurringSheet recurring={d.recurring[0]} financials={d} onChange={c} onClose={close} />); typeIn(screen.getByPlaceholderText(/Total amount/), t); press("Save"); }, (d) => expect(d.recurring[0]).toMatchObject({ amount: 750, totalAmount: null })],

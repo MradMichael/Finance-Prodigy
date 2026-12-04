@@ -12,6 +12,7 @@ import fs from "fs";
 import path from "path";
 import EditDebtSheet from "./EditDebtSheet";
 import EditGoalSheet from "./EditGoalSheet";
+import EditAssetSheet from "./EditAssetSheet";
 import EditRecurringSheet from "./EditRecurringSheet";
 import PayDebtSheet from "./PayDebtSheet";
 import EditTransactionSheet from "./EditTransactionSheet";
@@ -38,6 +39,7 @@ describe("U8: Escape closes the sheets and the close dialog", () => {
   const cases: [string, (close: () => void, onChange: () => void) => ReactElement][] = [
     ["Edit debt", (close, onChange) => <EditDebtSheet debt={DEBT} financials={data} onChange={onChange} onClose={close} />],
     ["Edit goal", (close, onChange) => <EditGoalSheet goal={GOAL} financials={data} onChange={onChange} onClose={close} />],
+    ["Edit asset", (close, onChange) => <EditAssetSheet asset={{ id: "a1", name: "Car", value: 10000, currency: "USD", createdAt: "2026-09-15T09:00:00.000Z" }} financials={data} onChange={onChange} onClose={close} />], // TODO 145
     ["Edit recurring", (close, onChange) => <EditRecurringSheet recurring={REC} financials={data} onChange={onChange} onClose={close} />],
     ["Record a payment", (close, onChange) => <PayDebtSheet debt={DEBT} financials={data} onChange={onChange} onClose={close} />],
     ["Edit entry", (close, onChange) => <EditTransactionSheet transaction={TX} financials={data} onChange={onChange} onClose={close} />],

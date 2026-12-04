@@ -11,6 +11,7 @@ import { render, screen, fireEvent, cleanup, within } from "@testing-library/rea
 import InputPanel from "./InputPanel";
 import EditDebtSheet from "./EditDebtSheet";
 import EditGoalSheet from "./EditGoalSheet";
+import EditAssetSheet from "./EditAssetSheet";
 import EditRecurringSheet from "./EditRecurringSheet";
 import EditTransactionSheet from "./EditTransactionSheet";
 import PayDebtSheet from "./PayDebtSheet";
@@ -23,7 +24,7 @@ import WishlistScreen from "./screens/WishlistScreen";
 import { ThemeProvider } from "../contexts/ThemeContext";
 import { computeDashboard } from "../lib/computeDashboard";
 import { buildExchange, buildForeignEntry } from "../lib/foreignCash";
-import { DEFAULT_DATA, type LocalFinancials, type StoredCard, type StoredDebt, type StoredGoal, type StoredRecurring, type StoredTransaction, type TrackedBalance } from "../lib/localData";
+import { DEFAULT_DATA, type LocalFinancials, type StoredCard, type StoredDebt, type StoredGoal, type StoredRecurring, type StoredTransaction, type TrackedBalance, type StoredAsset } from "../lib/localData";
 import ImportStatement from "./ImportStatement";
 import { parseNeoStatement, type ParseResult } from "../lib/statementImport/neoBankAudiParser";
 
@@ -89,6 +90,7 @@ const CASES: Case[] = [
   ["Edit debt, Min/mo", (t) => { live(base({ debts: [DEBT] }), (d, c) => <EditDebtSheet debt={d.debts[0]} financials={d} onChange={c} onClose={close} />); return typeIn(el("edit-debt-min"), t); }, () => press("Save")],
   ["Edit goal, Target", (t) => { live(base({ goals: [GOAL] }), (d, c) => <EditGoalSheet goal={d.goals[0]} financials={d} onChange={c} onClose={close} />); return typeIn(el("edit-goal-target"), t); }, () => press("Save")],
   ["Edit goal, Saved", (t) => { live(base({ goals: [GOAL] }), (d, c) => <EditGoalSheet goal={d.goals[0]} financials={d} onChange={c} onClose={close} />); return typeIn(el("edit-goal-saved"), t); }, () => press("Save")],
+  ["Edit asset, Value", (t) => { live(base({ assets: [{ id: "a1", name: "Car", value: 10000, currency: "USD", createdAt: "2026-09-15T09:00:00.000Z" } as StoredAsset] }), (d, c) => <EditAssetSheet asset={d.assets[0]} financials={d} onChange={c} onClose={close} />); return typeIn(el("edit-asset-value"), t); }, () => press("Save")], // TODO 145
   ["Edit recurring, Amount", (t) => { live(base({ recurring: [REC] }), (d, c) => <EditRecurringSheet recurring={d.recurring[0]} financials={d} onChange={c} onClose={close} />); return typeIn(el("edit-rec-amount"), t); }, () => press("Save")],
   ["Edit recurring, Total", (t) => { live(base({ recurring: [{ ...REC, totalAmount: 900 }] }), (d, c) => <EditRecurringSheet recurring={d.recurring[0]} financials={d} onChange={c} onClose={close} />); return typeIn(screen.getByPlaceholderText(/Total amount/), t); }, () => press("Save")],
   ["Edit entry, Amount", (t) => { live(base({ transactions: [ROW] }), (d, c) => <EditTransactionSheet transaction={d.transactions[0]} financials={d} onChange={c} onClose={close} />); return typeIn(el("edit-tx-amount"), t); }, () => press("Save")],

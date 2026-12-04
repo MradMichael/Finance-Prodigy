@@ -10,6 +10,7 @@ import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import type { ReactElement } from "react";
 import EditDebtSheet from "./EditDebtSheet";
 import EditGoalSheet from "./EditGoalSheet";
+import EditAssetSheet from "./EditAssetSheet";
 import EditRecurringSheet from "./EditRecurringSheet";
 import PayDebtSheet from "./PayDebtSheet";
 import EditTransactionSheet from "./EditTransactionSheet";
@@ -31,6 +32,7 @@ const sheet = { financials: data, onChange: vi.fn(), onClose: vi.fn() };
 const OVERLAYS: [string, ReactElement][] = [
   ["Edit debt", <EditDebtSheet key="a" debt={DEBT} {...sheet} />],
   ["Edit goal", <EditGoalSheet key="b" goal={GOAL} {...sheet} />],
+  ["Edit asset", <EditAssetSheet key="b2" asset={{ id: "a1", name: "Car", value: 10000, currency: "USD", createdAt: "2026-09-15T09:00:00.000Z" }} {...sheet} />], // TODO 145
   ["Edit recurring", <EditRecurringSheet key="c" recurring={REC} {...sheet} />],
   ["Record a payment", <PayDebtSheet key="d" debt={DEBT} {...sheet} />],
   ["Edit entry", <EditTransactionSheet key="e" transaction={TX} {...sheet} />],

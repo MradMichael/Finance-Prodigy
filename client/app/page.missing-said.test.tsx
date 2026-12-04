@@ -165,11 +165,13 @@ describe("each other list", () => {
     await manage(/Recurring Payments/);
     expect(body()).toContain(EDIT);
   });
-  it("Other Assets: remove it and add it again; the Overview's net worth line", async () => {
+  // TODO 145: an asset's row has Edit now, so its line is the one for a row with Edit (M2's own rule); it was READD.
+  it("Other Assets: edit or remove; the Overview's net worth line", async () => {
     await open(base({ assets: [CAR] }));
     expect(body()).toContain("Not counted, amount missing: Amber car.");
     await manage(/Other Assets/);
-    expect(body()).toContain(READD);
+    expect(body()).toContain(EDIT);
+    expect(body()).not.toContain(READD);
   });
   it("Balance Check: update or remove; no expected figure; Currency's line", async () => {
     await open(base({ trackedBalances: [WALLET] }));
