@@ -69,7 +69,7 @@ function settled(extra: Partial<LocalFinancials> = {}): LocalFinancials {
   const cycle = currentCycleKey(now, cycleStartDayOf(base));
   return {
     ...base,
-    netWorthHistory: [{ ym: calendarKeyForDate(now), value: dash.netWorth.total }],
+    netWorthHistory: [{ ym: calendarKeyForDate(now), value: dash.netWorth.total, leftOut: dash.notCounted.netWorthEntries }], // TODO 152, PR B3b: the key, as an updated build stores it
     incomeHistory: [{ ym: cycle, value: base.income }],
     lbpRateHistory: [{ ym: cycle, value: base.lbpRate }],
     budgetRuleHistory: [{ ym: cycle, ...dash.budgetTargetPct }],

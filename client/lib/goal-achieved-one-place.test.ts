@@ -3,7 +3,7 @@
 // every screen. This scans every non-test source file under app, components and lib for a comparison that decides it
 // elsewhere: a figure against a target ("saved >= target"), a bar filled from saved / target, a percent read as 100.
 // Found at B3a's start: the monthly report and My Finances' bar (moved to the rule here), and the two writers of the
-// stored date, a contribution and Edit goal (B3b moves them; until then they're listed below as known). The budget's and
+// stored date, a contribution and Edit goal (moved in B3b, G2; listed as known until then). The budget's and
 // the safety net's own targets are a different rule (a spending figure against a budget), named below.
 import { it, expect } from "vitest";
 import fs from "node:fs";
@@ -29,11 +29,8 @@ const OTHER_RULES: [string, string][] = [
   ["lib/computeDashboard.ts", "return actual >= target ? { kind: \"met\" }"],
 ];
 
-/** Known until B3b (G2): the two writers of the stored date. B3b points them at goalAchievement and removes them here. */
-const UNTIL_B3B: [string, string][] = [
-  ["lib/localData.ts", "progress >= g.targetAmount && !g.achievedAt"],
-  ["components/EditGoalSheet.tsx", "currentNum >= targetNum ? (g.achievedAt ?? todayISO())"],
-];
+// PR B3b (G2): the two writers of the stored date, a contribution and Edit goal, ask goalAchievement now; they were listed
+// here as known until B3b and the list is gone, so either one deciding "achieved" itself again fails this test.
 
 function sourceFiles(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -64,7 +61,7 @@ it("a goal's achievement and percent are decided only by goalAchievement and goa
       src.split("\n").forEach((l, i) => { if (PATTERNS.some((p) => p.test(l))) found.push(`${rel}:${i + 1}: ${l.trim()}`); });
     }
   }
-  const known = [...OTHER_RULES, ...UNTIL_B3B];
+  const known = OTHER_RULES;
   const unexplained = found.filter((f) => !known.some(([file, text]) => f.startsWith(`${file}:`) && f.includes(text)));
   expect(unexplained).toEqual([]);
   // Each listed exception is still there (a stale one is removed from the list).

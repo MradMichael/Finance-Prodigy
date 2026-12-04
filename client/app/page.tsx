@@ -770,6 +770,22 @@ export default function Home() {
         .slice(-24);
     }
 
+    // TODO 152, PR B3b (owner, 2026-12-03: N1, N2, addition 2): this month's figure with its mark, the names of the entries
+    // net worth leaves out as its line reads them (notCounted.netWorthEntries), [] when none: an updated build always writes
+    // the key, so a row without it was written before B3b or by an older build, and gets one here. Written together and
+    // rewritten whenever either changes: fixed within the month, the list empties and the figure takes the amount. Only this
+    // month: a past month, marked or not, is never rewritten (its figure is still short of what it left out).
+    function snapshotMarked<K extends string>(history: { ym: K; value: number | null; at?: string; leftOut?: string[] }[] | undefined, ym: K, value: number, leftOut: readonly string[]) {
+      const h = history ?? [];
+      if (!Number.isFinite(value)) return h;
+      const e = h.find((x) => x.ym === ym);
+      const same = !!e && e.value === value && Array.isArray(e.leftOut) && e.leftOut.length === leftOut.length && e.leftOut.every((n, i) => n === leftOut[i]);
+      if (same) return h;
+      return [...h.filter((x) => x.ym !== ym), { ym, value, at, leftOut: [...leftOut] }]
+        .sort((a, b) => a.ym.localeCompare(b.ym))
+        .slice(-24);
+    }
+
     function snapshotBudgetPct(
       history: CycleHistory<{ needs: number; wants: number; savings: number }> | undefined,
       ym: CycleKey,
@@ -785,7 +801,7 @@ export default function Home() {
 
     const updatedNetWorth  = dashboardData.notCounted.netWorth.length > 0
       ? snapshotMissing(financials.netWorthHistory, calendarYm)
-      : snapshot(financials.netWorthHistory, calendarYm, dashboardData.netWorth.total);
+      : snapshotMarked(financials.netWorthHistory, calendarYm, dashboardData.netWorth.total, dashboardData.notCounted.netWorthEntries);
     // 2.4.105: a zero income is never recorded. Clearing the field yields
     // `parseFloat("") || 0`, and a transient zero held across a cycle
     // boundary becomes that cycle's permanent recorded income -- the entry

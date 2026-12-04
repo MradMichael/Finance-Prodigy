@@ -5,7 +5,8 @@ import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianG
 import type { LocalFinancials } from "../../lib/localData";
 import { activeTransactions, cycleStartDayOf, makeToUSDOn, debtPayoff, goalAchievement } from "../../lib/localData";
 import { monthNamed, type computeDashboard } from "../../lib/computeDashboard";
-import { NotCountedLine } from "../MissingLines";
+import { NotCountedLine, IncompleteMonthLines } from "../MissingLines";
+import { NetWorthDot, netWorthTooltipValue, useTooltipTrigger, type NetWorthPoint } from "../overview/netWorthMarks";
 import { projectCompletion } from "../../lib/projections";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, NUMS, money, type Screen } from "./shared";
@@ -36,6 +37,7 @@ export default function JourneyScreen({
   onNavigate: (s: Screen) => void;
 }) {
   const T = useTheme();
+  const nwTrigger = useTooltipTrigger(); // TODO 152, PR B3b (N4): a tap opens the net-worth tooltip on a phone
   const firstName = (dashData.user.name || "You").split(" ")[0];
   const nwColor = dashData.netWorth.tierColor === "jade" ? T.jade : dashData.netWorth.tierColor === "brass" ? T.brass : dashData.netWorth.tierColor === "coral" ? T.coral : T.mute;
 
@@ -172,15 +174,18 @@ export default function JourneyScreen({
                       <XAxis dataKey="ym" tickFormatter={ymStrLabel} tick={{ fill: T.mute, fontSize: 11 }} axisLine={false} tickLine={false} />
                       <YAxis tick={{ fill: T.mute, fontSize: 11 }} axisLine={false} tickLine={false} width={54} />
                       <Tooltip
+                        trigger={nwTrigger}
                         contentStyle={{ background: T.panelSoft, border: `1px solid ${T.line}`, borderRadius: 12, color: T.text }}
                         labelFormatter={(v) => ymStrLabel(asCalendarKey(String(v)))}
-                        formatter={(v: number) => [money(v), "Net worth"]}
+                        // TODO 152, PR B3b (N4): a marked month's tooltip names every entry; its dot is hollow.
+                        formatter={(v: number, _n, item) => [netWorthTooltipValue(v, item?.payload as NetWorthPoint | undefined), "Net worth"]}
                       />
-                      <Line type="monotone" dataKey="value" stroke={nwColor} strokeWidth={2} dot={{ r: 3, fill: nwColor }} />
+                      <Line type="monotone" dataKey="value" stroke={nwColor} strokeWidth={2} dot={(p: { key?: string; cx?: number; cy?: number; payload?: NetWorthPoint }) => <NetWorthDot key={p.key} cx={p.cx} cy={p.cy} payload={p.payload} color={nwColor} hollowFill={T.panel} />} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
               )}
+              {dashData.netWorthTrend.length >= 2 && <IncompleteMonthLines points={dashData.netWorthTrend} />}
             </>
           )}
           <NotCountedLine names={[...dashData.notCounted.netWorth, ...dashData.notCounted.netWorthEntries]} />

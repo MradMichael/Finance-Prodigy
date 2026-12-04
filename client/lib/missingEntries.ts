@@ -57,6 +57,17 @@ export function fixFirstSentence(names: readonly string[]): string {
     : `Fix the missing amounts on ${joinNames(names)} first. A figure typed now will be off by those amounts once they're fixed.`;
 }
 
+/**
+ * The owner's line (2026-12-03): a goal whose saved figure meets its target but isn't achieved, because an entry feeding it
+ * is left out, says what to fix in place of "$0.00/mo". One sentence for all, E3's plural for several; nothing when none.
+ */
+export function goalFixSentence(names: readonly string[]): string {
+  if (names.length === 0) return "";
+  return names.length === 1
+    ? `Amount missing on ${names[0]}. Fix it to confirm this goal.`
+    : `Amounts missing on ${joinNames(names)}. Fix them to confirm this goal.`;
+}
+
 /** B3a: the entries left out of a goal's saved figure: its live entries whose amount is missing; up to a day when one is given. */
 export function goalEntriesLeftOut(goalId: string, d: Ledger, asOf?: string): string[] {
   return named(goalRowsLeftOut(d.transactions ?? [], goalId).filter((t) => asOf === undefined || t.date <= asOf), d.customCategories);
