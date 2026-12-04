@@ -76,14 +76,15 @@ describe("a money box", () => {
     expect(box().getAttribute("aria-describedby")!.split(" ")[0]).toBe("other");
     expect(lineOf()).toBe(OVER_1000);
   });
-  it("M9: Enter while over saves nothing (it reaches no form); at the limit it does", () => {
+  it("M9: Enter while over saves nothing (it reaches no form) and cuts the box, as Goals' Enter always did; Enter again goes on", () => {
     const onKey = vi.fn();
     render(<Box onKey={onKey} />);
     type("1500");
     const over = fireEvent.keyDown(box(), { key: "Enter" });
     expect(over).toBe(false); // its default (a form's submit) prevented
     expect(onKey).not.toHaveBeenCalled();
-    type("1000");
+    expect(box().value).toBe("1,000");
+    expect(lineOf()).toBe(CUT_1000);
     fireEvent.keyDown(box(), { key: "Enter" });
     expect(onKey).toHaveBeenCalledTimes(1);
   });
