@@ -1700,7 +1700,9 @@ function movePaidOffFlag(d: LocalFinancials): LocalFinancials {
   return { ...d, schemaVersion: 10, debts };
 }
 
-const MIGRATIONS: { fromVersion: number; migrate: (d: LocalFinancials) => LocalFinancials }[] = [
+// Exported for lib/migration-chain.test.ts (E3, 2026-12-05): every storage change now bumps the version (owner's rule), so the
+// real table is checked to run 0 to the current version with no gap.
+export const MIGRATIONS: { fromVersion: number; migrate: (d: LocalFinancials) => LocalFinancials }[] = [
   { fromVersion: 0, migrate: (d) => ({ ...d, schemaVersion: 1 }) },
   { fromVersion: 1, migrate: addCurrencyAndRate },
   { fromVersion: 2, migrate: addRecurringConfirmModel },
