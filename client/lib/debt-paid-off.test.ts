@@ -76,9 +76,9 @@ describe("DI-01: the stored flag migrated away (v9 -> v10)", () => {
   const v9 = { ...data(), schemaVersion: 9, debts: [PAID, OWED_AGAIN, BEFORE_LEDGER, PLAIN], transactions: tx } as LocalFinancials;
   const out = migrateFinancials(JSON.parse(JSON.stringify(v9)));
 
-  it("the current version is 10", () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(10);
-    expect(out.schemaVersion).toBe(10);
+  it("v9 is carried through to the current version, now 11 (DI-01 took 10; E3 11)", () => {
+    expect(CURRENT_SCHEMA_VERSION).toBe(11); // E3 (2026-12-05) took v11
+    expect(out.schemaVersion).toBe(11);
   });
 
   it("no debt keeps paidOffAt", () => {

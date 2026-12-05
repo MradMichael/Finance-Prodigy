@@ -457,7 +457,10 @@ function withoutDeleted(d: LocalFinancials, deleted: DeletedKeys | undefined, re
 
 /** A two-sided change the fingerprint rule settled by edit time (plan H 5b), for the notice to name. */
 export type MergeClash =
-  | { kind: "goal" | "debt" | "recurring" | "asset" | "wishlist" | "trip" | "foreignEntry" | "category" | "rule" | "trackedBalance"; name: string; later: boolean }
+  | { kind: "goal" | "debt" | "recurring" | "wishlist" | "trip" | "foreignEntry" | "category" | "rule" | "trackedBalance"; name: string; later: boolean }
+  // TODO 145's E3 (owner-decided 2026-12-01; schema v11): an asset's value lives only in the asset, so when the two values
+  // differ (both figures) the record keeps them and the asset's currency, and the notice says them. Older records have none.
+  | { kind: "asset"; name: string; later: boolean; kept?: number; other?: number; currency?: "USD" | "LBP" }
   | { kind: "setting"; setting: SettingKey; kept: unknown; other: unknown }
   // Item 7 (owner, session 8): a transaction both devices changed, as a clash
   // record only, so the overridden device is told in the approved transaction
@@ -724,7 +727,7 @@ function mergeUnderRule(local: LocalFinancials, server: LocalFinancials, deleted
   type Clashed<T> = { clashed: { winner: T; local: T; server: T; later: boolean; key: string }[] };
   const settle = <T>(r: Clashed<T>, clashOf: (c: Clashed<T>["clashed"][number]) => MergeClash) =>
     r.clashed.forEach((c) => settled.push({ clash: clashOf(c), key: c.key, kept: fingerprint(c.winner), other: fingerprint(c.winner === c.local ? c.server : c.local) }));
-  const named = <T extends { name: string }>(kind: "goal" | "debt" | "recurring" | "asset" | "wishlist" | "trip", r: Clashed<T>) =>
+  const named = <T extends { name: string }>(kind: "goal" | "debt" | "recurring" | "wishlist" | "trip", r: Clashed<T>) =>
     settle(r, (c) => ({ kind, name: c.winner.name, later: c.later }));
   const live = <T>(xs: T[] | undefined, keyOf: (t: T) => string, c: keyof DeletedKeys) => {
     const gone = deletedKeySet(deletedKeys?.[c], revivedKeys?.[c]);
@@ -748,7 +751,14 @@ function mergeUnderRule(local: LocalFinancials, server: LocalFinancials, deleted
   const debts = mergeBySeen(local.debts ?? [], server.debts ?? [], (d) => d.id, s("debts"), stamp); named("debt", debts);
   const debtsOut = keepEarliest(debts.items, [...(local.debts ?? []), ...(server.debts ?? [])], "paidOffBeforeLedger");
   const recurring = mergeBySeen(local.recurring ?? [], server.recurring ?? [], (r) => r.id, s("recurring"), stamp); named("recurring", recurring);
-  const assets = mergeBySeen(local.assets ?? [], server.assets ?? [], (a) => a.id, s("assets"), stamp); named("asset", assets);
+  const assets = mergeBySeen(local.assets ?? [], server.assets ?? [], (a) => a.id, s("assets"), stamp);
+  // E3: the two figures, when both are figures in the one currency and they differ (the kept one, then the other device's).
+  settle(assets, (c) => {
+    const other = c.winner === c.local ? c.server : c.local;
+    const figures = typeof c.winner.value === "number" && typeof other.value === "number" && c.winner.value !== other.value && c.winner.currency === other.currency
+      ? { kept: c.winner.value, other: other.value, currency: c.winner.currency } : {};
+    return { kind: "asset", name: c.winner.name, later: c.later, ...figures };
+  });
   const wishlist = mergeBySeen(live(local.wishlist, (w) => w.id, "wishlist"), live(server.wishlist, (w) => w.id, "wishlist"), (w) => w.id, s("wishlist"), stamp); named("wishlist", wishlist);
   // Travel slice 2 (merged in session 19, 15d791f): trips, as the wishlist.
   const trips = mergeBySeen(live(local.trips, (t) => t.id, "trips"), live(server.trips, (t) => t.id, "trips"), (t) => t.id, s("trips"), stamp); named("trip", trips);

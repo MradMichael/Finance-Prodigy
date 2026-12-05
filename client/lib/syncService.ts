@@ -955,6 +955,10 @@ export function clashSentence(c: MergeClash): string {
   if (c.kind === "setting") {
     return `Both devices changed your ${SETTING_NAMES[c.setting]} — kept ${settingValueText(c.setting, c.kept)} (the other device had ${settingValueText(c.setting, c.other)}).`;
   }
+  // TODO 145's E3 (owner-decided 2026-12-01): an asset both devices changed, its two values with it when the record has them.
+  if (c.kind === "asset" && c.later && c.kept !== undefined && c.other !== undefined) {
+    return `Both devices changed ${CLASH_NOUNS.asset} "${c.name}" — kept the later change (${noticeMoney(c.kept, c.currency)}, was ${noticeMoney(c.other, c.currency)}).`;
+  }
   return c.later
     ? `Both devices changed ${CLASH_NOUNS[c.kind]} "${c.name}" — kept the later change.`
     : `Your devices had different versions of ${CLASH_NOUNS[c.kind]} "${c.name}" — ESSA kept one of them.`;

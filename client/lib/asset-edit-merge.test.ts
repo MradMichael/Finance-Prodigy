@@ -1,7 +1,7 @@
 // TODO 145: two devices' edits of one asset, through today's merge (pinned; the plan's run, `todo145/asset-merge-run`). The
 // whole asset is one record: the later edit wins, and when both devices changed it the notice says so. Both devices end the
-// same. Edited on one and removed on the other: removed, nothing said (the rule for every list; not changed here). E3, its own
-// PR, adds the two figures to the notice when the values differ.
+// same. Edited on one and removed on the other: removed, nothing said (the rule for every list; not changed here). E3 (its own
+// PR, 2026-12-05) adds the two figures to the notice when the values differ (lib/asset-clash-figures.test.ts).
 import { it, expect } from "vitest";
 import { DEFAULT_DATA, edited, recordDeletion, type LocalFinancials, type StoredAsset } from "./localData";
 import { mergeFinancials } from "./syncMerge";
@@ -17,7 +17,7 @@ function both(a: LocalFinancials, b: LocalFinancials) {
   expect(two.data.assets).toEqual(one.data.assets);
   return { assets: one.data.assets, said: one.clashes.map(clashSentence) };
 }
-const SAID = ['Both devices changed the asset "Car" — kept the later change.'];
+const SAID = ['Both devices changed the asset "Car" — kept the later change ($8,500, was $9,000).']; // E3
 
 it("both changed the value: the later edit, and the notice says so", () => {
   const r = both(withCar({ value: 9000 }, "2026-12-01T10:00:00.000Z"), withCar({ value: 8500 }, "2026-12-01T11:00:00.000Z"));
@@ -28,7 +28,7 @@ it("both changed the value: the later edit, and the notice says so", () => {
 it("one the value, one the name: the later edit's whole record (one device's value lost), the sentence naming the record kept", () => {
   const r = both(withCar({ value: 9000 }, "2026-12-01T10:00:00.000Z"), withCar({ name: "Old car" }, "2026-12-01T11:00:00.000Z"));
   expect(r.assets).toMatchObject([{ name: "Old car", value: 10000 }]);
-  expect(r.said).toEqual(['Both devices changed the asset "Old car" — kept the later change.']);
+  expect(r.said).toEqual(['Both devices changed the asset "Old car" — kept the later change ($10,000, was $9,000).']); // E3: the value lost is named
 });
 
 it("only one changed: that one, nothing said", () => {
