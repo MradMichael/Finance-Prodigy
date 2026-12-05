@@ -1,0 +1,101 @@
+// TODO 145's E3 (owner-decided 2026-12-01; go 2026-12-05): when both devices changed an asset and its two values differ, the
+// notice gives both figures: 'Both devices changed the asset "Car" — kept the later change ($8,500, was $9,000).' The figures
+// are kept in the copy's clash record (`clashRecords`), so every device says them, the one whose change was overridden too, and
+// after a reload. Only when both are figures and they differ. The other sentence (no later edit) is as before, and a record
+// without figures (made before, or by older code) is worded as before. The data's schema version is 11: the owner's rule
+// (2026-12-04), every change to how data is stored bumps it.
+import { describe, it, expect, beforeEach } from "vitest";
+import { DEFAULT_DATA, edited, CURRENT_SCHEMA_VERSION, migrateFinancials, isFromNewerVersion, type LocalFinancials, type StoredAsset } from "./localData";
+import { mergeFinancials, type ClashRecord } from "./syncMerge";
+import { clashSentence } from "./syncService";
+import { takeUnseenClashes } from "./clashNotice";
+import { seenOf } from "./syncSeen";
+import { activateSessionKey } from "./crypto";
+
+beforeEach(() => { localStorage.clear(); activateSessionKey(new Uint8Array(32).fill(7)); });
+
+const T0 = new Date("2026-12-05T10:00:00.000Z");
+const A1 = "2026-12-04T10:00:00.000Z", A2 = "2026-12-04T11:00:00.000Z";
+const CAR: StoredAsset = { id: "a1", name: "Car", value: 10000, currency: "USD", createdAt: "2026-09-15T09:00:00.000Z" };
+const FLAT: StoredAsset = { id: "a2", name: "Flat", value: 900_000_000, currency: "LBP", lbpRateAtEntry: 89_500, createdAt: "2026-08-01T09:00:00.000Z" };
+const base = { ...DEFAULT_DATA, income: 3000, assets: [CAR, FLAT] } as LocalFinancials;
+const changed = (id: string, patch: Partial<StoredAsset>, at: string) =>
+  ({ ...base, assets: base.assets.map((a) => (a.id === id ? edited({ ...a, ...patch }, at) : a)) }) as LocalFinancials;
+/** The merge on either device: the same records. */
+function both(a: LocalFinancials, b: LocalFinancials) {
+  const one = mergeFinancials(a, b, T0, seenOf(base)), two = mergeFinancials(b, a, T0, seenOf(base));
+  expect(two.data.clashRecords).toEqual(one.data.clashRecords);
+  return { records: (one.data.clashRecords ?? []) as ClashRecord[], said: (one.data.clashRecords ?? []).map(clashSentence), data: one.data };
+}
+
+describe("the figures", () => {
+  it("both changed the value: the later kept, and the record and the notice carry both figures", () => {
+    const r = both(changed("a1", { value: 9000 }, A1), changed("a1", { value: 8500 }, A2));
+    expect(r.records).toEqual([expect.objectContaining({ kind: "asset", name: "Car", later: true, key: "a1", kept: 8500, other: 9000, currency: "USD" })]);
+    expect(r.said).toEqual(['Both devices changed the asset "Car" — kept the later change ($8,500, was $9,000).']);
+  });
+
+  it("a lira asset: in lira", () => {
+    const r = both(changed("a2", { value: 950_000_000 }, A1), changed("a2", { value: 1_000_000_000 }, A2));
+    expect(r.said).toEqual(['Both devices changed the asset "Flat" — kept the later change (L£1,000,000,000, was L£950,000,000).']);
+  });
+
+  it("one changed the value, the other the name: the kept record's value, and the one lost", () => {
+    const r = both(changed("a1", { value: 9000 }, A1), changed("a1", { name: "Old car" }, A2));
+    expect(r.said).toEqual(['Both devices changed the asset "Old car" — kept the later change ($10,000, was $9,000).']);
+  });
+
+  it("the two values the same (only the names changed): no figures", () => {
+    const r = both(changed("a1", { name: "Car A" }, A1), changed("a1", { name: "Car B" }, A2));
+    expect(r.records[0]).not.toHaveProperty("kept");
+    expect(r.records[0]).not.toHaveProperty("other");
+    expect(r.said).toEqual(['Both devices changed the asset "Car B" — kept the later change.']);
+  });
+
+  it("a value missing on either side: no figures", () => {
+    for (const [x, y] of [[null, 8500], [9000, null]] as const) {
+      const r = both(changed("a1", { value: x }, A1), changed("a1", { value: y }, A2));
+      expect(r.records[0]).not.toHaveProperty("kept");
+      expect(r.said).toEqual(['Both devices changed the asset "Car" — kept the later change.']);
+    }
+  });
+
+  it("no later edit (the same edit time): the other sentence, as before", () => {
+    const r = both(changed("a1", { value: 9000 }, A1), changed("a1", { value: 8500 }, A1));
+    expect(r.said).toEqual(['Your devices had different versions of the asset "Car" — ESSA kept one of them.']);
+  });
+
+  it("a record without figures (made before this, or by older code): as before", () => {
+    expect(clashSentence({ kind: "asset", name: "Car", later: true })).toBe('Both devices changed the asset "Car" — kept the later change.');
+  });
+
+  it("the other kinds: as before", () => {
+    expect(clashSentence({ kind: "goal", name: "Laptop", later: true })).toBe('Both devices changed the goal "Laptop" — kept the later change.');
+  });
+});
+
+describe("kept in the copy", () => {
+  it("another device, or this one after a reload, says the figures from the stored record", async () => {
+    const r = both(changed("a1", { value: 9000 }, A1), changed("a1", { value: 8500 }, A2));
+    const reloaded = migrateFinancials(JSON.parse(JSON.stringify(r.data)));
+    const shown = await takeUnseenClashes("u2", reloaded, T0);
+    expect(shown.map(clashSentence)).toEqual(['Both devices changed the asset "Car" — kept the later change ($8,500, was $9,000).']);
+  });
+});
+
+describe("the schema version (the owner's rule, 2026-12-04)", () => {
+  it("is 11", () => expect(CURRENT_SCHEMA_VERSION).toBe(11));
+
+  it("a v10 copy becomes v11 with nothing else changed (its records keep no figures, and read as before)", () => {
+    const record: ClashRecord = { kind: "asset", name: "Car", later: true, key: "a1", at: "2026-12-01T10:00:00.000Z", id: "r1" };
+    const v10 = { ...base, schemaVersion: 10, clashRecords: [record] } as LocalFinancials;
+    const out = migrateFinancials(JSON.parse(JSON.stringify(v10)));
+    expect(out).toEqual({ ...JSON.parse(JSON.stringify(v10)), schemaVersion: 11 });
+    expect(out.clashRecords!.map(clashSentence)).toEqual(['Both devices changed the asset "Car" — kept the later change.']);
+  });
+
+  it("a v11 copy isn't from newer code; a v12 one is", () => {
+    expect(isFromNewerVersion({ ...base, schemaVersion: 11 })).toBe(false);
+    expect(isFromNewerVersion({ ...base, schemaVersion: 12 })).toBe(true);
+  });
+});
