@@ -167,6 +167,6 @@ it("the sentences, as approved (B-S1 to B-S6; TODO 149: B-S7 with its button, B-
     ifNow: "If you sign out now, your last changes stay only on this device until you sign in here again.",
     backedUp: "Your last changes are backed up.",
     signOut: "Sign out",
-    refused: "Your last changes couldn't be backed up: the server didn't accept this device's password. They stay only on this device. If you changed your password on another device, sign in here with the new one.",
+    refused: "Your last changes couldn't be backed up: the server didn't accept this device's password, which may have been changed on another device. They stay only on this device until you sign in here with the new password.",
   });
 });

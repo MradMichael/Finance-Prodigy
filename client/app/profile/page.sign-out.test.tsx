@@ -32,7 +32,7 @@ import { markSyncRefused, isSyncRefused } from "../../lib/syncRefused";
 
 const S1 = "Backing up your last changes before you sign out.";
 const S3 = "Your last changes couldn't be backed up. They stay only on this device until you sign in here again.";
-const S8 = "Your last changes couldn't be backed up: the server didn't accept this device's password. They stay only on this device. If you changed your password on another device, sign in here with the new one.";
+const S8 = "Your last changes couldn't be backed up: the server didn't accept this device's password, which may have been changed on another device. They stay only on this device until you sign in here with the new password.";
 const BACKED_UP = { ...DEFAULT_DATA, income: 3000, syncChoice: { enabled: true, decidedAt: "2026-09-28T12:00:00.000Z" } } as LocalFinancials;
 const CHANGED = { ...BACKED_UP, income: 3100 } as LocalFinancials;
 
