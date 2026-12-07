@@ -1,0 +1,226 @@
+{
+  "schemaVersion": 12,
+  "userName": "Quartz Nine",
+  "income": 3100,
+  "lbpRate": 89500,
+  "emergencyFundTargetMonths": 6,
+  "emergencyFundBalance": 500,
+  "emergencyFundOpeningBalance": 500,
+  "transactions": [
+    {
+      "id": "hdlx88ia",
+      "amount": 0,
+      "currency": "USD",
+      "bucket": "SAVINGS",
+      "description": "Emergency fund balance correction",
+      "date": "2026-12-07",
+      "paymentMethod": "other",
+      "efAmount": 50,
+      "createdAt": "2026-12-07T10:54:56.400Z",
+      "updatedAt": "2026-12-07T10:54:56.400Z",
+      "correction": {
+        "account": "ef",
+        "stated": 550,
+        "base": 500
+      }
+    },
+    {
+      "id": "bis1",
+      "amount": 115,
+      "currency": "USD",
+      "bucket": "WANTS",
+      "paymentMethod": "card",
+      "description": "Bistro",
+      "date": "2026-12-07",
+      "createdAt": "2026-12-01T09:00:00.000Z",
+      "updatedAt": "2026-12-07T11:02:27.951Z"
+    }
+  ],
+  "goals": [],
+  "debts": [],
+  "recurring": [],
+  "cards": [],
+  "assets": [
+    {
+      "id": "a1",
+      "name": "Car B",
+      "value": 8500,
+      "currency": "USD",
+      "createdAt": "2026-12-01T09:00:00.000Z",
+      "updatedAt": "2026-12-07T10:57:00.411Z"
+    }
+  ],
+  "trackedBalances": [],
+  "customCategories": [],
+  "categoryRules": [],
+  "wishlist": [],
+  "netWorthHistory": [
+    {
+      "ym": "2026-12",
+      "value": 9050,
+      "at": "2026-12-07T10:56:18.483Z",
+      "leftOut": []
+    }
+  ],
+  "incomeHistory": [
+    {
+      "ym": "2026-12",
+      "value": 3100,
+      "at": "2026-12-07T10:53:37.457Z"
+    }
+  ],
+  "lbpRateHistory": [
+    {
+      "ym": "2026-12",
+      "value": 89500,
+      "at": "2026-12-02T04:48:51.503Z"
+    }
+  ],
+  "budgetRuleHistory": [
+    {
+      "ym": "2026-12",
+      "needs": 50,
+      "wants": 30,
+      "savings": 20,
+      "at": "2026-12-02T04:48:51.503Z"
+    }
+  ],
+  "periodCloses": [],
+  "budgetRule": "50-30-20",
+  "settingsUpdatedAt": {
+    "income": "2026-12-07T10:53:37.455Z"
+  },
+  "trips": [],
+  "foreignEntries": [],
+  "recurringModelNoticeSeen": true,
+  "revivedKeys": {
+    "transactions": {
+      "bis1": 1
+    },
+    "assets": {
+      "a1": 1
+    }
+  },
+  "syncChoice": {
+    "enabled": true,
+    "decidedAt": "2026-12-07T10:51:30.211Z"
+  },
+  "clashRecords": [
+    {
+      "kind": "setting",
+      "setting": "income",
+      "kept": 3100,
+      "other": 3200,
+      "key": "income",
+      "at": "2026-12-07T10:55:41.757Z",
+      "id": "ea3db5f42bc7525e"
+    },
+    {
+      "kind": "asset",
+      "name": "Car",
+      "later": true,
+      "kept": 8500,
+      "other": 9000,
+      "currency": "USD",
+      "key": "a1",
+      "at": "2026-12-07T10:56:21.016Z",
+      "id": "f5f3c41e44580d9e"
+    },
+    {
+      "kind": "asset",
+      "name": "Car B",
+      "later": true,
+      "key": "a1",
+      "at": "2026-12-07T10:57:45.272Z",
+      "id": "fd714059c291eaee"
+    }
+  ],
+  "transactionClashRecords": [
+    {
+      "kind": "transaction",
+      "name": "Bistro",
+      "kept": 45,
+      "other": 47,
+      "how": "newer",
+      "keptCurrency": "USD",
+      "otherCurrency": "USD",
+      "key": "bis1",
+      "at": "2026-12-07T10:55:41.757Z",
+      "id": "91c507a46edac496"
+    },
+    {
+      "kind": "transaction",
+      "name": "Bistro",
+      "kept": 65,
+      "other": 70,
+      "how": "newer",
+      "keptCurrency": "USD",
+      "otherCurrency": "USD",
+      "key": "bis1",
+      "at": "2026-12-07T10:58:22.473Z",
+      "id": "2543486c253c1186"
+    },
+    {
+      "kind": "transaction",
+      "name": "Bistro",
+      "kept": 75,
+      "other": 80,
+      "how": "newer",
+      "keptCurrency": "USD",
+      "otherCurrency": "USD",
+      "key": "bis1",
+      "at": "2026-12-07T10:59:37.127Z",
+      "id": "7e77f36b9fcedce6"
+    },
+    {
+      "kind": "transaction",
+      "name": "Bistro",
+      "kept": 85,
+      "other": 90,
+      "how": "newer",
+      "keptCurrency": "USD",
+      "otherCurrency": "USD",
+      "key": "bis1",
+      "at": "2026-12-07T11:00:10.529Z",
+      "id": "ec510cbec3238db6"
+    },
+    {
+      "kind": "transaction",
+      "name": "Bistro",
+      "kept": 95,
+      "other": 100,
+      "how": "newer",
+      "keptCurrency": "USD",
+      "otherCurrency": "USD",
+      "key": "bis1",
+      "at": "2026-12-07T11:01:25.055Z",
+      "id": "099b4e5f9469f7d6"
+    },
+    {
+      "kind": "transaction",
+      "name": "Bistro",
+      "kept": 105,
+      "other": 110,
+      "how": "newer",
+      "keptCurrency": "USD",
+      "otherCurrency": "USD",
+      "key": "bis1",
+      "at": "2026-12-07T11:01:58.397Z",
+      "id": "e52d304a8d406bb6"
+    }
+  ],
+  "correctionClashRecords": [
+    {
+      "kind": "correction",
+      "account": "ef",
+      "key": "ef",
+      "name": "Safety net",
+      "currency": "USD",
+      "how": "later",
+      "kept": 550,
+      "other": 600,
+      "id": "60a3f1aab6fc4e52",
+      "at": "2026-12-07T10:55:41.757Z"
+    }
+  ]
+}
