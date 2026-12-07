@@ -620,7 +620,7 @@ export function CardPicker({
             <button
               type="button"
               onClick={() => setShowAddCard(false)}
-              className="px-3 py-1.5 rounded-lg text-xs transition-all hover:opacity-70"
+              className="px-3 py-1.5 rounded-lg text-xs transition-all"
               style={{ color: T.mute }}
             >
               Cancel

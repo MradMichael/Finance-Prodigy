@@ -502,7 +502,7 @@ export default function BalanceCheckScreen({
                       </div>
                       <button
                         onClick={() => deleteTrackedBalance(tb.id)}
-                        className="text-xs px-2 py-1 rounded-lg hover:opacity-70 transition-opacity flex-shrink-0"
+                        className="text-xs px-2 py-1 rounded-lg transition-opacity flex-shrink-0"
                         style={{ color: T.coral }}
                       >
                         Remove

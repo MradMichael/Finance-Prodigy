@@ -280,7 +280,7 @@ export default function InputPanel({ financials, dashData, onChange, session, on
 
         <button
           onClick={() => setShowImport(true)}
-          className="w-full text-center text-xs py-2 transition-all hover:opacity-70"
+          className="w-full text-center text-xs py-2 transition-all"
           style={{ color: T.mute }}
         >
           📄 Import a bank statement (PDF)

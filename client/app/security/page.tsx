@@ -26,7 +26,7 @@ export default function SecurityPage() {
         className="flex items-center gap-3 px-6 py-3 sticky top-0 z-10"
         style={{ background: T.panel, borderBottom: `1px solid ${T.line}` }}
       >
-        <button onClick={() => router.back()} className="text-sm px-3 py-1.5 rounded-lg transition-opacity hover:opacity-70" style={{ color: T.mute }}>
+        <button onClick={() => router.back()} className="text-sm px-3 py-1.5 rounded-lg transition-opacity" style={{ color: T.mute }}>
           ← Back
         </button>
         <span className="text-sm font-medium" style={{ color: T.text }}>Trust &amp; Security</span>

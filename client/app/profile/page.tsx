@@ -495,7 +495,7 @@ export default function ProfilePage() {
       >
         <button
           onClick={() => router.push("/")}
-          className="text-sm px-3 py-1.5 rounded-lg transition-opacity hover:opacity-70"
+          className="text-sm px-3 py-1.5 rounded-lg transition-opacity"
           style={{ color: T.mute }}
         >
           ← Back
@@ -938,7 +938,7 @@ export default function ProfilePage() {
                 </button>
                 <button
                   onClick={() => { setShowDelete(false); setDeleteConfirm(""); }}
-                  className="px-4 py-2 rounded-xl text-sm transition-all hover:opacity-70"
+                  className="px-4 py-2 rounded-xl text-sm transition-all"
                   style={{ color: T.mute }}
                 >
                   Cancel

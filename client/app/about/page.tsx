@@ -93,7 +93,7 @@ export default function AboutPage() {
       >
         <button
           onClick={() => router.back()}
-          className="text-sm px-3 py-1.5 rounded-lg transition-opacity hover:opacity-70"
+          className="text-sm px-3 py-1.5 rounded-lg transition-opacity"
           style={{ color: T.mute }}
         >
           ← Back
