@@ -53,7 +53,7 @@ async function merge() {
 it("names a goal both devices changed", async () => {
   records = [{ id: "r-goal", at: new Date().toISOString(), key: "g1", kind: "goal", name: "Laptop", later: true }];
   await merge();
-  expect(await screen.findByText('✓ Merged. Both devices changed the goal "Laptop" — kept the later change.')).toBeTruthy();
+  expect(await screen.findByText('✓ Merged. Both devices changed the goal "Laptop". Kept the later change.')).toBeTruthy();
 });
 
 it("a first merge with no record says what may differ", async () => {

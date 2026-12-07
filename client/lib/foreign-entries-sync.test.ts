@@ -50,7 +50,7 @@ describe("under the fingerprint rule", () => {
     const there = { ...DINNER, description: "Dinner at Ramiro", updatedAt: "2026-10-14T09:00:00.000Z" };
     const r = mergeFinancials(d([here]), d([there]), T0, seen);
     expect(r.data.foreignEntries).toEqual([there]);
-    expect(r.clashes.map(clashSentence)).toEqual(['Both devices changed the foreign cash entry "Dinner at Ramiro" — kept the later change.']);
+    expect(r.clashes.map(clashSentence)).toEqual(['Both devices changed the foreign cash entry "Dinner at Ramiro". Kept the later change.']);
   });
 
   it("deleted on one device after the last sync: gone from the merge", () => {

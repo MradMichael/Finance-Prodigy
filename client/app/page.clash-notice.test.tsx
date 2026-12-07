@@ -59,7 +59,7 @@ import { computeDashboard } from "../lib/computeDashboard";
 import { currentCycleKey, calendarKeyForDate } from "../lib/period";
 
 const INCOME: ClashRecord = { id: "r-income", at: new Date().toISOString(), key: "income", kind: "setting", setting: "income", kept: 3600, other: 3500 };
-const SENTENCE = "Both devices changed your income — kept $3,600 (the other device had $3,500).";
+const SENTENCE = "Both devices changed your income. Kept $3,600. The other change, $3,500, wasn't kept.";
 
 function settled(extra: Partial<LocalFinancials> = {}): LocalFinancials {
   const base = { ...DEFAULT_DATA, income: 3600, syncChoice: { enabled: true, decidedAt: "2026-09-28T12:00:00.000Z" }, ...extra } as LocalFinancials;

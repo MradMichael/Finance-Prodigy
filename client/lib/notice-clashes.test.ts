@@ -4,7 +4,7 @@
 // The two "may differ … this device's copy was kept" sentences are gone:
 // under the rule nothing is silently kept, so each two-sided change is named.
 // Approved:
-//   'Both devices changed the goal "<name>" — kept the later change.'
+//   'Both devices changed the goal "<name>". Kept the later change.'
 //   "Both devices changed your <setting> — kept <value> (the other device had <value>)."
 // Each setting keeps the name the owner approved for the retired sentence
 // ("income", "LBP rate", "budget split", "payday", "emergency fund target").
@@ -22,45 +22,45 @@ const text = (clashes: MergeClash[], added = 0) => buildMergeNoticeText(added, [
 describe("approved sentences", () => {
   it("a goal both devices changed, the later edit kept", () => {
     expect(text([{ kind: "goal", name: "Laptop", later: true }]))
-      .toBe('Both devices changed the goal "Laptop" — kept the later change.');
+      .toBe('Both devices changed the goal "Laptop". Kept the later change.');
   });
 
   it("a setting both devices changed: what was kept and what the other device had", () => {
     expect(text([{ kind: "setting", setting: "income", kept: 3400, other: 3200 }]))
-      .toBe("Both devices changed your income — kept $3,400 (the other device had $3,200).");
+      .toBe("Both devices changed your income. Kept $3,400. The other change, $3,200, wasn't kept.");
   });
 });
 
 describe("drafts: each setting's value, under its approved name", () => {
   const one = (c: MergeClash) => clashSentence(c);
   it("income keeps its cents when it has them", () => {
-    expect(one({ kind: "setting", setting: "income", kept: 3150.75, other: 3000 })).toBe("Both devices changed your income — kept $3,150.75 (the other device had $3,000).");
+    expect(one({ kind: "setting", setting: "income", kept: 3150.75, other: 3000 })).toBe("Both devices changed your income. Kept $3,150.75. The other change, $3,000, wasn't kept.");
   });
   it("the LBP rate, as the Currency screen writes it", () => {
-    expect(one({ kind: "setting", setting: "lbpRate", kept: 89_500, other: 90_000 })).toBe("Both devices changed your LBP rate — kept L£89,500 per $1 (the other device had L£90,000 per $1).");
+    expect(one({ kind: "setting", setting: "lbpRate", kept: 89_500, other: 90_000 })).toBe("Both devices changed your LBP rate. Kept L£89,500 per $1. The other change, L£90,000 per $1, wasn't kept.");
   });
   it("the budget split, a model or a custom split", () => {
     expect(one({ kind: "setting", setting: "budget", kept: { rule: "50-30-20" }, other: { rule: "custom", needs: 60, wants: 25 } }))
-      .toBe("Both devices changed your budget split — kept 50 / 30 / 20 (the other device had 60 / 25 / 15).");
+      .toBe("Both devices changed your budget split. Kept 50 / 30 / 20. The other change, 60 / 25 / 15, wasn't kept.");
   });
   it("payday", () => {
-    expect(one({ kind: "setting", setting: "payday", kept: 25, other: 1 })).toBe("Both devices changed your payday — kept the 25th (the other device had the 1st).");
-    expect(one({ kind: "setting", setting: "payday", kept: 12, other: 22 })).toBe("Both devices changed your payday — kept the 12th (the other device had the 22nd).");
+    expect(one({ kind: "setting", setting: "payday", kept: 25, other: 1 })).toBe("Both devices changed your payday. Kept the 25th. The other change, the 1st, wasn't kept.");
+    expect(one({ kind: "setting", setting: "payday", kept: 12, other: 22 })).toBe("Both devices changed your payday. Kept the 12th. The other change, the 22nd, wasn't kept.");
   });
   it("the emergency fund target", () => {
-    expect(one({ kind: "setting", setting: "efTarget", kept: 8, other: 1 })).toBe("Both devices changed your emergency fund target — kept 8 months (the other device had 1 month).");
+    expect(one({ kind: "setting", setting: "efTarget", kept: 8, other: 1 })).toBe("Both devices changed your emergency fund target. Kept 8 months. The other change, 1 month, wasn't kept.");
   });
 });
 
 describe("drafts: the other kinds, and a pick that isn't the later edit", () => {
   it("each kind names itself", () => {
     const k = (kind: "debt" | "recurring" | "asset" | "wishlist" | "category" | "rule", name: string) => clashSentence({ kind, name, later: true });
-    expect(k("debt", "Card")).toBe('Both devices changed the debt "Card" — kept the later change.');
-    expect(k("recurring", "Rent")).toBe('Both devices changed the recurring payment "Rent" — kept the later change.');
+    expect(k("debt", "Card")).toBe('Both devices changed the debt "Card". Kept the later change.');
+    expect(k("recurring", "Rent")).toBe('Both devices changed the recurring payment "Rent". Kept the later change.');
     expect(k("asset", "Car")).toBe('Both devices changed the asset "Car". Kept the later change.'); // the owner's wording for the asset, 2026-12-07
-    expect(k("wishlist", "Quartz lamp")).toBe('Both devices changed the wishlist item "Quartz lamp" — kept the later change.');
-    expect(k("category", "Pets")).toBe('Both devices changed the category "Pets" — kept the later change.');
-    expect(k("rule", "uber")).toBe('Both devices changed the category rule "uber" — kept the later change.');
+    expect(k("wishlist", "Quartz lamp")).toBe('Both devices changed the wishlist item "Quartz lamp". Kept the later change.');
+    expect(k("category", "Pets")).toBe('Both devices changed the category "Pets". Kept the later change.');
+    expect(k("rule", "uber")).toBe('Both devices changed the category rule "uber". Kept the later change.');
   });
 
   it("equal edit times, or none: it claims no 'later'", () => {
@@ -76,7 +76,7 @@ describe("the notice as a whole", () => {
 
   it("after what arrived, one sentence per change", () => {
     expect(text([{ kind: "goal", name: "Laptop", later: true }, { kind: "setting", setting: "payday", kept: 25, other: 1 }], 1)).toBe(
-      'Merged with your other device — 1 new transaction added. Both devices changed the goal "Laptop" — kept the later change. Both devices changed your payday — kept the 25th (the other device had the 1st).',
+      'Merged with your other device — 1 new transaction added. Both devices changed the goal "Laptop". Kept the later change. Both devices changed your payday. Kept the 25th. The other change, the 1st, wasn\'t kept.',
     );
   });
 

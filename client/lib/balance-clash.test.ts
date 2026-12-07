@@ -65,7 +65,7 @@ describe("a tracked balance both devices checked in", () => {
 
 describe("its sentences, the approved ones with its own noun (approved, session 39)", () => {
   it("the later check-in", () => {
-    expect(clashSentence({ kind: "trackedBalance", name: "Wallet", later: true })).toBe('Both devices changed the tracked balance "Wallet" — kept the later change.');
+    expect(clashSentence({ kind: "trackedBalance", name: "Wallet", later: true })).toBe('Both devices changed the tracked balance "Wallet". Kept the later change.');
   });
   it("neither later", () => {
     expect(clashSentence({ kind: "trackedBalance", name: "Wallet", later: false })).toBe('Your devices had different versions of the tracked balance "Wallet" — ESSA kept one of them.');

@@ -28,33 +28,33 @@ describe("4. lira amounts in merge sentences", () => {
   it("a lira clash: the merging device and the overridden one both say L£", () => {
     const merged = mergeFinancials(copy([theirs]), copy([mine]), NOW, seenOf(copy([GEN])));
     const onMerger = buildMergeNoticeText(0, merged.transactions.conflicts.map((w) => ({ winner: w, loser: mine }))).text;
-    expect(onMerger).toBe('Merged with your other device — kept the newer edit to "Generator" (L£520,000, was L£500,000).');
+    expect(onMerger).toBe('Both devices changed "Generator". Kept the later change, L£520,000. The other change, L£500,000, wasn\'t kept.');
     const onOverridden = buildMergeNoticeText(0, [], merged.data.transactionClashRecords ?? []).text;
     expect(onOverridden).toBe(onMerger);
   });
 
   it("the tie and different-versions sentences too", () => {
     const a = at(GEN, "2026-10-05T10:00:00.000Z", { amount: 500000 }), b = at(GEN, "2026-10-05T10:00:00.000Z", { amount: 520000 });
-    expect(buildMergeNoticeText(0, [{ winner: b, loser: a }]).text).toBe('Both devices changed "Generator" at the same moment — kept L£520,000 (the other copy said L£500,000).');
+    expect(buildMergeNoticeText(0, [{ winner: b, loser: a }]).text).toBe('Both devices changed "Generator" at the same moment. Kept L£520,000. The other change, L£500,000, wasn\'t kept.');
     const { updatedAt: _1, ...na } = a, { updatedAt: _2, ...nb } = b;
-    expect(buildMergeNoticeText(0, [{ winner: nb as StoredTransaction, loser: na as StoredTransaction }]).text).toBe('Your devices had different versions of "Generator" — kept L£520,000 (the other copy said L£500,000).');
+    expect(buildMergeNoticeText(0, [{ winner: nb as StoredTransaction, loser: na as StoredTransaction }]).text).toBe('Your devices had different versions of "Generator". Kept L£520,000. The other version, L£500,000, wasn\'t kept.');
   });
 
   it("each amount in its own currency when one side changed the currency", () => {
     const dollars = at(GEN, "2026-10-04T10:00:00.000Z", { amount: 5, currency: "USD" });
-    expect(buildMergeNoticeText(0, [{ winner: theirs, loser: dollars }]).text).toBe('Merged with your other device — kept the newer edit to "Generator" (L£520,000, was $5).');
+    expect(buildMergeNoticeText(0, [{ winner: theirs, loser: dollars }]).text).toBe('Both devices changed "Generator". Kept the later change, L£520,000. The other change, $5, wasn\'t kept.');
   });
 
   it("a lira record worded on its own (clashSentence) says L£ too", () => {
     const merged = mergeFinancials(copy([theirs]), copy([mine]), NOW, seenOf(copy([GEN])));
     const [record] = merged.data.transactionClashRecords ?? [];
-    expect(clashSentence(record)).toBe('Merged with your other device — kept the newer edit to "Generator" (L£520,000, was L£500,000).');
+    expect(clashSentence(record)).toBe('Both devices changed "Generator". Kept the later change, L£520,000. The other change, L£500,000, wasn\'t kept.');
   });
 
   it("dollar rows are as before", () => {
     const usd = { ...GEN, currency: "USD", amount: 21 } as StoredTransaction;
     expect(buildMergeNoticeText(0, [{ winner: at(usd, "2026-10-05T10:00:00.000Z", { amount: 25 }), loser: at(usd, "2026-10-04T10:00:00.000Z") }]).text)
-      .toBe('Merged with your other device — kept the newer edit to "Generator" ($25, was $21).');
+      .toBe('Both devices changed "Generator". Kept the later change, $25. The other change, $21, wasn\'t kept.');
   });
 
   it("a lira edit inside a closed cycle", () => {

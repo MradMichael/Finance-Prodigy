@@ -355,15 +355,15 @@ describe("buildMergeNoticeText (Phase 2.7 sub-phase 3 -- the exact wording rules
 
   it("exactly 1 conflict: named inline with both values, no review link", () => {
     const { text, showReviewLink } = buildMergeNoticeText(0, [detail({ winnerAmount: 75, loserAmount: 50, description: "Groceries" })]);
-    expect(text).toBe('Merged with your other device — kept the newer edit to "Groceries" ($75, was $50).');
+    expect(text).toBe('Both devices changed "Groceries". Kept the later change, $75. The other change, $50, wasn\'t kept.');
     expect(showReviewLink).toBe(false);
   });
 
   it("exactly 2 conflicts: BOTH named inline, same as the single case -- not collapsed to a count", () => {
     const details = [detail({ description: "Groceries", winnerAmount: 75, loserAmount: 50 }), detail({ description: "Gas", winnerAmount: 40, loserAmount: 35 })];
     const { text, showReviewLink } = buildMergeNoticeText(0, details);
-    expect(text).toContain('kept the newer edit to "Groceries" ($75, was $50)');
-    expect(text).toContain('kept the newer edit to "Gas" ($40, was $35)');
+    expect(text).toContain('Both devices changed "Groceries". Kept the later change, $75. The other change, $50, wasn\'t kept.');
+    expect(text).toContain('Both devices changed "Gas". Kept the later change, $40. The other change, $35, wasn\'t kept.');
     expect(showReviewLink).toBe(false);
   });
 
@@ -375,9 +375,9 @@ describe("buildMergeNoticeText (Phase 2.7 sub-phase 3 -- the exact wording rules
     expect(showReviewLink).toBe(true);
   });
 
-  it("combines additions and conflicts in one sentence", () => {
+  it("the additions, then each conflict as its own sentence (the owner's wording, 2026-12-07)", () => {
     const { text } = buildMergeNoticeText(2, [detail({ winnerAmount: 75, loserAmount: 50, description: "Groceries" })]);
-    expect(text).toBe('Merged with your other device — 2 new transactions added, kept the newer edit to "Groceries" ($75, was $50).');
+    expect(text).toBe('Merged with your other device — 2 new transactions added. Both devices changed "Groceries". Kept the later change, $75. The other change, $50, wasn\'t kept.');
   });
 
   // 2.4.52's sentences, kept for a device's first merge only, before it has a

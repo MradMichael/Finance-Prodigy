@@ -89,7 +89,7 @@ describe("the merge notice never describes a deleted or purged record", () => {
 
   it("beside a real conflict, only the real one is described", () => {
     expect(buildMergeNoticeText(0, [{ winner: purgedOnLaptop, loser: purgedOnPhone }, { winner: live, loser: older }]).text)
-      .toBe('Merged with your other device — kept the newer edit to "Bistro Margaux" ($47, was $40).');
+      .toBe('Both devices changed "Bistro Margaux". Kept the later change, $47. The other change, $40, wasn\'t kept.');
   });
 
   describe("end to end, from a fetch", () => {
