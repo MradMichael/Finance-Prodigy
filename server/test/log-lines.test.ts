@@ -103,11 +103,36 @@ describe("with no key: nothing identifying, and no hash of any kind", () => {
   });
 });
 
+// TODO 154 (owner, 2026-12-07): the refusals of an outdated app hold the two versions, the build and the time, and
+// nothing that names the account: no reference, no address, no user agent, none of the pushed data.
+const NO_ACCOUNT: { event: string; send: () => PromiseLike<unknown> }[] = [
+  { event: "push_denied_outdated_schema", send: async () => {
+    store.seedUserSync({ email: A, authTokenHash: hash("t"), dataJson: JSON.stringify({ schemaVersion: 12 }) });
+    await push({ token: "t", data: { schemaVersion: 11 } });
+  } },
+  { event: "push_denied_outdated_build", send: async () => {
+    const saved = process.env.MIN_CLIENT_BUILT_AT;
+    process.env.MIN_CLIENT_BUILT_AT = "2026-12-07T12:00:00.000Z";
+    try { await push({ token: "t", data: { schemaVersion: 12 } }); } finally { if (saved === undefined) delete process.env.MIN_CLIENT_BUILT_AT; else process.env.MIN_CLIENT_BUILT_AT = saved; }
+  } },
+];
+describe("an outdated app's refusal names no account", () => {
+  it.each(NO_ACCOUNT.map((c) => [c.event, c] as const))("%s", async (event, c) => {
+    const { raw, lines } = await capture(c.send);
+    const mine = lines.filter((l) => l.event === event);
+    expect(mine).toHaveLength(1); // premise
+    expect(Object.keys(mine[0]).sort()).toEqual(["build", "event", "level", "pushedVersion", "storedVersion", "ts"]);
+    expect(raw.toLowerCase()).not.toContain("logged-account");
+    expect(raw).not.toContain(expectedRef);
+    expect(raw).not.toContain(UA);
+  });
+});
+
 describe("coverage", () => {
   it("every log event in routes/sync.ts has a case above", () => {
     const source = readFileSync(new URL("../src/routes/sync.ts", import.meta.url), "utf8");
     const events = [...source.matchAll(/logger\.(?:info|warn|error)\("([a-z_]+)"/g)].map((m) => m[1]);
     expect(events.length).toBeGreaterThan(0); // premise: the pattern still finds them
-    expect([...new Set(events)].sort()).toEqual(CASES.map((c) => c.event).sort());
+    expect([...new Set(events)].sort()).toEqual([...CASES, ...NO_ACCOUNT].map((c) => c.event).sort());
   });
 });

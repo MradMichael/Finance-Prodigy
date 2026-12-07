@@ -37,7 +37,7 @@ describe("a registered account cannot be overwritten without its token", () => {
     const res = await push({ email: A, token: "token-of-A", data: { income: 4210.5 } });
     expect(res.status).toBe(200);
     expect(JSON.parse(store.userSync.get(A)!.dataJson)).toEqual({ income: 4210.5 });
-    expect(store.writes).toEqual([{ op: "upsert:update", table: "userSync", key: A }]);
+    expect(store.writes).toEqual([{ op: "updateMany", table: "userSync", key: A }]); // TODO 154: the conditional write
   });
 
   it("the token is checked BEFORE staleness, so a wrong token cannot learn the server moved on", async () => {

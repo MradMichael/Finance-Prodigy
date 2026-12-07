@@ -54,11 +54,25 @@ class Store {
   };
   writes: Write[] = [];
   private nextId = 1;
+  /** TODO 154: requests held between their read and their write (holdNextRead). */
+  holds = new Map<string, { arrived: () => void; gate: Promise<void> }>();
 
   reset() {
     this.userSync.clear(); this.users.clear();
     for (const t of WAREHOUSE) this.warehouse[t] = [];
-    this.writes = []; this.nextId = 1;
+    this.writes = []; this.nextId = 1; this.holds.clear();
+  }
+
+  /**
+   * TODO 154, for a race: the next read of this email's copy is taken, then held until `release()`. `reached` settles
+   * once it has been read, so the test can let another request write in between.
+   */
+  holdNextRead(email: string): { reached: Promise<void>; release: () => void } {
+    let arrived!: () => void, release!: () => void;
+    const reached = new Promise<void>((r) => { arrived = r; });
+    const gate = new Promise<void>((r) => { release = r; });
+    this.holds.set(email, { arrived, gate });
+    return { reached, release };
   }
 
   /** Test setup: seed a row WITHOUT recording a write. */
@@ -102,7 +116,32 @@ class Store {
       userSync: {
         findUnique: async ({ where }: { where: { email: string } }) => {
           const r = s.userSync.get(where.email);
-          return r ? { ...r } : null;
+          const read = r ? { ...r } : null;
+          // TODO 154: a test can hold one request between its read and its write (holdNextRead), so two pushes race
+          // deterministically: the held one carries what it read while another request writes.
+          const hold = s.holds.get(where.email);
+          if (hold) { s.holds.delete(where.email); hold.arrived(); await hold.gate; }
+          return read;
+        },
+        // TODO 154: the push's conditional write -- it applies only while the row is still the one the push read
+        // (the same syncedAt), and says how many rows it changed.
+        updateMany: async ({ where, data }: { where: { email: string; syncedAt?: Date }; data: Partial<UserSyncRow> }) => {
+          const existing = s.userSync.get(where.email);
+          if (!existing || (where.syncedAt !== undefined && existing.syncedAt.getTime() !== where.syncedAt.getTime())) return { count: 0 };
+          s.userSync.set(where.email, { ...existing, ...data });
+          s.writes.push({ op: "updateMany", table: "userSync", key: where.email });
+          return { count: 1 };
+        },
+        // TODO 154: a new copy; a second copy for one email fails as Postgres's unique index does (P2002).
+        create: async ({ data }: { data: Partial<UserSyncRow> & { email: string } }) => {
+          refuseProtected(data.email);
+          if (s.userSync.has(data.email)) {
+            throw new Prisma.PrismaClientKnownRequestError("Unique constraint failed on the fields: (`email`)", { code: "P2002", clientVersion: "fake" });
+          }
+          const row: UserSyncRow = { id: s.nextId++, dataJson: "{}", authTokenHash: null, recoveryTokenHash: null, syncedAt: new Date(), ...data };
+          s.userSync.set(data.email, row);
+          s.writes.push({ op: "create", table: "userSync", key: data.email });
+          return { ...row };
         },
         upsert: async ({ where, create, update }: { where: { email: string }; create: Partial<UserSyncRow>; update: Partial<UserSyncRow> }) => {
           refuseProtected(where.email);
