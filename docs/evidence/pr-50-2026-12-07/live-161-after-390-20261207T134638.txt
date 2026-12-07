@@ -1,0 +1,231 @@
+=== TODO 160, after, 390 wide, run after-390-20261207T134638; themes ledger, midnight, obsidian, aurora, ember, ivory
+ledger | /sign-in | at rest dimmed: none | axe at rest: none
+ledger | /sign-up | at rest dimmed: none | axe at rest: none
+ledger | /recover | at rest dimmed: none | axe at rest: none
+ledger | /about | at rest dimmed: none | axe at rest: none
+ledger | /privacy | at rest dimmed: none | axe at rest: none
+ledger | /security | at rest dimmed: none | axe at rest: none
+ledger | /terms | at rest dimmed: none | axe at rest: none
+midnight | /sign-in | at rest dimmed: none | axe at rest: none
+midnight | /sign-up | at rest dimmed: none | axe at rest: none
+midnight | /recover | at rest dimmed: none | axe at rest: none
+midnight | /about | at rest dimmed: none | axe at rest: none
+midnight | /privacy | at rest dimmed: none | axe at rest: none
+midnight | /security | at rest dimmed: none | axe at rest: none
+midnight | /terms | at rest dimmed: none | axe at rest: none
+obsidian | /sign-in | at rest dimmed: none | axe at rest: none
+obsidian | /sign-up | at rest dimmed: none | axe at rest: none
+obsidian | /recover | at rest dimmed: none | axe at rest: none
+obsidian | /about | at rest dimmed: none | axe at rest: none
+obsidian | /privacy | at rest dimmed: none | axe at rest: none
+obsidian | /security | at rest dimmed: none | axe at rest: none
+obsidian | /terms | at rest dimmed: none | axe at rest: none
+aurora | /sign-in | at rest dimmed: none | axe at rest: none
+aurora | /sign-up | at rest dimmed: none | axe at rest: none
+aurora | /recover | at rest dimmed: none | axe at rest: none
+aurora | /about | at rest dimmed: none | axe at rest: none
+aurora | /privacy | at rest dimmed: none | axe at rest: none
+aurora | /security | at rest dimmed: none | axe at rest: none
+aurora | /terms | at rest dimmed: none | axe at rest: none
+ember | /sign-in | at rest dimmed: none | axe at rest: none
+ember | /sign-up | at rest dimmed: none | axe at rest: none
+ember | /recover | at rest dimmed: none | axe at rest: none
+ember | /about | at rest dimmed: none | axe at rest: none
+ember | /privacy | at rest dimmed: none | axe at rest: none
+ember | /security | at rest dimmed: none | axe at rest: none
+ember | /terms | at rest dimmed: none | axe at rest: none
+ivory | /sign-in | at rest dimmed: none | axe at rest: none
+ivory | /sign-up | at rest dimmed: none | axe at rest: none
+ivory | /recover | at rest dimmed: none | axe at rest: none
+ivory | /about | at rest dimmed: none | axe at rest: none
+ivory | /privacy | at rest dimmed: none | axe at rest: none
+ivory | /security | at rest dimmed: none | axe at rest: none
+ivory | /terms | at rest dimmed: none | axe at rest: none
+ledger | Home before the seed (checklist) | at rest dimmed: none | axe at rest: none
+ledger | Overview | at rest dimmed: none | axe at rest: none
+ledger | Budget | at rest dimmed: none | axe at rest: none
+ledger | Setup | at rest dimmed: none | axe at rest: none
+ledger | My Finances | at rest dimmed: none | axe at rest: none
+ledger | Transactions | at rest dimmed: none | axe at rest: none
+ledger | Categories | at rest dimmed: none | axe at rest: none
+ledger | Goals | at rest dimmed: none | axe at rest: none
+ledger | Wishlist | at rest dimmed: none | axe at rest: none
+ledger | Debts | at rest dimmed: none | axe at rest: none
+ledger | Recurring | at rest dimmed: none | axe at rest: none
+ledger | Projections | at rest dimmed: none | axe at rest: none
+ledger | Statistics | at rest dimmed: none | axe at rest: none
+ledger | Journey | at rest dimmed: none | axe at rest: none
+ledger | Currency | at rest dimmed: none | axe at rest: none
+ledger | Trips | at rest dimmed: none | axe at rest: none
+ledger | Balance Check | at rest dimmed: none | axe at rest: none
+ledger | Categories, a custom one | at rest dimmed: none | axe at rest: none
+ledger | Debts, the paid-off card | at rest dimmed: none | axe at rest: none
+ledger Profile (from the account button): STOPPED locator.click: Timeout 30000ms exceeded.
+ledger | My Finances, Goals | at rest dimmed: none | axe at rest: none
+ledger | My Finances, Debts | at rest dimmed: none | axe at rest: none
+ledger | My Finances, Recurring | at rest dimmed: none | axe at rest: none
+ledger | My Finances, Other Assets | at rest dimmed: none | axe at rest: none
+ledger | Edit asset | at rest dimmed: none | axe at rest: none
+ledger | Edit goal | at rest dimmed: none | axe at rest: none
+ledger | Edit debt | at rest dimmed: none | axe at rest: none
+ledger | Record a payment | at rest dimmed: none | axe at rest: none
+ledger | Edit recurring | at rest dimmed: none | axe at rest: none
+ledger | Edit entry | at rest dimmed: none | axe at rest: none
+ledger | Goals, Add payment open | at rest dimmed: none | axe at rest: none
+ledger | Profile, delete open | at rest dimmed: none | axe at rest: none
+midnight | Overview | at rest dimmed: none | axe at rest: none
+midnight | Budget | at rest dimmed: none | axe at rest: none
+midnight | Setup | at rest dimmed: none | axe at rest: none
+midnight | My Finances | at rest dimmed: none | axe at rest: none
+midnight | Transactions | at rest dimmed: none | axe at rest: none
+midnight | Categories | at rest dimmed: none | axe at rest: none
+midnight | Goals | at rest dimmed: none | axe at rest: none
+midnight | Wishlist | at rest dimmed: none | axe at rest: none
+midnight | Debts | at rest dimmed: none | axe at rest: none
+midnight | Recurring | at rest dimmed: none | axe at rest: none
+midnight | Projections | at rest dimmed: none | axe at rest: none
+midnight | Statistics | at rest dimmed: none | axe at rest: none
+midnight | Journey | at rest dimmed: none | axe at rest: none
+midnight | Currency | at rest dimmed: none | axe at rest: none
+midnight | Trips | at rest dimmed: none | axe at rest: none
+midnight | Balance Check | at rest dimmed: none | axe at rest: none
+midnight | Categories, a custom one | at rest dimmed: none | axe at rest: none
+midnight | Debts, the paid-off card | at rest dimmed: none | axe at rest: none
+midnight Profile (from the account button): STOPPED locator.click: Timeout 30000ms exceeded.
+midnight | My Finances, Goals | at rest dimmed: none | axe at rest: none
+midnight | My Finances, Debts | at rest dimmed: none | axe at rest: none
+midnight | My Finances, Recurring | at rest dimmed: none | axe at rest: none
+midnight | My Finances, Other Assets | at rest dimmed: none | axe at rest: none
+midnight | Edit asset | at rest dimmed: none | axe at rest: none
+midnight | Edit goal | at rest dimmed: none | axe at rest: none
+midnight | Edit debt | at rest dimmed: none | axe at rest: none
+midnight | Record a payment | at rest dimmed: none | axe at rest: none
+midnight | Edit recurring | at rest dimmed: none | axe at rest: none
+midnight | Edit entry | at rest dimmed: none | axe at rest: none
+midnight | Goals, Add payment open | at rest dimmed: none | axe at rest: none
+midnight | Profile, delete open | at rest dimmed: none | axe at rest: none
+obsidian | Overview | at rest dimmed: none | axe at rest: none
+obsidian | Budget | at rest dimmed: none | axe at rest: none
+obsidian | Setup | at rest dimmed: none | axe at rest: none
+obsidian | My Finances | at rest dimmed: none | axe at rest: none
+obsidian | Transactions | at rest dimmed: none | axe at rest: none
+obsidian | Categories | at rest dimmed: none | axe at rest: none
+obsidian | Goals | at rest dimmed: none | axe at rest: none
+obsidian | Wishlist | at rest dimmed: none | axe at rest: none
+obsidian | Debts | at rest dimmed: none | axe at rest: none
+obsidian | Recurring | at rest dimmed: none | axe at rest: none
+obsidian | Projections | at rest dimmed: none | axe at rest: none
+obsidian | Statistics | at rest dimmed: none | axe at rest: none
+obsidian | Journey | at rest dimmed: none | axe at rest: none
+obsidian | Currency | at rest dimmed: none | axe at rest: none
+obsidian | Trips | at rest dimmed: none | axe at rest: none
+obsidian | Balance Check | at rest dimmed: none | axe at rest: none
+obsidian | Categories, a custom one | at rest dimmed: none | axe at rest: none
+obsidian | Debts, the paid-off card | at rest dimmed: none | axe at rest: none
+obsidian Profile (from the account button): STOPPED locator.click: Timeout 30000ms exceeded.
+obsidian | My Finances, Goals | at rest dimmed: none | axe at rest: none
+obsidian | My Finances, Debts | at rest dimmed: none | axe at rest: none
+obsidian | My Finances, Recurring | at rest dimmed: none | axe at rest: none
+obsidian | My Finances, Other Assets | at rest dimmed: none | axe at rest: none
+obsidian | Edit asset | at rest dimmed: none | axe at rest: none
+obsidian | Edit goal | at rest dimmed: none | axe at rest: none
+obsidian | Edit debt | at rest dimmed: none | axe at rest: none
+obsidian | Record a payment | at rest dimmed: none | axe at rest: none
+obsidian | Edit recurring | at rest dimmed: none | axe at rest: none
+obsidian | Edit entry | at rest dimmed: none | axe at rest: none
+obsidian | Goals, Add payment open | at rest dimmed: none | axe at rest: none
+obsidian | Profile, delete open | at rest dimmed: none | axe at rest: none
+aurora | Overview | at rest dimmed: none | axe at rest: none
+aurora | Budget | at rest dimmed: none | axe at rest: none
+aurora | Setup | at rest dimmed: none | axe at rest: none
+aurora | My Finances | at rest dimmed: none | axe at rest: none
+aurora | Transactions | at rest dimmed: none | axe at rest: none
+aurora | Categories | at rest dimmed: none | axe at rest: none
+aurora | Goals | at rest dimmed: none | axe at rest: none
+aurora | Wishlist | at rest dimmed: none | axe at rest: none
+aurora | Debts | at rest dimmed: none | axe at rest: none
+aurora | Recurring | at rest dimmed: none | axe at rest: none
+aurora | Projections | at rest dimmed: none | axe at rest: none
+aurora | Statistics | at rest dimmed: none | axe at rest: none
+aurora | Journey | at rest dimmed: none | axe at rest: none
+aurora | Currency | at rest dimmed: none | axe at rest: none
+aurora | Trips | at rest dimmed: none | axe at rest: none
+aurora | Balance Check | at rest dimmed: none | axe at rest: none
+aurora | Categories, a custom one | at rest dimmed: none | axe at rest: none
+aurora | Debts, the paid-off card | at rest dimmed: none | axe at rest: none
+aurora Profile (from the account button): STOPPED locator.click: Timeout 30000ms exceeded.
+aurora | My Finances, Goals | at rest dimmed: none | axe at rest: none
+aurora | My Finances, Debts | at rest dimmed: none | axe at rest: none
+aurora | My Finances, Recurring | at rest dimmed: none | axe at rest: none
+aurora | My Finances, Other Assets | at rest dimmed: none | axe at rest: none
+aurora | Edit asset | at rest dimmed: none | axe at rest: none
+aurora | Edit goal | at rest dimmed: none | axe at rest: none
+aurora | Edit debt | at rest dimmed: none | axe at rest: none
+aurora | Record a payment | at rest dimmed: none | axe at rest: none
+aurora | Edit recurring | at rest dimmed: none | axe at rest: none
+aurora | Edit entry | at rest dimmed: none | axe at rest: none
+aurora | Goals, Add payment open | at rest dimmed: none | axe at rest: none
+aurora | Profile, delete open | at rest dimmed: none | axe at rest: none
+ember | Overview | at rest dimmed: none | axe at rest: none
+ember | Budget | at rest dimmed: none | axe at rest: none
+ember | Setup | at rest dimmed: none | axe at rest: none
+ember | My Finances | at rest dimmed: none | axe at rest: none
+ember | Transactions | at rest dimmed: none | axe at rest: none
+ember | Categories | at rest dimmed: none | axe at rest: none
+ember | Goals | at rest dimmed: none | axe at rest: none
+ember | Wishlist | at rest dimmed: none | axe at rest: none
+ember | Debts | at rest dimmed: none | axe at rest: none
+ember | Recurring | at rest dimmed: none | axe at rest: none
+ember | Projections | at rest dimmed: none | axe at rest: none
+ember | Statistics | at rest dimmed: none | axe at rest: none
+ember | Journey | at rest dimmed: none | axe at rest: none
+ember | Currency | at rest dimmed: none | axe at rest: none
+ember | Trips | at rest dimmed: none | axe at rest: none
+ember | Balance Check | at rest dimmed: none | axe at rest: none
+ember | Categories, a custom one | at rest dimmed: none | axe at rest: none
+ember | Debts, the paid-off card | at rest dimmed: none | axe at rest: none
+ember Profile (from the account button): STOPPED locator.click: Timeout 30000ms exceeded.
+ember | My Finances, Goals | at rest dimmed: none | axe at rest: none
+ember | My Finances, Debts | at rest dimmed: none | axe at rest: none
+ember | My Finances, Recurring | at rest dimmed: none | axe at rest: none
+ember | My Finances, Other Assets | at rest dimmed: none | axe at rest: none
+ember | Edit asset | at rest dimmed: none | axe at rest: none
+ember | Edit goal | at rest dimmed: none | axe at rest: none
+ember | Edit debt | at rest dimmed: none | axe at rest: none
+ember | Record a payment | at rest dimmed: none | axe at rest: none
+ember | Edit recurring | at rest dimmed: none | axe at rest: none
+ember | Edit entry | at rest dimmed: none | axe at rest: none
+ember | Goals, Add payment open | at rest dimmed: none | axe at rest: none
+ember | Profile, delete open | at rest dimmed: none | axe at rest: none
+ivory | Overview | at rest dimmed: none | axe at rest: none
+ivory | Budget | at rest dimmed: none | axe at rest: none
+ivory | Setup | at rest dimmed: none | axe at rest: none
+ivory | My Finances | at rest dimmed: none | axe at rest: none
+ivory | Transactions | at rest dimmed: none | axe at rest: none
+ivory | Categories | at rest dimmed: none | axe at rest: none
+ivory | Goals | at rest dimmed: none | axe at rest: none
+ivory | Wishlist | at rest dimmed: none | axe at rest: none
+ivory | Debts | at rest dimmed: none | axe at rest: none
+ivory | Recurring | at rest dimmed: none | axe at rest: none
+ivory | Projections | at rest dimmed: none | axe at rest: none
+ivory | Statistics | at rest dimmed: none | axe at rest: none
+ivory | Journey | at rest dimmed: none | axe at rest: none
+ivory | Currency | at rest dimmed: none | axe at rest: none
+ivory | Trips | at rest dimmed: none | axe at rest: none
+ivory | Balance Check | at rest dimmed: none | axe at rest: none
+ivory | Categories, a custom one | at rest dimmed: none | axe at rest: none
+ivory | Debts, the paid-off card | at rest dimmed: none | axe at rest: none
+ivory Profile (from the account button): STOPPED locator.click: Timeout 30000ms exceeded.
+ivory | My Finances, Goals | at rest dimmed: none | axe at rest: none
+ivory | My Finances, Debts | at rest dimmed: none | axe at rest: none
+ivory | My Finances, Recurring | at rest dimmed: none | axe at rest: none
+ivory | My Finances, Other Assets | at rest dimmed: none | axe at rest: none
+ivory | Edit asset | at rest dimmed: none | axe at rest: none
+ivory | Edit goal | at rest dimmed: none | axe at rest: none
+ivory | Edit debt | at rest dimmed: none | axe at rest: none
+ivory | Record a payment | at rest dimmed: none | axe at rest: none
+ivory | Edit recurring | at rest dimmed: none | axe at rest: none
+ivory | Edit entry | at rest dimmed: none | axe at rest: none
+ivory | Goals, Add payment open | at rest dimmed: none | axe at rest: none
+ivory | Profile, delete open | at rest dimmed: none | axe at rest: none
+console: []
