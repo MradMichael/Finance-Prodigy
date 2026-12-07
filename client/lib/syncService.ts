@@ -847,9 +847,7 @@ export function buildMergeNoticeText(
   const undated = collapsed ? [] : named.filter((n) => n.how !== "newer");
   // The review link opens the Transactions screen's conflict view, so only when a transaction is among them.
   const showReviewLink = collapsed && described.length > 0;
-  const describe = (n: (typeof named)[number]) =>
-    `kept the newer edit to "${n.name}" (${n.kept}, was ${n.other})`;
-  if (edits.length) parts.push(edits.map(describe).join(" and "));
+  // The owner's wording (2026-12-07): each later edit its own sentence, after the additions line.
   const mainText = parts.length > 0 ? `Merged with your other device — ${parts.join(", ")}.` : "";
   const collapseLine = collapsed
     ? collapsedConflictLine([
@@ -875,10 +873,9 @@ export function buildMergeNoticeText(
   const sentences = [
     resetElsewhere ? RESET_ELSEWHERE_SENTENCE(resetElsewhere) : "",
     mainText,
+    ...edits.map((n) => droppedValueSentence(n.name, n.kept, n.other, n.how)),
     collapseLine,
-    ...undated.map((n) => n.how === "tie"
-      ? `Both devices changed "${n.name}" at the same moment — kept ${n.kept} (the other copy said ${n.other}).`
-      : `Your devices had different versions of "${n.name}" — kept ${n.kept} (the other copy said ${n.other}).`),
+    ...undated.map((n) => droppedValueSentence(n.name, n.kept, n.other, n.how)),
     ...(collapsed ? [] : otherClashes.map(clashSentence)),
     // Item 7 (owner-approved, session 9): the other device's edits inside a closed cycle.
     ...closedEdits.map(CLOSED_EDIT_SENTENCE),
@@ -941,19 +938,25 @@ const CLASH_NOUNS = {
  * their own noun; a pick that is not the later edit (equal times, or none)
  * claims no "later". Both approved in session 6.
  */
+/**
+ * The owner's wording (2026-12-07): a transaction both devices changed, which figure was kept and which wasn't. "Kept the
+ * later change" only when the kept edit is the later one; at the same moment, or with no edit time on either, "Kept <kept>."
+ */
+function droppedValueSentence(name: string, kept: string, other: string, how: "newer" | "tie" | "versions"): string {
+  if (how === "newer") return `Both devices changed "${name}". Kept the later change, ${kept}. The other change, ${other}, wasn't kept.`;
+  if (how === "tie") return `Both devices changed "${name}" at the same moment. Kept ${kept}. The other change, ${other}, wasn't kept.`;
+  return `Your devices had different versions of "${name}". Kept ${kept}. The other version, ${other}, wasn't kept.`;
+}
+
 export function clashSentence(c: MergeClash): string {
   // Phase 2.8.5d: two devices' corrections to one account. DRAFT wording (lib/correctionNotice.ts).
   if (c.kind === "correction") return correctionSentence(c);
   // Item 7: a transaction's record, in the approved transaction sentences.
-  if (c.kind === "transaction") {
-    const kept = noticeMoney(c.kept, c.keptCurrency), other = noticeMoney(c.other, c.otherCurrency);
-    if (c.how === "newer") return `Merged with your other device — kept the newer edit to "${c.name}" (${kept}, was ${other}).`;
-    return c.how === "tie"
-      ? `Both devices changed "${c.name}" at the same moment — kept ${kept} (the other copy said ${other}).`
-      : `Your devices had different versions of "${c.name}" — kept ${kept} (the other copy said ${other}).`;
-  }
+  if (c.kind === "transaction") return droppedValueSentence(c.name, noticeMoney(c.kept, c.keptCurrency), noticeMoney(c.other, c.otherCurrency), c.how);
+  // The owner's wording (2026-12-07). A setting's merge keeps the later edit only when both carry an edit time, and the record
+  // doesn't say which: "Kept <value>." alone.
   if (c.kind === "setting") {
-    return `Both devices changed your ${SETTING_NAMES[c.setting]} — kept ${settingValueText(c.setting, c.kept)} (the other device had ${settingValueText(c.setting, c.other)}).`;
+    return `Both devices changed your ${SETTING_NAMES[c.setting]}. Kept ${settingValueText(c.setting, c.kept)}. The other change, ${settingValueText(c.setting, c.other)}, wasn't kept.`;
   }
   // TODO 145's E3 (owner-decided 2026-12-01; the owner's wording, 2026-12-07): an asset both devices changed says which
   // figure was kept and which wasn't, when the record has them; without figures (names only, a missing value, a record from
@@ -965,7 +968,7 @@ export function clashSentence(c: MergeClash): string {
       : `${changed} Kept the later change.`;
   }
   return c.later
-    ? `Both devices changed ${CLASH_NOUNS[c.kind]} "${c.name}" — kept the later change.`
+    ? `Both devices changed ${CLASH_NOUNS[c.kind]} "${c.name}". Kept the later change.`
     : `Your devices had different versions of ${CLASH_NOUNS[c.kind]} "${c.name}" — ESSA kept one of them.`;
 }
 

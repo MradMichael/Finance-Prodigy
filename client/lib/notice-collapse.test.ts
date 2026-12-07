@@ -71,19 +71,19 @@ describe("three or more conflicts", () => {
   it("a deleted or purged record isn't counted (DI-12): two live conflicts keep their sentences", () => {
     const gone = { winner: tx({ id: "g", description: "", deletedAt: "2026-10-01T00:00:00.000Z", purgedAt: "2026-10-02T00:00:00.000Z" }), loser: tx({ id: "g", description: "", deletedAt: "2026-10-01T00:00:00.000Z" }) };
     expect(buildMergeNoticeText(0, [newer("A"), gone, newer("B")]).text).toBe(
-      'Merged with your other device — kept the newer edit to "A" ($47, was $40) and kept the newer edit to "B" ($47, was $40).',
+      'Both devices changed "A". Kept the later change, $47. The other change, $40, wasn\'t kept. Both devices changed "B". Kept the later change, $47. The other change, $40, wasn\'t kept.',
     );
   });
 });
 
 describe("one and two conflicts keep their sentences", () => {
   it("one", () => {
-    expect(buildMergeNoticeText(0, [newer("A")])).toEqual({ text: 'Merged with your other device — kept the newer edit to "A" ($47, was $40).', showReviewLink: false });
+    expect(buildMergeNoticeText(0, [newer("A")])).toEqual({ text: 'Both devices changed "A". Kept the later change, $47. The other change, $40, wasn\'t kept.', showReviewLink: false });
   });
 
   it("two, of different kinds", () => {
     expect(buildMergeNoticeText(0, [newer("A"), tie("Kebab")])).toEqual({
-      text: 'Merged with your other device — kept the newer edit to "A" ($47, was $40). Both devices changed "Kebab" at the same moment — kept $75 (the other copy said $50).',
+      text: 'Both devices changed "A". Kept the later change, $47. The other change, $40, wasn\'t kept. Both devices changed "Kebab" at the same moment. Kept $75. The other change, $50, wasn\'t kept.',
       showReviewLink: false,
     });
   });

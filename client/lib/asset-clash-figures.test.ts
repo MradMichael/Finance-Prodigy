@@ -3,7 +3,7 @@
 // wasn't kept.' (the owner's wording, 2026-12-07; the plan's was "— kept the later change ($8,500, was $9,000)"). The figures
 // are kept in the copy's clash record (`clashRecords`), so every device says them, the one whose change was overridden too, and
 // after a reload. Only when both are figures and they differ. The other sentence (no later edit) is as before; a record
-// without figures (made before, or by older code), or a clash on names only, says "Kept the later change." alone. The data's schema version is 11: the owner's rule
+// without figures (made before, or by older code), or a clash on names only, says "Kept the later change." alone. The data's schema version was 11 for E3 (12 since the clearing at every open, 2026-12-07): the owner's rule
 // (2026-12-04), every change to how data is stored bumps it.
 import { describe, it, expect, beforeEach } from "vitest";
 import { DEFAULT_DATA, edited, CURRENT_SCHEMA_VERSION, migrateFinancials, isFromNewerVersion, type LocalFinancials, type StoredAsset } from "./localData";
@@ -71,7 +71,7 @@ describe("the figures", () => {
   });
 
   it("the other kinds: as before", () => {
-    expect(clashSentence({ kind: "goal", name: "Laptop", later: true })).toBe('Both devices changed the goal "Laptop" — kept the later change.');
+    expect(clashSentence({ kind: "goal", name: "Laptop", later: true })).toBe('Both devices changed the goal "Laptop". Kept the later change.');
   });
 });
 
@@ -85,18 +85,18 @@ describe("kept in the copy", () => {
 });
 
 describe("the schema version (the owner's rule, 2026-12-04)", () => {
-  it("is 11", () => expect(CURRENT_SCHEMA_VERSION).toBe(11));
+  it("is 12 (E3 took 11; the clearing at every open 12)", () => expect(CURRENT_SCHEMA_VERSION).toBe(12));
 
-  it("a v10 copy becomes v11 with nothing else changed (its records keep no figures, and read in the plain form)", () => {
+  it("a v10 copy becomes the current version with nothing else changed (its records keep no figures, and read in the plain form)", () => {
     const record: ClashRecord = { kind: "asset", name: "Car", later: true, key: "a1", at: "2026-12-01T10:00:00.000Z", id: "r1" };
     const v10 = { ...base, schemaVersion: 10, clashRecords: [record] } as LocalFinancials;
     const out = migrateFinancials(JSON.parse(JSON.stringify(v10)));
-    expect(out).toEqual({ ...JSON.parse(JSON.stringify(v10)), schemaVersion: 11 });
+    expect(out).toEqual({ ...JSON.parse(JSON.stringify(v10)), schemaVersion: 12 });
     expect(out.clashRecords!.map(clashSentence)).toEqual(['Both devices changed the asset "Car". Kept the later change.']);
   });
 
-  it("a v11 copy isn't from newer code; a v12 one is", () => {
-    expect(isFromNewerVersion({ ...base, schemaVersion: 11 })).toBe(false);
-    expect(isFromNewerVersion({ ...base, schemaVersion: 12 })).toBe(true);
+  it("a v12 copy isn't from newer code; a v13 one is", () => {
+    expect(isFromNewerVersion({ ...base, schemaVersion: 12 })).toBe(false);
+    expect(isFromNewerVersion({ ...base, schemaVersion: 13 })).toBe(true);
   });
 });

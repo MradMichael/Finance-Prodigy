@@ -61,7 +61,7 @@ describe("a merge that settles a clash records it in the copy", () => {
 });
 
 describe("the overridden device is told, once (owner\x27s order: B uploads, A merges and wins, B fetches)", () => {
-  const SENTENCE = "Both devices changed your income — kept $3,600 (the other device had $3,500).";
+  const SENTENCE = "Both devices changed your income. Kept $3,600. The other change, $3,500, wasn't kept.";
 
   it("both devices show the same sentence, each once", async () => {
     // Both devices last synced at BASE. B changes income and uploads: the server now holds B\x27s copy.

@@ -109,7 +109,7 @@ describe("changed on both sides: the later edit, named, and recorded for the oth
     const record = (merged.data.transactionClashRecords ?? []);
     const onOverridden = buildMergeNoticeText(0, [], record).text;
     expect(onOverridden).toBe(onMerger);
-    expect(onOverridden).toBe('Merged with your other device — kept the newer edit to "Kebab at Barbar" ($25, was $21).');
+    expect(onOverridden).toBe('Both devices changed "Kebab at Barbar". Kept the later change, $25. The other change, $21, wasn\'t kept.');
   });
 
   it("the merging device names it once, not again from its own record", () => {

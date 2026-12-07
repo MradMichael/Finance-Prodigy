@@ -68,7 +68,7 @@ describe("a trip's countries and cities", () => {
     const there = edit(before, { notes: "Fado" }, "2026-10-14T09:00:00.000Z");
     const r = mergeFinancials(here, there, T0, seenOf(before));
     expect(r.data.trips).toEqual(there.trips); // the stops edited here are not kept: one record, one winner
-    expect(r.clashes.map(clashSentence)).toEqual(['Both devices changed the trip "Lisbon" — kept the later change.']);
+    expect(r.clashes.map(clashSentence)).toEqual(['Both devices changed the trip "Lisbon". Kept the later change.']);
   });
 
   it("go with a deleted trip, on both devices", () => {
@@ -130,7 +130,7 @@ describe("under the fingerprint rule", () => {
     const there = { ...LISBON, name: "Lisbon and Porto", updatedAt: "2026-10-14T09:00:00.000Z" };
     const r = mergeFinancials(d([here]), d([there]), T0, seen);
     expect(r.data.trips).toEqual([there]);
-    expect(r.clashes.map(clashSentence)).toEqual(['Both devices changed the trip "Lisbon and Porto" — kept the later change.']);
+    expect(r.clashes.map(clashSentence)).toEqual(['Both devices changed the trip "Lisbon and Porto". Kept the later change.']);
   });
 });
 

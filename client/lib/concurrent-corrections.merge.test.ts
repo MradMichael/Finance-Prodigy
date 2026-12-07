@@ -71,10 +71,10 @@ describe("18. the earlier statement never wins, whichever device merges", () => 
 describe("the draft sentences (2.8.5e approves them)", () => {
   const c = (o: object) => ({ kind: "correction", account: "goal", key: "goal:g1", name: "Laptop", currency: "USD", kept: 650, other: 600, ...o }) as never;
   it("later", () => {
-    expect(correctionSentence(c({ how: "later" }))).toBe('Both devices corrected the goal "Laptop" — kept the later figure, $650 (the other device said $600). The other correction is in Recently deleted.');
+    expect(correctionSentence(c({ how: "later" }))).toBe('Both devices corrected the goal "Laptop". Kept the later correction, $650. The other correction, $600, wasn\'t kept; it\'s in Recently deleted.');
   });
   it("later, from rows without their figures", () => {
-    expect(correctionSentence(c({ how: "later", kept: null, other: null }))).toBe('Both devices corrected the goal "Laptop" — kept the later correction. The other one is in Recently deleted.');
+    expect(correctionSentence(c({ how: "later", kept: null, other: null }))).toBe('Both devices corrected the goal "Laptop". Kept the later correction. The other one is in Recently deleted.');
   });
   it("same", () => {
     expect(correctionSentence(c({ how: "same", kept: 600, other: 600 }))).toBe('Both devices corrected the goal "Laptop" to $600 — kept one; the duplicate is in Recently deleted.');

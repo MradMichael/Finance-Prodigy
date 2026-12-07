@@ -44,8 +44,9 @@ export function correctionSentence(c: Omit<CorrectionClash, "id">): string {
   switch (c.how) {
     case "later":
       return c.kept != null && c.other != null
-        ? `Both devices corrected ${noun} — kept the later figure, ${money(c.kept)} (the other device said ${money(c.other)}). The other correction is in Recently deleted.`
-        : `Both devices corrected ${noun} — kept the later correction. The other one is in Recently deleted.`;
+        // The owner's wording (2026-12-07): which figure was kept, and which wasn't.
+        ? `Both devices corrected ${noun}. Kept the later correction, ${money(c.kept)}. The other correction, ${money(c.other)}, wasn't kept; it's in Recently deleted.`
+        : `Both devices corrected ${noun}. Kept the later correction. The other one is in Recently deleted.`;
     case "same":
       return `Both devices corrected ${noun} to ${money(c.kept!)} — kept one; the duplicate is in Recently deleted.`;
     case "close":

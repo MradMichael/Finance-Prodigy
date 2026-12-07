@@ -68,14 +68,14 @@ describe("the notice for a tie", () => {
 
   it("says both devices changed it at the same moment, and what each copy said", () => {
     expect(buildMergeNoticeText(0, [tie])).toEqual({
-      text: 'Both devices changed "Lunch at Tawlet" at the same moment — kept $75 (the other copy said $50).',
+      text: 'Both devices changed "Lunch at Tawlet" at the same moment. Kept $75. The other change, $50, wasn\'t kept.',
       showReviewLink: false,
     });
   });
 
   it("follows what arrived, as its own sentence", () => {
     expect(buildMergeNoticeText(2, [tie]).text).toBe(
-      'Merged with your other device — 2 new transactions added. Both devices changed "Lunch at Tawlet" at the same moment — kept $75 (the other copy said $50).',
+      'Merged with your other device — 2 new transactions added. Both devices changed "Lunch at Tawlet" at the same moment. Kept $75. The other change, $50, wasn\'t kept.',
     );
   });
 
@@ -85,7 +85,7 @@ describe("the notice for a tie", () => {
       loser: tx({ id: "t-bistro", description: "Bistro Margaux", amount: 40, updatedAt: "2026-10-06T18:00:00.000Z" }),
     };
     expect(buildMergeNoticeText(0, [edit, tie]).text).toBe(
-      'Merged with your other device — kept the newer edit to "Bistro Margaux" ($47, was $40). Both devices changed "Lunch at Tawlet" at the same moment — kept $75 (the other copy said $50).',
+      'Both devices changed "Bistro Margaux". Kept the later change, $47. The other change, $40, wasn\'t kept. Both devices changed "Lunch at Tawlet" at the same moment. Kept $75. The other change, $50, wasn\'t kept.',
     );
   });
 
@@ -104,8 +104,8 @@ describe("the notice for a tie", () => {
         texts.push(buildMergeNoticeText(r.addedFromServer, r.conflictDetails).text);
       }
       expect(texts).toEqual([
-        'Both devices changed "Lunch at Tawlet" at the same moment — kept $75 (the other copy said $50).',
-        'Both devices changed "Lunch at Tawlet" at the same moment — kept $75 (the other copy said $50).',
+        'Both devices changed "Lunch at Tawlet" at the same moment. Kept $75. The other change, $50, wasn\'t kept.',
+        'Both devices changed "Lunch at Tawlet" at the same moment. Kept $75. The other change, $50, wasn\'t kept.',
       ]);
     });
   });

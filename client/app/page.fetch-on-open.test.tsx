@@ -157,7 +157,7 @@ describe("backup on: opening ESSA fetches and merges", () => {
     const REC = { id: "r-goal", at: new Date().toISOString(), key: "g1", kind: "goal" as const, name: "Laptop", later: true };
     fetchImpl = async (_e, local) => merged({ ...local()!, clashRecords: [REC] }, { addedFromServer: 0 });
     await open();
-    expect(await screen.findByText('Both devices changed the goal "Laptop" — kept the later change.')).toBeTruthy();
+    expect(await screen.findByText('Both devices changed the goal "Laptop". Kept the later change.')).toBeTruthy();
   });
 
   it("the overridden device's notice: a record it has already shown is not shown again", async () => {
@@ -170,7 +170,7 @@ describe("backup on: opening ESSA fetches and merges", () => {
     await open();
     await waitFor(() => expect(fetchAndMerge).toHaveBeenCalledTimes(1));
     await settle(500);
-    expect(screen.queryByText('Both devices changed the goal "Laptop" — kept the later change.')).toBeNull();
+    expect(screen.queryByText('Both devices changed the goal "Laptop". Kept the later change.')).toBeNull();
   });
 
   // Owner, session 7: a device's first sync takes the records already in the copy as shown.
@@ -183,7 +183,7 @@ describe("backup on: opening ESSA fetches and merges", () => {
     await open();
     await waitFor(() => expect(fetchAndMerge).toHaveBeenCalledTimes(1));
     await settle(500);
-    expect(screen.queryByText('Both devices changed the goal "Laptop" — kept the later change.')).toBeNull();
+    expect(screen.queryByText('Both devices changed the goal "Laptop". Kept the later change.')).toBeNull();
     expect(shownClashes.has("r-goal")).toBe(true); // taken as shown, so never shown later
   });
 
