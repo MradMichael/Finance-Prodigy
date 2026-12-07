@@ -328,7 +328,7 @@ export default function JourneyScreen({
               </p>
               <button
                 onClick={() => onNavigate("projections")}
-                className="text-xs font-semibold mt-3 hover:opacity-80 transition-opacity"
+                className="text-xs font-semibold mt-3 transition-opacity"
                 style={{ color: T.brass }}
               >
                 See the full path to financial stability →

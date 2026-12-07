@@ -219,7 +219,7 @@ export default function RecurringScreen({ financials, onEdit, renewals, onConfir
                                 <button
                                   onClick={() => { logged.clear(); onConfirm(r.id); }}
                                   disabled={loggingIds?.has(r.id)}
-                                  className={`text-[10px] ${entry ? "" : "font-semibold "}px-2 py-1 rounded-full transition-all hover:opacity-80 disabled:opacity-40 disabled:hover:opacity-40`}
+                                  className={`text-[10px] ${entry ? "" : "font-semibold "}px-2 py-1 rounded-full transition-all disabled:opacity-40 disabled:hover:opacity-40`}
                                   style={entry ? outlined : { background: T.jade + "22", color: T.jade }}
                                   title={`Confirm this ${r.name} payment`}
                                 >

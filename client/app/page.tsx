@@ -1083,7 +1083,7 @@ export default function Home() {
             </span>
             <button
               onClick={() => retryBackupRef.current()}
-              className="flex-shrink-0 text-xs font-semibold px-2.5 py-1 rounded-lg hover:opacity-80 transition-opacity"
+              className="flex-shrink-0 text-xs font-semibold px-2.5 py-1 rounded-lg transition-opacity"
               style={{ color: T.brass, border: `1px solid ${T.brass}40` }}
             >
               Try again

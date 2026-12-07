@@ -319,7 +319,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
       <button
         type="button"
         onClick={() => setTxSplitMode((v) => !v)}
-        className="text-[11px] font-medium hover:opacity-80 transition-opacity"
+        className="text-[11px] font-medium transition-opacity"
         style={{ color: txSplitMode ? T.jade : T.mute }}
       >
         {txSplitMode ? "✓ Split across USD and LBP" : "Split across USD and LBP?"}
@@ -368,7 +368,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
           const q = looksBorrowedOrPaidBack(txDesc, financials);
           if (!q.asks) return null;
           const toTransfer = () => { setTxBucket("TRANSFER"); setBucketTouched(true); };
-          const btn = "shrink-0 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg transition-all hover:opacity-80";
+          const btn = "shrink-0 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg transition-all";
           return (
             <div className="mt-1.5 px-1 space-y-1.5">
               <p role="status" className="text-[11px] font-medium" style={{ color: T.brass }}>
@@ -582,7 +582,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
             <button
               type="button"
               onClick={() => convertToRecurring(txDesc, txAmt, txCurrency, txBucket, txCategory)}
-              className="text-[11px] font-semibold px-2.5 py-1 rounded-lg flex-shrink-0 hover:opacity-80 transition-opacity"
+              className="text-[11px] font-semibold px-2.5 py-1 rounded-lg flex-shrink-0 transition-opacity"
               style={{ background: T.brass + "22", color: T.brass }}
             >
               Add to Recurring
@@ -660,7 +660,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
             {!showAddCard ? (
               <button
                 onClick={() => { setShowAddCard(true); setTxCardId(null); }}
-                className="text-[11px] px-2.5 py-1.5 rounded-lg transition-all hover:opacity-80"
+                className="text-[11px] px-2.5 py-1.5 rounded-lg transition-all"
                 style={{ background: T.panelSoft, color: T.brass, border: `1px solid ${T.line}` }}
               >
                 + New card

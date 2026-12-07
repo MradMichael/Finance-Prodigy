@@ -575,7 +575,7 @@ export function CardPicker({
         <button
           type="button"
           onClick={() => { setShowAddCard(true); onCardIdChange(null); }}
-          className="text-[11px] px-2.5 py-1.5 rounded-lg transition-all hover:opacity-80"
+          className="text-[11px] px-2.5 py-1.5 rounded-lg transition-all"
           style={{ background: T.panelSoft, color: T.brass, border: `1px solid ${T.line}` }}
         >
           + New card

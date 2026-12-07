@@ -224,7 +224,7 @@ export default function GoalsScreen({
                         onClick={() => togglePause(g.storedId)}
                         aria-label={g.paused ? "Resume goal" : "Pause goal"}
                         title={g.paused ? "Resume this goal" : "Pause this goal — won't count toward pace/score until resumed"}
-                        className="text-[10px] px-2 py-0.5 rounded-full whitespace-nowrap transition-all hover:opacity-80"
+                        className="text-[10px] px-2 py-0.5 rounded-full whitespace-nowrap transition-all"
                         style={{ border: `1px solid ${T.mute}50`, color: T.mute }}
                       >
                         {g.paused ? "▶ resume" : "⏸ pause"}
@@ -284,7 +284,7 @@ export default function GoalsScreen({
                           onClick={() => togglePause(g.storedId)}
                           aria-label={g.paused ? "Resume goal" : "Pause goal"}
                           title={g.paused ? "Resume this goal" : "Pause this goal — won't count toward pace/score until resumed"}
-                          className="text-[10px] px-2 py-0.5 rounded-full whitespace-nowrap transition-all hover:opacity-80"
+                          className="text-[10px] px-2 py-0.5 rounded-full whitespace-nowrap transition-all"
                           style={{ border: `1px solid ${T.mute}50`, color: T.mute }}
                         >
                           {g.paused ? "▶ resume" : "⏸ pause"}
@@ -361,7 +361,7 @@ export default function GoalsScreen({
                       ) : !isPaying ? (
                         <button
                           onClick={() => { setPayGoalId(g.id); setPayAmt(""); setPayDate(todayISO()); }}
-                          className="w-full px-5 py-3 text-xs font-semibold text-left flex items-center gap-2 transition-all hover:opacity-80"
+                          className="w-full px-5 py-3 text-xs font-semibold text-left flex items-center gap-2 transition-all"
                           style={{ color: T.jade }}
                         >
                           <span className="text-base">＋</span> Add payment
@@ -377,7 +377,7 @@ export default function GoalsScreen({
                                 <button
                                   key={qa}
                                   onClick={() => setPayAmt(String(qa))}
-                                  className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all hover:opacity-80"
+                                  className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all"
                                   style={{
                                     background: payAmt === String(qa) ? T.jade + "22" : T.ink,
                                     border: `1px solid ${payAmt === String(qa) ? T.jade : T.line}`,
@@ -389,7 +389,7 @@ export default function GoalsScreen({
                               ))}
                               <button
                                 onClick={() => setPayAmt(String(suggested))}
-                                className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all hover:opacity-80"
+                                className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all"
                                 style={{
                                   background: payAmt === String(suggested) ? T.jade + "22" : T.jade + "10",
                                   border: `1px solid ${T.jade}50`,

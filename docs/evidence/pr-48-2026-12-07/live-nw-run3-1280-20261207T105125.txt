@@ -1,0 +1,29 @@
+=== 1280 wide, run run3-1280-20261207T105125. Two devices on one throwaway account; the seed: "Bistro" $40, income $3,000, safety net $500, asset "Car" $10,000.
+an entry's amount ($47, then $45). device b (merging): []
+an entry's amount ($47, then $45). device a (overridden), opened again: []
+an entry's amount ($47, then $45). device a, opened once more (said once): []
+the income ($3,200, then $3,100). device b (merging): []
+the income ($3,200, then $3,100). device a (overridden), opened again: []
+the income ($3,200, then $3,100). device a, opened once more (said once): []
+the safety net ($600, then $550). device b (merging): []
+the safety net ($600, then $550). device a (overridden), opened again: []
+the safety net ($600, then $550). device a, opened once more (said once): []
+an asset's value ($9,000, then $8,500). device b (merging): ["Both devices changed the asset \"Car\". Kept the later change, $8,500. The other change, $9,000, wasn't kept."]
+an asset's value ($9,000, then $8,500). device a (overridden), opened again: ["Both devices changed the asset \"Car\". Kept the later change, $8,500. The other change, $9,000, wasn't kept."]
+an asset's value ($9,000, then $8,500). device a, opened once more (said once): []
+an asset's name only. device b (merging): []
+an asset's name only. device a (overridden), opened again: ["Both devices changed the asset \"Car B\". Kept the later change."]
+an asset's name only. device a, opened once more (said once): []
+axe ledger, device b with the notice ["Both devices changed \"Bistro\". Kept the later change, $65. The other change, $70, wasn't kept."]: none
+axe midnight, device a with the notice ["Both devices changed \"Bistro\". Kept the later change, $75. The other change, $80, wasn't kept."]: none
+axe obsidian, device b with the notice ["Both devices changed \"Bistro\". Kept the later change, $85. The other change, $90, wasn't kept."]: none
+axe aurora, device a with the notice ["Both devices changed \"Bistro\". Kept the later change, $95. The other change, $100, wasn't kept."]: none
+axe ember, device b with the notice ["Both devices changed \"Bistro\". Kept the later change, $105. The other change, $110, wasn't kept."]: none
+axe ivory, device a with the notice ["Both devices changed \"Bistro\". Kept the later change, $115. The other change, $120, wasn't kept."]: none
+export: schemaVersion 12; records {"clashRecords":["setting:income","asset:Car","asset:Car B"],"transactionClashRecords":["transaction:Bistro","transaction:Bistro","transaction:Bistro","transaction:Bistro","transaction:Bistro","transaction:Bistro"],"balanceClashRecords":[],"correctionClashRecords":["correction:Safety net"]}
+aged file: {"clashRecords":["ea3db5@40d","f5f3c4@29d","fd7140@new"],"transactionClashRecords":["91c507@40d","254348@29d","7e77f3@new","ec510c@new","099b4e@new","e52d30@new"],"correctionClashRecords":["60a3f1@40d"]}
+device c (backup off), after the app opened: schemaVersion 12; kept {"clashRecords":["f5f3c4","fd7140"],"transactionClashRecords":["254348","7e77f3","ec510c","099b4e","e52d30"],"balanceClashRecords":[],"correctionClashRecords":[]}
+  clashRecords: the 40-day record dropped; the others kept
+  transactionClashRecords: the 40-day record dropped; the others kept
+  correctionClashRecords: the 40-day record dropped; the others kept
+console: []

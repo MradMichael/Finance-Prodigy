@@ -372,7 +372,7 @@ export default function BalanceCheckScreen({
                 {reopenVerdict.ok ? (
                   <button
                     onClick={commitReopen}
-                    className="text-[10px] font-semibold px-2.5 py-1 rounded-lg transition-all hover:opacity-80"
+                    className="text-[10px] font-semibold px-2.5 py-1 rounded-lg transition-all"
                     style={{ color: T.mute, border: `1px solid ${T.mute}40` }}
                   >
                     Reopen
@@ -392,7 +392,7 @@ export default function BalanceCheckScreen({
             ) : (
               <button
                 onClick={() => setClosing(currentKey)}
-                className="text-[10px] font-semibold px-2.5 py-1 rounded-lg transition-all hover:opacity-80"
+                className="text-[10px] font-semibold px-2.5 py-1 rounded-lg transition-all"
                 style={{ color: T.jade, border: `1px solid ${T.jade}40` }}
               >
                 Close this cycle
@@ -687,7 +687,7 @@ export default function BalanceCheckScreen({
                   <button
                     onClick={() => setClosing(r.cycleKey)}
                     aria-label={`Close the cycle ${fmtCycle(r.cycleKey, startDay)}`}
-                    className="text-[10px] font-semibold px-2.5 py-1 rounded-lg flex-shrink-0 transition-all hover:opacity-80"
+                    className="text-[10px] font-semibold px-2.5 py-1 rounded-lg flex-shrink-0 transition-all"
                     style={{ color: T.jade, border: `1px solid ${T.jade}40` }}
                   >
                     Close

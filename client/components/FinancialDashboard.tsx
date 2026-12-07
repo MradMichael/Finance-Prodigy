@@ -292,7 +292,7 @@ export default function FinancialDashboard({
         {neverSynced && wouldClaim && (
           <button
             onClick={() => router.push("/profile")}
-            className="w-full text-left transition-opacity hover:opacity-80"
+            className="w-full text-left transition-opacity"
           >
             <div
               className="flex items-center gap-2.5 rounded-2xl px-4 py-3"
@@ -489,7 +489,7 @@ export default function FinancialDashboard({
                     <button
                       onClick={() => { logged.clear(); onConfirmRecurring(r.id); }}
                       disabled={loggingRecurringIds?.has(r.id)}
-                      className={`text-[10px] ${entry ? "" : "font-semibold "}px-2 py-1 rounded-full transition-all hover:opacity-80 disabled:opacity-40 disabled:hover:opacity-40`}
+                      className={`text-[10px] ${entry ? "" : "font-semibold "}px-2 py-1 rounded-full transition-all disabled:opacity-40 disabled:hover:opacity-40`}
                       style={entry ? outlined : { background: T.jade + "22", color: T.jade }}
                       title={`Confirm this ${r.name} payment`}
                     >

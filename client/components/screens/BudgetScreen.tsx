@@ -177,7 +177,7 @@ export default function BudgetScreen({
                   <button
                     key={k}
                     onClick={() => applyRule(k)}
-                    className="rounded-xl p-3.5 text-left transition-all hover:opacity-90"
+                    className="rounded-xl p-3.5 text-left transition-all"
                     style={{
                       background: active ? T.jade + "1A" : T.panelSoft,
                       border: `1px solid ${active ? T.jade : T.line}`,
@@ -200,7 +200,7 @@ export default function BudgetScreen({
             {/* Custom tile */}
             <button
               onClick={() => applyRule("custom")}
-              className="rounded-xl p-3.5 text-left transition-all hover:opacity-90"
+              className="rounded-xl p-3.5 text-left transition-all"
               style={{
                 background: ruleKey === "custom" ? T.jade + "1A" : T.panelSoft,
                 border: `1px solid ${ruleKey === "custom" ? T.jade : T.line}`,
@@ -244,7 +244,7 @@ export default function BudgetScreen({
                   </div>
                   <button
                     type="button" aria-label="Dismiss"
-                    className="text-[10px] font-semibold px-2 py-1 rounded-lg flex-shrink-0 transition-all hover:opacity-80"
+                    className="text-[10px] font-semibold px-2 py-1 rounded-lg flex-shrink-0 transition-all"
                     style={{ color: T.brass, border: `1px solid ${T.brass}40` }}
                     onClick={() => clearHealNotice()}
                   >Got it</button>

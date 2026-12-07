@@ -83,7 +83,7 @@ export default function Sidebar({
               onClick={togglePin}
               title={pinned ? "Unpin sidebar" : "Pin sidebar open"}
               aria-label={pinned ? "Unpin sidebar" : "Pin sidebar open"}
-              className="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-lg transition-all hover:opacity-80"
+              className="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-lg transition-all"
               style={{
                 color: pinned ? T.brass : T.mute,
                 background: pinned ? T.brass + "18" : "transparent",
@@ -135,7 +135,7 @@ export default function Sidebar({
           // both, in that order. With no initials, the name form.
           aria-label={initials ? (expanded ? `${initials}, ${session.name}: account settings` : `${initials}, account settings`) : `${session.name}: account settings`}
           data-sync-status={syncStatus}
-          className={`w-full flex items-center gap-2.5 px-2.5 rounded-xl transition-all hover:opacity-80 ${expanded ? "pt-2.5 pb-1" : "py-2.5"}`}
+          className={`w-full flex items-center gap-2.5 px-2.5 rounded-xl transition-all ${expanded ? "pt-2.5 pb-1" : "py-2.5"}`}
           style={{ whiteSpace: "nowrap" }}
         >
           <div className="relative flex-shrink-0">

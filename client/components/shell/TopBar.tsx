@@ -100,7 +100,7 @@ export default function TopBar({ session, onProfile, onSignOut, syncStatus }: { 
                   <span>⚙</span> Settings
                 </button>
                 <button role="menuitem" tabIndex={-1} onClick={() => { closeMenu(); onSignOut(); }}
-                  className="w-full text-left px-4 py-2.5 text-sm hover:opacity-80 flex gap-2" style={{ color: T.coral }}>
+                  className="w-full text-left px-4 py-2.5 text-sm flex gap-2" style={{ color: T.coral }}>
                   <span>→</span> Sign out
                 </button>
               </div>
