@@ -17,7 +17,7 @@ function both(a: LocalFinancials, b: LocalFinancials) {
   expect(two.data.assets).toEqual(one.data.assets);
   return { assets: one.data.assets, said: one.clashes.map(clashSentence) };
 }
-const SAID = ['Both devices changed the asset "Car" — kept the later change ($8,500, was $9,000).']; // E3
+const SAID = ['Both devices changed the asset "Car". Kept the later change, $8,500. The other change, $9,000, wasn\'t kept.']; // E3
 
 it("both changed the value: the later edit, and the notice says so", () => {
   const r = both(withCar({ value: 9000 }, "2026-12-01T10:00:00.000Z"), withCar({ value: 8500 }, "2026-12-01T11:00:00.000Z"));
@@ -28,7 +28,7 @@ it("both changed the value: the later edit, and the notice says so", () => {
 it("one the value, one the name: the later edit's whole record (one device's value lost), the sentence naming the record kept", () => {
   const r = both(withCar({ value: 9000 }, "2026-12-01T10:00:00.000Z"), withCar({ name: "Old car" }, "2026-12-01T11:00:00.000Z"));
   expect(r.assets).toMatchObject([{ name: "Old car", value: 10000 }]);
-  expect(r.said).toEqual(['Both devices changed the asset "Old car" — kept the later change ($10,000, was $9,000).']); // E3: the value lost is named
+  expect(r.said).toEqual(['Both devices changed the asset "Old car". Kept the later change, $10,000. The other change, $9,000, wasn\'t kept.']); // E3: the value lost is named
 });
 
 it("only one changed: that one, nothing said", () => {

@@ -57,7 +57,7 @@ describe("drafts: the other kinds, and a pick that isn't the later edit", () => 
     const k = (kind: "debt" | "recurring" | "asset" | "wishlist" | "category" | "rule", name: string) => clashSentence({ kind, name, later: true });
     expect(k("debt", "Card")).toBe('Both devices changed the debt "Card" — kept the later change.');
     expect(k("recurring", "Rent")).toBe('Both devices changed the recurring payment "Rent" — kept the later change.');
-    expect(k("asset", "Car")).toBe('Both devices changed the asset "Car" — kept the later change.');
+    expect(k("asset", "Car")).toBe('Both devices changed the asset "Car". Kept the later change.'); // the owner's wording for the asset, 2026-12-07
     expect(k("wishlist", "Quartz lamp")).toBe('Both devices changed the wishlist item "Quartz lamp" — kept the later change.');
     expect(k("category", "Pets")).toBe('Both devices changed the category "Pets" — kept the later change.');
     expect(k("rule", "uber")).toBe('Both devices changed the category rule "uber" — kept the later change.');
