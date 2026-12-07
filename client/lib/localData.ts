@@ -1125,7 +1125,8 @@ export interface LocalFinancials {
   /**
    * Plan H 5d (owner, session 6): each change both devices made that a merge
    * settled, kept in the copy so every device can say it once, including
-   * the one whose change was overridden. Pruned 30 days after the merge that
+   * the one whose change was overridden. An asset's record keeps its two values and currency when they differ (TODO 145's
+   * E3, schema v11). Pruned 30 days after the merge that
    * made it (lib/syncMerge.ts). What each device has already shown lives on
    * that device only (lib/clashNotice.ts). Older code ignores the field.
    */
@@ -1324,7 +1325,9 @@ export function recordDeletion(
 // close Phase 1) adds periodCloses. v6 (SYNC-1 step 2) adds edit times and
 // the deletion registry a sync merge needs. v7 (plan H 5a) adds goal opening
 // amounts. v8 (foreign cash, model 2) converts slice 1's pocket rows.
-export const CURRENT_SCHEMA_VERSION = 10;
+// v11 (TODO 145's E3, 2026-12-05): an asset's clash record can carry the two values and the currency. The owner's rule
+// (2026-12-04): every change to how data is stored bumps this, even before the server reads it (TODO 154).
+export const CURRENT_SCHEMA_VERSION = 11;
 
 // The reference rate a new account starts with, and the fallback used
 // anywhere financials.lbpRate is momentarily absent. Single source of
@@ -1697,7 +1700,9 @@ function movePaidOffFlag(d: LocalFinancials): LocalFinancials {
   return { ...d, schemaVersion: 10, debts };
 }
 
-const MIGRATIONS: { fromVersion: number; migrate: (d: LocalFinancials) => LocalFinancials }[] = [
+// Exported for lib/migration-chain.test.ts (E3, 2026-12-05): every storage change now bumps the version (owner's rule), so the
+// real table is checked to run 0 to the current version with no gap.
+export const MIGRATIONS: { fromVersion: number; migrate: (d: LocalFinancials) => LocalFinancials }[] = [
   { fromVersion: 0, migrate: (d) => ({ ...d, schemaVersion: 1 }) },
   { fromVersion: 1, migrate: addCurrencyAndRate },
   { fromVersion: 2, migrate: addRecurringConfirmModel },
@@ -1708,6 +1713,8 @@ const MIGRATIONS: { fromVersion: number; migrate: (d: LocalFinancials) => LocalF
   { fromVersion: 7, migrate: convertForeignCash },
   { fromVersion: 8, migrate: addRateLog },
   { fromVersion: 9, migrate: movePaidOffFlag },
+  // E3: nothing to move. A record from before has no figures and is worded as before; the version says this copy can hold them.
+  { fromVersion: 10, migrate: (d) => ({ ...d, schemaVersion: 11 }) },
 ];
 
 /** Reads the schema version off a raw, not-yet-migrated value -- treats a
