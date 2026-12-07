@@ -217,8 +217,8 @@ export default function GoalsScreen({
                       <button
                         onClick={() => editGoal(g.storedId)}
                         aria-label="Edit goal"
-                        className="text-[10px] px-1.5 py-0.5 rounded transition-all opacity-70 hover:!opacity-100"
-                        style={{ color: T.brass, border: `1px solid ${T.brass}40` }}
+                        className="text-[10px] px-1.5 py-0.5 rounded transition-all"
+                        style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
                       >✎</button>
                       <button
                         onClick={() => togglePause(g.storedId)}
@@ -277,8 +277,8 @@ export default function GoalsScreen({
                         <button
                           onClick={() => editGoal(g.storedId)}
                           aria-label="Edit goal"
-                          className="text-[10px] px-1.5 py-0.5 rounded transition-all opacity-70 hover:!opacity-100"
-                          style={{ color: T.brass, border: `1px solid ${T.brass}40` }}
+                          className="text-[10px] px-1.5 py-0.5 rounded transition-all"
+                          style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
                         >✎</button>
                         <button
                           onClick={() => togglePause(g.storedId)}

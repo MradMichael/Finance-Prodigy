@@ -663,8 +663,8 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
                     <button
                       onClick={() => onEdit(t.id)}
                       aria-label="Edit transaction"
-                      className="flex-shrink-0 text-[10px] px-1.5 py-0.5 rounded transition-all opacity-70 hover:!opacity-100"
-                      style={{ color: T.brass, border: `1px solid ${T.brass}40` }}
+                      className="flex-shrink-0 text-[10px] px-1.5 py-0.5 rounded transition-all"
+                      style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
                     >✎</button>
                     <div className="text-right flex-shrink-0">
                       {/* T8 (session 33): the entry's own currency first, as My Finances shows it; a lira entry's dollars beneath. */}

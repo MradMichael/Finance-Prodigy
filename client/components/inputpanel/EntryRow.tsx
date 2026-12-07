@@ -85,14 +85,14 @@ export default function EntryRow({ variant, tx, b, divergence, financials, cards
           <button
             onClick={() => onEdit("transaction", tx.id)}
             aria-label="Edit transaction"
-            className="opacity-70 hover:!opacity-100 transition-opacity text-[10px] px-1.5 py-0.5 rounded"
-            style={{ color: T.brass, border: `1px solid ${T.brass}40` }}
+            className="text-[10px] px-1.5 py-0.5 rounded"
+            style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
           >✎</button>
           <button
             onClick={() => { if (confirm("Delete this transaction?")) softDeleteTransaction(tx.id); }}
             aria-label="Delete transaction"
-            className="opacity-70 hover:!opacity-100 transition-opacity text-xs px-1"
-            style={{ color: T.coral }}
+            className="text-xs px-1"
+            style={{ color: T.mute }}
           >✕</button>
         </div>
       </div>
@@ -132,14 +132,14 @@ export default function EntryRow({ variant, tx, b, divergence, financials, cards
           <button
             onClick={() => onEdit("transaction", tx.id)}
             aria-label="Edit transaction"
-            className="opacity-70 hover:!opacity-100 transition-opacity text-[10px] px-1.5 py-0.5 rounded"
-            style={{ color: T.brass, border: `1px solid ${T.brass}40` }}
+            className="text-[10px] px-1.5 py-0.5 rounded"
+            style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
           >✎</button>
           <button
             onClick={() => { if (confirm("Delete this transaction?")) softDeleteTransaction(tx.id); }}
             aria-label="Delete transaction"
-            className="opacity-70 hover:!opacity-100 transition-opacity text-[10px] px-1"
-            style={{ color: T.coral }}
+            className="text-[10px] px-1"
+            style={{ color: T.mute }}
           >✕</button>
         </div>
       </div>

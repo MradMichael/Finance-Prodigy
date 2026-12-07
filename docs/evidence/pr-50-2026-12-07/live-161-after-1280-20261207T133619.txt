@@ -1,0 +1,546 @@
+=== TODO 160, after, 1280 wide, run after-1280-20261207T133619; themes ledger, midnight, obsidian, aurora, ember, ivory
+ledger | /sign-in | at rest dimmed: none | axe at rest: none
+ledger | /sign-in |   ok 8.27 "Sign in" op 0.9 [hover:opacity-90] fg rgb(11, 31, 30) on rgb(17, 48, 44) +1 tint; axe pass 8.28
+ledger | /sign-in |   ok 9.95 "How your data is stored" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(11, 31, 30); axe pass 9.95
+ledger | /sign-up | at rest dimmed: none | axe at rest: none
+ledger | /sign-up |   ok 8.08 "Create account" op 0.9 [hover:opacity-90] fg rgb(11, 31, 30) on rgb(17, 48, 44) +1 tint; axe pass 8.03
+ledger | /recover | at rest dimmed: none | axe at rest: none
+ledger | /recover |   ok 8.08 "Reset password" op 0.9 [hover:opacity-90] fg rgb(11, 31, 30) on rgb(17, 48, 44) +1 tint; axe pass 8.03
+ledger | /about | at rest dimmed: none | axe at rest: none
+ledger | /about |   ok 9.95 "Privacy Policy" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(11, 31, 30); axe pass 9.95
+ledger | /about |   ok 9.95 "Trust & Security" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(11, 31, 30); axe pass 9.95
+ledger | /about |   ok 8.5 "What currencies are supported?+" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44); axe pass 8.49
+ledger | /about |   ok 8.5 "How is the health score calculated?+" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44); axe pass 8.49
+ledger | /about |   ok 8.5 "What does the 50/30/20 rule mean?+" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44); axe pass 8.49
+ledger | /about |   ok 8.5 "How do I record a debt payment?+" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44); axe pass 8.49
+ledger | /privacy | at rest dimmed: none | axe at rest: none
+ledger | /security | at rest dimmed: none | axe at rest: none
+ledger | /terms | at rest dimmed: none | axe at rest: none
+midnight | /sign-in | at rest dimmed: none | axe at rest: none
+midnight | /sign-in |   ok 9.36 "Sign in" op 0.9 [hover:opacity-90] fg rgb(7, 11, 30) on rgb(12, 18, 48) +1 tint; axe pass 9.36
+midnight | /sign-in |   ok 10.31 "How your data is stored" op 0.8 [hover:opacity-80] fg rgb(228, 232, 248) on rgb(7, 11, 30); axe pass 10.32
+midnight | /sign-up | at rest dimmed: none | axe at rest: none
+midnight | /sign-up |   ok 6.89 "Create account" op 0.9 [hover:opacity-90] fg rgb(7, 11, 30) on rgb(12, 18, 48) +1 tint; axe pass 6.84
+midnight | /recover | at rest dimmed: none | axe at rest: none
+midnight | /recover |   ok 6.89 "Reset password" op 0.9 [hover:opacity-90] fg rgb(7, 11, 30) on rgb(12, 18, 48) +1 tint; axe pass 6.84
+midnight | /about | at rest dimmed: none | axe at rest: none
+midnight | /about |   ok 10.31 "Privacy Policy" op 0.8 [hover:opacity-80] fg rgb(228, 232, 248) on rgb(7, 11, 30); axe pass 10.32
+midnight | /about |   ok 10.31 "Trust & Security" op 0.8 [hover:opacity-80] fg rgb(228, 232, 248) on rgb(7, 11, 30); axe pass 10.32
+midnight | /about |   ok 9.84 "What currencies are supported?+" op 0.8 [hover:opacity-80] fg rgb(228, 232, 248) on rgb(12, 18, 48); axe pass 9.82
+midnight | /about |   ok 9.84 "How is the health score calculated?+" op 0.8 [hover:opacity-80] fg rgb(228, 232, 248) on rgb(12, 18, 48); axe pass 9.82
+midnight | /about |   ok 9.84 "What does the 50/30/20 rule mean?+" op 0.8 [hover:opacity-80] fg rgb(228, 232, 248) on rgb(12, 18, 48); axe pass 9.82
+midnight | /about |   ok 9.84 "How do I record a debt payment?+" op 0.8 [hover:opacity-80] fg rgb(228, 232, 248) on rgb(12, 18, 48); axe pass 9.82
+midnight | /privacy | at rest dimmed: none | axe at rest: none
+midnight | /security | at rest dimmed: none | axe at rest: none
+midnight | /terms | at rest dimmed: none | axe at rest: none
+obsidian | /sign-in | at rest dimmed: none | axe at rest: none
+obsidian | /sign-in |   ok 8.98 "Sign in" op 0.9 [hover:opacity-90] fg rgb(19, 17, 15) on rgb(28, 26, 23) +1 tint; axe pass 8.94
+obsidian | /sign-in |   ok 10.5 "How your data is stored" op 0.8 [hover:opacity-80] fg rgb(240, 237, 232) on rgb(19, 17, 15); axe pass 10.5
+obsidian | /sign-up | at rest dimmed: none | axe at rest: none
+obsidian | /sign-up |   ok 7.28 "Create account" op 0.9 [hover:opacity-90] fg rgb(19, 17, 15) on rgb(28, 26, 23) +1 tint; axe pass 7.23
+obsidian | /recover | at rest dimmed: none | axe at rest: none
+obsidian | /recover |   ok 7.28 "Reset password" op 0.9 [hover:opacity-90] fg rgb(19, 17, 15) on rgb(28, 26, 23) +1 tint; axe pass 7.23
+obsidian | /about | at rest dimmed: none | axe at rest: none
+obsidian | /about |   ok 10.5 "Privacy Policy" op 0.8 [hover:opacity-80] fg rgb(240, 237, 232) on rgb(19, 17, 15); axe pass 10.5
+obsidian | /about |   ok 10.5 "Trust & Security" op 0.8 [hover:opacity-80] fg rgb(240, 237, 232) on rgb(19, 17, 15); axe pass 10.5
+obsidian | /about |   ok 9.86 "What currencies are supported?+" op 0.8 [hover:opacity-80] fg rgb(240, 237, 232) on rgb(28, 26, 23); axe pass 9.88
+obsidian | /about |   ok 9.86 "How is the health score calculated?+" op 0.8 [hover:opacity-80] fg rgb(240, 237, 232) on rgb(28, 26, 23); axe pass 9.88
+obsidian | /about |   ok 9.86 "What does the 50/30/20 rule mean?+" op 0.8 [hover:opacity-80] fg rgb(240, 237, 232) on rgb(28, 26, 23); axe pass 9.88
+obsidian | /about |   ok 9.86 "How do I record a debt payment?+" op 0.8 [hover:opacity-80] fg rgb(240, 237, 232) on rgb(28, 26, 23); axe pass 9.88
+obsidian | /privacy | at rest dimmed: none | axe at rest: none
+obsidian | /security | at rest dimmed: none | axe at rest: none
+obsidian | /terms | at rest dimmed: none | axe at rest: none
+aurora | /sign-in | at rest dimmed: none | axe at rest: none
+aurora | /sign-in |   ok 9.6 "Sign in" op 0.9 [hover:opacity-90] fg rgb(12, 8, 24) on rgb(19, 15, 40) +1 tint; axe pass 9.55
+aurora | /sign-in |   ok 11.1 "How your data is stored" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(12, 8, 24); axe pass 11.1
+aurora | /sign-up | at rest dimmed: none | axe at rest: none
+aurora | /sign-up |   ok 5.67 "Create account" op 0.9 [hover:opacity-90] fg rgb(12, 8, 24) on rgb(19, 15, 40) +1 tint; axe pass 5.68
+aurora | /recover | at rest dimmed: none | axe at rest: none
+aurora | /recover |   ok 5.67 "Reset password" op 0.9 [hover:opacity-90] fg rgb(12, 8, 24) on rgb(19, 15, 40) +1 tint; axe pass 5.68
+aurora | /about | at rest dimmed: none | axe at rest: none
+aurora | /about |   ok 11.1 "Privacy Policy" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(12, 8, 24); axe pass 11.1
+aurora | /about |   ok 11.1 "Trust & Security" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(12, 8, 24); axe pass 11.1
+aurora | /about |   ok 10.65 "What currencies are supported?+" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40); axe pass 10.6
+aurora | /about |   ok 10.65 "How is the health score calculated?+" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40); axe pass 10.6
+aurora | /about |   ok 10.65 "What does the 50/30/20 rule mean?+" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40); axe pass 10.6
+aurora | /about |   ok 10.65 "How do I record a debt payment?+" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40); axe pass 10.6
+aurora | /privacy | at rest dimmed: none | axe at rest: none
+aurora | /security | at rest dimmed: none | axe at rest: none
+aurora | /terms | at rest dimmed: none | axe at rest: none
+ember | /sign-in | at rest dimmed: none | axe at rest: none
+ember | /sign-in |   ok 10.52 "Sign in" op 0.9 [hover:opacity-90] fg rgb(24, 10, 0) on rgb(34, 18, 0) +1 tint; axe pass 10.48
+ember | /sign-in |   ok 11.5 "How your data is stored" op 0.8 [hover:opacity-80] fg rgb(255, 244, 236) on rgb(24, 10, 0); axe pass 11.48
+ember | /sign-up | at rest dimmed: none | axe at rest: none
+ember | /sign-up |   ok 6.16 "Create account" op 0.9 [hover:opacity-90] fg rgb(24, 10, 0) on rgb(34, 18, 0) +1 tint; axe pass 6.16
+ember | /recover | at rest dimmed: none | axe at rest: none
+ember | /recover |   ok 6.16 "Reset password" op 0.9 [hover:opacity-90] fg rgb(24, 10, 0) on rgb(34, 18, 0) +1 tint; axe pass 6.16
+ember | /about | at rest dimmed: none | axe at rest: none
+ember | /about |   ok 11.5 "Privacy Policy" op 0.8 [hover:opacity-80] fg rgb(255, 244, 236) on rgb(24, 10, 0); axe pass 11.48
+ember | /about |   ok 11.5 "Trust & Security" op 0.8 [hover:opacity-80] fg rgb(255, 244, 236) on rgb(24, 10, 0); axe pass 11.48
+ember | /about |   ok 10.95 "What currencies are supported?+" op 0.8 [hover:opacity-80] fg rgb(255, 244, 236) on rgb(34, 18, 0); axe pass 10.97
+ember | /about |   ok 10.95 "How is the health score calculated?+" op 0.8 [hover:opacity-80] fg rgb(255, 244, 236) on rgb(34, 18, 0); axe pass 10.97
+ember | /about |   ok 10.95 "What does the 50/30/20 rule mean?+" op 0.8 [hover:opacity-80] fg rgb(255, 244, 236) on rgb(34, 18, 0); axe pass 10.97
+ember | /about |   ok 10.95 "How do I record a debt payment?+" op 0.8 [hover:opacity-80] fg rgb(255, 244, 236) on rgb(34, 18, 0); axe pass 10.97
+ember | /privacy | at rest dimmed: none | axe at rest: none
+ember | /security | at rest dimmed: none | axe at rest: none
+ember | /terms | at rest dimmed: none | axe at rest: none
+ivory | /sign-in | at rest dimmed: none | axe at rest: none
+ivory | /sign-in |   ok 5.83 "Sign in" op 0.9 [hover:opacity-90] fg rgb(245, 241, 235) on rgb(237, 232, 225) +1 tint; axe pass 5.82
+ivory | /sign-in |   ok 8.97 "How your data is stored" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(245, 241, 235); axe pass 8.96
+ivory | /sign-up | at rest dimmed: none | axe at rest: none
+ivory | /sign-up |   ok 5.8 "Create account" op 0.9 [hover:opacity-90] fg rgb(245, 241, 235) on rgb(237, 232, 225) +1 tint; axe pass 5.79
+ivory | /recover | at rest dimmed: none | axe at rest: none
+ivory | /recover |   ok 5.8 "Reset password" op 0.9 [hover:opacity-90] fg rgb(245, 241, 235) on rgb(237, 232, 225) +1 tint; axe pass 5.79
+ivory | /about | at rest dimmed: none | axe at rest: none
+ivory | /about |   ok 8.97 "Privacy Policy" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(245, 241, 235); axe pass 8.96
+ivory | /about |   ok 8.97 "Trust & Security" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(245, 241, 235); axe pass 8.96
+ivory | /about |   ok 8.52 "What currencies are supported?+" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225); axe pass 8.53
+ivory | /about |   ok 8.52 "How is the health score calculated?+" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225); axe pass 8.53
+ivory | /about |   ok 8.52 "What does the 50/30/20 rule mean?+" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225); axe pass 8.53
+ivory | /about |   ok 8.52 "How do I record a debt payment?+" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225); axe pass 8.53
+ivory | /privacy | at rest dimmed: none | axe at rest: none
+ivory | /security | at rest dimmed: none | axe at rest: none
+ivory | /terms | at rest dimmed: none | axe at rest: none
+ledger | Home before the seed (checklist) | at rest dimmed: none | axe at rest: none
+ledger | Home before the seed (checklist) |   ok 8.58 "1Set your monthly incomeUnlocks your health " op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 5.3
+ledger | Home before the seed (checklist) |   ok 8.58 "2Log your first transactionReal spending, no" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 5.3
+ledger | Home before the seed (checklist) |   ok 8.58 "3Come back to OverviewSee your health score " op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 5.3
+ledger | Overview | at rest dimmed: none | axe at rest: none
+ledger | Overview |   ok 8.5 "Safety net is only 6% funded→" op 0.8 (set) [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44); axe pass 7.64
+ledger | Overview |   ok 8.5 "Dune rent is 6 payments overdue→" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44); axe pass 7.64
+ledger | Budget | at rest dimmed: none | axe at rest: none
+ledger | Setup | at rest dimmed: none | axe at rest: none
+ledger | My Finances | at rest dimmed: none | axe at rest: none
+ledger | Transactions | at rest dimmed: none | axe at rest: none
+ledger | Categories | at rest dimmed: none | axe at rest: none
+ledger | Goals | at rest dimmed: none | axe at rest: none
+ledger | Wishlist | at rest dimmed: none | axe at rest: none
+ledger | Debts | at rest dimmed: none | axe at rest: none
+ledger | Recurring | at rest dimmed: none | axe at rest: none
+ledger | Projections | at rest dimmed: none | axe at rest: none
+ledger | Statistics | at rest dimmed: none | axe at rest: none
+ledger | Journey | at rest dimmed: none | axe at rest: none
+ledger | Currency | at rest dimmed: none | axe at rest: none
+ledger | Trips | at rest dimmed: none | axe at rest: none
+ledger | Balance Check | at rest dimmed: none | axe at rest: none
+ledger | Balance Check |   ok 8.08 "Update" op 0.9 (set) [hover:opacity-90] fg rgb(11, 31, 30) on rgb(22, 64, 58) +1 tint; axe pass 8.1
+ledger | Categories, a custom one | at rest dimmed: none | axe at rest: none
+ledger | Debts, the paid-off card | at rest dimmed: none | axe at rest: none
+ledger | Profile (from the account button) | at rest dimmed: none | axe at rest: none
+ledger | Profile (from the account button) |   ok 10.35 "LedgerForest green, the classic" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 6.79
+ledger | Profile (from the account button) |   ok 13.17 "MidnightNavy blue, Wall Street" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 6.54
+ledger | Profile (from the account button) |   ok 12.49 "ObsidianWarm black, premium" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 6.83
+ledger | Profile (from the account button) |   ok 13.38 "AuroraVivid violet, electric" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 5.42
+ledger | Profile (from the account button) |   ok 13.1 "EmberFlame orange, bold" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 5.79
+ledger | Profile (from the account button) |   UNDER 1.07 "IvoryClean white, light mode" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 5.87
+ledger | Profile (from the account button) |   ok 8.08 "Save changes" op 0.9 [hover:opacity-90] fg rgb(11, 31, 30) on rgb(17, 48, 44) +1 tint; axe pass 8.03
+ledger | Profile (from the account button) |   ok 7.53 "Generate new recovery code" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 7.58
+ledger | Profile (from the account button) |   ok 7.53 "Sign out" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 7.58
+ledger | Profile (from the account button) |   ok 7.2 "About ESSA · FAQ · Contact→" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 7.17
+ledger | Profile (from the account button) |   ok 7.2 "Trust & Security→" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 7.17
+ledger | Profile (from the account button) |   ok 7.53 "⬇ Download my data" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 7.58
+ledger | Profile (from the account button) |   ok 7.53 "⬇ Download as PDF" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 7.58
+ledger | Profile (from the account button) |   ok 7.53 "📁 Import from file" op 0.9 (set) [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 7.58
+ledger | Profile (from the account button) |   ok 7.53 "Ask this browser to keep it" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 7.58
+ledger | Profile (from the account button) |   ok 5.4 "Reset all data" op 0.9 [hover:opacity-90] fg rgb(244, 170, 160) on rgb(17, 48, 44) +1 tint; axe pass 5.41
+ledger | Profile (from the account button) |   ok 5.4 "Delete account & all data" op 0.9 [hover:opacity-90] fg rgb(244, 170, 160) on rgb(17, 48, 44) +1 tint; axe pass 5.41
+ledger | My Finances, Goals | at rest dimmed: none | axe at rest: none
+ledger | My Finances, Debts | at rest dimmed: none | axe at rest: none
+ledger | My Finances, Recurring | at rest dimmed: none | axe at rest: none
+ledger | My Finances, Other Assets | at rest dimmed: none | axe at rest: none
+ledger | Edit asset | at rest dimmed: none | axe at rest: none
+ledger | Edit asset |   ok 8.08 "Save" op 0.9 [hover:opacity-90] fg rgb(11, 31, 30) on rgb(17, 48, 44) +1 tint; axe pass 8.03
+ledger | Edit goal | at rest dimmed: none | axe at rest: none
+ledger | Edit goal |   ok 8.08 "Save" op 0.9 [hover:opacity-90] fg rgb(11, 31, 30) on rgb(17, 48, 44) +1 tint; axe pass 8.03
+ledger | Edit debt | at rest dimmed: none | axe at rest: none
+ledger | Edit debt |   ok 8.08 "Save" op 0.9 [hover:opacity-90] fg rgb(11, 31, 30) on rgb(17, 48, 44) +1 tint; axe pass 8.03
+ledger | Record a payment | at rest dimmed: none | axe at rest: none
+ledger | Record a payment |   ok 8.08 "Save" op 0.9 [hover:opacity-90] fg rgb(11, 31, 30) on rgb(17, 48, 44) +1 tint; axe pass 8.03
+ledger | Edit recurring | at rest dimmed: none | axe at rest: none
+ledger | Edit recurring |   ok 8.08 "Save" op 0.9 [hover:opacity-90] fg rgb(11, 31, 30) on rgb(17, 48, 44) +1 tint; axe pass 8.03
+ledger | Edit entry | at rest dimmed: none | axe at rest: none
+ledger | Edit entry |   ok 8.08 "Save" op 0.9 [hover:opacity-90] fg rgb(11, 31, 30) on rgb(17, 48, 44) +1 tint; axe pass 8.03
+ledger | Goals, Add payment open | at rest dimmed: none | axe at rest: none
+ledger | Profile, delete open | at rest dimmed: none | axe at rest: none
+ledger | Profile, delete open |   ok 10.35 "LedgerForest green, the classic" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 6.79
+ledger | Profile, delete open |   ok 13.17 "MidnightNavy blue, Wall Street" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 6.54
+ledger | Profile, delete open |   ok 12.49 "ObsidianWarm black, premium" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 6.83
+ledger | Profile, delete open |   ok 13.38 "AuroraVivid violet, electric" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 5.42
+ledger | Profile, delete open |   ok 13.1 "EmberFlame orange, bold" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 5.79
+ledger | Profile, delete open |   UNDER 1.07 "IvoryClean white, light mode" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 5.87
+ledger | Profile, delete open |   ok 8.08 "Save changes" op 0.9 [hover:opacity-90] fg rgb(11, 31, 30) on rgb(17, 48, 44) +1 tint; axe pass 8.03
+ledger | Profile, delete open |   ok 7.53 "Generate new recovery code" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 7.58
+ledger | Profile, delete open |   ok 7.53 "Sign out" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 7.58
+ledger | Profile, delete open |   ok 7.2 "About ESSA · FAQ · Contact→" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 7.17
+ledger | Profile, delete open |   ok 7.2 "Trust & Security→" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 7.17
+ledger | Profile, delete open |   ok 7.53 "⬇ Download my data" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 7.58
+ledger | Profile, delete open |   ok 7.53 "⬇ Download as PDF" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 7.58
+ledger | Profile, delete open |   ok 7.53 "📁 Import from file" op 0.9 (set) [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 7.58
+ledger | Profile, delete open |   ok 7.53 "Ask this browser to keep it" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 7.58
+ledger | Profile, delete open |   ok 5.4 "Reset all data" op 0.9 [hover:opacity-90] fg rgb(244, 170, 160) on rgb(17, 48, 44) +1 tint; axe pass 5.41
+midnight | Overview | at rest dimmed: none | axe at rest: none
+midnight | Overview |   ok 9.84 "Safety net is only 6% funded→" op 0.8 (set) [hover:opacity-80] fg rgb(228, 232, 248) on rgb(12, 18, 48); axe pass 9.25
+midnight | Overview |   ok 9.84 "Dune rent is 6 payments overdue→" op 0.8 [hover:opacity-80] fg rgb(228, 232, 248) on rgb(12, 18, 48); axe pass 9.25
+midnight | Budget | at rest dimmed: none | axe at rest: none
+midnight | Setup | at rest dimmed: none | axe at rest: none
+midnight | My Finances | at rest dimmed: none | axe at rest: none
+midnight | Transactions | at rest dimmed: none | axe at rest: none
+midnight | Categories | at rest dimmed: none | axe at rest: none
+midnight | Goals | at rest dimmed: none | axe at rest: none
+midnight | Wishlist | at rest dimmed: none | axe at rest: none
+midnight | Debts | at rest dimmed: none | axe at rest: none
+midnight | Recurring | at rest dimmed: none | axe at rest: none
+midnight | Projections | at rest dimmed: none | axe at rest: none
+midnight | Statistics | at rest dimmed: none | axe at rest: none
+midnight | Journey | at rest dimmed: none | axe at rest: none
+midnight | Currency | at rest dimmed: none | axe at rest: none
+midnight | Trips | at rest dimmed: none | axe at rest: none
+midnight | Balance Check | at rest dimmed: none | axe at rest: none
+midnight | Balance Check |   ok 6.92 "Update" op 0.9 (set) [hover:opacity-90] fg rgb(7, 11, 30) on rgb(17, 24, 64) +1 tint; axe pass 6.93
+midnight | Categories, a custom one | at rest dimmed: none | axe at rest: none
+midnight | Debts, the paid-off card | at rest dimmed: none | axe at rest: none
+midnight | Profile (from the account button) | at rest dimmed: none | axe at rest: none
+midnight | Profile (from the account button) |   ok 9.78 "LedgerForest green, the classic" op 0.9 [hover:opacity-90] fg rgb(228, 232, 248) on rgb(12, 18, 48) +1 tint; axe pass 6.81
+midnight | Profile (from the account button) |   ok 12.26 "MidnightNavy blue, Wall Street" op 0.9 [hover:opacity-90] fg rgb(228, 232, 248) on rgb(12, 18, 48) +1 tint; axe pass 6.48
+midnight | Profile (from the account button) |   ok 11.69 "ObsidianWarm black, premium" op 0.9 [hover:opacity-90] fg rgb(228, 232, 248) on rgb(12, 18, 48) +1 tint; axe pass 6.79
+midnight | Profile (from the account button) |   ok 12.44 "AuroraVivid violet, electric" op 0.9 [hover:opacity-90] fg rgb(228, 232, 248) on rgb(12, 18, 48) +1 tint; axe pass 5.4
+midnight | Profile (from the account button) |   ok 12.21 "EmberFlame orange, bold" op 0.9 [hover:opacity-90] fg rgb(228, 232, 248) on rgb(12, 18, 48) +1 tint; axe pass 5.78
+midnight | Profile (from the account button) |   UNDER 1 "IvoryClean white, light mode" op 0.9 [hover:opacity-90] fg rgb(228, 232, 248) on rgb(12, 18, 48) +1 tint; axe pass 5.99
+midnight | Profile (from the account button) |   ok 6.89 "Save changes" op 0.9 [hover:opacity-90] fg rgb(7, 11, 30) on rgb(12, 18, 48) +1 tint; axe pass 6.84
+midnight | Profile (from the account button) |   ok 10.2 "Generate new recovery code" op 0.9 [hover:opacity-90] fg rgb(228, 232, 248) on rgb(12, 18, 48) +1 tint; axe pass 10.22
+midnight | Profile (from the account button) |   ok 10.2 "Sign out" op 0.9 [hover:opacity-90] fg rgb(228, 232, 248) on rgb(12, 18, 48) +1 tint; axe pass 10.22
+midnight | Profile (from the account button) |   ok 9.31 "About ESSA · FAQ · Contact→" op 0.8 [hover:opacity-80] fg rgb(228, 232, 248) on rgb(12, 18, 48) +1 tint; axe pass 9.28
+midnight | Profile (from the account button) |   ok 9.31 "Trust & Security→" op 0.8 [hover:opacity-80] fg rgb(228, 232, 248) on rgb(12, 18, 48) +1 tint; axe pass 9.28
+midnight | Profile (from the account button) |   ok 10.2 "⬇ Download my data" op 0.9 [hover:opacity-90] fg rgb(228, 232, 248) on rgb(12, 18, 48) +1 tint; axe pass 10.22
+midnight | Profile (from the account button) |   ok 10.2 "⬇ Download as PDF" op 0.9 [hover:opacity-90] fg rgb(228, 232, 248) on rgb(12, 18, 48) +1 tint; axe pass 10.22
+midnight | Profile (from the account button) |   ok 10.2 "📁 Import from file" op 0.9 (set) [hover:opacity-90] fg rgb(228, 232, 248) on rgb(12, 18, 48) +1 tint; axe pass 10.22
+midnight | Profile (from the account button) |   ok 10.2 "Ask this browser to keep it" op 0.9 [hover:opacity-90] fg rgb(228, 232, 248) on rgb(12, 18, 48) +1 tint; axe pass 10.22
+midnight | Profile (from the account button) |   ok 5.16 "Reset all data" op 0.9 [hover:opacity-90] fg rgb(255, 112, 112) on rgb(12, 18, 48) +1 tint; axe pass 5.17
+midnight | Profile (from the account button) |   ok 5.16 "Delete account & all data" op 0.9 [hover:opacity-90] fg rgb(255, 112, 112) on rgb(12, 18, 48) +1 tint; axe pass 5.17
+midnight | My Finances, Goals | at rest dimmed: none | axe at rest: none
+midnight | My Finances, Debts | at rest dimmed: none | axe at rest: none
+midnight | My Finances, Recurring | at rest dimmed: none | axe at rest: none
+midnight | My Finances, Other Assets | at rest dimmed: none | axe at rest: none
+midnight | Edit asset | at rest dimmed: none | axe at rest: none
+midnight | Edit asset |   ok 6.89 "Save" op 0.9 [hover:opacity-90] fg rgb(7, 11, 30) on rgb(12, 18, 48) +1 tint; axe pass 6.84
+midnight | Edit goal | at rest dimmed: none | axe at rest: none
+midnight | Edit goal |   ok 6.89 "Save" op 0.9 [hover:opacity-90] fg rgb(7, 11, 30) on rgb(12, 18, 48) +1 tint; axe pass 6.84
+midnight | Edit debt | at rest dimmed: none | axe at rest: none
+midnight | Edit debt |   ok 6.89 "Save" op 0.9 [hover:opacity-90] fg rgb(7, 11, 30) on rgb(12, 18, 48) +1 tint; axe pass 6.84
+midnight | Record a payment | at rest dimmed: none | axe at rest: none
+midnight | Record a payment |   ok 6.89 "Save" op 0.9 [hover:opacity-90] fg rgb(7, 11, 30) on rgb(12, 18, 48) +1 tint; axe pass 6.84
+midnight | Edit recurring | at rest dimmed: none | axe at rest: none
+midnight | Edit recurring |   ok 6.89 "Save" op 0.9 [hover:opacity-90] fg rgb(7, 11, 30) on rgb(12, 18, 48) +1 tint; axe pass 6.84
+midnight | Edit entry | at rest dimmed: none | axe at rest: none
+midnight | Edit entry |   ok 6.89 "Save" op 0.9 [hover:opacity-90] fg rgb(7, 11, 30) on rgb(12, 18, 48) +1 tint; axe pass 6.84
+midnight | Goals, Add payment open | at rest dimmed: none | axe at rest: none
+midnight | Profile, delete open | at rest dimmed: none | axe at rest: none
+midnight | Profile, delete open |   ok 9.78 "LedgerForest green, the classic" op 0.9 [hover:opacity-90] fg rgb(228, 232, 248) on rgb(12, 18, 48) +1 tint; axe pass 6.81
+midnight | Profile, delete open |   ok 12.26 "MidnightNavy blue, Wall Street" op 0.9 [hover:opacity-90] fg rgb(228, 232, 248) on rgb(12, 18, 48) +1 tint; axe pass 6.48
+midnight | Profile, delete open |   ok 11.69 "ObsidianWarm black, premium" op 0.9 [hover:opacity-90] fg rgb(228, 232, 248) on rgb(12, 18, 48) +1 tint; axe pass 6.79
+midnight | Profile, delete open |   ok 12.44 "AuroraVivid violet, electric" op 0.9 [hover:opacity-90] fg rgb(228, 232, 248) on rgb(12, 18, 48) +1 tint; axe pass 5.4
+midnight | Profile, delete open |   ok 12.21 "EmberFlame orange, bold" op 0.9 [hover:opacity-90] fg rgb(228, 232, 248) on rgb(12, 18, 48) +1 tint; axe pass 5.78
+midnight | Profile, delete open |   UNDER 1 "IvoryClean white, light mode" op 0.9 [hover:opacity-90] fg rgb(228, 232, 248) on rgb(12, 18, 48) +1 tint; axe pass 5.99
+midnight | Profile, delete open |   ok 6.89 "Save changes" op 0.9 [hover:opacity-90] fg rgb(7, 11, 30) on rgb(12, 18, 48) +1 tint; axe pass 6.84
+midnight | Profile, delete open |   ok 10.2 "Generate new recovery code" op 0.9 [hover:opacity-90] fg rgb(228, 232, 248) on rgb(12, 18, 48) +1 tint; axe pass 10.22
+midnight | Profile, delete open |   ok 10.2 "Sign out" op 0.9 [hover:opacity-90] fg rgb(228, 232, 248) on rgb(12, 18, 48) +1 tint; axe pass 10.22
+midnight | Profile, delete open |   ok 9.31 "About ESSA · FAQ · Contact→" op 0.8 [hover:opacity-80] fg rgb(228, 232, 248) on rgb(12, 18, 48) +1 tint; axe pass 9.28
+midnight | Profile, delete open |   ok 9.31 "Trust & Security→" op 0.8 [hover:opacity-80] fg rgb(228, 232, 248) on rgb(12, 18, 48) +1 tint; axe pass 9.28
+midnight | Profile, delete open |   ok 10.2 "⬇ Download my data" op 0.9 [hover:opacity-90] fg rgb(228, 232, 248) on rgb(12, 18, 48) +1 tint; axe pass 10.22
+midnight | Profile, delete open |   ok 10.2 "⬇ Download as PDF" op 0.9 [hover:opacity-90] fg rgb(228, 232, 248) on rgb(12, 18, 48) +1 tint; axe pass 10.22
+midnight | Profile, delete open |   ok 10.2 "📁 Import from file" op 0.9 (set) [hover:opacity-90] fg rgb(228, 232, 248) on rgb(12, 18, 48) +1 tint; axe pass 10.22
+midnight | Profile, delete open |   ok 10.2 "Ask this browser to keep it" op 0.9 [hover:opacity-90] fg rgb(228, 232, 248) on rgb(12, 18, 48) +1 tint; axe pass 10.22
+midnight | Profile, delete open |   ok 5.16 "Reset all data" op 0.9 [hover:opacity-90] fg rgb(255, 112, 112) on rgb(12, 18, 48) +1 tint; axe pass 5.17
+obsidian | Overview | at rest dimmed: none | axe at rest: none
+obsidian | Overview |   ok 9.86 "Safety net is only 6% funded→" op 0.8 (set) [hover:opacity-80] fg rgb(240, 237, 232) on rgb(28, 26, 23); axe pass 9.14
+obsidian | Overview |   ok 9.86 "Dune rent is 6 payments overdue→" op 0.8 [hover:opacity-80] fg rgb(240, 237, 232) on rgb(28, 26, 23); axe pass 9.14
+obsidian | Budget | at rest dimmed: none | axe at rest: none
+obsidian | Setup | at rest dimmed: none | axe at rest: none
+obsidian | My Finances | at rest dimmed: none | axe at rest: none
+obsidian | Transactions | at rest dimmed: none | axe at rest: none
+obsidian | Categories | at rest dimmed: none | axe at rest: none
+obsidian | Goals | at rest dimmed: none | axe at rest: none
+obsidian | Wishlist | at rest dimmed: none | axe at rest: none
+obsidian | Debts | at rest dimmed: none | axe at rest: none
+obsidian | Recurring | at rest dimmed: none | axe at rest: none
+obsidian | Projections | at rest dimmed: none | axe at rest: none
+obsidian | Statistics | at rest dimmed: none | axe at rest: none
+obsidian | Journey | at rest dimmed: none | axe at rest: none
+obsidian | Currency | at rest dimmed: none | axe at rest: none
+obsidian | Trips | at rest dimmed: none | axe at rest: none
+obsidian | Balance Check | at rest dimmed: none | axe at rest: none
+obsidian | Balance Check |   ok 7.29 "Update" op 0.9 (set) [hover:opacity-90] fg rgb(19, 17, 15) on rgb(36, 34, 32) +1 tint; axe pass 7.26
+obsidian | Categories, a custom one | at rest dimmed: none | axe at rest: none
+obsidian | Debts, the paid-off card | at rest dimmed: none | axe at rest: none
+obsidian | Profile (from the account button) | at rest dimmed: none | axe at rest: none
+obsidian | Profile (from the account button) |   ok 10.2 "LedgerForest green, the classic" op 0.9 [hover:opacity-90] fg rgb(240, 237, 232) on rgb(28, 26, 23) +1 tint; axe pass 6.81
+obsidian | Profile (from the account button) |   ok 12.85 "MidnightNavy blue, Wall Street" op 0.9 [hover:opacity-90] fg rgb(240, 237, 232) on rgb(28, 26, 23) +1 tint; axe pass 6.49
+obsidian | Profile (from the account button) |   ok 12.2 "ObsidianWarm black, premium" op 0.9 [hover:opacity-90] fg rgb(240, 237, 232) on rgb(28, 26, 23) +1 tint; axe pass 6.72
+obsidian | Profile (from the account button) |   ok 13.03 "AuroraVivid violet, electric" op 0.9 [hover:opacity-90] fg rgb(240, 237, 232) on rgb(28, 26, 23) +1 tint; axe pass 5.41
+obsidian | Profile (from the account button) |   ok 12.74 "EmberFlame orange, bold" op 0.9 [hover:opacity-90] fg rgb(240, 237, 232) on rgb(28, 26, 23) +1 tint; axe pass 5.8
+obsidian | Profile (from the account button) |   UNDER 1.04 "IvoryClean white, light mode" op 0.9 [hover:opacity-90] fg rgb(240, 237, 232) on rgb(28, 26, 23) +1 tint; axe pass 6
+obsidian | Profile (from the account button) |   ok 7.28 "Save changes" op 0.9 [hover:opacity-90] fg rgb(19, 17, 15) on rgb(28, 26, 23) +1 tint; axe pass 7.23
+obsidian | Profile (from the account button) |   ok 9.58 "Generate new recovery code" op 0.9 [hover:opacity-90] fg rgb(240, 237, 232) on rgb(28, 26, 23) +1 tint; axe pass 9.56
+obsidian | Profile (from the account button) |   ok 9.58 "Sign out" op 0.9 [hover:opacity-90] fg rgb(240, 237, 232) on rgb(28, 26, 23) +1 tint; axe pass 9.56
+obsidian | Profile (from the account button) |   ok 9.18 "About ESSA · FAQ · Contact→" op 0.8 [hover:opacity-80] fg rgb(240, 237, 232) on rgb(28, 26, 23) +1 tint; axe pass 9.24
+obsidian | Profile (from the account button) |   ok 9.18 "Trust & Security→" op 0.8 [hover:opacity-80] fg rgb(240, 237, 232) on rgb(28, 26, 23) +1 tint; axe pass 9.24
+obsidian | Profile (from the account button) |   ok 9.58 "⬇ Download my data" op 0.9 [hover:opacity-90] fg rgb(240, 237, 232) on rgb(28, 26, 23) +1 tint; axe pass 9.56
+obsidian | Profile (from the account button) |   ok 9.58 "⬇ Download as PDF" op 0.9 [hover:opacity-90] fg rgb(240, 237, 232) on rgb(28, 26, 23) +1 tint; axe pass 9.56
+obsidian | Profile (from the account button) |   ok 9.58 "📁 Import from file" op 0.9 (set) [hover:opacity-90] fg rgb(240, 237, 232) on rgb(28, 26, 23) +1 tint; axe pass 9.56
+obsidian | Profile (from the account button) |   ok 9.58 "Ask this browser to keep it" op 0.9 [hover:opacity-90] fg rgb(240, 237, 232) on rgb(28, 26, 23) +1 tint; axe pass 9.56
+obsidian | Profile (from the account button) |   ok 5 "Reset all data" op 0.9 [hover:opacity-90] fg rgb(255, 118, 118) on rgb(28, 26, 23) +1 tint; axe pass 4.99
+obsidian | Profile (from the account button) |   ok 5 "Delete account & all data" op 0.9 [hover:opacity-90] fg rgb(255, 118, 118) on rgb(28, 26, 23) +1 tint; axe pass 4.99
+obsidian | My Finances, Goals | at rest dimmed: none | axe at rest: none
+obsidian | My Finances, Debts | at rest dimmed: none | axe at rest: none
+obsidian | My Finances, Recurring | at rest dimmed: none | axe at rest: none
+obsidian | My Finances, Other Assets | at rest dimmed: none | axe at rest: none
+obsidian | Edit asset | at rest dimmed: none | axe at rest: none
+obsidian | Edit asset |   ok 7.28 "Save" op 0.9 [hover:opacity-90] fg rgb(19, 17, 15) on rgb(28, 26, 23) +1 tint; axe pass 7.23
+obsidian | Edit goal | at rest dimmed: none | axe at rest: none
+obsidian | Edit goal |   ok 7.28 "Save" op 0.9 [hover:opacity-90] fg rgb(19, 17, 15) on rgb(28, 26, 23) +1 tint; axe pass 7.23
+obsidian | Edit debt | at rest dimmed: none | axe at rest: none
+obsidian | Edit debt |   ok 7.28 "Save" op 0.9 [hover:opacity-90] fg rgb(19, 17, 15) on rgb(28, 26, 23) +1 tint; axe pass 7.23
+obsidian | Record a payment | at rest dimmed: none | axe at rest: none
+obsidian | Record a payment |   ok 7.28 "Save" op 0.9 [hover:opacity-90] fg rgb(19, 17, 15) on rgb(28, 26, 23) +1 tint; axe pass 7.23
+obsidian | Edit recurring | at rest dimmed: none | axe at rest: none
+obsidian | Edit recurring |   ok 7.28 "Save" op 0.9 [hover:opacity-90] fg rgb(19, 17, 15) on rgb(28, 26, 23) +1 tint; axe pass 7.23
+obsidian | Edit entry | at rest dimmed: none | axe at rest: none
+obsidian | Edit entry |   ok 7.28 "Save" op 0.9 [hover:opacity-90] fg rgb(19, 17, 15) on rgb(28, 26, 23) +1 tint; axe pass 7.23
+obsidian | Goals, Add payment open | at rest dimmed: none | axe at rest: none
+obsidian | Profile, delete open | at rest dimmed: none | axe at rest: none
+obsidian | Profile, delete open |   ok 10.2 "LedgerForest green, the classic" op 0.9 [hover:opacity-90] fg rgb(240, 237, 232) on rgb(28, 26, 23) +1 tint; axe pass 6.81
+obsidian | Profile, delete open |   ok 12.85 "MidnightNavy blue, Wall Street" op 0.9 [hover:opacity-90] fg rgb(240, 237, 232) on rgb(28, 26, 23) +1 tint; axe pass 6.49
+obsidian | Profile, delete open |   ok 12.2 "ObsidianWarm black, premium" op 0.9 [hover:opacity-90] fg rgb(240, 237, 232) on rgb(28, 26, 23) +1 tint; axe pass 6.72
+obsidian | Profile, delete open |   ok 13.03 "AuroraVivid violet, electric" op 0.9 [hover:opacity-90] fg rgb(240, 237, 232) on rgb(28, 26, 23) +1 tint; axe pass 5.41
+obsidian | Profile, delete open |   ok 12.74 "EmberFlame orange, bold" op 0.9 [hover:opacity-90] fg rgb(240, 237, 232) on rgb(28, 26, 23) +1 tint; axe pass 5.8
+obsidian | Profile, delete open |   UNDER 1.04 "IvoryClean white, light mode" op 0.9 [hover:opacity-90] fg rgb(240, 237, 232) on rgb(28, 26, 23) +1 tint; axe pass 6
+obsidian | Profile, delete open |   ok 7.28 "Save changes" op 0.9 [hover:opacity-90] fg rgb(19, 17, 15) on rgb(28, 26, 23) +1 tint; axe pass 7.23
+obsidian | Profile, delete open |   ok 9.58 "Generate new recovery code" op 0.9 [hover:opacity-90] fg rgb(240, 237, 232) on rgb(28, 26, 23) +1 tint; axe pass 9.56
+obsidian | Profile, delete open |   ok 9.58 "Sign out" op 0.9 [hover:opacity-90] fg rgb(240, 237, 232) on rgb(28, 26, 23) +1 tint; axe pass 9.56
+obsidian | Profile, delete open |   ok 9.18 "About ESSA · FAQ · Contact→" op 0.8 [hover:opacity-80] fg rgb(240, 237, 232) on rgb(28, 26, 23) +1 tint; axe pass 9.24
+obsidian | Profile, delete open |   ok 9.18 "Trust & Security→" op 0.8 [hover:opacity-80] fg rgb(240, 237, 232) on rgb(28, 26, 23) +1 tint; axe pass 9.24
+obsidian | Profile, delete open |   ok 9.58 "⬇ Download my data" op 0.9 [hover:opacity-90] fg rgb(240, 237, 232) on rgb(28, 26, 23) +1 tint; axe pass 9.56
+obsidian | Profile, delete open |   ok 9.58 "⬇ Download as PDF" op 0.9 [hover:opacity-90] fg rgb(240, 237, 232) on rgb(28, 26, 23) +1 tint; axe pass 9.56
+obsidian | Profile, delete open |   ok 9.58 "📁 Import from file" op 0.9 (set) [hover:opacity-90] fg rgb(240, 237, 232) on rgb(28, 26, 23) +1 tint; axe pass 9.56
+obsidian | Profile, delete open |   ok 9.58 "Ask this browser to keep it" op 0.9 [hover:opacity-90] fg rgb(240, 237, 232) on rgb(28, 26, 23) +1 tint; axe pass 9.56
+obsidian | Profile, delete open |   ok 5 "Reset all data" op 0.9 [hover:opacity-90] fg rgb(255, 118, 118) on rgb(28, 26, 23) +1 tint; axe pass 4.99
+aurora | Overview | at rest dimmed: none | axe at rest: none
+aurora | Overview |   ok 10.65 "Safety net is only 6% funded→" op 0.8 (set) [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40); axe pass 10.01
+aurora | Overview |   ok 10.65 "Dune rent is 6 payments overdue→" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40); axe pass 10.01
+aurora | Budget | at rest dimmed: none | axe at rest: none
+aurora | Setup | at rest dimmed: none | axe at rest: none
+aurora | My Finances | at rest dimmed: none | axe at rest: none
+aurora | Transactions | at rest dimmed: none | axe at rest: none
+aurora | Categories | at rest dimmed: none | axe at rest: none
+aurora | Goals | at rest dimmed: none | axe at rest: none
+aurora | Wishlist | at rest dimmed: none | axe at rest: none
+aurora | Debts | at rest dimmed: none | axe at rest: none
+aurora | Recurring | at rest dimmed: none | axe at rest: none
+aurora | Projections | at rest dimmed: none | axe at rest: none
+aurora | Statistics | at rest dimmed: none | axe at rest: none
+aurora | Journey | at rest dimmed: none | axe at rest: none
+aurora | Currency | at rest dimmed: none | axe at rest: none
+aurora | Trips | at rest dimmed: none | axe at rest: none
+aurora | Balance Check | at rest dimmed: none | axe at rest: none
+aurora | Balance Check |   ok 5.7 "Update" op 0.9 [hover:opacity-90] fg rgb(12, 8, 24) on rgb(26, 21, 52) +1 tint; axe pass 6.76
+aurora | Categories, a custom one | at rest dimmed: none | axe at rest: none
+aurora | Debts, the paid-off card | at rest dimmed: none | axe at rest: none
+aurora | Profile (from the account button) | at rest dimmed: none | axe at rest: none
+aurora | Profile (from the account button) |   ok 10.49 "LedgerForest green, the classic" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 6.82
+aurora | Profile (from the account button) |   ok 13.13 "MidnightNavy blue, Wall Street" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 6.48
+aurora | Profile (from the account button) |   ok 12.52 "ObsidianWarm black, premium" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 6.71
+aurora | Profile (from the account button) |   ok 13.32 "AuroraVivid violet, electric" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 5.4
+aurora | Profile (from the account button) |   ok 13.06 "EmberFlame orange, bold" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 5.76
+aurora | Profile (from the account button) |   UNDER 1.07 "IvoryClean white, light mode" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 6.02
+aurora | Profile (from the account button) |   ok 5.67 "Save changes" op 0.9 [hover:opacity-90] fg rgb(12, 8, 24) on rgb(19, 15, 40) +1 tint; axe pass 5.68
+aurora | Profile (from the account button) |   ok 11.2 "Generate new recovery code" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 11.26
+aurora | Profile (from the account button) |   ok 11.2 "Sign out" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 11.26
+aurora | Profile (from the account button) |   ok 10.13 "About ESSA · FAQ · Contact→" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 10.06
+aurora | Profile (from the account button) |   ok 10.13 "Trust & Security→" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 10.06
+aurora | Profile (from the account button) |   ok 11.2 "⬇ Download my data" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 11.26
+aurora | Profile (from the account button) |   ok 11.2 "⬇ Download as PDF" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 11.26
+aurora | Profile (from the account button) |   ok 11.2 "📁 Import from file" op 0.9 (set) [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 11.26
+aurora | Profile (from the account button) |   ok 11.2 "Ask this browser to keep it" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 11.26
+aurora | Profile (from the account button) |   ok 4.86 "Reset all data" op 0.9 [hover:opacity-90] fg rgb(255, 91, 151) on rgb(19, 15, 40) +1 tint; axe pass 4.85
+aurora | Profile (from the account button) |   ok 4.86 "Delete account & all data" op 0.9 [hover:opacity-90] fg rgb(255, 91, 151) on rgb(19, 15, 40) +1 tint; axe pass 4.85
+aurora | My Finances, Goals | at rest dimmed: none | axe at rest: none
+aurora | My Finances, Debts | at rest dimmed: none | axe at rest: none
+aurora | My Finances, Recurring | at rest dimmed: none | axe at rest: none
+aurora | My Finances, Other Assets | at rest dimmed: none | axe at rest: none
+aurora | Edit asset | at rest dimmed: none | axe at rest: none
+aurora | Edit asset |   ok 5.67 "Save" op 0.9 [hover:opacity-90] fg rgb(12, 8, 24) on rgb(19, 15, 40) +1 tint; axe pass 5.68
+aurora | Edit goal | at rest dimmed: none | axe at rest: none
+aurora | Edit goal |   ok 5.67 "Save" op 0.9 [hover:opacity-90] fg rgb(12, 8, 24) on rgb(19, 15, 40) +1 tint; axe pass 5.68
+aurora | Edit debt | at rest dimmed: none | axe at rest: none
+aurora | Edit debt |   ok 5.67 "Save" op 0.9 [hover:opacity-90] fg rgb(12, 8, 24) on rgb(19, 15, 40) +1 tint; axe pass 5.68
+aurora | Record a payment | at rest dimmed: none | axe at rest: none
+aurora | Record a payment |   ok 5.67 "Save" op 0.9 [hover:opacity-90] fg rgb(12, 8, 24) on rgb(19, 15, 40) +1 tint; axe pass 5.68
+aurora | Edit recurring | at rest dimmed: none | axe at rest: none
+aurora | Edit recurring |   ok 5.67 "Save" op 0.9 [hover:opacity-90] fg rgb(12, 8, 24) on rgb(19, 15, 40) +1 tint; axe pass 5.68
+aurora | Edit entry | at rest dimmed: none | axe at rest: none
+aurora | Edit entry |   ok 5.67 "Save" op 0.9 [hover:opacity-90] fg rgb(12, 8, 24) on rgb(19, 15, 40) +1 tint; axe pass 5.68
+aurora | Goals, Add payment open | at rest dimmed: none | axe at rest: none
+aurora | Profile, delete open | at rest dimmed: none | axe at rest: none
+aurora | Profile, delete open |   ok 10.49 "LedgerForest green, the classic" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 6.82
+aurora | Profile, delete open |   ok 13.13 "MidnightNavy blue, Wall Street" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 6.48
+aurora | Profile, delete open |   ok 12.52 "ObsidianWarm black, premium" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 6.71
+aurora | Profile, delete open |   ok 13.32 "AuroraVivid violet, electric" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 5.4
+aurora | Profile, delete open |   ok 13.06 "EmberFlame orange, bold" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 5.76
+aurora | Profile, delete open |   UNDER 1.07 "IvoryClean white, light mode" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 6.02
+aurora | Profile, delete open |   ok 5.67 "Save changes" op 0.9 [hover:opacity-90] fg rgb(12, 8, 24) on rgb(19, 15, 40) +1 tint; axe pass 5.68
+aurora | Profile, delete open |   ok 11.2 "Generate new recovery code" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 11.26
+aurora | Profile, delete open |   ok 11.2 "Sign out" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 11.26
+aurora | Profile, delete open |   ok 10.13 "About ESSA · FAQ · Contact→" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 10.06
+aurora | Profile, delete open |   ok 10.13 "Trust & Security→" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 10.06
+aurora | Profile, delete open |   ok 11.2 "⬇ Download my data" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 11.26
+aurora | Profile, delete open |   ok 11.2 "⬇ Download as PDF" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 11.26
+aurora | Profile, delete open |   ok 11.2 "📁 Import from file" op 0.9 (set) [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 11.26
+aurora | Profile, delete open |   ok 11.2 "Ask this browser to keep it" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 11.26
+aurora | Profile, delete open |   ok 4.86 "Reset all data" op 0.9 [hover:opacity-90] fg rgb(255, 91, 151) on rgb(19, 15, 40) +1 tint; axe pass 4.85
+ember | Overview | at rest dimmed: none | axe at rest: none
+ember | Overview |   ok 10.95 "Safety net is only 6% funded→" op 0.8 (set) [hover:opacity-80] fg rgb(255, 244, 236) on rgb(34, 18, 0); axe pass 10.2
+ember | Overview |   ok 10.95 "Dune rent is 6 payments overdue→" op 0.8 [hover:opacity-80] fg rgb(255, 244, 236) on rgb(34, 18, 0); axe pass 10.2
+ember | Budget | at rest dimmed: none | axe at rest: none
+ember | Setup | at rest dimmed: none | axe at rest: none
+ember | My Finances | at rest dimmed: none | axe at rest: none
+ember | Transactions | at rest dimmed: none | axe at rest: none
+ember | Categories | at rest dimmed: none | axe at rest: none
+ember | Goals | at rest dimmed: none | axe at rest: none
+ember | Wishlist | at rest dimmed: none | axe at rest: none
+ember | Debts | at rest dimmed: none | axe at rest: none
+ember | Recurring | at rest dimmed: none | axe at rest: none
+ember | Projections | at rest dimmed: none | axe at rest: none
+ember | Statistics | at rest dimmed: none | axe at rest: none
+ember | Journey | at rest dimmed: none | axe at rest: none
+ember | Currency | at rest dimmed: none | axe at rest: none
+ember | Trips | at rest dimmed: none | axe at rest: none
+ember | Balance Check | at rest dimmed: none | axe at rest: none
+ember | Balance Check |   ok 6.18 "Update" op 0.9 (set) [hover:opacity-90] fg rgb(24, 10, 0) on rgb(44, 24, 0) +1 tint; axe pass 6.17
+ember | Categories, a custom one | at rest dimmed: none | axe at rest: none
+ember | Debts, the paid-off card | at rest dimmed: none | axe at rest: none
+ember | Profile (from the account button) | at rest dimmed: none | axe at rest: none
+ember | Profile (from the account button) |   ok 11.03 "LedgerForest green, the classic" op 0.9 [hover:opacity-90] fg rgb(255, 244, 236) on rgb(34, 18, 0) +1 tint; axe pass 6.81
+ember | Profile (from the account button) |   ok 13.85 "MidnightNavy blue, Wall Street" op 0.9 [hover:opacity-90] fg rgb(255, 244, 236) on rgb(34, 18, 0) +1 tint; axe pass 6.49
+ember | Profile (from the account button) |   ok 13.14 "ObsidianWarm black, premium" op 0.9 [hover:opacity-90] fg rgb(255, 244, 236) on rgb(34, 18, 0) +1 tint; axe pass 6.76
+ember | Profile (from the account button) |   ok 14.03 "AuroraVivid violet, electric" op 0.9 [hover:opacity-90] fg rgb(255, 244, 236) on rgb(34, 18, 0) +1 tint; axe pass 5.4
+ember | Profile (from the account button) |   ok 13.69 "EmberFlame orange, bold" op 0.9 [hover:opacity-90] fg rgb(255, 244, 236) on rgb(34, 18, 0) +1 tint; axe pass 5.81
+ember | Profile (from the account button) |   UNDER 1.12 "IvoryClean white, light mode" op 0.9 [hover:opacity-90] fg rgb(255, 244, 236) on rgb(34, 18, 0) +1 tint; axe pass 6.01
+ember | Profile (from the account button) |   ok 6.16 "Save changes" op 0.9 [hover:opacity-90] fg rgb(24, 10, 0) on rgb(34, 18, 0) +1 tint; axe pass 6.16
+ember | Profile (from the account button) |   ok 11.23 "Generate new recovery code" op 0.9 [hover:opacity-90] fg rgb(255, 244, 236) on rgb(34, 18, 0) +1 tint; axe pass 11.23
+ember | Profile (from the account button) |   ok 11.23 "Sign out" op 0.9 [hover:opacity-90] fg rgb(255, 244, 236) on rgb(34, 18, 0) +1 tint; axe pass 11.23
+ember | Profile (from the account button) |   ok 10.37 "About ESSA · FAQ · Contact→" op 0.8 [hover:opacity-80] fg rgb(255, 244, 236) on rgb(34, 18, 0) +1 tint; axe pass 10.37
+ember | Profile (from the account button) |   ok 10.37 "Trust & Security→" op 0.8 [hover:opacity-80] fg rgb(255, 244, 236) on rgb(34, 18, 0) +1 tint; axe pass 10.37
+ember | Profile (from the account button) |   ok 11.23 "⬇ Download my data" op 0.9 [hover:opacity-90] fg rgb(255, 244, 236) on rgb(34, 18, 0) +1 tint; axe pass 11.23
+ember | Profile (from the account button) |   ok 11.23 "⬇ Download as PDF" op 0.9 [hover:opacity-90] fg rgb(255, 244, 236) on rgb(34, 18, 0) +1 tint; axe pass 11.23
+ember | Profile (from the account button) |   ok 11.23 "📁 Import from file" op 0.9 (set) [hover:opacity-90] fg rgb(255, 244, 236) on rgb(34, 18, 0) +1 tint; axe pass 11.23
+ember | Profile (from the account button) |   ok 11.23 "Ask this browser to keep it" op 0.9 [hover:opacity-90] fg rgb(255, 244, 236) on rgb(34, 18, 0) +1 tint; axe pass 11.23
+ember | Profile (from the account button) |   ok 5.05 "Reset all data" op 0.9 [hover:opacity-90] fg rgb(255, 112, 112) on rgb(34, 18, 0) +1 tint; axe pass 5.05
+ember | Profile (from the account button) |   ok 5.05 "Delete account & all data" op 0.9 [hover:opacity-90] fg rgb(255, 112, 112) on rgb(34, 18, 0) +1 tint; axe pass 5.05
+ember | My Finances, Goals | at rest dimmed: none | axe at rest: none
+ember | My Finances, Debts | at rest dimmed: none | axe at rest: none
+ember | My Finances, Recurring | at rest dimmed: none | axe at rest: none
+ember | My Finances, Other Assets | at rest dimmed: none | axe at rest: none
+ember | Edit asset | at rest dimmed: none | axe at rest: none
+ember | Edit asset |   ok 6.16 "Save" op 0.9 [hover:opacity-90] fg rgb(24, 10, 0) on rgb(34, 18, 0) +1 tint; axe pass 6.16
+ember | Edit goal | at rest dimmed: none | axe at rest: none
+ember | Edit goal |   ok 6.16 "Save" op 0.9 [hover:opacity-90] fg rgb(24, 10, 0) on rgb(34, 18, 0) +1 tint; axe pass 6.16
+ember | Edit debt | at rest dimmed: none | axe at rest: none
+ember | Edit debt |   ok 6.16 "Save" op 0.9 [hover:opacity-90] fg rgb(24, 10, 0) on rgb(34, 18, 0) +1 tint; axe pass 6.16
+ember | Record a payment | at rest dimmed: none | axe at rest: none
+ember | Record a payment |   ok 6.16 "Save" op 0.9 [hover:opacity-90] fg rgb(24, 10, 0) on rgb(34, 18, 0) +1 tint; axe pass 6.16
+ember | Edit recurring | at rest dimmed: none | axe at rest: none
+ember | Edit recurring |   ok 6.16 "Save" op 0.9 [hover:opacity-90] fg rgb(24, 10, 0) on rgb(34, 18, 0) +1 tint; axe pass 6.16
+ember | Edit entry | at rest dimmed: none | axe at rest: none
+ember | Edit entry |   ok 6.16 "Save" op 0.9 [hover:opacity-90] fg rgb(24, 10, 0) on rgb(34, 18, 0) +1 tint; axe pass 6.16
+ember | Goals, Add payment open | at rest dimmed: none | axe at rest: none
+ember | Profile, delete open | at rest dimmed: none | axe at rest: none
+ember | Profile, delete open |   ok 11.03 "LedgerForest green, the classic" op 0.9 [hover:opacity-90] fg rgb(255, 244, 236) on rgb(34, 18, 0) +1 tint; axe pass 6.81
+ember | Profile, delete open |   ok 13.85 "MidnightNavy blue, Wall Street" op 0.9 [hover:opacity-90] fg rgb(255, 244, 236) on rgb(34, 18, 0) +1 tint; axe pass 6.49
+ember | Profile, delete open |   ok 13.14 "ObsidianWarm black, premium" op 0.9 [hover:opacity-90] fg rgb(255, 244, 236) on rgb(34, 18, 0) +1 tint; axe pass 6.76
+ember | Profile, delete open |   ok 14.03 "AuroraVivid violet, electric" op 0.9 [hover:opacity-90] fg rgb(255, 244, 236) on rgb(34, 18, 0) +1 tint; axe pass 5.4
+ember | Profile, delete open |   ok 13.69 "EmberFlame orange, bold" op 0.9 [hover:opacity-90] fg rgb(255, 244, 236) on rgb(34, 18, 0) +1 tint; axe pass 5.81
+ember | Profile, delete open |   UNDER 1.12 "IvoryClean white, light mode" op 0.9 [hover:opacity-90] fg rgb(255, 244, 236) on rgb(34, 18, 0) +1 tint; axe pass 6.01
+ember | Profile, delete open |   ok 6.16 "Save changes" op 0.9 [hover:opacity-90] fg rgb(24, 10, 0) on rgb(34, 18, 0) +1 tint; axe pass 6.16
+ember | Profile, delete open |   ok 11.23 "Generate new recovery code" op 0.9 [hover:opacity-90] fg rgb(255, 244, 236) on rgb(34, 18, 0) +1 tint; axe pass 11.23
+ember | Profile, delete open |   ok 11.23 "Sign out" op 0.9 [hover:opacity-90] fg rgb(255, 244, 236) on rgb(34, 18, 0) +1 tint; axe pass 11.23
+ember | Profile, delete open |   ok 10.37 "About ESSA · FAQ · Contact→" op 0.8 [hover:opacity-80] fg rgb(255, 244, 236) on rgb(34, 18, 0) +1 tint; axe pass 10.37
+ember | Profile, delete open |   ok 10.37 "Trust & Security→" op 0.8 [hover:opacity-80] fg rgb(255, 244, 236) on rgb(34, 18, 0) +1 tint; axe pass 10.37
+ember | Profile, delete open |   ok 11.23 "⬇ Download my data" op 0.9 [hover:opacity-90] fg rgb(255, 244, 236) on rgb(34, 18, 0) +1 tint; axe pass 11.23
+ember | Profile, delete open |   ok 11.23 "⬇ Download as PDF" op 0.9 [hover:opacity-90] fg rgb(255, 244, 236) on rgb(34, 18, 0) +1 tint; axe pass 11.23
+ember | Profile, delete open |   ok 11.23 "📁 Import from file" op 0.9 (set) [hover:opacity-90] fg rgb(255, 244, 236) on rgb(34, 18, 0) +1 tint; axe pass 11.23
+ember | Profile, delete open |   ok 11.23 "Ask this browser to keep it" op 0.9 [hover:opacity-90] fg rgb(255, 244, 236) on rgb(34, 18, 0) +1 tint; axe pass 11.23
+ember | Profile, delete open |   ok 5.05 "Reset all data" op 0.9 [hover:opacity-90] fg rgb(255, 112, 112) on rgb(34, 18, 0) +1 tint; axe pass 5.05
+ivory | Overview | at rest dimmed: none | axe at rest: none
+ivory | Overview |   ok 8.52 "Safety net is only 6% funded→" op 0.8 (set) [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225); axe pass 7.81
+ivory | Overview |   ok 8.52 "Dune rent is 6 payments overdue→" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225); axe pass 7.81
+ivory | Budget | at rest dimmed: none | axe at rest: none
+ivory | Setup | at rest dimmed: none | axe at rest: none
+ivory | My Finances | at rest dimmed: none | axe at rest: none
+ivory | Transactions | at rest dimmed: none | axe at rest: none
+ivory | Categories | at rest dimmed: none | axe at rest: none
+ivory | Goals | at rest dimmed: none | axe at rest: none
+ivory | Wishlist | at rest dimmed: none | axe at rest: none
+ivory | Debts | at rest dimmed: none | axe at rest: none
+ivory | Recurring | at rest dimmed: none | axe at rest: none
+ivory | Projections | at rest dimmed: none | axe at rest: none
+ivory | Statistics | at rest dimmed: none | axe at rest: none
+ivory | Journey | at rest dimmed: none | axe at rest: none
+ivory | Currency | at rest dimmed: none | axe at rest: none
+ivory | Trips | at rest dimmed: none | axe at rest: none
+ivory | Balance Check | at rest dimmed: none | axe at rest: none
+ivory | Balance Check |   ok 5.84 "Update" op 0.9 (set) [hover:opacity-90] fg rgb(245, 241, 235) on rgb(227, 221, 214) +1 tint; axe pass 5.82
+ivory | Categories, a custom one | at rest dimmed: none | axe at rest: none
+ivory | Debts, the paid-off card | at rest dimmed: none | axe at rest: none
+ivory | Profile (from the account button) | at rest dimmed: none | axe at rest: none
+ivory | Profile (from the account button) |   UNDER 1.31 "LedgerForest green, the classic" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 6.36
+ivory | Profile (from the account button) |   UNDER 1.03 "MidnightNavy blue, Wall Street" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 6.6
+ivory | Profile (from the account button) |   UNDER 1.06 "ObsidianWarm black, premium" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 6.49
+ivory | Profile (from the account button) |   UNDER 1.05 "AuroraVivid violet, electric" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 5.51
+ivory | Profile (from the account button) |   UNDER 1.01 "EmberFlame orange, bold" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 5.8
+ivory | Profile (from the account button) |   ok 11.64 "IvoryClean white, light mode" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 5.39
+ivory | Profile (from the account button) |   ok 5.8 "Save changes" op 0.9 [hover:opacity-90] fg rgb(245, 241, 235) on rgb(237, 232, 225) +1 tint; axe pass 5.79
+ivory | Profile (from the account button) |   ok 8.74 "Generate new recovery code" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 8.72
+ivory | Profile (from the account button) |   ok 8.74 "Sign out" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 8.72
+ivory | Profile (from the account button) |   ok 7.86 "About ESSA · FAQ · Contact→" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 7.86
+ivory | Profile (from the account button) |   ok 7.86 "Trust & Security→" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 7.86
+ivory | Profile (from the account button) |   ok 8.74 "⬇ Download my data" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 8.72
+ivory | Profile (from the account button) |   ok 8.74 "⬇ Download as PDF" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 8.72
+ivory | Profile (from the account button) |   ok 8.74 "📁 Import from file" op 0.9 (set) [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 8.72
+ivory | Profile (from the account button) |   ok 8.74 "Ask this browser to keep it" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 8.72
+ivory | Profile (from the account button) |   ok 4.69 "Reset all data" op 0.9 [hover:opacity-90] fg rgb(161, 31, 31) on rgb(237, 232, 225) +1 tint; axe pass 4.68
+ivory | Profile (from the account button) |   ok 4.69 "Delete account & all data" op 0.9 [hover:opacity-90] fg rgb(161, 31, 31) on rgb(237, 232, 225) +1 tint; axe pass 4.68
+ivory | My Finances, Goals | at rest dimmed: none | axe at rest: none
+ivory | My Finances, Debts | at rest dimmed: none | axe at rest: none
+ivory | My Finances, Recurring | at rest dimmed: none | axe at rest: none
+ivory | My Finances, Other Assets | at rest dimmed: none | axe at rest: none
+ivory | Edit asset | at rest dimmed: none | axe at rest: none
+ivory | Edit asset |   ok 5.8 "Save" op 0.9 [hover:opacity-90] fg rgb(245, 241, 235) on rgb(237, 232, 225) +1 tint; axe pass 5.79
+ivory | Edit goal | at rest dimmed: none | axe at rest: none
+ivory | Edit goal |   ok 5.8 "Save" op 0.9 [hover:opacity-90] fg rgb(245, 241, 235) on rgb(237, 232, 225) +1 tint; axe pass 5.79
+ivory | Edit debt | at rest dimmed: none | axe at rest: none
+ivory | Edit debt |   ok 5.8 "Save" op 0.9 [hover:opacity-90] fg rgb(245, 241, 235) on rgb(237, 232, 225) +1 tint; axe pass 5.79
+ivory | Record a payment | at rest dimmed: none | axe at rest: none
+ivory | Record a payment |   ok 5.8 "Save" op 0.9 [hover:opacity-90] fg rgb(245, 241, 235) on rgb(237, 232, 225) +1 tint; axe pass 5.79
+ivory | Edit recurring | at rest dimmed: none | axe at rest: none
+ivory | Edit recurring |   ok 5.8 "Save" op 0.9 [hover:opacity-90] fg rgb(245, 241, 235) on rgb(237, 232, 225) +1 tint; axe pass 5.79
+ivory | Edit entry | at rest dimmed: none | axe at rest: none
+ivory | Edit entry |   ok 5.8 "Save" op 0.9 [hover:opacity-90] fg rgb(245, 241, 235) on rgb(237, 232, 225) +1 tint; axe pass 5.79
+ivory | Goals, Add payment open | at rest dimmed: none | axe at rest: none
+ivory | Profile, delete open | at rest dimmed: none | axe at rest: none
+ivory | Profile, delete open |   UNDER 1.31 "LedgerForest green, the classic" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 6.36
+ivory | Profile, delete open |   UNDER 1.03 "MidnightNavy blue, Wall Street" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 6.6
+ivory | Profile, delete open |   UNDER 1.06 "ObsidianWarm black, premium" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 6.49
+ivory | Profile, delete open |   UNDER 1.05 "AuroraVivid violet, electric" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 5.51
+ivory | Profile, delete open |   UNDER 1.01 "EmberFlame orange, bold" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 5.8
+ivory | Profile, delete open |   ok 11.64 "IvoryClean white, light mode" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 5.39
+ivory | Profile, delete open |   ok 5.8 "Save changes" op 0.9 [hover:opacity-90] fg rgb(245, 241, 235) on rgb(237, 232, 225) +1 tint; axe pass 5.79
+ivory | Profile, delete open |   ok 8.74 "Generate new recovery code" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 8.72
+ivory | Profile, delete open |   ok 8.74 "Sign out" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 8.72
+ivory | Profile, delete open |   ok 7.86 "About ESSA · FAQ · Contact→" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 7.86
+ivory | Profile, delete open |   ok 7.86 "Trust & Security→" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 7.86
+ivory | Profile, delete open |   ok 8.74 "⬇ Download my data" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 8.72
+ivory | Profile, delete open |   ok 8.74 "⬇ Download as PDF" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 8.72
+ivory | Profile, delete open |   ok 8.74 "📁 Import from file" op 0.9 (set) [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 8.72
+ivory | Profile, delete open |   ok 8.74 "Ask this browser to keep it" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 8.72
+ivory | Profile, delete open |   ok 4.69 "Reset all data" op 0.9 [hover:opacity-90] fg rgb(161, 31, 31) on rgb(237, 232, 225) +1 tint; axe pass 4.68
+console: []

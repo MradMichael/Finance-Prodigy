@@ -97,12 +97,13 @@ export default function DebtsSection({ financials, update, lbpRate, onEdit, onPa
               style={{
                 background: T.panelSoft,
                 borderLeft: `3px solid ${payoff.paidOff ? T.jade : T.coral}`,
-                opacity: payoff.paidOff ? 0.65 : 1,
+                // TODO 161 (owner, 2026-12-07): no opacity (its muted lines fell under 4.5:1); a paid-off debt looks done
+                // through its "Paid off" chip and muted text at full strength.
               }}
             >
                 <div className="flex items-start justify-between">
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm flex items-center gap-1.5 min-w-0" style={{ color: T.text }}>
+                    <p className="text-sm flex items-center gap-1.5 min-w-0" style={{ color: payoff.paidOff ? T.mute : T.text }}>
                       <span className="truncate">{d.name}</span>
                       {payoff.paidOff && (
                         <span className="flex-shrink-0 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ background: T.jade + "22", color: T.jade }}>Paid off</span>
@@ -123,13 +124,13 @@ export default function DebtsSection({ financials, update, lbpRate, onEdit, onPa
                       </p>
                     )}
                   </div>
-                  {/* TODO 160 (owner, 2026-12-07): the 70% sat on this group, so "pay" fell under 4.5:1 at rest; it's on ✎ and ✕ themselves now. */}
+                  {/* TODO 160 took the 70% off this group ("pay" fell under 4.5:1 at rest); TODO 161 (owner, 2026-12-07): ✎ and ✕ are muted, not dimmed. */}
                   <div className="flex items-center gap-1.5 flex-shrink-0 ml-2">
                     <button
                       onClick={() => onEdit("debt", d.id)}
                       aria-label="Edit debt"
-                      className="text-[10px] px-1.5 py-0.5 rounded transition-all opacity-70"
-                      style={{ color: T.brass, border: `1px solid ${T.brass}40` }}
+                      className="text-[10px] px-1.5 py-0.5 rounded transition-all"
+                      style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
                     >✎</button>
                     {!payoff.paidOff && !balanceMissing && (
                       <button
@@ -142,8 +143,8 @@ export default function DebtsSection({ financials, update, lbpRate, onEdit, onPa
                     <button
                       onClick={() => { if (confirm(hasLoanReceipt(d.id, financials.transactions) ? "Delete this debt? The money you received for it stays in your entries." : "Delete this debt?")) update({ debts: financials.debts.filter((x) => x.id !== d.id), deletedKeys: recordDeletion(financials, "debts", d.id) }); }}
                       aria-label="Delete debt"
-                      className="text-xs opacity-70"
-                      style={{ color: T.coral }}
+                      className="text-xs"
+                      style={{ color: T.mute }}
                     >✕</button>
                   </div>
                 </div>

@@ -251,18 +251,18 @@ export default function CategoriesScreen({
                     style={{ background: T.panelSoft, border: `1px solid ${T.line}` }}
                   >
                     <span className="text-sm" style={{ color: T.text }}>{c.icon} {c.label}</span>
-                    <div className="flex gap-1.5 opacity-70 transition-opacity flex-shrink-0">
+                    <div className="flex gap-1.5 flex-shrink-0">
                       <button
                         onClick={() => startEdit(c)}
                         aria-label={`Edit ${c.label} category`}
                         className="text-[10px] px-1.5 py-0.5 rounded transition-all"
-                        style={{ color: T.brass, border: `1px solid ${T.brass}40` }}
+                        style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
                       >✎</button>
                       <button
                         onClick={() => deleteCategory(c.value)}
                         aria-label={`Delete ${c.label} category`}
                         className="text-xs px-1"
-                        style={{ color: T.coral }}
+                        style={{ color: T.mute }}
                       >✕</button>
                     </div>
                   </div>
