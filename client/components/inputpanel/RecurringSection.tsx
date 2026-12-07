@@ -210,8 +210,8 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
                               <button
                                 onClick={() => onEdit("recurring", r.id)}
                                 aria-label="Edit recurring payment"
-                                className="text-[10px] px-1.5 py-0.5 rounded transition-all opacity-70 hover:opacity-[0.56]"
-                                style={{ color: T.brass, border: `1px solid ${T.brass}40` }}
+                                className="text-[10px] px-1.5 py-0.5 rounded transition-all"
+                                style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
                               >✎</button>
                               {!ended && target && onConfirmRecurring && (
                                 <button
@@ -262,8 +262,8 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
                                   });
                                 }}
                                 aria-label="Delete recurring payment"
-                                className="text-xs opacity-70"
-                                style={{ color: T.coral }}
+                                className="text-xs"
+                                style={{ color: T.mute }}
                               >✕</button>
                             </div>
                           </div>

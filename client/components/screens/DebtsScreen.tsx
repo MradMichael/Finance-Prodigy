@@ -130,9 +130,11 @@ export default function DebtsScreen({ financials, dashData, onEdit, onPay }: { f
                 const monthlyInt = d.apr === null || balance === null ? null : (d.apr / 100 / 12) * balance; // TODO 152: none from a missing APR or balance
                 const payoff = debtPayoff(d, financials.transactions, financials); // DI-01 (session 30): from the balance, not a stored flag
                 return (
-                  <div key={d.id} className="rounded-2xl p-5 group" style={{ background: T.panel, border: `1px solid ${T.line}`, opacity: payoff.paidOff ? 0.65 : 1 }}>
+                  <div key={d.id} className="rounded-2xl p-5 group" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
+                    {/* TODO 161 (owner, 2026-12-07): no opacity on a paid-off debt (its muted lines fell under 4.5:1); it looks done
+                        through its "Paid off" chip and muted text at full strength. */}
                     <div className="flex justify-between items-start gap-2 mb-3">
-                      <p className="font-medium flex items-center gap-1.5 min-w-0" style={{ color: T.text }}>
+                      <p className="font-medium flex items-center gap-1.5 min-w-0" style={{ color: payoff.paidOff ? T.mute : T.text }}>
                         <span className="truncate">{d.name}</span>
                         {payoff.paidOff && (
                           <span className="flex-shrink-0 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ background: T.jade + "22", color: T.jade }}>Paid off</span>
@@ -140,8 +142,8 @@ export default function DebtsScreen({ financials, dashData, onEdit, onPay }: { f
                         <button
                           onClick={() => onEdit(d.id)}
                           aria-label="Edit debt"
-                          className="flex-shrink-0 text-[10px] px-1.5 py-0.5 rounded transition-all opacity-70 hover:!opacity-100"
-                          style={{ color: T.brass, border: `1px solid ${T.brass}40` }}
+                          className="flex-shrink-0 text-[10px] px-1.5 py-0.5 rounded transition-all"
+                          style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
                         >✎</button>
                         {!payoff.paidOff && !balanceMissing && (
                           <button
@@ -155,9 +157,9 @@ export default function DebtsScreen({ financials, dashData, onEdit, onPay }: { f
                       <p className="text-xl font-semibold tabular-nums flex-shrink-0" style={{ ...SERIF, color: payoff.paidOff ? T.jade : T.coral }}>{fmtCur(balance, d.currency)}</p>
                     </div>
                     <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs" style={{ color: T.mute }}>
-                      <span>APR <span style={{ color: T.text }}>{d.apr === null ? AMOUNT_MISSING : `${d.apr}%`}</span></span>
-                      <span>Min payment <span style={{ color: T.text }}>{fmtCur(d.minPayment, d.currency)}/mo</span></span>
-                      <span>Monthly interest <span style={{ color: T.coral }}>{fmtCur(monthlyInt, d.currency)}</span></span>
+                      <span>APR <span style={{ color: payoff.paidOff ? T.mute : T.text }}>{d.apr === null ? AMOUNT_MISSING : `${d.apr}%`}</span></span>
+                      <span>Min payment <span style={{ color: payoff.paidOff ? T.mute : T.text }}>{fmtCur(d.minPayment, d.currency)}/mo</span></span>
+                      <span>Monthly interest <span style={{ color: payoff.paidOff ? T.mute : T.coral }}>{fmtCur(monthlyInt, d.currency)}</span></span>
                       {payoff.on && <span style={{ color: T.jade }}>Paid {fmtDate(payoff.on)}</span>}
                     </div>
                     {(balanceMissing || debtTermsMissing(d)) && <MissingRowLine text={MISSING_EDIT} className="text-xs mt-2" />}
