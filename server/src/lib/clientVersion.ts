@@ -31,13 +31,16 @@ function versionOf(v: unknown): number {
 export function pushedSchemaVersion(data: Record<string, unknown>): number {
   return versionOf(data.schemaVersion);
 }
-/** The stored copy's version; a copy that can't be read sets no floor (0). */
-export function storedSchemaVersion(dataJson: string): number {
+/**
+ * The stored copy's version, or null when the copy can't be read (not JSON, or not an object). The route treats null as no
+ * floor and says so in one line (the owner, 2026-12-07, after #52). A readable copy with no version is version 0.
+ */
+export function storedSchemaVersion(dataJson: string): number | null {
   try {
     const parsed: unknown = JSON.parse(dataJson);
-    return parsed !== null && typeof parsed === "object" ? versionOf((parsed as Record<string, unknown>).schemaVersion) : 0;
+    return parsed !== null && typeof parsed === "object" ? versionOf((parsed as Record<string, unknown>).schemaVersion) : null;
   } catch {
-    return 0;
+    return null;
   }
 }
 
