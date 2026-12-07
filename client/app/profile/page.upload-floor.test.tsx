@@ -58,7 +58,7 @@ it("turning backup on, met by either floor: its sentence, not \"unknown error\""
     await saveData(off, SESSION.userId);
     choose.mockResolvedValue({ data: { ...off, syncChoice: { enabled: true, decidedAt: "2026-12-07T09:00:00.000Z" } }, result });
     render(<ThemeProvider><ProfilePage /></ThemeProvider>);
-    fireEvent.click(await screen.findByRole("switch"));
+    fireEvent.click(await screen.findByRole("switch", { name: "Automatic backup to ESSA's server" })); // not analytics' switch
     expect(await screen.findByText(said)).toBeTruthy();
     expect(screen.queryByText(/unknown error/)).toBeNull();
   }
