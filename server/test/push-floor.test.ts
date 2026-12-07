@@ -71,13 +71,13 @@ describe("the schema floor", () => {
 });
 
 describe("the build, with every push", () => {
-  it("a valid build, or none, is accepted; a malformed one is a bad request", async () => {
+  it("a valid build, or none, is accepted; a malformed one is refused as any malformed body is (422)", async () => {
     seed({ schemaVersion: 12 });
     expect((await push({ data: { schemaVersion: 12 }, build: BUILD })).status).toBe(200);
     expect((await push({ data: { schemaVersion: 12 }, build: { commit: null, builtAt: BUILD.builtAt } })).status).toBe(200);
     expect((await push({ data: { schemaVersion: 12 } })).status).toBe(200);
-    expect((await push({ data: { schemaVersion: 12 }, build: { commit: "XYZ", builtAt: BUILD.builtAt } })).status).toBe(400);
-    expect((await push({ data: { schemaVersion: 12 }, build: { commit: "abc1234", builtAt: "yesterday" } })).status).toBe(400);
+    expect((await push({ data: { schemaVersion: 12 }, build: { commit: "XYZ", builtAt: BUILD.builtAt } })).status).toBe(422);
+    expect((await push({ data: { schemaVersion: 12 }, build: { commit: "abc1234", builtAt: "yesterday" } })).status).toBe(422);
   });
 });
 
