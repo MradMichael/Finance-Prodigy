@@ -10,6 +10,7 @@ import { emailSchema, tokenSchema } from "../lib/validation";
 import { lockedSentence, type AccountLimit } from "../lib/accountLimit";
 import { COPY_LIMIT_SENTENCE, type CopyCreationLimit } from "../lib/copyCreationLimit";
 import { clientAddress } from "../lib/clientKey";
+import { buildSchema, belowBuildFloor, minClientBuiltAt, pushedSchemaVersion, storedSchemaVersion, OUTDATED_BUILD_SENTENCE, OUTDATED_SCHEMA_SENTENCE } from "../lib/clientVersion";
 
 // SEC-07 (owner, session 25, item 4b; amended session 26; merged in session 28): pull, push, relink
 // and delete count wrong credentials per account (lib/accountLimit.ts). A client
@@ -49,6 +50,7 @@ const router = Router();
  * would have resolved on its own.
  */
 function isRetryableTransactionError(err: unknown): boolean {
+  if (err instanceof WriteRaceError) return true; // TODO 154: read again, and check again against what's there now
   if (err instanceof Prisma.PrismaClientInitializationError) return true;
   if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2028") return true;
   return false;
@@ -93,6 +95,8 @@ const pushSchema = z.object({
   // -- see the push handler's own comment on why a missing value is treated
   // as "unknown," not "conflicting."
   baseSyncedAt: z.string().datetime().optional(),
+  // TODO 154: the build the push came from (lib/clientVersion.ts). Optional: apps from before it send none.
+  build: buildSchema.optional(),
   data: z.record(z.string(), z.unknown()).refine( // zod 4 (session 30): the key schema is required
     // .length counts UTF-16 code units, not bytes — a payload heavy in
     // multi-byte UTF-8 characters (e.g. Arabic text in transaction notes,
@@ -149,11 +153,20 @@ class SyncAuthError extends Error {}
 // and the client needs to tell the two apart to know whether to pull before
 // retrying or just retry.
 class SyncConflictError extends Error {}
+// TODO 154 (owner, 2026-12-07): the push comes from an app older than the stored copy (the schema floor) or than
+// MIN_CLIENT_BUILT_AT (the build floor). Not an auth failure: it doesn't count toward the account's lock.
+class OutdatedClientError extends Error {
+  constructor(readonly reason: "schema" | "build", readonly storedVersion: number | null, readonly pushedVersion: number) { super(reason); }
+}
+// TODO 154 (the owner's change 1): the copy changed between this push's read and its write, so the write (conditional
+// on the copy being the one that was checked) applied to nothing. Retried: read again, checked again.
+class WriteRaceError extends Error {}
 
 // POST /api/sync/push  — body: { email, data, token, baseSyncedAt? }
 router.post("/push", async (req, res, next) => {
   try {
-    const { email: normalizedEmail, data, token, recoveryToken, baseSyncedAt } = pushSchema.parse(req.body);
+    const { email: normalizedEmail, data, token, recoveryToken, baseSyncedAt, build } = pushSchema.parse(req.body);
+    const pushedVersion = pushedSchemaVersion(data);
     if (refuseIfLocked(req, res, normalizedEmail)) return;
     const tokenHash = hashToken(token);
     const recoveryTokenHash = recoveryToken ? hashToken(recoveryToken) : undefined;
@@ -184,6 +197,13 @@ router.post("/push", async (req, res, next) => {
           logger.warn("push_denied_token_mismatch", { emailRef: emailRef(normalizedEmail), userAgent: req.header("user-agent") ?? null, lastSyncedAt: existing.syncedAt });
           throw new SyncAuthError();
         }
+        // TODO 154 (owner, 2026-12-07): the floors, after the token check (nothing is said to an unknown caller) and
+        // before the stale check (an outdated app is told to reload, not to pull). The build floor first: it holds
+        // whatever is stored. A first copy has no schema floor.
+        const storedVersion = existing ? storedSchemaVersion(existing.dataJson) : null;
+        const floor = minClientBuiltAt();
+        if (floor !== null && belowBuildFloor(build, floor)) throw new OutdatedClientError("build", storedVersion, pushedVersion);
+        if (storedVersion !== null && pushedVersion < storedVersion) throw new OutdatedClientError("schema", storedVersion, pushedVersion);
         // 2.4.38: reject a push that's building on data older than what's
         // currently stored, instead of the previous unconditional
         // last-write-wins upsert -- this is very likely how the server got
@@ -197,7 +217,9 @@ router.post("/push", async (req, res, next) => {
           logger.warn("push_denied_stale", { emailRef: emailRef(normalizedEmail), userAgent: req.header("user-agent") ?? null, baseSyncedAt, serverSyncedAt: existing.syncedAt });
           throw new SyncConflictError();
         }
-        const now = new Date();
+        // TODO 154: strictly after the copy it replaces, so the condition below can't match a newer write made in the
+        // same millisecond.
+        const now = new Date(Math.max(Date.now(), (existing?.syncedAt.getTime() ?? 0) + 1));
         // Preserve an already-registered recoveryTokenHash on every regular
         // push, same trust-on-first-use rule authTokenHash already gets
         // above (mismatch => reject, not silently overwrite). Without the
@@ -208,11 +230,24 @@ router.post("/push", async (req, res, next) => {
         // would silently replace the original device's registered token,
         // quietly invalidating whichever recovery code the user was told to
         // save first for the one server-side flow (/relink) that checks it.
-        await tx.userSync.upsert({
-          where:  { email: normalizedEmail },
-          create: { email: normalizedEmail, dataJson, authTokenHash: tokenHash, recoveryTokenHash },
-          update: { dataJson, syncedAt: now, authTokenHash: tokenHash, ...(recoveryTokenHash && !existing?.recoveryTokenHash ? { recoveryTokenHash } : {}) },
-        });
+        // TODO 154 (the owner's change 1): the check above and this write are one step. The write applies only while the
+        // copy is still the one that was read and checked (the same syncedAt); if another push wrote in between, it
+        // applies to nothing and the push is retried, read and checked again. A new copy is a create; another request
+        // creating it first fails on the unique email, and is retried the same way.
+        if (existing) {
+          const { count } = await tx.userSync.updateMany({
+            where: { email: normalizedEmail, syncedAt: existing.syncedAt },
+            data: { dataJson, syncedAt: now, authTokenHash: tokenHash, ...(recoveryTokenHash && !existing.recoveryTokenHash ? { recoveryTokenHash } : {}) },
+          });
+          if (count !== 1) throw new WriteRaceError();
+        } else {
+          try {
+            await tx.userSync.create({ data: { email: normalizedEmail, dataJson, authTokenHash: tokenHash, recoveryTokenHash, syncedAt: now } });
+          } catch (err) {
+            if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") throw new WriteRaceError();
+            throw err;
+          }
+        }
         return now;
       }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }));
     } catch (err) {
@@ -221,6 +256,16 @@ router.post("/push", async (req, res, next) => {
         logger.warn("push_denied_copy_limit", { emailRef: emailRef(normalizedEmail), userAgent: req.header("user-agent") ?? null });
         return res.status(429).json({ error: COPY_LIMIT_SENTENCE });
       }
+      if (err instanceof OutdatedClientError) {
+        // The owner's change 2: the two versions, the build and the time (the logger's ts); nothing that names the
+        // account, nothing of the pushed data.
+        const fields = { storedVersion: err.storedVersion, pushedVersion: err.pushedVersion, build: build ?? null };
+        if (err.reason === "build") logger.warn("push_denied_outdated_build", fields);
+        else logger.warn("push_denied_outdated_schema", fields);
+        return res.status(409).json({ code: "client_outdated", reason: err.reason, error: err.reason === "build" ? OUTDATED_BUILD_SENTENCE : OUTDATED_SCHEMA_SENTENCE });
+      }
+      // Still racing after the retries: the same answer as a write conflict, try again.
+      if (err instanceof WriteRaceError) return res.status(409).json({ error: "Sync is busy. Please try again." });
       if (err instanceof SyncAuthError) {
         accountLimit(req).fail(normalizedEmail);
         return res.status(401).json({ error: "Invalid sync credentials for this account.", code: "credentials_refused" });

@@ -1,0 +1,60 @@
+/**
+ * TODO 154 (owner, 2026-12-07): a minimum version for uploads.
+ *
+ * - The schema floor: a push whose data is older than the stored copy's (`schemaVersion`; none counts as 0, the
+ *   owner's Q3) is refused, so an app that hasn't been reloaded can't write an older shape over a newer one.
+ * - The build floor: MIN_CLIENT_BUILT_AT (an instant), when set on the server, refuses a push from a build made
+ *   before it, or one that sends no build (the owner's Q1). It is for a change a schema bump can't express (#36).
+ * - The build: { commit, builtAt }, baked into the page when it's built and sent with every push.
+ *
+ * The two sentences are the client's: S1 is NEWER_BACKUP_MESSAGE (approved, session 15); S2 the owner approved on
+ * 2026-12-07 (Q2). The server sends them for apps that don't know the code; a client test pins the copies equal.
+ */
+import { z } from "zod";
+import { logger } from "./logger";
+
+export const OUTDATED_SCHEMA_SENTENCE = "Your backup was saved by a newer version of ESSA, so this device has stopped syncing. Reload ESSA to update it. Until then, changes stay on this device.";
+export const OUTDATED_BUILD_SENTENCE = "This version of ESSA is out of date, so this device has stopped syncing. Reload ESSA to update it. Until then, changes stay on this device.";
+
+/** The build a push says it came from: the deploy's commit (7 hex) when it has one, and when it was built (UTC). */
+export const buildSchema = z.object({
+  commit: z.string().regex(/^[0-9a-f]{7}$/).nullable(),
+  builtAt: z.string().datetime(),
+});
+export type ClientBuild = z.infer<typeof buildSchema>;
+
+/** A schema version: a whole number, else 0 (absent, or not one). */
+function versionOf(v: unknown): number {
+  return typeof v === "number" && Number.isInteger(v) ? v : 0;
+}
+/** The version the push's data carries. */
+export function pushedSchemaVersion(data: Record<string, unknown>): number {
+  return versionOf(data.schemaVersion);
+}
+/** The stored copy's version; a copy that can't be read sets no floor (0). */
+export function storedSchemaVersion(dataJson: string): number {
+  try {
+    const parsed: unknown = JSON.parse(dataJson);
+    return parsed !== null && typeof parsed === "object" ? versionOf((parsed as Record<string, unknown>).schemaVersion) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+let warnedFor: string | null = null;
+/** MIN_CLIENT_BUILT_AT as a time (ms), or null: unset, or not a time (said once in the log, as a setting). */
+export function minClientBuiltAt(): number | null {
+  const raw = process.env.MIN_CLIENT_BUILT_AT;
+  if (!raw) return null;
+  const at = Date.parse(raw);
+  if (Number.isNaN(at)) {
+    if (warnedFor !== raw) { warnedFor = raw; logger.warn("config_min_client_built_at_unreadable", {}); }
+    return null;
+  }
+  return at;
+}
+
+/** Below the build floor: no build, or one made before it. */
+export function belowBuildFloor(build: ClientBuild | undefined, floor: number): boolean {
+  return !build || Date.parse(build.builtAt) < floor;
+}

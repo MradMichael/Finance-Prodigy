@@ -1,0 +1,9 @@
+B. the build floor: uploads answered ["409 client_outdated/build","409 client_outdated/build"]; Home says "This version of ESSA is out of date, so this device has stopped syncing. Reload ESSA to update it. Until then, changes stay on this device."
+axe ledger, the notice "This version of ESSA is out of date, so this device has stopped syncing. Reload ESSA to update it. Until then, changes stay on this device.": none
+axe midnight, the notice "This version of ESSA is out of date, so this device has stopped syncing. Reload ESSA to update it. Until then, changes stay on this device.": none
+axe obsidian, the notice "This version of ESSA is out of date, so this device has stopped syncing. Reload ESSA to update it. Until then, changes stay on this device.": none
+axe aurora, the notice "This version of ESSA is out of date, so this device has stopped syncing. Reload ESSA to update it. Until then, changes stay on this device.": none
+axe ember, the notice "This version of ESSA is out of date, so this device has stopped syncing. Reload ESSA to update it. Until then, changes stay on this device.": none
+axe ivory, the notice "This version of ESSA is out of date, so this device has stopped syncing. Reload ESSA to update it. Until then, changes stay on this device.": none
+uploads answered in all: 8, any 200: false, any 429: false
+console: []

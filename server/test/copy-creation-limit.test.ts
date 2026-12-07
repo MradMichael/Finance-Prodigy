@@ -74,10 +74,10 @@ describe("SEC-05: new server copies per address", () => {
   });
 
   it("a new copy whose write fails gives its place back", async () => {
-    const upsert = vi.spyOn(prisma.userSync, "upsert").mockRejectedValueOnce(new Error("disk full"));
+    const create = vi.spyOn(prisma.userSync, "create").mockRejectedValueOnce(new Error("disk full")); // TODO 154: a new copy is a create
     vi.spyOn(process.stderr, "write").mockImplementation((() => true) as never); // the route's error line
     expect((await push("new-1@example.com")).status).not.toBe(200);
-    upsert.mockRestore();
+    create.mockRestore();
     expect(store.userSync.has("new-1@example.com")).toBe(false);
     expect((await push("new-2@example.com")).status).toBe(200);
     expect((await push("new-3@example.com")).status).toBe(200); // the failed one isn't counted

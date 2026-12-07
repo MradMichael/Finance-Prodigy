@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 12,
+  "userName": "Quartz Nine",
+  "income": 0,
+  "lbpRate": 89500,
+  "emergencyFundTargetMonths": 6,
+  "emergencyFundBalance": 0,
+  "emergencyFundOpeningBalance": 0,
+  "transactions": [],
+  "goals": [],
+  "debts": [],
+  "recurring": [],
+  "cards": [],
+  "assets": [
+    {
+      "id": "l561q63t",
+      "name": "Car",
+      "value": 10000,
+      "currency": "USD",
+      "createdAt": "2026-12-07T18:05:42.598Z",
+      "updatedAt": "2026-12-07T18:05:42.598Z"
+    },
+    {
+      "id": "knyah91q",
+      "name": "Boat",
+      "value": 5000,
+      "currency": "USD",
+      "createdAt": "2026-12-07T18:05:57.560Z",
+      "updatedAt": "2026-12-07T18:05:57.560Z"
+    }
+  ],
+  "trackedBalances": [],
+  "customCategories": [],
+  "categoryRules": [],
+  "wishlist": [],
+  "netWorthHistory": [
+    {
+      "ym": "2026-12",
+      "value": 15000,
+      "at": "2026-12-07T18:05:57.561Z",
+      "leftOut": []
+    }
+  ],
+  "incomeHistory": [],
+  "lbpRateHistory": [
+    {
+      "ym": "2026-12",
+      "value": 89500,
+      "at": "2026-12-07T18:05:36.974Z"
+    }
+  ],
+  "budgetRuleHistory": [
+    {
+      "ym": "2026-12",
+      "needs": 50,
+      "wants": 30,
+      "savings": 20,
+      "at": "2026-12-07T18:05:36.974Z"
+    }
+  ],
+  "periodCloses": [],
+  "budgetRule": "50-30-20",
+  "syncChoice": {
+    "enabled": true,
+    "decidedAt": "2026-12-07T18:05:39.440Z"
+  }
+}
