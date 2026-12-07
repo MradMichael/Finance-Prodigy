@@ -200,7 +200,11 @@ router.post("/push", async (req, res, next) => {
         // TODO 154 (owner, 2026-12-07): the floors, after the token check (nothing is said to an unknown caller) and
         // before the stale check (an outdated app is told to reload, not to pull). The build floor first: it holds
         // whatever is stored. A first copy has no schema floor.
-        const storedVersion = existing ? storedSchemaVersion(existing.dataJson) : null;
+        const read = existing ? storedSchemaVersion(existing.dataJson) : null;
+        // The owner (2026-12-07, after #52): a copy that can't be read sets no floor, and isn't silent: one line, the event
+        // and the time, nothing of the account or the data.
+        if (existing && read === null) logger.warn("push_floor_unreadable_copy", {});
+        const storedVersion = existing ? (read ?? 0) : null;
         const floor = minClientBuiltAt();
         if (floor !== null && belowBuildFloor(build, floor)) throw new OutdatedClientError("build", storedVersion, pushedVersion);
         if (storedVersion !== null && pushedVersion < storedVersion) throw new OutdatedClientError("schema", storedVersion, pushedVersion);

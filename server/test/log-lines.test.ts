@@ -105,23 +105,29 @@ describe("with no key: nothing identifying, and no hash of any kind", () => {
 
 // TODO 154 (owner, 2026-12-07): the refusals of an outdated app hold the two versions, the build and the time, and
 // nothing that names the account: no reference, no address, no user agent, none of the pushed data.
-const NO_ACCOUNT: { event: string; send: () => PromiseLike<unknown> }[] = [
-  { event: "push_denied_outdated_schema", send: async () => {
+const OUTDATED_KEYS = ["build", "event", "level", "pushedVersion", "storedVersion", "ts"];
+const NO_ACCOUNT: { event: string; keys: string[]; send: () => PromiseLike<unknown> }[] = [
+  { event: "push_denied_outdated_schema", keys: OUTDATED_KEYS, send: async () => {
     store.seedUserSync({ email: A, authTokenHash: hash("t"), dataJson: JSON.stringify({ schemaVersion: 12 }) });
     await push({ token: "t", data: { schemaVersion: 11 } });
   } },
-  { event: "push_denied_outdated_build", send: async () => {
+  { event: "push_denied_outdated_build", keys: OUTDATED_KEYS, send: async () => {
     const saved = process.env.MIN_CLIENT_BUILT_AT;
     process.env.MIN_CLIENT_BUILT_AT = "2026-12-07T12:00:00.000Z";
     try { await push({ token: "t", data: { schemaVersion: 12 } }); } finally { if (saved === undefined) delete process.env.MIN_CLIENT_BUILT_AT; else process.env.MIN_CLIENT_BUILT_AT = saved; }
   } },
+  // The owner (2026-12-07, after #52): a stored copy that can't be read sets no floor, and says so with the event and the time.
+  { event: "push_floor_unreadable_copy", keys: ["event", "level", "ts"], send: async () => {
+    store.seedUserSync({ email: A, authTokenHash: hash("t"), dataJson: "{not json" });
+    await push({ token: "t", data: { schemaVersion: 12 } });
+  } },
 ];
-describe("an outdated app's refusal names no account", () => {
+describe("an outdated app's refusal, and an unreadable copy, name no account", () => {
   it.each(NO_ACCOUNT.map((c) => [c.event, c] as const))("%s", async (event, c) => {
     const { raw, lines } = await capture(c.send);
     const mine = lines.filter((l) => l.event === event);
     expect(mine).toHaveLength(1); // premise
-    expect(Object.keys(mine[0]).sort()).toEqual(["build", "event", "level", "pushedVersion", "storedVersion", "ts"]);
+    expect(Object.keys(mine[0]).sort()).toEqual(c.keys);
     expect(raw.toLowerCase()).not.toContain("logged-account");
     expect(raw).not.toContain(expectedRef);
     expect(raw).not.toContain(UA);

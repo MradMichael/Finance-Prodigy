@@ -52,9 +52,29 @@ describe("the schema floor", () => {
     store.reset();
     expect((await push({ data: { schemaVersion: 3 } })).status).toBe(200);
   });
-  it("a stored copy that can't be read sets no floor", async () => {
+  it("a stored copy that can't be read sets no floor, and says so in one line: the event and the time, nothing else", async () => {
     store.seedUserSync({ email: A, authTokenHash: hash(TOKEN), dataJson: "{not json" });
+    const chunks: string[] = [];
+    vi.spyOn(process.stdout, "write").mockImplementation(((c: unknown) => { chunks.push(String(c)); return true; }) as never);
+    vi.spyOn(process.stderr, "write").mockImplementation(((c: unknown) => { chunks.push(String(c)); return true; }) as never);
+    const res = await push({ data: { schemaVersion: 1 } });
+    vi.restoreAllMocks();
+    expect(res.status).toBe(200);
+    // The owner (2026-12-07, after #52): no floor, but not silent: a corrupted copy shows in the log.
+    const raw = chunks.join("");
+    const mine = raw.split("\n").filter(Boolean).flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } }).filter((l) => l.event === "push_floor_unreadable_copy");
+    expect(mine).toHaveLength(1);
+    expect(Object.keys(mine[0]).sort()).toEqual(["event", "level", "ts"]);
+    expect(raw.toLowerCase()).not.toContain("floor-account");
+    expect(raw).not.toContain("not json");
+  });
+  it("a readable copy with no version isn't unreadable: no line", async () => {
+    store.seedUserSync({ email: A, authTokenHash: hash(TOKEN), dataJson: JSON.stringify({ income: 1 }) });
+    const chunks: string[] = [];
+    vi.spyOn(process.stdout, "write").mockImplementation(((c: unknown) => { chunks.push(String(c)); return true; }) as never);
     expect((await push({ data: { schemaVersion: 1 } })).status).toBe(200);
+    vi.restoreAllMocks();
+    expect(chunks.join("")).not.toContain("push_floor_unreadable_copy");
   });
   it("the token is checked first: a wrong one with an old version is 401, and nothing about the version is said", async () => {
     seed({ schemaVersion: 12 });
