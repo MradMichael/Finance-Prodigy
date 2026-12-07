@@ -1,0 +1,12 @@
+Transactions "Edit transaction" hover pass 1: :hover false; background rgba(0, 0, 0, 0); under the mouse itself; transition all; class flex-shrink-0 text-[10px] px-1.5 py-0.5 rounded transition-all glyph-hover
+Transactions "Edit transaction" hover pass 2: :hover false; background rgba(0, 0, 0, 0); under the mouse itself; transition all; class flex-shrink-0 text-[10px] px-1.5 py-0.5 rounded transition-all glyph-hover
+Goals "Edit goal" hover pass 1: :hover false; background rgba(0, 0, 0, 0); under the mouse itself; transition all; class text-[10px] px-1.5 py-0.5 rounded transition-all glyph-hover
+Goals "Edit goal" hover pass 2: :hover false; background rgba(0, 0, 0, 0); under the mouse itself; transition all; class text-[10px] px-1.5 py-0.5 rounded transition-all glyph-hover
+Debts "Edit debt" hover pass 1: :hover false; background rgba(0, 0, 0, 0); under the mouse itself; transition all; class flex-shrink-0 text-[10px] px-1.5 py-0.5 rounded transition-all glyph-hover
+Debts "Edit debt" hover pass 2: :hover false; background rgba(0, 0, 0, 0); under the mouse itself; transition all; class flex-shrink-0 text-[10px] px-1.5 py-0.5 rounded transition-all glyph-hover
+Recurring "Edit recurring payment" hover pass 1: :hover false; background rgba(0, 0, 0, 0); under the mouse itself; transition all; class text-[10px] px-1.5 py-0.5 rounded transition-all glyph-hover
+Recurring "Edit recurring payment" hover pass 2: :hover false; background rgba(0, 0, 0, 0); under the mouse itself; transition all; class text-[10px] px-1.5 py-0.5 rounded transition-all glyph-hover
+Trips "Pick date from calendar" hover pass 1: :hover false; background rgba(0, 0, 0, 0); under the mouse itself; transition all; class ml-auto text-sm leading-none glyph-hover
+Trips "Pick date from calendar" hover pass 2: :hover false; background rgba(0, 0, 0, 0); under the mouse itself; transition all; class ml-auto text-sm leading-none glyph-hover
+Categories "Edit Garden category" hover pass 1: :hover false; background rgba(0, 0, 0, 0); under the mouse itself; transition all; class text-[10px] px-1.5 py-0.5 rounded transition-all glyph-hover
+Categories "Edit Garden category" hover pass 2: :hover false; background rgba(0, 0, 0, 0); under the mouse itself; transition all; class text-[10px] px-1.5 py-0.5 rounded transition-all glyph-hover

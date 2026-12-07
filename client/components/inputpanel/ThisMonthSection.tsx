@@ -62,16 +62,16 @@ export default function ThisMonthSection({ financials, cards, monthTx, recurRows
                 <div
                   key={`recur-${r.id}`}
                   className="flex items-center justify-between rounded-xl px-3 py-2.5"
-                  style={{ background: T.panelSoft, borderLeft: `3px solid ${b.color}`, opacity: 0.85 }}
+                  style={{ background: T.panelSoft, borderLeft: `3px solid ${b.color}` }}
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-sm flex-shrink-0">↻</span>
+                    <span className="text-sm flex-shrink-0" style={{ color: T.mute }}>↻</span>
                     <div className="min-w-0">
-                      <span className="text-xs truncate block" style={{ color: T.text }}>{r.emoji ? `${r.emoji} ` : ""}{r.name}</span>
+                      <span className="text-xs truncate block" style={{ color: T.mute }}>{r.emoji ? `${r.emoji} ` : ""}{r.name}</span>
                       <span className="text-[9px]" style={{ color: T.mute }}>Recurring · {FREQ_LABELS[r.frequency]}</span>
                     </div>
                   </div>
-                  <span className="text-xs font-semibold tabular-nums flex-shrink-0" style={{ color: b.color }}>
+                  <span className="text-xs font-semibold tabular-nums flex-shrink-0" style={{ color: T.mute }}>
                     {fmtCur(usd, "USD")}
                   </span>
                 </div>

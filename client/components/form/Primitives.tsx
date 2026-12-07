@@ -488,8 +488,8 @@ export function DateFieldDMY({
         type="button"
         onClick={openPicker}
         aria-label="Pick date from calendar"
-        className="ml-auto text-sm leading-none"
-        style={{ background: "transparent", border: "none", cursor: "pointer", color: T.mute, padding: "2px 4px" }}
+        className="ml-auto text-sm leading-none glyph-hover"
+        style={{ border: "none", cursor: "pointer", color: T.mute, padding: "2px 4px" }}
       >
         📅
       </button>

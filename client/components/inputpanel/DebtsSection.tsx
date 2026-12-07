@@ -129,7 +129,7 @@ export default function DebtsSection({ financials, update, lbpRate, onEdit, onPa
                     <button
                       onClick={() => onEdit("debt", d.id)}
                       aria-label="Edit debt"
-                      className="text-[10px] px-1.5 py-0.5 rounded transition-all"
+                      className="text-[10px] px-1.5 py-0.5 rounded transition-all glyph-hover"
                       style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
                     >✎</button>
                     {!payoff.paidOff && !balanceMissing && (
@@ -143,7 +143,7 @@ export default function DebtsSection({ financials, update, lbpRate, onEdit, onPa
                     <button
                       onClick={() => { if (confirm(hasLoanReceipt(d.id, financials.transactions) ? "Delete this debt? The money you received for it stays in your entries." : "Delete this debt?")) update({ debts: financials.debts.filter((x) => x.id !== d.id), deletedKeys: recordDeletion(financials, "debts", d.id) }); }}
                       aria-label="Delete debt"
-                      className="text-xs"
+                      className="text-xs glyph-hover"
                       style={{ color: T.mute }}
                     >✕</button>
                   </div>

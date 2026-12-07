@@ -211,7 +211,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
                   { value: toUSD(spendUSD, "USD"), color: colors.usd, label: "USD" },
                   { value: toUSD(spendLBP, "LBP"), color: colors.lbp, label: "LBP" },
                 ]}
-                trackColor={T.line} labelColor={T.text}
+                trackColor={T.line} labelColor={T.text} sublabelColor={T.mute}
                 centerLabel={money(spendTotalUSD)} centerSublabel={`this ${noun}`}
               />
               <div className="flex-1 min-w-[180px] space-y-3">
@@ -258,7 +258,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
                   { value: toUSD(usdAssets, "USD"), color: colors.usd, label: "USD" },
                   { value: toUSD(lbpAssets, "LBP"), color: colors.lbp, label: "LBP" },
                 ]}
-                trackColor={T.line} labelColor={T.text}
+                trackColor={T.line} labelColor={T.text} sublabelColor={T.mute}
                 centerLabel={money(holdingsTotalUSD)} centerSublabel="tracked"
               />
               <div className="flex-1 min-w-[180px] space-y-3">

@@ -13,7 +13,7 @@ export interface DonutSegment {
  * on-brand chart shapes, not a general-purpose charting engine.
  */
 export default function Donut({
-  segments, size = 140, thickness = 20, trackColor, centerLabel, centerSublabel, labelColor,
+  segments, size = 140, thickness = 20, trackColor, centerLabel, centerSublabel, labelColor, sublabelColor,
 }: {
   segments: DonutSegment[];
   size?: number;
@@ -22,6 +22,8 @@ export default function Donut({
   centerLabel?: string;
   centerSublabel?: string;
   labelColor: string;
+  /** TODO 162 (owner, 2026-12-07): the sub-label's own colour (the muted one), at full strength; it was labelColor at 70%. */
+  sublabelColor: string;
 }) {
   const total = segments.reduce((s, x) => s + x.value, 0);
   const r = (size - thickness) / 2;
@@ -61,7 +63,7 @@ export default function Donut({
       {(centerLabel || centerSublabel) && (
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-2">
           {centerLabel && <span className="text-base font-medium tabular-nums" style={{ color: labelColor }}>{centerLabel}</span>}
-          {centerSublabel && <span className="text-[10px] mt-0.5" style={{ color: labelColor, opacity: 0.7 }}>{centerSublabel}</span>}
+          {centerSublabel && <span className="text-[10px] mt-0.5" style={{ color: sublabelColor }}>{centerSublabel}</span>}
         </div>
       )}
     </div>

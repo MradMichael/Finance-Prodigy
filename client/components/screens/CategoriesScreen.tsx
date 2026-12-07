@@ -255,13 +255,13 @@ export default function CategoriesScreen({
                       <button
                         onClick={() => startEdit(c)}
                         aria-label={`Edit ${c.label} category`}
-                        className="text-[10px] px-1.5 py-0.5 rounded transition-all"
+                        className="text-[10px] px-1.5 py-0.5 rounded transition-all glyph-hover"
                         style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
                       >✎</button>
                       <button
                         onClick={() => deleteCategory(c.value)}
                         aria-label={`Delete ${c.label} category`}
-                        className="text-xs px-1"
+                        className="text-xs px-1 glyph-hover"
                         style={{ color: T.mute }}
                       >✕</button>
                     </div>
@@ -379,7 +379,7 @@ export default function CategoriesScreen({
               <Donut
                 segments={breakdown.map((c, i) => ({ value: c.value, color: colors[i % colors.length], label: categoryLabel(c.key, customCategories) }))}
                 trackColor={T.line}
-                labelColor={T.text}
+                labelColor={T.text} sublabelColor={T.mute}
                 centerLabel={money(breakdownTotal)}
                 centerSublabel={scope === "month" ? `this ${noun}` : "all time"}
               />

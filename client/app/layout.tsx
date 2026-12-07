@@ -54,7 +54,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}>
             <div style={{ maxWidth: 380, textAlign: "center" }}>
               <h1 style={{ fontSize: 20, marginBottom: 8 }}>JavaScript is required</h1>
-              <p style={{ fontSize: 14, opacity: 0.8 }}>
+              <p style={{ fontSize: 14, color: "#AAC2BC" }}>
                 ESSA runs entirely in your browser — including decrypting your own financial data — so it needs JavaScript enabled to work at all. Please enable it and reload this page.
               </p>
             </div>

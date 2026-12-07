@@ -1,0 +1,12 @@
+Transactions "Edit transaction" by hover(): :hover true; background color(srgb 0.666667 0.760784 0.737255 / 0.12); button at 951,770,24,24; mouse at 963,782; under the mouse the button
+Transactions "Edit transaction" by scroll, then the mouse to its box: :hover false; background rgba(0, 0, 0, 0); button at 951,770,24,24; mouse at 1043,782; under the mouse div.flex items-center gap-3 px-4 py-3 group
+Goals "Edit goal" by hover(): :hover true; background color(srgb 0.666667 0.760784 0.737255 / 0.12); button at 451,321,24,24; mouse at 463,333; under the mouse the button
+Goals "Edit goal" by scroll, then the mouse to its box: :hover false; background rgba(0, 0, 0, 0); button at 451,321,24,24; mouse at 543,333; under the mouse div.flex items-center gap-1.5 flex-shrink-0
+Debts "Edit debt" by hover(): :hover true; background color(srgb 0.666667 0.760784 0.737255 / 0.12); button at 378,721,24,24; mouse at 389,733; under the mouse the button
+Debts "Edit debt" by scroll, then the mouse to its box: :hover false; background rgba(0, 0, 0, 0); button at 378,721,24,24; mouse at 469,733; under the mouse div.flex justify-between items-start gap-2 m
+Recurring "Edit recurring payment" by hover(): :hover true; background color(srgb 0.666667 0.760784 0.737255 / 0.12); button at 387,358,24,26; mouse at 399,371; under the mouse the button
+Recurring "Edit recurring payment" by scroll, then the mouse to its box: :hover false; background rgba(0, 0, 0, 0); button at 387,358,24,26; mouse at 479,371; under the mouse p.text-sm flex items-center gap-1.5
+Trips "Pick date from calendar" by hover(): :hover true; background color(srgb 0.666667 0.760784 0.737255 / 0.12); button at 618,489,27,24; mouse at 631,501; under the mouse the button
+Trips "Pick date from calendar" by scroll, then the mouse to its box: :hover false; background rgba(0, 0, 0, 0); button at 618,489,27,24; mouse at 711,501; under the mouse span.
+Categories "Edit Garden category" by hover(): :hover true; background color(srgb 0.666667 0.760784 0.737255 / 0.12); button at 959,536,24,24; mouse at 970,548; under the mouse the button
+Categories "Edit Garden category" by scroll, then the mouse to its box: :hover false; background rgba(0, 0, 0, 0); button at 959,536,24,24; mouse at 1050,548; under the mouse main.min-h-screen px-4 py-8 md:px-10
