@@ -1,0 +1,11 @@
+1. old app (a954d5c, v11): account made, Car added; uploads so far [200,200]
+2. new app (this PR, v12): has Car true; Boat added and uploaded
+3. old app edits (Bike): its upload answered ["409 client_outdated"]; it shows "Your latest changes aren't backed up yet. They're safe on this device, and ESSA will try again. | Saved in your browser · backed up to ESSA's server"
+   the server's copy (the new app's export): schemaVersion 12; Bike in it false
+   the old app's uploads in the 75 s after its edit: 2 (2s:409, 62s:409); any 429: false
+3b. old app, its fetch allowed: it says "Your backup was saved by a newer version of ESSA, so this device has stopped syncing. Reload ESSA to update it. Until then, changes stay on this device."
+4. the deploy: 3108 serves this PR's build: true
+   the old app offers Reload: true
+   reloaded: Bike still here true, Boat here true; stopped notice "(none)"
+   the server's copy after the reload (the new app's export): schemaVersion 12; assets ["Bike","Boat","Car"]: nothing lost true
+console (old app): []
