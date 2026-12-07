@@ -294,7 +294,7 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
                               <button
                                 onClick={() => setExtraRecId(null)}
                                 aria-label="Cancel extra payment"
-                                className="px-2 py-1.5 rounded-xl text-xs transition-all hover:opacity-70"
+                                className="px-2 py-1.5 rounded-xl text-xs transition-all"
                                 style={{ color: T.mute }}
                               >✕</button>
                             </div>
@@ -348,7 +348,7 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
                               <button
                                 onClick={() => setConfirmingRecId(null)}
                                 aria-label="Cancel confirm"
-                                className="px-2 py-1.5 rounded-xl text-xs transition-all hover:opacity-70"
+                                className="px-2 py-1.5 rounded-xl text-xs transition-all"
                                 style={{ color: T.mute }}
                               >✕</button>
                             </div>

@@ -81,7 +81,7 @@ export default function AssetsSection({ financials, update, lbpRate, form, onEdi
                 </button>
                 <button
                   onClick={() => deleteAsset(a.id)}
-                  className="text-xs px-2 py-1 rounded-lg hover:opacity-70 transition-opacity"
+                  className="text-xs px-2 py-1 rounded-lg transition-opacity"
                   style={{ color: T.coral }}
                 >
                   Remove

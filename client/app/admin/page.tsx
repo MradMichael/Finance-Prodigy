@@ -36,7 +36,7 @@ function EmailField({ email }: { email: string }) {
     <span className="inline-flex items-center gap-1.5 text-xs" style={{ color: T.mute }}>
       {/* TODO 134 (session 67): break-all, so a long address wraps inside its column instead of pushing the row's badges out. */}
       <span className="break-all" style={{ filter: shown ? "none" : "blur(4px)", transition: "filter 0.2s", userSelect: shown ? undefined : "none" as React.CSSProperties["userSelect"] }}>{email}</span>
-      <button onClick={() => setShown((v) => !v)} className="text-[9px] px-1.5 py-0.5 rounded hover:opacity-70" style={{ border: `1px solid ${T.line}`, color: T.mute }}>
+      <button onClick={() => setShown((v) => !v)} className="text-[9px] px-1.5 py-0.5 rounded" style={{ border: `1px solid ${T.line}`, color: T.mute }}>
         {shown ? "hide" : "show"}
       </button>
     </span>
@@ -101,7 +101,7 @@ function Row({ label, value, mono = false, sensitive = false, copyable = false }
         {sensitive && (
           <button
             onClick={() => setRevealed((v) => !v)}
-            className="text-[10px] px-2 py-1 rounded-lg flex-shrink-0 transition-opacity hover:opacity-70"
+            className="text-[10px] px-2 py-1 rounded-lg flex-shrink-0 transition-opacity"
             style={{ color: T.mute, border: `1px solid ${T.line}` }}
           >
             {revealed ? "hide" : "show"}
@@ -110,7 +110,7 @@ function Row({ label, value, mono = false, sensitive = false, copyable = false }
         {copyable && typeof value === "string" && (
           <button
             onClick={copy}
-            className="text-[10px] px-2 py-1 rounded-lg flex-shrink-0 transition-opacity hover:opacity-70"
+            className="text-[10px] px-2 py-1 rounded-lg flex-shrink-0 transition-opacity"
             style={{ color: T.mute, border: `1px solid ${T.line}` }}
           >
             {copied ? "copied ✓" : "copy"}
@@ -209,7 +209,7 @@ function AdminPageContent() {
         className="flex items-center gap-3 px-6 py-3 sticky top-0 z-10"
         style={{ background: T.panel, borderBottom: `1px solid ${T.line}` }}
       >
-        <button onClick={() => router.back()} className="text-sm px-3 py-1.5 rounded-lg hover:opacity-70 transition-opacity" style={{ color: T.mute }}>
+        <button onClick={() => router.back()} className="text-sm px-3 py-1.5 rounded-lg transition-opacity" style={{ color: T.mute }}>
           ← Back
         </button>
         <div className="flex items-center gap-2">

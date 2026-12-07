@@ -372,7 +372,7 @@ export default function CloseCycleModal({
           >
             Close cycle
           </button>
-          <button onClick={onCancel} className="px-3 py-2.5 rounded-xl text-sm hover:opacity-70" style={{ color: T.mute }}>
+          <button onClick={onCancel} className="px-3 py-2.5 rounded-xl text-sm" style={{ color: T.mute }}>
             Cancel
           </button>
         </div>

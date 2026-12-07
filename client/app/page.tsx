@@ -1036,7 +1036,7 @@ export default function Home() {
           <button
             onClick={() => setSaveError(null)}
             aria-label="Dismiss save error"
-            className="flex-shrink-0 text-xs px-1.5 py-0.5 rounded-lg hover:opacity-70 transition-opacity"
+            className="flex-shrink-0 text-xs px-1.5 py-0.5 rounded-lg transition-opacity"
             style={{ color: T.mute }}
           >
             ✕
@@ -1091,7 +1091,7 @@ export default function Home() {
             <button
               onClick={() => setBackupNoticeDismissed(true)}
               aria-label="Dismiss"
-              className="flex-shrink-0 text-xs px-1.5 py-0.5 rounded-lg hover:opacity-70 transition-opacity"
+              className="flex-shrink-0 text-xs px-1.5 py-0.5 rounded-lg transition-opacity"
               style={{ color: T.mute }}
             >
               ✕
@@ -1183,7 +1183,7 @@ export default function Home() {
           <button
             onClick={() => setMergeNotice(null)}
             aria-label="Dismiss"
-            className="flex-shrink-0 text-xs px-1.5 py-0.5 rounded-lg hover:opacity-70 transition-opacity"
+            className="flex-shrink-0 text-xs px-1.5 py-0.5 rounded-lg transition-opacity"
             style={{ color: T.mute }}
           >
             ✕

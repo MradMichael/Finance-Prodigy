@@ -424,7 +424,7 @@ export default function GoalsScreen({
                             <button
                               onClick={() => { setPayGoalId(null); setPayAmt(""); }}
                               aria-label="Cancel contribution"
-                              className="px-3 py-2 rounded-xl text-xs transition-all hover:opacity-70"
+                              className="px-3 py-2 rounded-xl text-xs transition-all"
                               style={{ color: T.mute }}
                             >
                               ✕

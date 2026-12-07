@@ -150,7 +150,7 @@ export default function MonthlyReportScreen({ financials }: { financials: LocalF
             <p id="report-share-text" className="text-sm mb-5" style={{ color: T.text }}>{REPORT_TEXT.confirm(report.noun)}</p>
             <div className="flex gap-2">
               <button type="button" onClick={share} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90" style={{ background: T.jade, color: T.ink }}>{REPORT_TEXT.confirmShare}</button>
-              <button type="button" onClick={() => setConfirming(false)} className="px-3 py-2 rounded-xl text-sm hover:opacity-70" style={{ color: T.mute }}>{REPORT_TEXT.confirmCancel}</button>
+              <button type="button" onClick={() => setConfirming(false)} className="px-3 py-2 rounded-xl text-sm" style={{ color: T.mute }}>{REPORT_TEXT.confirmCancel}</button>
             </div>
           </div>
         </div>

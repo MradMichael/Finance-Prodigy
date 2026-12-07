@@ -281,7 +281,7 @@ export default function FinancialDashboard({
             </button>
             <button
               onClick={() => { const s = getSession(); if (s) snoozeExportReminder(s.userId); setExportDue(false); }}
-              className="text-xs px-2 py-1.5 rounded-lg hover:opacity-70 transition-opacity"
+              className="text-xs px-2 py-1.5 rounded-lg transition-opacity"
               style={{ color: T.mute }}
             >
               Not now

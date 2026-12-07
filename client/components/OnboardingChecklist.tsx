@@ -51,7 +51,7 @@ export default function OnboardingChecklist({
         </div>
         <button
           onClick={dismiss}
-          className="text-xs px-2 py-1 rounded-lg transition-opacity hover:opacity-70 flex-shrink-0"
+          className="text-xs px-2 py-1 rounded-lg transition-opacity flex-shrink-0"
           style={{ color: T.mute }}
           aria-label="Dismiss"
         >

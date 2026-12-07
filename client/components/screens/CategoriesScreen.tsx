@@ -241,7 +241,7 @@ export default function CategoriesScreen({
                     {editTaken && <p role="alert" className="text-xs" style={{ color: T.coral }}>There&apos;s already a category called {editTaken}.</p>}
                     <div className="flex gap-2">
                       <button onClick={saveEdit} disabled={!editName.trim()} className="px-3 py-1.5 rounded-xl text-xs font-semibold hover:opacity-90 disabled:opacity-40" style={{ background: T.jade, color: T.ink }}>Save</button>
-                      <button onClick={() => setEditingValue(null)} className="px-3 py-1.5 rounded-xl text-xs hover:opacity-70" style={{ color: T.mute }}>Cancel</button>
+                      <button onClick={() => setEditingValue(null)} className="px-3 py-1.5 rounded-xl text-xs" style={{ color: T.mute }}>Cancel</button>
                     </div>
                   </div>
                 ) : (
