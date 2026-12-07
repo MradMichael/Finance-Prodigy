@@ -217,7 +217,7 @@ export default function GoalsScreen({
                       <button
                         onClick={() => editGoal(g.storedId)}
                         aria-label="Edit goal"
-                        className="text-[10px] px-1.5 py-0.5 rounded transition-all"
+                        className="text-[10px] px-1.5 py-0.5 rounded transition-all glyph-hover"
                         style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
                       >✎</button>
                       <button
@@ -277,7 +277,7 @@ export default function GoalsScreen({
                         <button
                           onClick={() => editGoal(g.storedId)}
                           aria-label="Edit goal"
-                          className="text-[10px] px-1.5 py-0.5 rounded transition-all"
+                          className="text-[10px] px-1.5 py-0.5 rounded transition-all glyph-hover"
                           style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
                         >✎</button>
                         <button

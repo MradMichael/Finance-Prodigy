@@ -262,7 +262,7 @@ export default function JourneyScreen({
                   { value: latestMonthTotals.savings, color: T.jade, label: "Savings" },
                 ]}
                 trackColor={T.line}
-                labelColor={T.text}
+                labelColor={T.text} sublabelColor={T.mute}
                 size={110}
                 thickness={16}
                 centerLabel={money(latestMonthTotals.needs + latestMonthTotals.wants + latestMonthTotals.savings)}

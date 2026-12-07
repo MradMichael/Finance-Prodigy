@@ -396,11 +396,15 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
                 <div
                   key={t.id}
                   className="flex items-center gap-3 px-4 py-3"
-                  style={{ background: T.panel, borderTop: i > 0 ? `1px solid ${T.line}` : undefined, opacity: 0.5 }}
+                  style={{ background: T.panel, borderTop: i > 0 ? `1px solid ${T.line}` : undefined }}
                 >
+                  {/* TODO 162 (owner, 2026-12-07): a "Deleted" chip and muted text, not 50% opacity (under 4.5:1). */}
                   <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: T.mute }} />
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm italic" style={{ color: T.mute }}>Contents permanently removed</p>
+                    <p className="text-sm flex items-center gap-1.5 min-w-0" style={{ color: T.mute }}>
+                      <span className="italic">Contents permanently removed</span>
+                      <span className="flex-shrink-0 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ background: T.coral + "22", color: T.coral }}>Deleted</span>
+                    </p>
                     <p className="text-[10px]" style={{ color: T.mute }}>
                       {fmtDate(t.date)} · deleted {fmtDate(t.deletedAt)} · removed {fmtDate(t.purgedAt)}
                     </p>
@@ -410,17 +414,21 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
                 <div
                   key={t.id}
                   className="flex items-center gap-3 px-4 py-3"
-                  style={{ background: T.panel, borderTop: i > 0 ? `1px solid ${T.line}` : undefined, opacity: 0.75 }}
+                  style={{ background: T.panel, borderTop: i > 0 ? `1px solid ${T.line}` : undefined }}
                 >
+                  {/* TODO 162 (owner, 2026-12-07): a "Deleted" chip and muted text, not 75% opacity (under 4.5:1). */}
                   <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: BC[t.bucket] }} />
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm truncate" style={{ color: T.text }}>{t.description}</p>
+                    <p className="text-sm flex items-center gap-1.5 min-w-0" style={{ color: T.mute }}>
+                      <span className="truncate">{t.description}</span>
+                      <span className="flex-shrink-0 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ background: T.coral + "22", color: T.coral }}>Deleted</span>
+                    </p>
                     <p className="text-[10px]" style={{ color: T.mute }}>
                       {fmtDate(t.date)} · {BL[t.bucket]} · deleted {fmtDate(t.deletedAt)}
                     </p>
                   </div>
                   <div className="text-right flex-shrink-0">
-                    <p className="text-sm font-medium tabular-nums" style={{ color: BC[t.bucket] }}>{money(t.amount === null ? null : toUSDOn(t.amount, t.currency, t.date), 2)}</p>
+                    <p className="text-sm font-medium tabular-nums" style={{ color: T.mute }}>{money(t.amount === null ? null : toUSDOn(t.amount, t.currency, t.date), 2)}</p>
                   </div>
                   <button
                     onClick={() => restoreTransaction(t.id)}
@@ -482,7 +490,7 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
                   <Donut
                     segments={bucketBreakdown.map((b) => ({ value: b.value, color: BC[b.bucket], label: BL[b.bucket] }))}
                     trackColor={T.line}
-                    labelColor={T.text}
+                    labelColor={T.text} sublabelColor={T.mute}
                     centerLabel={money(bucketTotal)}
                     centerSublabel={filter === "all" ? "all time" : fmtMo(filter)}
                   />
@@ -506,7 +514,7 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
                   <Donut
                     segments={categoryBreakdown.map((c, i) => ({ value: c.value, color: categoryColors[i % categoryColors.length], label: categoryLabel(c.key) }))}
                     trackColor={T.line}
-                    labelColor={T.text}
+                    labelColor={T.text} sublabelColor={T.mute}
                     centerLabel={money(categoryTotal)}
                     centerSublabel={filter === "all" ? "all time" : fmtMo(filter)}
                   />
@@ -663,7 +671,7 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
                     <button
                       onClick={() => onEdit(t.id)}
                       aria-label="Edit transaction"
-                      className="flex-shrink-0 text-[10px] px-1.5 py-0.5 rounded transition-all"
+                      className="flex-shrink-0 text-[10px] px-1.5 py-0.5 rounded transition-all glyph-hover"
                       style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
                     >✎</button>
                     <div className="text-right flex-shrink-0">

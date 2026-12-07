@@ -142,7 +142,7 @@ export default function DebtsScreen({ financials, dashData, onEdit, onPay }: { f
                         <button
                           onClick={() => onEdit(d.id)}
                           aria-label="Edit debt"
-                          className="flex-shrink-0 text-[10px] px-1.5 py-0.5 rounded transition-all"
+                          className="flex-shrink-0 text-[10px] px-1.5 py-0.5 rounded transition-all glyph-hover"
                           style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
                         >✎</button>
                         {!payoff.paidOff && !balanceMissing && (

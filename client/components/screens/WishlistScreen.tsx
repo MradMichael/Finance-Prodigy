@@ -178,11 +178,11 @@ export default function WishlistScreen({
                 <div
                   key={w.id}
                   className="rounded-2xl px-4 py-3.5"
-                  style={{ background: T.panel, border: `1px solid ${T.line}`, opacity: w.boughtAt ? 0.55 : 1 }}
+                  style={{ background: T.panel, border: `1px solid ${T.line}` }}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm flex items-center gap-1.5 flex-wrap" style={{ color: T.text }}>
+                      <p className="text-sm flex items-center gap-1.5 flex-wrap" style={{ color: w.boughtAt ? T.mute : T.text }}>
                         {w.emoji} {w.name}
                         {w.boughtAt ? (
                           <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ background: T.jade + "22", color: T.jade }}>Bought</span>

@@ -150,7 +150,7 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
                         style={{
                           background: T.panelSoft,
                           borderLeft: `3px solid ${ended ? T.mute : b.color}`,
-                          opacity: ended ? 0.5 : 1,
+                          // TODO 162 (owner, 2026-12-07): an "Ended" chip and muted text, not 50% opacity (under 4.5:1).
                         }}
                       >
                         <div className="flex items-start justify-between gap-2 group">
@@ -158,16 +158,16 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
                             {/* TODO 134 (session 67): a <wbr /> before each badge, so the badges can wrap below the
                                 name (with no space between them they wrapped as one word, and at 390 px ran past the
                                 name's column and over the edit button); break-words for a single over-long name. */}
-                            <p className="text-sm break-words" style={{ color: T.text }}>
+                            <p className="text-sm break-words" style={{ color: ended ? T.mute : T.text }}>
                               {r.emoji} {r.name}
-                              {ended && <><wbr /><span className="ml-1.5 text-[9px] uppercase tracking-wider" style={{ color: T.mute }}>ended</span></>}
+                              {ended && <><wbr /><span className="flex-shrink-0 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full ml-1.5" style={{ background: T.mute + "18", color: T.mute }}>Ended</span></>}
                               {!ended && overdue && <><wbr /><span className="ml-1.5 text-[9px] uppercase tracking-wider" style={{ color: T.coral }}>overdue{target!.overdueCount > 1 ? ` ×${target!.overdueCount}` : ""}</span></>}
                               {!ended && !overdue && paidThisCycle && <><wbr /><span className="ml-1.5 text-[9px] uppercase tracking-wider" style={{ color: T.jade }}>✓ paid</span></>}
                               <wbr /><span className="ml-1.5 text-[9px] uppercase tracking-wider px-1 rounded" style={{ background: cur === "LBP" ? T.brass + "22" : T.jade + "15", color: cur === "LBP" ? T.brass : T.jade }}>{cur}</span>
                             </p>
                             <p className="text-[10px] mt-0.5 tabular-nums" style={{ color: T.mute }}>
                               {isMissing(r.amount) ? AMOUNT_MISSING : `${sym}${r.amount.toLocaleString("en-US")}`} · {FREQ_LABELS[r.frequency]}
-                              <span style={{ color: b.color }}> · {b.label}</span>
+                              <span style={{ color: ended ? T.mute : b.color }}> · {b.label}</span>
                             </p>
                             {isMissing(r.amount) && <MissingRowLine text={MISSING_EDIT} className="text-[10px] mt-0.5" />}
                             {r.createdAt && (
@@ -197,7 +197,7 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
                           </div>
                           <div className="flex flex-col items-end gap-1 flex-shrink-0">
                             {!isMissing(r.amount) && ( // TODO 152: no monthly figure from a missing amount
-                            <span className="text-xs font-semibold tabular-nums" style={{ color: b.color }}>
+                            <span className="text-xs font-semibold tabular-nums" style={{ color: ended ? T.mute : b.color }}>
                               {sym}{Math.round(mo).toLocaleString("en-US")}<span className="font-normal" style={{ color: T.mute }}>/mo</span>
                             </span>
                             )}
@@ -210,7 +210,7 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
                               <button
                                 onClick={() => onEdit("recurring", r.id)}
                                 aria-label="Edit recurring payment"
-                                className="text-[10px] px-1.5 py-0.5 rounded transition-all"
+                                className="text-[10px] px-1.5 py-0.5 rounded transition-all glyph-hover"
                                 style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
                               >✎</button>
                               {!ended && target && onConfirmRecurring && (
@@ -262,7 +262,7 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
                                   });
                                 }}
                                 aria-label="Delete recurring payment"
-                                className="text-xs"
+                                className="text-xs glyph-hover"
                                 style={{ color: T.mute }}
                               >✕</button>
                             </div>

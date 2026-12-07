@@ -188,7 +188,7 @@ export default function RecurringScreen({ financials, onEdit, renewals, onConfir
                             <button
                               onClick={() => onEdit(r.id)}
                               aria-label="Edit recurring payment"
-                              className="text-[10px] px-1.5 py-0.5 rounded transition-all"
+                              className="text-[10px] px-1.5 py-0.5 rounded transition-all glyph-hover"
                               style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
                             >✎</button>
                           </p>

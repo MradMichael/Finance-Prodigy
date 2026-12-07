@@ -418,7 +418,7 @@ export default function ImportStatement({
                 <div
                   key={r.key}
                   className="rounded-xl p-3"
-                  style={{ background: T.panelSoft, border: `1px solid ${r.isDuplicate || r.possiblySame ? T.coral : T.line}`, opacity: r.include ? 1 : 0.5 }}
+                  style={{ background: T.panelSoft, border: `1px solid ${r.isDuplicate || r.possiblySame ? T.coral : T.line}` }}
                 >
                   <div className="flex items-start gap-3">
                     <input
@@ -426,6 +426,8 @@ export default function ImportStatement({
                       onChange={(e) => updateRow(r.key, { include: e.target.checked })}
                     />
                     <div className="flex-1 space-y-2">
+                      {/* TODO 162 (owner, 2026-12-07): a "Not imported" chip, not 50% opacity (under 4.5:1). */}
+                      {!r.include && <p><span className="flex-shrink-0 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full inline-block" style={{ background: T.mute + "18", color: T.mute }}>Not imported</span></p>}
                       {r.isDuplicate && (
                         <p className="text-[10px] font-semibold" style={{ color: T.coral }}>
                           Possible duplicate: same date, amount, and description as a transaction you already have. Left unchecked; check the box above if it&apos;s actually a separate purchase.

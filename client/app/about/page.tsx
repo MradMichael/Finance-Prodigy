@@ -247,9 +247,10 @@ export default function AboutPage() {
                         type="button"
                         onClick={() => setRating(star)}
                         className="text-2xl transition-transform hover:scale-110 active:scale-95"
-                        style={{ opacity: rating !== null && star > rating ? 0.3 : 1 }}
+                        // TODO 162 (owner, 2026-12-07): an unselected star is outlined and muted (3:1 as non-text), not ⭐ at 30%.
+                        style={rating !== null && star > rating ? { color: T.mute } : undefined}
                       >
-                        ⭐
+                        {rating !== null && star > rating ? "☆" : "⭐"}
                       </button>
                     ))}
                   </div>

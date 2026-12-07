@@ -85,13 +85,13 @@ export default function EntryRow({ variant, tx, b, divergence, financials, cards
           <button
             onClick={() => onEdit("transaction", tx.id)}
             aria-label="Edit transaction"
-            className="text-[10px] px-1.5 py-0.5 rounded"
+            className="text-[10px] px-1.5 py-0.5 rounded glyph-hover"
             style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
           >✎</button>
           <button
             onClick={() => { if (confirm("Delete this transaction?")) softDeleteTransaction(tx.id); }}
             aria-label="Delete transaction"
-            className="text-xs px-1"
+            className="text-xs px-1 glyph-hover"
             style={{ color: T.mute }}
           >✕</button>
         </div>
@@ -132,13 +132,13 @@ export default function EntryRow({ variant, tx, b, divergence, financials, cards
           <button
             onClick={() => onEdit("transaction", tx.id)}
             aria-label="Edit transaction"
-            className="text-[10px] px-1.5 py-0.5 rounded"
+            className="text-[10px] px-1.5 py-0.5 rounded glyph-hover"
             style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
           >✎</button>
           <button
             onClick={() => { if (confirm("Delete this transaction?")) softDeleteTransaction(tx.id); }}
             aria-label="Delete transaction"
-            className="text-[10px] px-1"
+            className="text-[10px] px-1 glyph-hover"
             style={{ color: T.mute }}
           >✕</button>
         </div>

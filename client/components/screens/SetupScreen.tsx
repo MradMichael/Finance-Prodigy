@@ -154,7 +154,7 @@ export default function SetupScreen({
         {financials.income === 0 && (
           <div className="rounded-2xl px-5 py-4" style={{ background: T.brass + "18", border: `1px solid ${T.brass}35`, color: T.brass }}>
             <p className="text-sm font-medium">Set your monthly income to unlock the dashboard</p>
-            <p className="text-xs mt-1 opacity-70">All insights, budgets, and projections are calculated from your income.</p>
+            <p className="text-xs mt-1" style={{ color: T.mute }}>All insights, budgets, and projections are calculated from your income.</p>
           </div>
         )}
 
