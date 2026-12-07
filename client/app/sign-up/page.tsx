@@ -131,7 +131,7 @@ export default function SignUpPage() {
 
         <p className="text-xs text-center mt-6" style={{ color: T.mute }}>
           Already have an account?{" "}
-          <Link href="/sign-in" className="font-medium hover:opacity-80 transition-opacity" style={{ color: T.brass }}>
+          <Link href="/sign-in" className="font-medium transition-opacity" style={{ color: T.brass }}>
             Sign in
           </Link>
         </p>
@@ -139,9 +139,9 @@ export default function SignUpPage() {
 
       <p className="text-[10px] mt-6 text-center max-w-xs" style={{ color: T.mute }}>
         By creating an account you agree to the{" "}
-        <Link href="/terms" className="underline hover:opacity-80" style={{ color: T.mute }}>Terms of Service</Link>
+        <Link href="/terms" className="underline" style={{ color: T.mute }}>Terms of Service</Link>
         {" "}and{" "}
-        <Link href="/privacy" className="underline hover:opacity-80" style={{ color: T.mute }}>Privacy Policy</Link>.
+        <Link href="/privacy" className="underline" style={{ color: T.mute }}>Privacy Policy</Link>.
       </p>
 
       {/* Session 42 (item E): body-text size and colour, was text-[10px] in T.mute (small print). */}

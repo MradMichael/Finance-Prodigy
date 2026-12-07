@@ -192,7 +192,7 @@ export default function EditRecurringSheet({
                   <button
                     onClick={() => onBackfillRecurring(recurring.id, cycleDate)}
                     disabled={inFlight}
-                    className="text-[10px] font-semibold px-2 py-1 rounded-lg transition-all hover:opacity-80 disabled:opacity-40 disabled:hover:opacity-40"
+                    className="text-[10px] font-semibold px-2 py-1 rounded-lg transition-all disabled:opacity-40 disabled:hover:opacity-40"
                     style={{ background: T.jade + "22", color: T.jade }}
                   >
                     {inFlight ? "Confirming…" : "Confirm"}

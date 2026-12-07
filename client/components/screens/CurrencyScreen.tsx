@@ -359,7 +359,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
             {rateHistoryDesc.length > 12 && !showAllRateHistory && (
               <button
                 onClick={() => setShowAllRateHistory(true)}
-                className="text-[11px] mt-3 px-2.5 py-1.5 rounded-lg transition-all hover:opacity-80"
+                className="text-[11px] mt-3 px-2.5 py-1.5 rounded-lg transition-all"
                 style={{ background: T.panelSoft, color: T.brass, border: `1px solid ${T.line}` }}
               >
                 Show more

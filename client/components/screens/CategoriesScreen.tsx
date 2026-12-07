@@ -255,7 +255,7 @@ export default function CategoriesScreen({
                       <button
                         onClick={() => startEdit(c)}
                         aria-label={`Edit ${c.label} category`}
-                        className="text-[10px] px-1.5 py-0.5 rounded transition-all hover:opacity-80"
+                        className="text-[10px] px-1.5 py-0.5 rounded transition-all"
                         style={{ color: T.brass, border: `1px solid ${T.brass}40` }}
                       >✎</button>
                       <button
@@ -335,7 +335,7 @@ export default function CategoriesScreen({
                     <button
                       onClick={() => applyRuleToExisting(r)}
                       title="Apply to existing uncategorized transactions and recurring items"
-                      className="text-[10px] px-1.5 py-0.5 rounded transition-all hover:opacity-80"
+                      className="text-[10px] px-1.5 py-0.5 rounded transition-all"
                       style={{ color: T.jade, border: `1px solid ${T.jade}40` }}
                     >Apply to past</button>
                     <button

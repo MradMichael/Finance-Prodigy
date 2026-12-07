@@ -279,7 +279,7 @@ export default function EditTransactionSheet({
                 <button
                   type="button"
                   onClick={convertToRecurring}
-                  className="text-[11px] font-semibold px-2.5 py-1 rounded-lg flex-shrink-0 hover:opacity-80 transition-opacity"
+                  className="text-[11px] font-semibold px-2.5 py-1 rounded-lg flex-shrink-0 transition-opacity"
                   style={{ background: T.brass + "22", color: T.brass }}
                 >
                   Add to Recurring
@@ -392,7 +392,7 @@ export default function EditTransactionSheet({
                 type="button"
                 onClick={() => setCycleDate(null)}
                 aria-label="Detach this transaction from its recurring cycle"
-                className="text-[10px] font-semibold px-2 py-1 rounded-lg transition-all hover:opacity-80 flex-shrink-0"
+                className="text-[10px] font-semibold px-2 py-1 rounded-lg transition-all flex-shrink-0"
                 style={{ color: T.coral, border: `1px solid ${T.coral}40` }}
               >
                 Detach
@@ -403,13 +403,13 @@ export default function EditTransactionSheet({
             <div className="rounded-lg px-2.5 py-2 space-y-1.5" style={{ background: T.ink, border: `1px solid ${T.line}` }}>
               <div className="flex items-center justify-between gap-2">
                 <p className="text-[10px]" style={{ color: T.mute }}>Emergency fund</p>
-                <button type="button" onClick={() => setEfAmount(null)} aria-label="Detach this transaction from the emergency fund" className="text-[10px] font-semibold px-2 py-1 rounded-lg transition-all hover:opacity-80 flex-shrink-0" style={{ color: T.coral, border: `1px solid ${T.coral}40` }}>Detach</button>
+                <button type="button" onClick={() => setEfAmount(null)} aria-label="Detach this transaction from the emergency fund" className="text-[10px] font-semibold px-2 py-1 rounded-lg transition-all flex-shrink-0" style={{ color: T.coral, border: `1px solid ${T.coral}40` }}>Detach</button>
               </div>
               <MoneyInput value={efAmount} onChange={setEfAmount} placeholder="0" max={moneyMaxFor(currency, lbpRateOf(financials))} allowNegative /> {/* a draw is negative, as the text says (session 8) */}
               <p className="text-[9px]" style={{ color: T.mute }}>Positive adds to it, negative draws from it.</p>
             </div>
           ) : (
-            <button type="button" onClick={() => setEfAmount(amt)} className="text-[10px] font-medium px-2.5 py-1.5 rounded-lg transition-all hover:opacity-80" style={{ color: T.jade, border: `1px solid ${T.jade}40` }}>+ Link to Emergency fund</button>
+            <button type="button" onClick={() => setEfAmount(amt)} className="text-[10px] font-medium px-2.5 py-1.5 rounded-lg transition-all" style={{ color: T.jade, border: `1px solid ${T.jade}40` }}>+ Link to Emergency fund</button>
           )}
           {showLinkedDebt && <div>
             <Label htmlFor="edit-tx-debt">Linked debt</Label>
@@ -436,13 +436,13 @@ export default function EditTransactionSheet({
               <div className="rounded-lg px-2.5 py-2 space-y-1.5" style={{ background: T.ink, border: `1px solid ${T.line}` }}>
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-[10px]" style={{ color: T.mute }}>Debt correction</p>
-                  <button type="button" onClick={() => setDebtAdjustment(null)} aria-label="Detach this debt correction" className="text-[10px] font-semibold px-2 py-1 rounded-lg transition-all hover:opacity-80 flex-shrink-0" style={{ color: T.coral, border: `1px solid ${T.coral}40` }}>Detach</button>
+                  <button type="button" onClick={() => setDebtAdjustment(null)} aria-label="Detach this debt correction" className="text-[10px] font-semibold px-2 py-1 rounded-lg transition-all flex-shrink-0" style={{ color: T.coral, border: `1px solid ${T.coral}40` }}>Detach</button>
                 </div>
                 <MoneyInput value={debtAdjustment} onChange={setDebtAdjustment} placeholder="0" max={moneyMaxFor(currency, lbpRateOf(financials))} allowNegative />
                 <p className="text-[9px]" style={{ color: T.mute }}>Positive increases the debt, negative reduces it further.</p>
               </div>
             ) : (
-              <button type="button" onClick={() => setDebtAdjustment("0")} className="text-[10px] font-medium px-2.5 py-1.5 rounded-lg transition-all hover:opacity-80" style={{ color: T.jade, border: `1px solid ${T.jade}40` }}>+ Add debt correction</button>
+              <button type="button" onClick={() => setDebtAdjustment("0")} className="text-[10px] font-medium px-2.5 py-1.5 rounded-lg transition-all" style={{ color: T.jade, border: `1px solid ${T.jade}40` }}>+ Add debt correction</button>
             )
           )}
           </>)}

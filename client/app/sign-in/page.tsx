@@ -121,7 +121,7 @@ export default function SignInPage() {
           <Field label="Password" type="password" value={password} onChange={setPassword} placeholder="••••••••" autoComplete="current-password" />
 
           <div className="text-right -mt-2">
-            <Link href="/recover" className="text-xs hover:opacity-80 transition-opacity" style={{ color: T.mute }}>
+            <Link href="/recover" className="text-xs transition-opacity" style={{ color: T.mute }}>
               Forgot password?
             </Link>
           </div>
@@ -147,7 +147,7 @@ export default function SignInPage() {
 
         <p className="text-xs text-center mt-6" style={{ color: T.mute }}>
           No account yet?{" "}
-          <Link href="/sign-up" className="font-medium hover:opacity-80 transition-opacity" style={{ color: T.jade }}>
+          <Link href="/sign-up" className="font-medium transition-opacity" style={{ color: T.jade }}>
             Create one
           </Link>
         </p>

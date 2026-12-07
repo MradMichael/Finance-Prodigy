@@ -196,7 +196,7 @@ export default function AboutPage() {
             </p>
             <a
               href={`mailto:${OWNER_EMAIL}`}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all hover:opacity-80"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all"
               style={{ background: T.brass + "20", color: T.brass, border: `1px solid ${T.brass}30` }}
             >
               ✉ {OWNER_EMAIL}
@@ -315,11 +315,11 @@ export default function AboutPage() {
             ESSA, built with Next.js, Tailwind, and Recharts.
           </p>
           <p className="text-[10px] mt-3">
-            <Link href="/terms" className="underline hover:opacity-80" style={{ color: T.mute }}>Terms of Service</Link>
+            <Link href="/terms" className="underline" style={{ color: T.mute }}>Terms of Service</Link>
             <span style={{ color: T.mute }}> · </span>
-            <Link href="/privacy" className="underline hover:opacity-80" style={{ color: T.mute }}>Privacy Policy</Link>
+            <Link href="/privacy" className="underline" style={{ color: T.mute }}>Privacy Policy</Link>
             <span style={{ color: T.mute }}> · </span>
-            <Link href="/security" className="underline hover:opacity-80" style={{ color: T.mute }}>Trust &amp; Security</Link>
+            <Link href="/security" className="underline" style={{ color: T.mute }}>Trust &amp; Security</Link>
           </p>
         </footer>
 

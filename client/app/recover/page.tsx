@@ -87,7 +87,7 @@ export default function RecoverPage() {
 
         <p className="text-xs text-center mt-6" style={{ color: T.mute }}>
           Remembered it after all?{" "}
-          <Link href="/sign-in" className="font-medium hover:opacity-80 transition-opacity" style={{ color: T.brass }}>
+          <Link href="/sign-in" className="font-medium transition-opacity" style={{ color: T.brass }}>
             Sign in
           </Link>
         </p>

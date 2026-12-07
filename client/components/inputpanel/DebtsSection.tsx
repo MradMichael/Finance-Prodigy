@@ -123,25 +123,26 @@ export default function DebtsSection({ financials, update, lbpRate, onEdit, onPa
                       </p>
                     )}
                   </div>
-                  <div className="flex items-center gap-1.5 opacity-70 transition-opacity flex-shrink-0 ml-2">
+                  {/* TODO 160 (owner, 2026-12-07): the 70% sat on this group, so "pay" fell under 4.5:1 at rest; it's on ✎ and ✕ themselves now. */}
+                  <div className="flex items-center gap-1.5 flex-shrink-0 ml-2">
                     <button
                       onClick={() => onEdit("debt", d.id)}
                       aria-label="Edit debt"
-                      className="text-[10px] px-1.5 py-0.5 rounded transition-all hover:opacity-80"
+                      className="text-[10px] px-1.5 py-0.5 rounded transition-all opacity-70"
                       style={{ color: T.brass, border: `1px solid ${T.brass}40` }}
                     >✎</button>
                     {!payoff.paidOff && !balanceMissing && (
                       <button
                         onClick={() => onPay(d.id)}
                         aria-label="Record a payment"
-                        className="text-[10px] px-1.5 py-0.5 rounded transition-all hover:opacity-80"
+                        className="text-[10px] px-1.5 py-0.5 rounded transition-all"
                         style={{ color: T.jade, border: `1px solid ${T.jade}40` }}
                       >pay</button>
                     )}
                     <button
                       onClick={() => { if (confirm(hasLoanReceipt(d.id, financials.transactions) ? "Delete this debt? The money you received for it stays in your entries." : "Delete this debt?")) update({ debts: financials.debts.filter((x) => x.id !== d.id), deletedKeys: recordDeletion(financials, "debts", d.id) }); }}
                       aria-label="Delete debt"
-                      className="text-xs"
+                      className="text-xs opacity-70"
                       style={{ color: T.coral }}
                     >✕</button>
                   </div>

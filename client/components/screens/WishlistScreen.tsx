@@ -203,14 +203,14 @@ export default function WishlistScreen({
                           onClick={() => saveTowardGoal(w)}
                           disabled={savedGoalIds[w.id]}
                           title="Create a savings goal for this item"
-                          className="text-[10px] px-2 py-1 rounded-full transition-all hover:opacity-80 disabled:opacity-40"
+                          className="text-[10px] px-2 py-1 rounded-full transition-all disabled:opacity-40"
                           style={{ background: T.jade + "18", color: T.jade }}
                         >{savedGoalIds[w.id] ? "Goal added ✓" : "Save toward this"}</button>
                       )}
                       <button
                         onClick={() => toggleBought(w.id)}
                         aria-label={w.boughtAt ? "Mark as not bought" : "Mark as bought"}
-                        className="text-[10px] px-1.5 py-1 rounded transition-all hover:opacity-80"
+                        className="text-[10px] px-1.5 py-1 rounded transition-all"
                         style={{ color: T.mute, border: `1px solid ${T.mute}40` }}
                       >{w.boughtAt ? "↺" : "✓"}</button>
                       <button

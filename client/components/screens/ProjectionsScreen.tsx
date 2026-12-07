@@ -463,7 +463,7 @@ export default function ProjectionsScreen({
                   <button
                     key={p.label}
                     onClick={() => setTestAmount(p.v)}
-                    className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all hover:opacity-80"
+                    className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all"
                     style={{
                       background: active ? T.brass + "22" : T.panelSoft,
                       border: `1px solid ${active ? T.brass : T.line}`,
@@ -674,7 +674,7 @@ export default function ProjectionsScreen({
                 type="button"
                 onClick={() => setShowFastest((v) => !v)}
                 aria-pressed={showFastest}
-                className="text-[11px] font-medium px-2.5 py-1 rounded-lg transition-opacity hover:opacity-80 flex-shrink-0"
+                className="text-[11px] font-medium px-2.5 py-1 rounded-lg transition-opacity flex-shrink-0"
                 style={{
                   background: showFastest ? T.brass + "22" : "transparent",
                   border: `1px solid ${showFastest ? T.brass : T.line}`,
