@@ -82,7 +82,7 @@ function around(s: string, open: number, levels: number): string[] {
   }
   return out;
 }
-const AT_REST = /(?<![\w:!\[-])opacity-(\d+|\[[^\]]+\])/;
+const AT_REST = /(?<![\w:![-])opacity-(\d+|\[[^\]]+\])/;
 
 it("no button is dimmed at rest by an opacity class, on it or on the two elements around it", () => {
   const found: string[] = [];
