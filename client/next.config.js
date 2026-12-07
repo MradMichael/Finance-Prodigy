@@ -1,7 +1,12 @@
 const { securityHeaders } = require("./securityHeaders");
 
+// TODO 154 (owner, 2026-12-07): the build, baked into the page and sent with every push (lib/clientBuild.ts). The
+// commit is Vercel's (VERCEL_GIT_COMMIT_SHA, as the service worker's version line takes it), 7 hex, or "" locally.
+const ESSA_COMMIT = /^[0-9a-f]{7,40}$/i.test(process.env.VERCEL_GIT_COMMIT_SHA ?? "") ? process.env.VERCEL_GIT_COMMIT_SHA.slice(0, 7).toLowerCase() : "";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  env: { NEXT_PUBLIC_ESSA_COMMIT: ESSA_COMMIT, NEXT_PUBLIC_ESSA_BUILT_AT: new Date().toISOString() },
   // SEC-04 / R1 (session 55): /api is answered by the site's own proxy route (app/api/[...path]/route.ts). This
   // rewrite is its fallback: Next applies a plain list of rewrites BEFORE dynamic routes (the route would never
   // run), and a fallback only when no route answered. Deleting the route file brings the rewrite back.

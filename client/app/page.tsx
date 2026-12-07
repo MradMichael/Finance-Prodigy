@@ -26,7 +26,7 @@ import { getSession, hasValidSession, signOut } from "../lib/auth";
 import { useSignOut } from "../components/useSignOut";
 import { isBehind } from "../lib/signOutBackup";
 import type { Session } from "../lib/auth";
-import { pushToServer, pullFromServer, hasAutoPulled, markAutoPulled, mergeAndPush, recordMergeStored, recordRestoreStored, fetchAndMerge, buildMergeNoticeText, checkEmailExists, applyBackupChoice, getLastSyncTime, NEWER_BACKUP_MESSAGE, type BackupChoice } from "../lib/syncService";
+import { pushToServer, pullFromServer, hasAutoPulled, markAutoPulled, mergeAndPush, recordMergeStored, recordRestoreStored, fetchAndMerge, buildMergeNoticeText, checkEmailExists, applyBackupChoice, getLastSyncTime, NEWER_BACKUP_MESSAGE, OUTDATED_BUILD_MESSAGE, type BackupChoice } from "../lib/syncService";
 import { saveSeen, loadSeen } from "../lib/syncSeen";
 import { takeUnseenClashes } from "../lib/clashNotice";
 import { useTheme } from "../contexts/ThemeContext";
@@ -214,6 +214,7 @@ export default function Home() {
   // device's copy, was written by newer code. This device stops syncing (no
   // upload, fetch or retry) until it's reloaded, and says so.
   const [newerBackup, setNewerBackup] = useState(false);
+  const [outdatedBuild, setOutdatedBuild] = useState(false); // TODO 154: the stop was the server's build floor (S2)
   const newerBackupRef = useRef(false);
   // SEC-07 amended (owner, session 26, item 2; merged in session 28): a push or pull
   // refused for its credentials (a password changed on another device) stops every
@@ -241,6 +242,9 @@ export default function Home() {
     setSyncStatus("idle");
   }, []);
 
+  // TODO 154 (owner, 2026-12-07): the server's build floor refused this app. The same stop, with its own sentence.
+  const stopForOutdatedBuild = useCallback(() => { setOutdatedBuild(true); stopForNewerBackup(); }, [stopForNewerBackup]);
+
   // ERR-03: past the server's size cap. Its own notice, and no retries (they can't succeed).
   const stopForTooLarge = useCallback(() => {
     setBackupFailed(false); setBackupTooLarge(true);
@@ -261,6 +265,7 @@ export default function Home() {
     const result = await pushToServer(email, data);
     // Travel slice 0: a copy from newer code isn't uploaded; this device stops syncing and says so.
     if (result.newerVersion) { stopForNewerBackup(); return; }
+    if (result.outdatedBuild) { stopForOutdatedBuild(); return; } // TODO 154
     if (result.credentialsRefused) { stopForRefusedCredentials(); return; }
     // 2.4.38: a conflict isn't a transient failure a retry would fix.
     // Phase 2.7 sub-phase 3: attempt an automatic merge instead of only
@@ -274,6 +279,7 @@ export default function Home() {
       const merged = await mergeAndPush(email, data);
       // Travel slice 0: a backup from newer code is neither merged into nor written over; this device stops syncing and says so.
       if (!merged.ok && merged.newerVersion) { stopForNewerBackup(); return; }
+      if (!merged.ok && merged.outdatedBuild) { stopForOutdatedBuild(); return; } // TODO 154
       if (!merged.ok && merged.credentialsRefused) { stopForRefusedCredentials(); return; }
       // Session 23, item 5 (owner): the merged push refused for size is ERR-03's case, not a conflict.
       if (!merged.ok && merged.tooLarge) { stopForTooLarge(); return; }
@@ -348,7 +354,7 @@ export default function Home() {
         return t;
       });
     }
-  }, [persist, stopForNewerBackup, stopForTooLarge, stopForRefusedCredentials]);
+  }, [persist, stopForNewerBackup, stopForOutdatedBuild, stopForTooLarge, stopForRefusedCredentials]);
 
   // TODO 142 (plan B): while a sign-out waits for its upload, the fetch and the retry wait too, so nothing here changes
   // the account but that upload. The fetch comes once the person stays; the retry isn't needed (release, below).
@@ -1115,7 +1121,7 @@ export default function Home() {
         <div ref={mainScrollRef} style={{ flex: 1, overflowY: "auto" }}>
           {newerBackup && (
             <div role="alert" className="mx-4 mt-4 md:mx-10 rounded-2xl px-4 py-3.5" style={{ background: T.panel, border: `1px solid ${T.brass}60` }}>
-              <p className="text-sm" style={{ color: T.text }}>{NEWER_BACKUP_MESSAGE}</p>
+              <p className="text-sm" style={{ color: T.text }}>{outdatedBuild ? OUTDATED_BUILD_MESSAGE : NEWER_BACKUP_MESSAGE}</p>
             </div>
           )}
           {/* The due-date reminder (owner's request, 2026-08-20; built in session 31): not behind the

@@ -12,7 +12,7 @@ import type { Session } from "../../lib/auth";
 import { loadData, saveData, keepUnreadableRecord, removeUnreadableCopies, hasUnreadableCopies, activeTransactions, syncAllowed, resetFinancials, saveFailureKind, SAVE_FAILURE_REASON, listKeptCopies, removeKeptCopy, fmtDate, isoLocalDay } from "../../lib/localData";
 import { computeDashboard } from "../../lib/computeDashboard";
 import { buildReportHtml } from "../../lib/printReport";
-import { pushToServer, pullFromServer, getLastSyncTime, confirmOverwriteIfNeeded, mergeAndPush, recordMergeStored, recordRestoreStored, buildMergeNoticeText, applyBackupChoice, NEWER_BACKUP_MESSAGE, mergeCopyIntoLocal, type BackupChoice } from "../../lib/syncService";
+import { pushToServer, pullFromServer, getLastSyncTime, confirmOverwriteIfNeeded, mergeAndPush, recordMergeStored, recordRestoreStored, buildMergeNoticeText, applyBackupChoice, NEWER_BACKUP_MESSAGE, OUTDATED_BUILD_MESSAGE, mergeCopyIntoLocal, type BackupChoice } from "../../lib/syncService";
 import { PUSH_NOT_RECORDED, RESTORE_NOT_RECORDED_NOTICE } from "../../lib/storageNotices";
 import { saveSeen, loadSeen } from "../../lib/syncSeen";
 import { takeUnseenClashes } from "../../lib/clashNotice";
@@ -171,6 +171,9 @@ export default function ProfilePage() {
     if (choice === "on") {
       if (result?.ok) { setLastSync(result.syncedAt ?? null); setSyncMsg("✓ Backup is on. Your data has been copied to the server."); }
       else if (result?.declined) setSyncMsg(result.error ?? "");
+      // TODO 154: a floor's refusal is a stop, said in its own words, not "the first upload failed: unknown error".
+      else if (result?.newerVersion) setSyncMsg(NEWER_BACKUP_MESSAGE);
+      else if (result?.outdatedBuild) setSyncMsg(OUTDATED_BUILD_MESSAGE);
       else setSyncMsg("Backup is on, but the first upload failed: " + (result?.error ?? "unknown error") + " It will retry after your next change.");
     } else if (choice === "off-delete") {
       setSyncMsg(result?.ok
@@ -242,7 +245,7 @@ export default function ProfilePage() {
     if (!result.ok) {
       setSyncing(false);
       // Travel slice 0: a backup from newer code; nothing merged (the owner's message, session 15).
-      setSyncMsg(result.newerVersion ? NEWER_BACKUP_MESSAGE : "✗ " + result.error);
+      setSyncMsg(result.newerVersion ? NEWER_BACKUP_MESSAGE : result.outdatedBuild ? OUTDATED_BUILD_MESSAGE : "✗ " + result.error);
       return;
     }
     try {
@@ -277,7 +280,7 @@ export default function ProfilePage() {
       setSyncMsg(result.notRecorded ? "✓ Pushed to database. " + PUSH_NOT_RECORDED : "✓ Pushed to database.");
     } else {
       // Travel slice 0: this device's copy came from newer code; not uploaded (the owner's message, session 15).
-      setSyncMsg(result.newerVersion ? NEWER_BACKUP_MESSAGE : "✗ " + result.error);
+      setSyncMsg(result.newerVersion ? NEWER_BACKUP_MESSAGE : result.outdatedBuild ? OUTDATED_BUILD_MESSAGE : "✗ " + result.error);
     }
   }
 

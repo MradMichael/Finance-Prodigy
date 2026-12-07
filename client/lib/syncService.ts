@@ -1,5 +1,6 @@
 "use client";
 
+import { clientBuild } from "./clientBuild";
 import type { LocalFinancials, StoredTransaction, SettingKey } from "./localData";
 import { isEmptyFinancials, isFromNewerVersion, migrateIfOlder, schemaVersionOf, CURRENT_SCHEMA_VERSION, BUDGET_RULES, DELETED_COLLECTIONS } from "./localData";
 import { mergeFinancials, stableStringify, unknownFieldsOf, MERGED_FIELDS, RULE_FIELDS, type MergeFinancialsResult, type MergeClash } from "./syncMerge";
@@ -67,6 +68,10 @@ export interface SyncResult {
   // newer code, so it doesn't upload it. Not a failure: the caller stops
   // syncing and shows NEWER_BACKUP_MESSAGE (owner-approved, session 15).
   newerVersion?: boolean;
+  // TODO 154 (owner, 2026-12-07): the server refused this upload because this app's build is older than its minimum
+  // (MIN_CLIENT_BUILT_AT). Not a failure a retry fixes: the caller stops syncing and shows OUTDATED_BUILD_MESSAGE.
+  // (Older than the stored copy, the schema floor, comes back as newerVersion: the same stop, NEWER_BACKUP_MESSAGE.)
+  outdatedBuild?: boolean;
   // Session 8 (merged session 9): the server took the push, but this device couldn't
   // record its time (storage). A success; the caller says storage is the
   // problem. Unrecorded, the next push meets a conflict and merges again,
@@ -90,6 +95,8 @@ export const EMPTY_OVERWRITE_ASK = "Your backup on our server has data, but this
 /** COPY-11, owner-approved wording (session 3): what Profile says when that ask was declined. */
 /** Travel slice 0 (owner-approved, session 15): this device met a backup, or holds a copy, written by newer code, and has stopped syncing. */
 export const NEWER_BACKUP_MESSAGE = "Your backup was saved by a newer version of ESSA, so this device has stopped syncing. Reload ESSA to update it. Until then, changes stay on this device.";
+/** TODO 154 (owner-approved, 2026-12-07, Q2): the server's build floor refused this app; it stops syncing until reloaded. */
+export const OUTDATED_BUILD_MESSAGE = "This version of ESSA is out of date, so this device has stopped syncing. Reload ESSA to update it. Until then, changes stay on this device.";
 
 /** ERR-05 (session 22; approved and merged in session 23, b173718): a request that never reached the server, or got no answer in time. It
  * said "Could not reach server. Is it running?". The server can take a while to start after a quiet spell. */
@@ -234,14 +241,18 @@ export async function pushToServer(
   // older than any server copy, so the first push merges rather than lands.
   const syncing = syncingUserId(email);
   const baseSyncedAt = base ?? getLastSyncTime(syncing) ?? (syncing ? FIRST_PUSH_BASE : undefined);
+  const build = clientBuild(); // TODO 154: the build this page came from
   try {
     const res = await fetch("/api/sync/push", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, data, token, ...(recoveryToken ? { recoveryToken } : {}), ...(baseSyncedAt ? { baseSyncedAt } : {}) }),
+      body: JSON.stringify({ email, data, token, ...(recoveryToken ? { recoveryToken } : {}), ...(baseSyncedAt ? { baseSyncedAt } : {}), ...(build ? { build } : {}) }),
       signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
     });
     const json = await parseJsonSafe(res);
+    // TODO 154 (owner, 2026-12-07): the server refused an app older than the stored copy (reason "schema": the same stop
+    // as a backup from newer code) or than its minimum build (reason "build"). Neither is retried.
+    if (res.status === 409 && json?.code === "client_outdated") return json.reason === "build" ? { ok: false, outdatedBuild: true } : { ok: false, newerVersion: true };
     if (res.status === 409 && json?.code === "stale_push") {
       return { ok: false, conflict: true, error: errorText(json, "Server data has changed since your last sync.") };
     }
@@ -513,9 +524,11 @@ export interface ReplacedCloseNotice { cycleLabel: string; standingClosedAt: str
 export type MergeAndPushResult =
   // mergedData is on the server, not yet on this device: store it, then recordMergeStored. If the store fails, record nothing.
   | { ok: true; syncedAt: string; addedFromServer: number; conflictsResolved: number; conflicts: StoredTransaction[]; conflictDetails: MergeConflictDetail[]; clashes: MergeClash[]; nonTransactionDivergence: string[]; replacedCloses: ReplacedCloseNotice[]; mergedData: LocalFinancials; firstSync: boolean; /** Item 7: the other device's edits inside a closed cycle. */ closedEdits: ClosedEdit[]; /** Session 10, item 2: another device's reset, when it cleared something here. */ resetElsewhere?: ResetElsewhere }
-  | { ok: false; error: string; conflict?: boolean; newerVersion?: undefined; /** ERR-03 (session 23, item 5): the merged push refused for size. */ tooLarge?: boolean; /** SEC-07 amended (session 26): refused for its credentials. */ credentialsRefused?: boolean }
+  | { ok: false; error: string; conflict?: boolean; newerVersion?: undefined; outdatedBuild?: undefined; /** ERR-03 (session 23, item 5): the merged push refused for size. */ tooLarge?: boolean; /** SEC-07 amended (session 26): refused for its credentials. */ credentialsRefused?: boolean }
   // Travel slice 0: the backup was written by newer code; nothing merged or pushed. The caller shows NEWER_BACKUP_MESSAGE.
-  | { ok: false; newerVersion: true; error?: undefined; conflict?: undefined };
+  | { ok: false; newerVersion: true; error?: undefined; conflict?: undefined; outdatedBuild?: undefined }
+  // TODO 154: the merged push met the server's build floor. The caller shows OUTDATED_BUILD_MESSAGE.
+  | { ok: false; outdatedBuild: true; error?: undefined; conflict?: undefined; newerVersion?: undefined; tooLarge?: undefined; credentialsRefused?: undefined };
 
 /**
  * Phase 2.7, sub-phase 2 -- wires mergeTransactions (sub-phase 1) into a
@@ -566,6 +579,9 @@ export async function mergeAndPush(email: string, local: LocalFinancials): Promi
   // Built on the copy just pulled, so the server takes it; this device's own
   // sync time stays where it was until the merged copy is stored.
   const pushed = await pushToServer(email, mergedData, { record: false, baseSyncedAt: pulled.syncedAt });
+  // TODO 154: the merged push met a floor; said as the push itself would be.
+  if (pushed.newerVersion) return { ok: false, newerVersion: true };
+  if (pushed.outdatedBuild) return { ok: false, outdatedBuild: true };
   if (!pushed.ok) return { ok: false, error: pushed.error ?? "Merge succeeded locally, but push failed.", conflict: pushed.conflict, ...(pushed.tooLarge ? { tooLarge: true } : {}), ...(pushed.credentialsRefused ? { credentialsRefused: true } : {}) };
 
   return {
