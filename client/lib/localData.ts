@@ -1327,7 +1327,9 @@ export function recordDeletion(
 // amounts. v8 (foreign cash, model 2) converts slice 1's pocket rows.
 // v11 (TODO 145's E3, 2026-12-05): an asset's clash record can carry the two values and the currency. The owner's rule
 // (2026-12-04): every change to how data is stored bumps this, even before the server reads it (TODO 154).
-export const CURRENT_SCHEMA_VERSION = 11;
+// v12 (the owner's clearing, 2026-12-07): clash records older than CLASH_RECORD_DAYS are dropped at every open, not only
+// at a merge (loadData), which changes stored data.
+export const CURRENT_SCHEMA_VERSION = 12;
 
 // The reference rate a new account starts with, and the fallback used
 // anywhere financials.lbpRate is momentarily absent. Single source of
@@ -1715,6 +1717,8 @@ export const MIGRATIONS: { fromVersion: number; migrate: (d: LocalFinancials) =>
   { fromVersion: 9, migrate: movePaidOffFlag },
   // E3: nothing to move. A record from before has no figures and is worded as before; the version says this copy can hold them.
   { fromVersion: 10, migrate: (d) => ({ ...d, schemaVersion: 11 }) },
+  // The clearing at every open: nothing to move; old records go at loadData, as the merge drops them.
+  { fromVersion: 11, migrate: (d) => ({ ...d, schemaVersion: 12 }) },
 ];
 
 /** Reads the schema version off a raw, not-yet-migrated value -- treats a
@@ -1988,6 +1992,27 @@ export function removeUnreadableCopies(userId: string): void {
   for (const k of Object.keys(localStorage)) if (k.startsWith(mine)) localStorage.removeItem(k);
 }
 
+/** Days a clash record stays in the copy after the merge that made it (the merge drops older ones, and so does every open). */
+export const CLASH_RECORD_DAYS = 30;
+
+/**
+ * The owner's clearing (2026-12-07): every clash record (the notices, with their figures) older than CLASH_RECORD_DAYS
+ * dropped from all four lists, as the merge drops them; a list left empty is removed. Nothing to drop: the same copy back.
+ * No edit time is stamped: it's ESSA's own tidying, as the merge's is.
+ */
+export function dropOldClashRecords(d: LocalFinancials, now: Date): LocalFinancials {
+  const cutoff = now.getTime() - CLASH_RECORD_DAYS * 86_400_000;
+  const fields = ["clashRecords", "transactionClashRecords", "balanceClashRecords", "correctionClashRecords"] as const;
+  let out: LocalFinancials | null = null;
+  for (const f of fields) {
+    const list = d[f];
+    if (!list || !list.some((r) => Date.parse(r.at) < cutoff)) continue;
+    const kept = list.filter((r) => Date.parse(r.at) >= cutoff);
+    out = { ...(out ?? d), [f]: kept.length ? kept : undefined };
+  }
+  return out ?? d;
+}
+
 export async function loadData(userId: string): Promise<LocalFinancials> {
   if (typeof window === "undefined") return DEFAULT_DATA;
   const raw = localStorage.getItem(storageKey(userId));
@@ -2010,7 +2035,10 @@ export async function loadData(userId: string): Promise<LocalFinancials> {
 
   try {
     const parsed = JSON.parse(plain);
-    const migrated = migrateFinancials(parsed);
+    const read = migrateFinancials(parsed);
+    // The owner's clearing (2026-12-07): clash records older than CLASH_RECORD_DAYS go at every open, not only at a merge,
+    // so a device with backup off doesn't keep them for ever. A copy from newer code is left as it is.
+    const migrated = isFromNewerVersion(parsed) ? read : dropOldClashRecords(read, new Date());
     // Starting at schema v2 (Phase 1.2's real transform), a load that
     // migrates must also persist the result immediately, not defer to the
     // next natural save (docs/ROADMAP.md's explicit Phase 1.2 requirement).
@@ -2019,7 +2047,7 @@ export async function loadData(userId: string): Promise<LocalFinancials> {
     // tab, or a pull from another device before the next edit would read
     // (or push) the stale, unmigrated bytes again.
     // Only an OLDER copy was migrated; a newer one (travel slice 0) is left as it is.
-    if (schemaVersionOf(parsed) < CURRENT_SCHEMA_VERSION) {
+    if (schemaVersionOf(parsed) < CURRENT_SCHEMA_VERSION || migrated !== read) {
       try {
         await saveData(migrated, userId);
       } catch {

@@ -478,8 +478,9 @@ export type MergeClash =
  * the two versions, so the same clash merged on two devices is one record.
  */
 export type ClashRecord = MergeClash & { id: string; at: string; key: string };
-/** Days a clash record stays in the copy after the merge that made it. */
-export const CLASH_RECORD_DAYS = 30;
+/** Days a clash record stays in the copy after the merge that made it (defined in localData, which drops older ones at every open). */
+export { CLASH_RECORD_DAYS } from "./localData";
+import { CLASH_RECORD_DAYS } from "./localData";
 
 /** A clash as the merge found it: the kept and other versions, fingerprinted for the record's id. */
 interface Settled { clash: MergeClash; key: string; kept: string; other: string }
