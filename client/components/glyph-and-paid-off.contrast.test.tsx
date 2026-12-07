@@ -51,12 +51,15 @@ function sources(): Src[] {
   for (const root of ["components", "app"]) walk(path.join(process.cwd(), root));
   return out;
 }
-/** The end of the tag that opens at `start` (quotes and braces skipped). */
+/** The end of the tag that opens at `start` (quotes, braces, and comments inside braces skipped). */
 function tagEnd(s: string, start: number): number {
   let depth = 0, quote: string | null = null;
   for (let i = start; i < s.length; i++) {
     const c = s[i];
     if (quote) { if (c === quote && s[i - 1] !== "\\") quote = null; continue; }
+    // An onClick's own comments can hold apostrophes (Delete recurring payment's do): read as comments, not quotes.
+    if (depth > 0 && s.startsWith("//", i)) { i = s.indexOf("\n", i); continue; }
+    if (depth > 0 && s.startsWith("/*", i)) { i = s.indexOf("*/", i) + 1; continue; }
     if (c === '"' || c === "'" || c === "`") { quote = c; continue; }
     if (c === "{") depth++; else if (c === "}") depth--; else if (c === ">" && depth === 0) return i;
   }
