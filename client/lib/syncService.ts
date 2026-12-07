@@ -955,9 +955,14 @@ export function clashSentence(c: MergeClash): string {
   if (c.kind === "setting") {
     return `Both devices changed your ${SETTING_NAMES[c.setting]} — kept ${settingValueText(c.setting, c.kept)} (the other device had ${settingValueText(c.setting, c.other)}).`;
   }
-  // TODO 145's E3 (owner-decided 2026-12-01): an asset both devices changed, its two values with it when the record has them.
-  if (c.kind === "asset" && c.later && c.kept !== undefined && c.other !== undefined) {
-    return `Both devices changed ${CLASH_NOUNS.asset} "${c.name}" — kept the later change (${noticeMoney(c.kept, c.currency)}, was ${noticeMoney(c.other, c.currency)}).`;
+  // TODO 145's E3 (owner-decided 2026-12-01; the owner's wording, 2026-12-07): an asset both devices changed says which
+  // figure was kept and which wasn't, when the record has them; without figures (names only, a missing value, a record from
+  // before), the same sentence's first part. The other kinds keep the approved sentence below.
+  if (c.kind === "asset" && c.later) {
+    const changed = `Both devices changed ${CLASH_NOUNS.asset} "${c.name}".`;
+    return c.kept !== undefined && c.other !== undefined
+      ? `${changed} Kept the later change, ${noticeMoney(c.kept, c.currency)}. The other change, ${noticeMoney(c.other, c.currency)}, wasn't kept.`
+      : `${changed} Kept the later change.`;
   }
   return c.later
     ? `Both devices changed ${CLASH_NOUNS[c.kind]} "${c.name}" — kept the later change.`
