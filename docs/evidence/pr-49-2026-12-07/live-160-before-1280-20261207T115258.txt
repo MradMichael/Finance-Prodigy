@@ -1,0 +1,433 @@
+=== TODO 160, before, 1280 wide, run before-1280-20261207T115258; themes ivory, aurora, ledger
+ivory | /sign-in | at rest dimmed: none | axe at rest: none
+ivory | /sign-in |   UNDER 4 "Forgot password?" op 0.8 [hover:opacity-80] fg rgb(89, 82, 76) on rgb(237, 232, 225); axe FAIL 3.99
+ivory | /sign-in |   ok 5.83 "Sign in" op 0.9 [hover:opacity-90] fg rgb(245, 241, 235) on rgb(237, 232, 225) +1 tint; axe pass 5.82
+ivory | /sign-in |   UNDER 4.36 "Create one" op 0.8 [hover:opacity-80] fg rgb(0, 92, 55) on rgb(237, 232, 225); axe FAIL 4.36
+ivory | /sign-in |   ok 8.97 "How your data is stored" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(245, 241, 235); axe pass 8.96
+ivory | /sign-up | at rest dimmed: none | axe at rest: none
+ivory | /sign-up |   ok 5.8 "Create account" op 0.9 [hover:opacity-90] fg rgb(245, 241, 235) on rgb(237, 232, 225) +1 tint; axe pass 5.79
+ivory | /sign-up |   UNDER 4.33 "Sign in" op 0.8 [hover:opacity-80] fg rgb(107, 71, 0) on rgb(237, 232, 225); axe FAIL 4.33
+ivory | /sign-up |   UNDER 4.23 "Terms of Service" op 0.8 [hover:opacity-80] fg rgb(89, 82, 76) on rgb(245, 241, 235); axe FAIL 4.22
+ivory | /sign-up |   UNDER 4.23 "Privacy Policy" op 0.8 [hover:opacity-80] fg rgb(89, 82, 76) on rgb(245, 241, 235); axe FAIL 4.22
+ivory | /recover | at rest dimmed: none | axe at rest: none
+ivory | /recover |   ok 5.8 "Reset password" op 0.9 [hover:opacity-90] fg rgb(245, 241, 235) on rgb(237, 232, 225) +1 tint; axe pass 5.79
+ivory | /recover |   UNDER 4.33 "Sign in" op 0.8 [hover:opacity-80] fg rgb(107, 71, 0) on rgb(237, 232, 225); axe FAIL 4.33
+ivory | /about | at rest dimmed: Submit feedback @0.40 | axe at rest: none
+ivory | /about |   ok 8.97 "Privacy Policy" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(245, 241, 235); axe pass 8.96
+ivory | /about |   ok 8.97 "Trust & Security" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(245, 241, 235); axe pass 8.96
+ivory | /about |   ok 8.52 "What currencies are supported?+" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225); axe pass 8.53
+ivory | /about |   ok 8.52 "How is the health score calculated?+" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225); axe pass 8.53
+ivory | /about |   ok 8.52 "What does the 50/30/20 rule mean?+" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225); axe pass 8.53
+ivory | /about |   ok 8.52 "How do I record a debt payment?+" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225); axe pass 8.53
+ivory | /about |   UNDER 3.73 "✉ <email>" op 0.8 [hover:opacity-80] fg rgb(107, 71, 0) on rgb(237, 232, 225) +1 tint; axe FAIL 3.73
+ivory | /about |   UNDER 4.23 "Terms of Service" op 0.8 [hover:opacity-80] fg rgb(89, 82, 76) on rgb(245, 241, 235); axe FAIL 4.22
+ivory | /about |   UNDER 4.23 "Privacy Policy" op 0.8 [hover:opacity-80] fg rgb(89, 82, 76) on rgb(245, 241, 235); axe FAIL 4.22
+ivory | /about |   UNDER 4.23 "Trust & Security" op 0.8 [hover:opacity-80] fg rgb(89, 82, 76) on rgb(245, 241, 235); axe FAIL 4.22
+ivory | /privacy | at rest dimmed: none | axe at rest: none
+ivory | /security | at rest dimmed: none | axe at rest: none
+ivory | /terms | at rest dimmed: none | axe at rest: none
+aurora | /sign-in | at rest dimmed: none | axe at rest: none
+aurora | /sign-in |   ok 4.5 "Forgot password?" op 0.8 [hover:opacity-80] fg rgb(156, 143, 202) on rgb(19, 15, 40); axe FAIL 4.48
+aurora | /sign-in |   ok 9.6 "Sign in" op 0.9 [hover:opacity-90] fg rgb(12, 8, 24) on rgb(19, 15, 40) +1 tint; axe pass 9.55
+aurora | /sign-in |   ok 4.5 "Create one" op 0.8 [hover:opacity-80] fg rgb(187, 119, 255) on rgb(19, 15, 40); axe FAIL 4.48
+aurora | /sign-in |   ok 11.1 "How your data is stored" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(12, 8, 24); axe pass 11.1
+aurora | /sign-up | at rest dimmed: none | axe at rest: none
+aurora | /sign-up |   ok 5.67 "Create account" op 0.9 [hover:opacity-90] fg rgb(12, 8, 24) on rgb(19, 15, 40) +1 tint; axe pass 5.68
+aurora | /sign-up |   ok 7.38 "Sign in" op 0.8 [hover:opacity-80] fg rgb(245, 192, 64) on rgb(19, 15, 40); axe pass 7.4
+aurora | /sign-up |   ok 4.66 "Terms of Service" op 0.8 [hover:opacity-80] fg rgb(156, 143, 202) on rgb(12, 8, 24); axe pass 4.65
+aurora | /sign-up |   ok 4.66 "Privacy Policy" op 0.8 [hover:opacity-80] fg rgb(156, 143, 202) on rgb(12, 8, 24); axe pass 4.65
+aurora | /recover | at rest dimmed: none | axe at rest: none
+aurora | /recover |   ok 5.67 "Reset password" op 0.9 [hover:opacity-90] fg rgb(12, 8, 24) on rgb(19, 15, 40) +1 tint; axe pass 5.68
+aurora | /recover |   ok 7.38 "Sign in" op 0.8 [hover:opacity-80] fg rgb(245, 192, 64) on rgb(19, 15, 40); axe pass 7.4
+aurora | /about | at rest dimmed: Submit feedback @0.40 | axe at rest: none
+aurora | /about |   ok 11.1 "Privacy Policy" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(12, 8, 24); axe pass 11.1
+aurora | /about |   ok 11.1 "Trust & Security" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(12, 8, 24); axe pass 11.1
+aurora | /about |   ok 10.65 "What currencies are supported?+" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40); axe pass 10.6
+aurora | /about |   ok 10.65 "How is the health score calculated?+" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40); axe pass 10.6
+aurora | /about |   ok 10.65 "What does the 50/30/20 rule mean?+" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40); axe pass 10.6
+aurora | /about |   ok 10.65 "How do I record a debt payment?+" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40); axe pass 10.6
+aurora | /about |   ok 6.18 "✉ <email>" op 0.8 [hover:opacity-80] fg rgb(245, 192, 64) on rgb(19, 15, 40) +1 tint; axe pass 6.18
+aurora | /about |   ok 4.66 "Terms of Service" op 0.8 [hover:opacity-80] fg rgb(156, 143, 202) on rgb(12, 8, 24); axe pass 4.65
+aurora | /about |   ok 4.66 "Privacy Policy" op 0.8 [hover:opacity-80] fg rgb(156, 143, 202) on rgb(12, 8, 24); axe pass 4.65
+aurora | /about |   ok 4.66 "Trust & Security" op 0.8 [hover:opacity-80] fg rgb(156, 143, 202) on rgb(12, 8, 24); axe pass 4.65
+aurora | /privacy | at rest dimmed: none | axe at rest: none
+aurora | /security | at rest dimmed: none | axe at rest: none
+aurora | /terms | at rest dimmed: none | axe at rest: none
+ledger | /sign-in | at rest dimmed: none | axe at rest: none
+ledger | /sign-in |   ok 5.38 "Forgot password?" op 0.8 [hover:opacity-80] fg rgb(170, 194, 188) on rgb(17, 48, 44); axe pass 5.38
+ledger | /sign-in |   ok 8.27 "Sign in" op 0.9 [hover:opacity-90] fg rgb(11, 31, 30) on rgb(17, 48, 44) +1 tint; axe pass 8.28
+ledger | /sign-in |   ok 5.71 "Create one" op 0.8 [hover:opacity-80] fg rgb(101, 215, 176) on rgb(17, 48, 44); axe pass 5.73
+ledger | /sign-in |   ok 9.95 "How your data is stored" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(11, 31, 30); axe pass 9.95
+ledger | /sign-up | at rest dimmed: none | axe at rest: none
+ledger | /sign-up |   ok 8.08 "Create account" op 0.9 [hover:opacity-90] fg rgb(11, 31, 30) on rgb(17, 48, 44) +1 tint; axe pass 8.03
+ledger | /sign-up |   ok 5.81 "Sign in" op 0.8 [hover:opacity-80] fg rgb(232, 193, 101) on rgb(17, 48, 44); axe pass 5.81
+ledger | /sign-up |   ok 6.26 "Terms of Service" op 0.8 [hover:opacity-80] fg rgb(170, 194, 188) on rgb(11, 31, 30); axe pass 6.23
+ledger | /sign-up |   ok 6.26 "Privacy Policy" op 0.8 [hover:opacity-80] fg rgb(170, 194, 188) on rgb(11, 31, 30); axe pass 6.23
+ledger | /recover | at rest dimmed: none | axe at rest: none
+ledger | /recover |   ok 8.08 "Reset password" op 0.9 [hover:opacity-90] fg rgb(11, 31, 30) on rgb(17, 48, 44) +1 tint; axe pass 8.03
+ledger | /recover |   ok 5.81 "Sign in" op 0.8 [hover:opacity-80] fg rgb(232, 193, 101) on rgb(17, 48, 44); axe pass 5.81
+ledger | /about | at rest dimmed: Submit feedback @0.40 | axe at rest: none
+ledger | /about |   ok 9.95 "Privacy Policy" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(11, 31, 30); axe pass 9.95
+ledger | /about |   ok 9.95 "Trust & Security" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(11, 31, 30); axe pass 9.95
+ledger | /about |   ok 8.5 "What currencies are supported?+" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44); axe pass 8.49
+ledger | /about |   ok 8.5 "How is the health score calculated?+" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44); axe pass 8.49
+ledger | /about |   ok 8.5 "What does the 50/30/20 rule mean?+" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44); axe pass 8.49
+ledger | /about |   ok 8.5 "How do I record a debt payment?+" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44); axe pass 8.49
+ledger | /about |   ok 4.71 "✉ <email>" op 0.8 [hover:opacity-80] fg rgb(232, 193, 101) on rgb(17, 48, 44) +1 tint; axe pass 4.67
+ledger | /about |   ok 6.26 "Terms of Service" op 0.8 [hover:opacity-80] fg rgb(170, 194, 188) on rgb(11, 31, 30); axe pass 6.23
+ledger | /about |   ok 6.26 "Privacy Policy" op 0.8 [hover:opacity-80] fg rgb(170, 194, 188) on rgb(11, 31, 30); axe pass 6.23
+ledger | /about |   ok 6.26 "Trust & Security" op 0.8 [hover:opacity-80] fg rgb(170, 194, 188) on rgb(11, 31, 30); axe pass 6.23
+ledger | /privacy | at rest dimmed: none | axe at rest: none
+ledger | /security | at rest dimmed: none | axe at rest: none
+ledger | /terms | at rest dimmed: none | axe at rest: none
+ivory | Home before the seed (checklist) | at rest dimmed: none | axe at rest: none
+ivory | Home before the seed (checklist) |   ok 8.52 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225); axe FAIL 3.56
+ivory | Home before the seed (checklist) |   ok 10.63 "1Set your monthly incomeUnlocks your health " op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 4.55
+ivory | Home before the seed (checklist) |   ok 10.63 "2Log your first transactionReal spending, no" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 4.55
+ivory | Home before the seed (checklist) |   ok 10.63 "3Come back to OverviewSee your health score " op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 4.55
+ivory | Overview | at rest dimmed: none | axe at rest: none
+ivory | Overview |   UNDER 4 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(89, 82, 76) on rgb(237, 232, 225); axe incomplete
+ivory | Overview |   ok 8.52 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225); axe FAIL 3.56
+ivory | Overview |   ok 14.87 "Safety net is only 6% funded→" op 1 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225); axe pass 13.29
+ivory | Overview |   ok 8.52 "Dune rent is 6 payments overdue→" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225); axe pass 7.81
+ivory | Budget | at rest dimmed: none | axe at rest: none
+ivory | Budget |   UNDER 4 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(89, 82, 76) on rgb(237, 232, 225); axe incomplete
+ivory | Budget |   ok 8.52 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225); axe FAIL 3.56
+ivory | Budget |   ok 10.63 "40 / 30 / 30Aggressive saver: maximize wealt" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 4.55
+ivory | Budget |   ok 10.14 "50 / 30 / 20Standard, balanced lifestyleN·50" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe FAIL 4.34
+ivory | Budget |   ok 10.63 "60 / 20 / 20Balanced, higher essential spend" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 4.55
+ivory | Budget |   ok 10.63 "70 / 20 / 10Tight budget, high-cost or lower" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 4.55
+ivory | Budget |   ok 10.63 "80 / 15 / 5Survival: when every dollar count" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 4.55
+ivory | Budget |   ok 10.63 "CustomSet your own percentages" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 4.55
+ivory | Setup | at rest dimmed: none | axe at rest: none
+ivory | Setup |   UNDER 4 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(89, 82, 76) on rgb(237, 232, 225); axe incomplete
+ivory | Setup |   ok 8.52 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225); axe FAIL 3.56
+ivory | My Finances | at rest dimmed: Pick date from calendar @0.70; + Add entry @0.40; Edit transaction @0.70; Delete transaction @0.70 | axe at rest: none
+ivory | My Finances |   UNDER 4 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(89, 82, 76) on rgb(237, 232, 225); axe incomplete
+ivory | My Finances |   ok 8.52 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225); axe FAIL 3.56
+ivory | My Finances |   ok 6.3 "Split across USD and LBP?" op 1 [hover:opacity-80] fg rgb(89, 82, 76) on rgb(237, 232, 225); axe pass 6.29
+ivory | Transactions | at rest dimmed: Edit transaction @0.70 | axe at rest: none
+ivory | Transactions |   UNDER 4 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(89, 82, 76) on rgb(237, 232, 225); axe incomplete
+ivory | Transactions |   ok 8.52 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225); axe FAIL 3.56
+ivory | Categories | at rest dimmed: + Add category @0.40; + Add rule @0.40 | axe at rest: none
+ivory | Categories |   UNDER 4 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(89, 82, 76) on rgb(237, 232, 225); axe incomplete
+ivory | Categories |   ok 8.52 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225); axe FAIL 3.56
+ivory | Goals | at rest dimmed: Edit goal @0.70 | axe at rest: none
+ivory | Goals |   UNDER 4 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(89, 82, 76) on rgb(237, 232, 225); axe incomplete
+ivory | Goals |   ok 8.52 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225); axe FAIL 3.56
+ivory | Goals |   ok 6.3 "Pause goal" op 1 [hover:opacity-80] fg rgb(89, 82, 76) on rgb(237, 232, 225); axe pass 6.29
+ivory | Goals |   UNDER 4.36 "＋ Add payment" op 0.8 [hover:opacity-80] fg rgb(0, 92, 55) on rgb(237, 232, 225); axe FAIL 4.36
+ivory | Wishlist | at rest dimmed: + Add to wishlist @0.40 | axe at rest: none
+ivory | Wishlist |   UNDER 4 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(89, 82, 76) on rgb(237, 232, 225); axe incomplete
+ivory | Wishlist |   ok 8.52 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225); axe FAIL 3.56
+ivory | Wishlist |   ok 5.77 "Save toward this" op 1 [hover:opacity-80] fg rgb(0, 92, 55) on rgb(237, 232, 225) +1 tint; axe pass 5.77
+ivory | Wishlist |   UNDER 4 "Mark as bought" op 0.8 [hover:opacity-80] fg rgb(89, 82, 76) on rgb(237, 232, 225); axe incomplete
+ivory | Debts | at rest dimmed: Edit debt @0.70 | axe at rest: none
+ivory | Debts |   UNDER 4 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(89, 82, 76) on rgb(237, 232, 225); axe incomplete
+ivory | Debts |   ok 8.52 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225); axe FAIL 3.56
+ivory | Debts |   ok 6.66 "Record a payment" op 1 [hover:opacity-80] fg rgb(0, 92, 55) on rgb(237, 232, 225); axe pass 6.66
+ivory | Recurring | at rest dimmed: Edit recurring payment @0.70 | axe at rest: none
+ivory | Recurring |   UNDER 4 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(89, 82, 76) on rgb(237, 232, 225); axe incomplete
+ivory | Recurring |   ok 8.52 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225); axe FAIL 3.56
+ivory | Recurring |   ok 5.42 "Confirm" op 1 [hover:opacity-80 hover:opacity-40] fg rgb(0, 92, 55) on rgb(237, 232, 225) +1 tint; axe pass 5.4
+ivory | Projections | at rest dimmed: Move Safety net up in priority @0.30; Move Goals down in priority @0.30 | axe at rest: none
+ivory | Projections |   UNDER 4 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(89, 82, 76) on rgb(237, 232, 225); axe incomplete
+ivory | Projections |   ok 8.52 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225); axe FAIL 3.56
+ivory | Projections |   ok 5.01 "Recommended savings" op 0.949 [hover:opacity-80] fg rgb(107, 71, 0) on rgb(237, 232, 225) +1 tint; axe pass 5.6
+ivory | Projections |   UNDER 3.69 "Unspent so far this month ($2,960)" op 0.8 [hover:opacity-80] fg rgb(89, 82, 76) on rgb(237, 232, 225) +1 tint; axe FAIL 3.68
+ivory | Projections |   UNDER 4 "Show fastest possible" op 0.8 [hover:opacity-80] fg rgb(89, 82, 76) on rgb(237, 232, 225); axe FAIL 3.99
+ivory | Statistics | at rest dimmed: none | axe at rest: none
+ivory | Statistics |   UNDER 4 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(89, 82, 76) on rgb(237, 232, 225); axe incomplete
+ivory | Statistics |   ok 8.52 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225); axe FAIL 3.56
+ivory | Journey | at rest dimmed: none | axe at rest: none
+ivory | Journey |   UNDER 4 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(89, 82, 76) on rgb(237, 232, 225); axe incomplete
+ivory | Journey |   ok 8.52 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225); axe FAIL 3.56
+ivory | Journey |   UNDER 4.33 "See the full path to financial stability →" op 0.8 [hover:opacity-80] fg rgb(107, 71, 0) on rgb(237, 232, 225); axe FAIL 4.33
+ivory | Currency | at rest dimmed: none | axe at rest: none
+ivory | Currency |   UNDER 4 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(89, 82, 76) on rgb(237, 232, 225); axe incomplete
+ivory | Currency |   ok 8.52 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225); axe FAIL 3.56
+ivory | Trips | at rest dimmed: Pick date from calendar @0.70; Pick date from calendar @0.70 | axe at rest: none
+ivory | Trips |   UNDER 4 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(89, 82, 76) on rgb(237, 232, 225); axe incomplete
+ivory | Trips |   ok 8.52 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225); axe FAIL 3.56
+ivory | Balance Check | at rest dimmed: Pick date from calendar @0.70; + Track this balance @0.40 | axe at rest: none
+ivory | Balance Check |   UNDER 4 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(89, 82, 76) on rgb(237, 232, 225); axe incomplete
+ivory | Balance Check |   ok 8.52 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225); axe FAIL 3.56
+ivory | Balance Check |   ok 7.22 "Close this cycle" op 1 [hover:opacity-80] fg rgb(0, 92, 55) on rgb(245, 241, 235); axe pass 7.21
+ivory | Balance Check |   ok 5.84 "Update" op 0.9 [hover:opacity-90] fg rgb(245, 241, 235) on rgb(227, 221, 214) +1 tint; axe pass 5.82
+ivory | Account menu | at rest dimmed: none | axe at rest: none
+ivory | Account menu |   UNDER 1.31 "LedgerForest green, the classic" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 6.36
+ivory | Account menu |   UNDER 1.03 "MidnightNavy blue, Wall Street" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 6.6
+ivory | Account menu |   UNDER 1.06 "ObsidianWarm black, premium" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 6.49
+ivory | Account menu |   UNDER 1.05 "AuroraVivid violet, electric" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 5.51
+ivory | Account menu |   UNDER 1.01 "EmberFlame orange, bold" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 5.8
+ivory | Account menu |   ok 11.64 "IvoryClean white, light mode" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 5.39
+ivory | Account menu |   ok 5.8 "Save changes" op 0.9 [hover:opacity-90] fg rgb(245, 241, 235) on rgb(237, 232, 225) +1 tint; axe pass 5.79
+ivory | Account menu |   ok 8.74 "Generate new recovery code" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 8.72
+ivory | Account menu |   ok 8.74 "Sign out" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 8.72
+ivory | Account menu |   ok 7.86 "About ESSA · FAQ · Contact→" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 7.86
+ivory | Account menu |   ok 7.86 "Trust & Security→" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 7.86
+ivory | Account menu |   ok 8.74 "⬇ Download my data" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 8.72
+ivory | Account menu |   ok 8.74 "⬇ Download as PDF" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 8.72
+ivory | Account menu |   ok 10.8 "📁 Import from file" op 1 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 10.8
+ivory | Account menu |   ok 8.74 "Ask this browser to keep it" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 8.72
+ivory | Account menu |   ok 4.69 "Reset all data" op 0.9 [hover:opacity-90] fg rgb(161, 31, 31) on rgb(237, 232, 225) +1 tint; axe pass 4.68
+ivory | Account menu |   ok 4.69 "Delete account & all data" op 0.9 [hover:opacity-90] fg rgb(161, 31, 31) on rgb(237, 232, 225) +1 tint; axe pass 4.68
+ivory My Finances, Goals: STOPPED locator.click: Timeout 30000ms exceeded.
+ivory My Finances, Debts: STOPPED locator.click: Timeout 30000ms exceeded.
+ivory My Finances, Recurring: STOPPED locator.click: Timeout 30000ms exceeded.
+ivory My Finances, Other Assets: STOPPED locator.click: Timeout 30000ms exceeded.
+ivory Edit asset: STOPPED locator.click: Timeout 30000ms exceeded.
+ivory Edit goal: STOPPED locator.click: Timeout 30000ms exceeded.
+ivory Edit debt: STOPPED locator.click: Timeout 30000ms exceeded.
+ivory Record a payment: STOPPED locator.click: Timeout 30000ms exceeded.
+ivory Edit recurring: STOPPED locator.click: Timeout 30000ms exceeded.
+ivory Edit entry: STOPPED locator.click: Timeout 30000ms exceeded.
+ivory Goals, Add payment open: STOPPED locator.click: Timeout 30000ms exceeded.
+ivory | Profile, delete open | at rest dimmed: Delete permanently @0.40 | axe at rest: none
+ivory | Profile, delete open |   UNDER 1.31 "LedgerForest green, the classic" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 6.36
+ivory | Profile, delete open |   UNDER 1.03 "MidnightNavy blue, Wall Street" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 6.6
+ivory | Profile, delete open |   UNDER 1.06 "ObsidianWarm black, premium" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 6.49
+ivory | Profile, delete open |   UNDER 1.05 "AuroraVivid violet, electric" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 5.51
+ivory | Profile, delete open |   UNDER 1.01 "EmberFlame orange, bold" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 5.8
+ivory | Profile, delete open |   ok 11.64 "IvoryClean white, light mode" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 5.39
+ivory | Profile, delete open |   ok 5.8 "Save changes" op 0.9 [hover:opacity-90] fg rgb(245, 241, 235) on rgb(237, 232, 225) +1 tint; axe pass 5.79
+ivory | Profile, delete open |   ok 8.74 "Generate new recovery code" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 8.72
+ivory | Profile, delete open |   ok 8.74 "Sign out" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 8.72
+ivory | Profile, delete open |   ok 7.86 "About ESSA · FAQ · Contact→" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 7.86
+ivory | Profile, delete open |   ok 7.86 "Trust & Security→" op 0.8 [hover:opacity-80] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 7.86
+ivory | Profile, delete open |   ok 8.74 "⬇ Download my data" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 8.72
+ivory | Profile, delete open |   ok 8.74 "⬇ Download as PDF" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 8.72
+ivory | Profile, delete open |   ok 10.8 "📁 Import from file" op 1 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 10.8
+ivory | Profile, delete open |   ok 8.74 "Ask this browser to keep it" op 0.9 [hover:opacity-90] fg rgb(26, 21, 16) on rgb(237, 232, 225) +1 tint; axe pass 8.72
+ivory | Profile, delete open |   ok 4.69 "Reset all data" op 0.9 [hover:opacity-90] fg rgb(161, 31, 31) on rgb(237, 232, 225) +1 tint; axe pass 4.68
+aurora | Overview | at rest dimmed: none | axe at rest: none
+aurora | Overview |   ok 4.5 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(156, 143, 202) on rgb(19, 15, 40); axe incomplete
+aurora | Overview |   ok 10.65 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40); axe FAIL 3.73
+aurora | Overview |   ok 16.38 "Safety net is only 6% funded→" op 1 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40); axe pass 15.15
+aurora | Overview |   ok 10.65 "Dune rent is 6 payments overdue→" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40); axe pass 10.01
+aurora | Budget | at rest dimmed: none | axe at rest: none
+aurora | Budget |   ok 4.5 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(156, 143, 202) on rgb(19, 15, 40); axe incomplete
+aurora | Budget |   ok 10.65 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40); axe FAIL 3.73
+aurora | Budget |   ok 12.59 "40 / 30 / 30Aggressive saver: maximize wealt" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 5.08
+aurora | Budget |   ok 11.85 "50 / 30 / 20Standard, balanced lifestyleN·50" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 4.79
+aurora | Budget |   ok 12.59 "60 / 20 / 20Balanced, higher essential spend" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 5.08
+aurora | Budget |   ok 12.59 "70 / 20 / 10Tight budget, high-cost or lower" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 5.08
+aurora | Budget |   ok 12.59 "80 / 15 / 5Survival: when every dollar count" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 5.08
+aurora | Budget |   ok 12.59 "CustomSet your own percentages" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 5.08
+aurora | Setup | at rest dimmed: none | axe at rest: none
+aurora | Setup |   ok 4.5 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(156, 143, 202) on rgb(19, 15, 40); axe incomplete
+aurora | Setup |   ok 10.65 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40); axe FAIL 3.73
+aurora | My Finances | at rest dimmed: Pick date from calendar @0.70; + Add entry @0.40; Edit transaction @0.70; Delete transaction @0.70 | axe at rest: none
+aurora | My Finances |   ok 4.5 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(156, 143, 202) on rgb(19, 15, 40); axe incomplete
+aurora | My Finances |   ok 10.65 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40); axe FAIL 3.73
+aurora | My Finances |   ok 6.39 "Split across USD and LBP?" op 1 [hover:opacity-80] fg rgb(156, 143, 202) on rgb(19, 15, 40); axe pass 6.38
+aurora | Transactions | at rest dimmed: Edit transaction @0.70 | axe at rest: none
+aurora | Transactions |   ok 4.5 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(156, 143, 202) on rgb(19, 15, 40); axe incomplete
+aurora | Transactions |   ok 10.65 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40); axe FAIL 3.73
+aurora | Categories | at rest dimmed: + Add category @0.40; + Add rule @0.40 | axe at rest: none
+aurora | Categories |   ok 4.5 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(156, 143, 202) on rgb(19, 15, 40); axe incomplete
+aurora | Categories |   ok 10.65 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40); axe FAIL 3.73
+aurora | Goals | at rest dimmed: Edit goal @0.70 | axe at rest: none
+aurora | Goals |   ok 4.5 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(156, 143, 202) on rgb(19, 15, 40); axe incomplete
+aurora | Goals |   ok 10.65 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40); axe FAIL 3.73
+aurora | Goals |   ok 6.39 "Pause goal" op 1 [hover:opacity-80] fg rgb(156, 143, 202) on rgb(19, 15, 40); axe pass 6.38
+aurora | Goals |   ok 4.5 "＋ Add payment" op 0.8 [hover:opacity-80] fg rgb(187, 119, 255) on rgb(19, 15, 40); axe FAIL 4.48
+aurora | Wishlist | at rest dimmed: + Add to wishlist @0.40 | axe at rest: none
+aurora | Wishlist |   ok 4.5 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(156, 143, 202) on rgb(19, 15, 40); axe incomplete
+aurora | Wishlist |   ok 10.65 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40); axe FAIL 3.73
+aurora | Wishlist |   UNDER 4.09 "Save toward this" op 0.8 [hover:opacity-80] fg rgb(187, 119, 255) on rgb(19, 15, 40) +1 tint; axe FAIL 4.07
+aurora | Wishlist |   ok 4.5 "Mark as bought" op 0.8 [hover:opacity-80] fg rgb(156, 143, 202) on rgb(19, 15, 40); axe incomplete
+aurora | Debts | at rest dimmed: Edit debt @0.70 | axe at rest: none
+aurora | Debts |   ok 4.5 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(156, 143, 202) on rgb(19, 15, 40); axe incomplete
+aurora | Debts |   ok 10.65 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40); axe FAIL 3.73
+aurora | Debts |   ok 6.39 "Record a payment" op 1 [hover:opacity-80] fg rgb(187, 119, 255) on rgb(19, 15, 40); axe pass 6.38
+aurora | Recurring | at rest dimmed: Edit recurring payment @0.70 | axe at rest: none
+aurora | Recurring |   ok 4.5 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(156, 143, 202) on rgb(19, 15, 40); axe incomplete
+aurora | Recurring |   ok 10.65 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40); axe FAIL 3.73
+aurora | Recurring |   ok 5.31 "Confirm" op 1 [hover:opacity-80 hover:opacity-40] fg rgb(187, 119, 255) on rgb(19, 15, 40) +1 tint; axe pass 5.3
+aurora | Projections | at rest dimmed: Move Safety net up in priority @0.30; Move Goals down in priority @0.30 | axe at rest: none
+aurora | Projections |   ok 4.5 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(156, 143, 202) on rgb(19, 15, 40); axe incomplete
+aurora | Projections |   ok 10.65 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40); axe FAIL 3.73
+aurora | Projections |   ok 8.24 "Recommended savings" op 0.972 [hover:opacity-80] fg rgb(245, 192, 64) on rgb(19, 15, 40) +1 tint; axe pass 8.58
+aurora | Projections |   UNDER 4.28 "Unspent so far this month ($2,960)" op 0.8 [hover:opacity-80] fg rgb(156, 143, 202) on rgb(19, 15, 40) +1 tint; axe FAIL 4.25
+aurora | Projections |   ok 4.5 "Show fastest possible" op 0.8 [hover:opacity-80] fg rgb(156, 143, 202) on rgb(19, 15, 40); axe FAIL 4.48
+aurora | Statistics | at rest dimmed: none | axe at rest: none
+aurora | Statistics |   ok 4.5 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(156, 143, 202) on rgb(19, 15, 40); axe incomplete
+aurora | Statistics |   ok 10.65 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40); axe FAIL 3.73
+aurora | Journey | at rest dimmed: none | axe at rest: none
+aurora | Journey |   ok 4.5 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(156, 143, 202) on rgb(19, 15, 40); axe incomplete
+aurora | Journey |   ok 10.65 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40); axe FAIL 3.73
+aurora | Journey |   ok 7.38 "See the full path to financial stability →" op 0.8 [hover:opacity-80] fg rgb(245, 192, 64) on rgb(19, 15, 40); axe pass 7.4
+aurora | Currency | at rest dimmed: none | axe at rest: none
+aurora | Currency |   ok 4.5 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(156, 143, 202) on rgb(19, 15, 40); axe incomplete
+aurora | Currency |   ok 10.65 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40); axe FAIL 3.73
+aurora | Trips | at rest dimmed: Pick date from calendar @0.70; Pick date from calendar @0.70 | axe at rest: none
+aurora | Trips |   ok 4.5 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(156, 143, 202) on rgb(19, 15, 40); axe incomplete
+aurora | Trips |   ok 10.65 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40); axe FAIL 3.73
+aurora | Balance Check | at rest dimmed: Pick date from calendar @0.70; + Track this balance @0.40 | axe at rest: none
+aurora | Balance Check |   ok 4.5 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(156, 143, 202) on rgb(19, 15, 40); axe incomplete
+aurora | Balance Check |   ok 10.65 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40); axe FAIL 3.73
+aurora | Balance Check |   ok 6.77 "Close this cycle" op 1 [hover:opacity-80] fg rgb(187, 119, 255) on rgb(12, 8, 24); axe pass 6.76
+aurora | Balance Check |   ok 5.7 "Update" op 0.9 [hover:opacity-90] fg rgb(12, 8, 24) on rgb(26, 21, 52) +1 tint; axe pass 5.7
+aurora | Account menu | at rest dimmed: none | axe at rest: none
+aurora | Account menu |   ok 10.49 "LedgerForest green, the classic" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 6.82
+aurora | Account menu |   ok 13.13 "MidnightNavy blue, Wall Street" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 6.48
+aurora | Account menu |   ok 12.52 "ObsidianWarm black, premium" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 6.71
+aurora | Account menu |   ok 13.32 "AuroraVivid violet, electric" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 5.4
+aurora | Account menu |   ok 13.06 "EmberFlame orange, bold" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 5.76
+aurora | Account menu |   UNDER 1.07 "IvoryClean white, light mode" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 6.02
+aurora | Account menu |   ok 5.67 "Save changes" op 0.9 [hover:opacity-90] fg rgb(12, 8, 24) on rgb(19, 15, 40) +1 tint; axe pass 5.68
+aurora | Account menu |   ok 11.2 "Generate new recovery code" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 11.26
+aurora | Account menu |   ok 11.2 "Sign out" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 11.26
+aurora | Account menu |   ok 10.13 "About ESSA · FAQ · Contact→" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 10.06
+aurora | Account menu |   ok 10.13 "Trust & Security→" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 10.06
+aurora | Account menu |   ok 11.2 "⬇ Download my data" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 11.26
+aurora | Account menu |   ok 11.2 "⬇ Download as PDF" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 11.26
+aurora | Account menu |   ok 13.45 "📁 Import from file" op 1 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 13.44
+aurora | Account menu |   ok 11.2 "Ask this browser to keep it" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 11.26
+aurora | Account menu |   ok 4.86 "Reset all data" op 0.9 [hover:opacity-90] fg rgb(255, 91, 151) on rgb(19, 15, 40) +1 tint; axe pass 4.85
+aurora | Account menu |   ok 4.86 "Delete account & all data" op 0.9 [hover:opacity-90] fg rgb(255, 91, 151) on rgb(19, 15, 40) +1 tint; axe pass 4.85
+aurora My Finances, Goals: STOPPED locator.click: Timeout 30000ms exceeded.
+aurora My Finances, Debts: STOPPED locator.click: Timeout 30000ms exceeded.
+aurora My Finances, Recurring: STOPPED locator.click: Timeout 30000ms exceeded.
+aurora My Finances, Other Assets: STOPPED locator.click: Timeout 30000ms exceeded.
+aurora Edit asset: STOPPED locator.click: Timeout 30000ms exceeded.
+aurora Edit goal: STOPPED locator.click: Timeout 30000ms exceeded.
+aurora Edit debt: STOPPED locator.click: Timeout 30000ms exceeded.
+aurora Record a payment: STOPPED locator.click: Timeout 30000ms exceeded.
+aurora Edit recurring: STOPPED locator.click: Timeout 30000ms exceeded.
+aurora Edit entry: STOPPED locator.click: Timeout 30000ms exceeded.
+aurora Goals, Add payment open: STOPPED locator.click: Timeout 30000ms exceeded.
+aurora | Profile, delete open | at rest dimmed: Delete permanently @0.40 | axe at rest: none
+aurora | Profile, delete open |   ok 10.49 "LedgerForest green, the classic" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 6.82
+aurora | Profile, delete open |   ok 13.13 "MidnightNavy blue, Wall Street" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 6.48
+aurora | Profile, delete open |   ok 12.52 "ObsidianWarm black, premium" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 6.71
+aurora | Profile, delete open |   ok 13.32 "AuroraVivid violet, electric" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 5.4
+aurora | Profile, delete open |   ok 13.06 "EmberFlame orange, bold" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 5.76
+aurora | Profile, delete open |   UNDER 1.07 "IvoryClean white, light mode" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 6.02
+aurora | Profile, delete open |   ok 5.67 "Save changes" op 0.9 [hover:opacity-90] fg rgb(12, 8, 24) on rgb(19, 15, 40) +1 tint; axe pass 5.68
+aurora | Profile, delete open |   ok 11.2 "Generate new recovery code" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 11.26
+aurora | Profile, delete open |   ok 11.2 "Sign out" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 11.26
+aurora | Profile, delete open |   ok 10.13 "About ESSA · FAQ · Contact→" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 10.06
+aurora | Profile, delete open |   ok 10.13 "Trust & Security→" op 0.8 [hover:opacity-80] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 10.06
+aurora | Profile, delete open |   ok 11.2 "⬇ Download my data" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 11.26
+aurora | Profile, delete open |   ok 11.2 "⬇ Download as PDF" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 11.26
+aurora | Profile, delete open |   ok 13.45 "📁 Import from file" op 1 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 13.44
+aurora | Profile, delete open |   ok 11.2 "Ask this browser to keep it" op 0.9 [hover:opacity-90] fg rgb(242, 238, 255) on rgb(19, 15, 40) +1 tint; axe pass 11.26
+aurora | Profile, delete open |   ok 4.86 "Reset all data" op 0.9 [hover:opacity-90] fg rgb(255, 91, 151) on rgb(19, 15, 40) +1 tint; axe pass 4.85
+ledger | Overview | at rest dimmed: none | axe at rest: none
+ledger | Overview |   ok 5.38 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(170, 194, 188) on rgb(17, 48, 44); axe incomplete
+ledger | Overview |   ok 8.5 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44); axe FAIL 4.26
+ledger | Overview |   ok 12.44 "Safety net is only 6% funded→" op 1 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44); axe pass 10.85
+ledger | Overview |   ok 8.5 "Dune rent is 6 payments overdue→" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44); axe pass 7.64
+ledger | Budget | at rest dimmed: none | axe at rest: none
+ledger | Budget |   ok 5.38 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(170, 194, 188) on rgb(17, 48, 44); axe incomplete
+ledger | Budget |   ok 8.5 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44); axe FAIL 4.26
+ledger | Budget |   ok 8.58 "40 / 30 / 30Aggressive saver: maximize wealt" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 5.28
+ledger | Budget |   ok 8.49 "50 / 30 / 20Standard, balanced lifestyleN·50" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 5.2
+ledger | Budget |   ok 8.58 "60 / 20 / 20Balanced, higher essential spend" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 5.28
+ledger | Budget |   ok 8.58 "70 / 20 / 10Tight budget, high-cost or lower" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 5.28
+ledger | Budget |   ok 8.58 "80 / 15 / 5Survival: when every dollar count" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 5.28
+ledger | Budget |   ok 8.58 "CustomSet your own percentages" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 5.3
+ledger | Setup | at rest dimmed: none | axe at rest: none
+ledger | Setup |   ok 5.38 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(170, 194, 188) on rgb(17, 48, 44); axe incomplete
+ledger | Setup |   ok 8.5 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44); axe FAIL 4.26
+ledger | My Finances | at rest dimmed: Pick date from calendar @0.70; + Add entry @0.40; Edit transaction @0.70; Delete transaction @0.70 | axe at rest: none
+ledger | My Finances |   ok 5.38 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(170, 194, 188) on rgb(17, 48, 44); axe incomplete
+ledger | My Finances |   ok 8.5 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44); axe FAIL 4.26
+ledger | My Finances |   ok 7.52 "Split across USD and LBP?" op 1 [hover:opacity-80] fg rgb(170, 194, 188) on rgb(17, 48, 44); axe pass 7.52
+ledger | Transactions | at rest dimmed: Edit transaction @0.70 | axe at rest: none
+ledger | Transactions |   ok 5.38 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(170, 194, 188) on rgb(17, 48, 44); axe incomplete
+ledger | Transactions |   ok 8.5 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44); axe FAIL 4.26
+ledger | Categories | at rest dimmed: + Add category @0.40; + Add rule @0.40 | axe at rest: none
+ledger | Categories |   ok 5.38 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(170, 194, 188) on rgb(17, 48, 44); axe incomplete
+ledger | Categories |   ok 8.5 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44); axe FAIL 4.26
+ledger | Goals | at rest dimmed: Edit goal @0.70 | axe at rest: none
+ledger | Goals |   ok 5.38 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(170, 194, 188) on rgb(17, 48, 44); axe incomplete
+ledger | Goals |   ok 8.5 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44); axe FAIL 4.26
+ledger | Goals |   ok 7.52 "Pause goal" op 1 [hover:opacity-80] fg rgb(170, 194, 188) on rgb(17, 48, 44); axe pass 7.52
+ledger | Goals |   ok 5.71 "＋ Add payment" op 0.8 [hover:opacity-80] fg rgb(101, 215, 176) on rgb(17, 48, 44); axe pass 5.73
+ledger | Wishlist | at rest dimmed: + Add to wishlist @0.40 | axe at rest: none
+ledger | Wishlist |   ok 5.38 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(170, 194, 188) on rgb(17, 48, 44); axe incomplete
+ledger | Wishlist |   ok 8.5 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44); axe FAIL 4.26
+ledger | Wishlist |   ok 6.52 "Save toward this" op 1 [hover:opacity-80] fg rgb(101, 215, 176) on rgb(17, 48, 44) +1 tint; axe pass 6.49
+ledger | Wishlist |   ok 5.38 "Mark as bought" op 0.8 [hover:opacity-80] fg rgb(170, 194, 188) on rgb(17, 48, 44); axe incomplete
+ledger | Debts | at rest dimmed: Edit debt @0.70 | axe at rest: none
+ledger | Debts |   ok 5.38 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(170, 194, 188) on rgb(17, 48, 44); axe incomplete
+ledger | Debts |   ok 8.5 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44); axe FAIL 4.26
+ledger | Debts |   ok 5.71 "Record a payment" op 0.8 [hover:opacity-80] fg rgb(101, 215, 176) on rgb(17, 48, 44); axe pass 5.73
+ledger | Recurring | at rest dimmed: Edit recurring payment @0.70 | axe at rest: none
+ledger | Recurring |   ok 5.38 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(170, 194, 188) on rgb(17, 48, 44); axe incomplete
+ledger | Recurring |   ok 8.5 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44); axe FAIL 4.26
+ledger | Recurring |   ok 4.51 "Confirm" op 0.8 [hover:opacity-80 hover:opacity-40] fg rgb(101, 215, 176) on rgb(17, 48, 44) +1 tint; axe pass 4.51
+ledger | Projections | at rest dimmed: Move Safety net up in priority @0.30; Move Goals down in priority @0.30 | axe at rest: none
+ledger | Projections |   ok 5.38 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(170, 194, 188) on rgb(17, 48, 44); axe incomplete
+ledger | Projections |   ok 8.5 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44); axe FAIL 4.26
+ledger | Projections |   ok 5.87 "Recommended savings" op 0.959 [hover:opacity-80] fg rgb(232, 193, 101) on rgb(17, 48, 44) +1 tint; axe pass 6.22
+ledger | Projections |   ok 4.56 "Unspent so far this month ($2,960)" op 0.8 [hover:opacity-80] fg rgb(170, 194, 188) on rgb(17, 48, 44) +1 tint; axe pass 4.54
+ledger | Projections |   ok 5.38 "Show fastest possible" op 0.8 [hover:opacity-80] fg rgb(170, 194, 188) on rgb(17, 48, 44); axe pass 5.38
+ledger | Statistics | at rest dimmed: none | axe at rest: none
+ledger | Statistics |   ok 5.38 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(170, 194, 188) on rgb(17, 48, 44); axe incomplete
+ledger | Statistics |   ok 8.5 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44); axe FAIL 4.26
+ledger | Journey | at rest dimmed: none | axe at rest: none
+ledger | Journey |   ok 5.38 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(170, 194, 188) on rgb(17, 48, 44); axe incomplete
+ledger | Journey |   ok 8.5 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44); axe FAIL 4.26
+ledger | Journey |   ok 5.81 "See the full path to financial stability →" op 0.8 [hover:opacity-80] fg rgb(232, 193, 101) on rgb(17, 48, 44); axe pass 5.81
+ledger | Currency | at rest dimmed: none | axe at rest: none
+ledger | Currency |   ok 5.38 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(170, 194, 188) on rgb(17, 48, 44); axe incomplete
+ledger | Currency |   ok 8.5 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44); axe FAIL 4.26
+ledger | Trips | at rest dimmed: Pick date from calendar @0.70; Pick date from calendar @0.70 | axe at rest: none
+ledger | Trips |   ok 5.38 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(170, 194, 188) on rgb(17, 48, 44); axe incomplete
+ledger | Trips |   ok 8.5 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44); axe FAIL 4.26
+ledger | Balance Check | at rest dimmed: Pick date from calendar @0.70; + Track this balance @0.40 | axe at rest: none
+ledger | Balance Check |   ok 5.38 "Pin sidebar open" op 0.8 [hover:opacity-80] fg rgb(170, 194, 188) on rgb(17, 48, 44); axe incomplete
+ledger | Balance Check |   ok 8.5 "QN, Quartz Nine: account settings" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44); axe FAIL 4.26
+ledger | Balance Check |   ok 9.68 "Close this cycle" op 1 [hover:opacity-80] fg rgb(101, 215, 176) on rgb(11, 31, 30); axe pass 9.68
+ledger | Balance Check |   ok 8.08 "Update" op 0.9 [hover:opacity-90] fg rgb(11, 31, 30) on rgb(22, 64, 58) +1 tint; axe pass 8.1
+ledger | Account menu | at rest dimmed: none | axe at rest: none
+ledger | Account menu |   ok 10.35 "LedgerForest green, the classic" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 6.79
+ledger | Account menu |   ok 13.17 "MidnightNavy blue, Wall Street" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 6.54
+ledger | Account menu |   ok 12.49 "ObsidianWarm black, premium" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 6.83
+ledger | Account menu |   ok 13.38 "AuroraVivid violet, electric" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 5.42
+ledger | Account menu |   ok 13.1 "EmberFlame orange, bold" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 5.79
+ledger | Account menu |   UNDER 1.07 "IvoryClean white, light mode" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 5.87
+ledger | Account menu |   ok 8.08 "Save changes" op 0.9 [hover:opacity-90] fg rgb(11, 31, 30) on rgb(17, 48, 44) +1 tint; axe pass 8.03
+ledger | Account menu |   ok 7.53 "Generate new recovery code" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 7.58
+ledger | Account menu |   ok 7.53 "Sign out" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 7.58
+ledger | Account menu |   ok 7.2 "About ESSA · FAQ · Contact→" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 7.17
+ledger | Account menu |   ok 7.2 "Trust & Security→" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 7.17
+ledger | Account menu |   ok 7.53 "⬇ Download my data" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 7.58
+ledger | Account menu |   ok 7.53 "⬇ Download as PDF" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 7.58
+ledger | Account menu |   ok 8.72 "📁 Import from file" op 1 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 8.71
+ledger | Account menu |   ok 7.53 "Ask this browser to keep it" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 7.58
+ledger | Account menu |   ok 5.4 "Reset all data" op 0.9 [hover:opacity-90] fg rgb(244, 170, 160) on rgb(17, 48, 44) +1 tint; axe pass 5.41
+ledger | Account menu |   ok 5.4 "Delete account & all data" op 0.9 [hover:opacity-90] fg rgb(244, 170, 160) on rgb(17, 48, 44) +1 tint; axe pass 5.41
+ledger My Finances, Goals: STOPPED locator.click: Timeout 30000ms exceeded.
+ledger My Finances, Debts: STOPPED locator.click: Timeout 30000ms exceeded.
+ledger My Finances, Recurring: STOPPED locator.click: Timeout 30000ms exceeded.
+ledger My Finances, Other Assets: STOPPED locator.click: Timeout 30000ms exceeded.
+ledger Edit asset: STOPPED locator.click: Timeout 30000ms exceeded.
+ledger Edit goal: STOPPED locator.click: Timeout 30000ms exceeded.
+ledger Edit debt: STOPPED locator.click: Timeout 30000ms exceeded.
+ledger Record a payment: STOPPED locator.click: Timeout 30000ms exceeded.
+ledger Edit recurring: STOPPED locator.click: Timeout 30000ms exceeded.
+ledger Edit entry: STOPPED locator.click: Timeout 30000ms exceeded.
+ledger Goals, Add payment open: STOPPED locator.click: Timeout 30000ms exceeded.
+ledger | Profile, delete open | at rest dimmed: Delete permanently @0.40 | axe at rest: none
+ledger | Profile, delete open |   ok 10.35 "LedgerForest green, the classic" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 6.79
+ledger | Profile, delete open |   ok 13.17 "MidnightNavy blue, Wall Street" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 6.54
+ledger | Profile, delete open |   ok 12.49 "ObsidianWarm black, premium" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 6.83
+ledger | Profile, delete open |   ok 13.38 "AuroraVivid violet, electric" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 5.42
+ledger | Profile, delete open |   ok 13.1 "EmberFlame orange, bold" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 5.79
+ledger | Profile, delete open |   UNDER 1.07 "IvoryClean white, light mode" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 5.87
+ledger | Profile, delete open |   ok 8.08 "Save changes" op 0.9 [hover:opacity-90] fg rgb(11, 31, 30) on rgb(17, 48, 44) +1 tint; axe pass 8.03
+ledger | Profile, delete open |   ok 7.53 "Generate new recovery code" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 7.58
+ledger | Profile, delete open |   ok 7.53 "Sign out" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 7.58
+ledger | Profile, delete open |   ok 7.2 "About ESSA · FAQ · Contact→" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 7.17
+ledger | Profile, delete open |   ok 7.2 "Trust & Security→" op 0.8 [hover:opacity-80] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 7.17
+ledger | Profile, delete open |   ok 7.53 "⬇ Download my data" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 7.58
+ledger | Profile, delete open |   ok 7.53 "⬇ Download as PDF" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 7.58
+ledger | Profile, delete open |   ok 8.72 "📁 Import from file" op 1 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 8.71
+ledger | Profile, delete open |   ok 7.53 "Ask this browser to keep it" op 0.9 [hover:opacity-90] fg rgb(234, 242, 239) on rgb(17, 48, 44) +1 tint; axe pass 7.58
+ledger | Profile, delete open |   ok 5.4 "Reset all data" op 0.9 [hover:opacity-90] fg rgb(244, 170, 160) on rgb(17, 48, 44) +1 tint; axe pass 5.41
+console: []
