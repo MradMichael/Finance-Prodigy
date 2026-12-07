@@ -6,7 +6,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { DEFAULT_DATA, CURRENT_SCHEMA_VERSION, saveData, loadData, migrateFinancials, dropOldClashRecords, type LocalFinancials } from "./localData";
 import { CLASH_RECORD_DAYS, type ClashRecord } from "./syncMerge";
-import { activateSessionKey } from "./crypto";
+import { activateSessionKey, decryptJSON } from "./crypto";
 
 const NOW = new Date("2026-12-07T10:00:00.000Z");
 const DAY = 86_400_000;
@@ -49,6 +49,14 @@ describe("at every open (loadData)", () => {
     const opened = await loadData("u1");
     expect(opened.clashRecords!.map((r) => r.id)).toEqual(["new"]);
     expect(opened.settingsUpdatedAt).toEqual({ income: "2026-11-01T00:00:00.000Z" });
+    // The stored copy itself, not only what loadData hands back (which is cleared either way): the save is a v12 copy, so
+    // only the clearing can make loadData write it.
+    const saved = JSON.parse(await decryptJSON(stored()!)) as LocalFinancials;
+    expect(saved.clashRecords!.map((r) => r.id)).toEqual(["new"]);
+    expect(saved.transactionClashRecords).toBeUndefined();
+    expect(saved.balanceClashRecords!.map((r) => r.id)).toEqual(["b-new"]);
+    expect(saved.correctionClashRecords).toBeUndefined();
+    expect(saved.settingsUpdatedAt).toEqual({ income: "2026-11-01T00:00:00.000Z" });
     const again = stored();
     const reopened = await loadData("u1");
     expect(reopened.clashRecords!.map((r) => r.id)).toEqual(["new"]);
