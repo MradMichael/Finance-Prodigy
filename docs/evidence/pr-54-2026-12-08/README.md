@@ -25,3 +25,7 @@ Before each return to view, A's clock for `Date.now` is moved 61 s forward, so t
 **axe: axe run1 at 390 and at 1280.** In each of six themes, each of the five editors was checked with the line showing: A typed a field, then B saved a different figure.
 - No violations in any of the 60 checks (30 at each width).
 - Screenshots are in Ledger and Ivory.
+
+**TODO 148's close-watcher check (`watcher-page-run1-*.txt`):** run because this PR touches dialogs. It's a bare page in Edge 158 with 30 Backs and no touch.
+- With a watcher made again after each close (the app's way), 30 of 30 reached the page, as before, so the browser's limit hasn't come.
+- The phone check that goes with it is the owner's: Edit debt, change the name, Back five times with no touch; the sheet should stay.
