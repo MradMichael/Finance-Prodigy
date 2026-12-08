@@ -29,6 +29,7 @@ import { parseAmount, AMOUNT_MISSING, isMissing, overLimit } from "../../lib/amo
 import { MISSING_EDIT } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
 import { tripEntriesLeftOut, foreignEntriesLeftOut } from "../../lib/missingEntries";
+import { useTypedField, sameValue, elsewhere, elsewhereId, describedBy, ElsewhereLine } from "../form/typedField";
 
 /**
  * Travel map plan, Phase 1c: the Map view's panel (components/travel/MapPanel.tsx), loaded only by the dynamic
@@ -95,33 +96,43 @@ function paramsOf(d: Draft, cityRows: CityRow[] | null): Parameters<typeof build
   };
 }
 
-/** The fields a new trip and an edited one share. `idPrefix` keeps two open forms' ids apart. */
-function TripFields({ idPrefix, testIdPrefix, draft, onDraft, financials, cities, needCities }: {
+/**
+ * The fields a new trip and an edited one share. `idPrefix` keeps two open forms' ids apart.
+ * TODO 151: `lines` (the edit form only), each field's line when it was typed here and also changed on another device.
+ */
+function TripFields({ idPrefix, testIdPrefix, draft, onDraft, financials, cities, needCities, lines }: {
   idPrefix: string; testIdPrefix: string; draft: Draft; onDraft: (d: Draft) => void; financials: LocalFinancials;
-  cities: CitiesState; needCities: () => void;
+  cities: CitiesState; needCities: () => void; lines?: Record<keyof Draft, string | null>;
 }) {
   const T = useTheme();
+  const lineId = (k: keyof Draft) => elsewhereId(`${idPrefix}-${k === "catRows" ? "cat-budgets" : k}`);
+  const said = (k: keyof Draft) => (lines?.[k] ? lineId(k) : null);
+  const line = (k: keyof Draft) => (lines ? <ElsewhereLine id={lineId(k)} text={lines[k]} /> : null);
   const field = { background: T.ink, border: `1px solid ${T.line}`, color: T.text };
   const setRow = (i: number, patch: Partial<Draft["catRows"][number]>) => onDraft({ ...draft, catRows: draft.catRows.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
   return (
     <>
       <div>
         <Label htmlFor={`${idPrefix}-name`}>Name</Label>
-        <FocusInput id={`${idPrefix}-name`} value={draft.name} onChange={(e) => onDraft({ ...draft, name: e.target.value })} />
+        <FocusInput id={`${idPrefix}-name`} value={draft.name} onChange={(e) => onDraft({ ...draft, name: e.target.value })} aria-describedby={describedBy(said("name"))} />
+        {line("name")}
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <div data-testid={`${testIdPrefix}-start`}>
           <Label htmlFor={`${idPrefix}-start-day`}>Starts</Label>
-          <DateFieldDMY id={`${idPrefix}-start-day`} value={draft.start} onChange={(v) => onDraft({ ...draft, start: v })} />
+          <DateFieldDMY id={`${idPrefix}-start-day`} value={draft.start} onChange={(v) => onDraft({ ...draft, start: v })} describedBy={describedBy(said("start"))} />
+          {line("start")}
         </div>
         <div data-testid={`${testIdPrefix}-end`}>
           <Label htmlFor={`${idPrefix}-end-day`}>Ends</Label>
-          <DateFieldDMY id={`${idPrefix}-end-day`} value={draft.end} onChange={(v) => onDraft({ ...draft, end: v })} />
+          <DateFieldDMY id={`${idPrefix}-end-day`} value={draft.end} onChange={(v) => onDraft({ ...draft, end: v })} describedBy={describedBy(said("end"))} />
+          {line("end")}
         </div>
       </div>
       <div>
         <Label htmlFor={`${idPrefix}-budget`}>Budget ($)</Label>
-        <MoneyInput id={`${idPrefix}-budget`} value={draft.budget} onChange={(v) => onDraft({ ...draft, budget: v })} placeholder="0" max={MONEY_MAX_USD} />
+        <MoneyInput id={`${idPrefix}-budget`} value={draft.budget} onChange={(v) => onDraft({ ...draft, budget: v })} placeholder="0" max={MONEY_MAX_USD} describedBy={describedBy(said("budget"))} />
+        {line("budget")}
       </div>
       {draft.catRows.map((r, i) => (
         <div key={i} className="grid grid-cols-2 gap-2">
@@ -135,18 +146,21 @@ function TripFields({ idPrefix, testIdPrefix, draft, onDraft, financials, cities
           </div>
           <div>
             <Label htmlFor={`${idPrefix}-cat-amount-${i}`}>Category budget ($)</Label>
-            <MoneyInput id={`${idPrefix}-cat-amount-${i}`} value={r.amount} onChange={(v) => setRow(i, { amount: v })} placeholder="0" max={MONEY_MAX_USD} />
+            <MoneyInput id={`${idPrefix}-cat-amount-${i}`} value={r.amount} onChange={(v) => setRow(i, { amount: v })} placeholder="0" max={MONEY_MAX_USD} describedBy={describedBy(said("catRows"))} />
           </div>
         </div>
       ))}
+      {line("catRows")}
       <button type="button" onClick={() => onDraft({ ...draft, catRows: [...draft.catRows, { category: "", amount: "" }] })} className="text-xs underline" style={{ color: T.mute }}>
         Add a category budget
       </button>
       <StopFields idPrefix={idPrefix} places={draft.places} onPlaces={(places) => onDraft({ ...draft, places })} cities={cities} needCities={needCities} />
+      {line("places")}
       <div>
         <Label htmlFor={`${idPrefix}-notes`}>Notes</Label>
-        <textarea id={`${idPrefix}-notes`} value={draft.notes} onChange={(e) => onDraft({ ...draft, notes: e.target.value })} rows={3}
+        <textarea id={`${idPrefix}-notes`} value={draft.notes} onChange={(e) => onDraft({ ...draft, notes: e.target.value })} rows={3} aria-describedby={describedBy(said("notes"))}
           className="w-full rounded-xl px-3 py-2.5 text-sm" style={{ background: T.panelSoft, border: `1px solid ${T.line}`, color: T.text }} />
+        {line("notes")}
       </div>
     </>
   );
@@ -199,7 +213,44 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
   const [error, setError] = useState("");
   // One trip's edit form open at a time.
   const [editing, setEditing] = useState<string | null>(null);
-  const [editDraft, setEditDraft] = useState<Draft>(EMPTY);
+  // TODO 151 (owner-approved 2026-12-07; the plan's rule extended to this inline edit): Edit asset's rule, field by field
+  // (components/form/typedField.tsx). An untouched field shows the trip as it is now; Save writes only the fields typed
+  // that differ from the trip at Save, and with nothing changed writes nothing and stamps nothing (a missing budget left
+  // untouched stays missing; it was saved as 0). A field typed here and also changed on another device says so under it.
+  const editingTrip = (financials.trips ?? []).find((t) => t.id === editing);
+  const liveDraft = editingTrip ? draftOf(editingTrip) : EMPTY;
+  const ef = {
+    name: useTypedField(liveDraft.name, (v) => v),
+    start: useTypedField(liveDraft.start, (v) => v),
+    end: useTypedField(liveDraft.end, (v) => v),
+    budget: useTypedField(liveDraft.budget, (v) => v),
+    catRows: useTypedField(liveDraft.catRows, (v) => v),
+    places: useTypedField(liveDraft.places, (v) => v),
+    notes: useTypedField(liveDraft.notes, (v) => v),
+  };
+  const editDraft: Draft = { name: ef.name.shown, start: ef.start.shown, end: ef.end.shown, budget: ef.budget.shown, catRows: ef.catRows.shown, places: ef.places.shown, notes: ef.notes.shown };
+  function setEditDraft(next: Draft) {
+    if (next.name !== editDraft.name) ef.name.set(next.name);
+    if (next.start !== editDraft.start) ef.start.set(next.start);
+    if (next.end !== editDraft.end) ef.end.set(next.end);
+    if (next.budget !== editDraft.budget) ef.budget.set(next.budget);
+    if (!sameValue(next.catRows, editDraft.catRows)) ef.catRows.set(next.catRows);
+    if (!sameValue(next.places, editDraft.places)) ef.places.set(next.places);
+    if (next.notes !== editDraft.notes) ef.notes.set(next.notes);
+  }
+  // A field typed that reads differently from the trip now, as the form saves it (names and notes trimmed, an empty budget
+  // 0, a category row without both parts left out): what decides the line. Save compares the trip it would write.
+  const asSaved = (k: keyof Draft, d: Draft): unknown => (k === "name" || k === "notes" ? d[k].trim() : k === "budget" ? (parseAmount(d.budget) ?? 0) : k === "catRows" ? (paramsOf(d, null).categoryBudgetsUSD ?? {}) : d[k]);
+  const differs = (k: keyof Draft) => ef[k].typed !== null && !sameValue(asSaved(k, editDraft), asSaved(k, liveDraft));
+  const editLines: Record<keyof Draft, string | null> = {
+    name: editingTrip && ef.name.clash(differs("name")) ? elsewhere.text(editingTrip.name) : null,
+    start: editingTrip && ef.start.clash(differs("start")) ? elsewhere.date(editingTrip.startDate) : null,
+    end: editingTrip && ef.end.clash(differs("end")) ? elsewhere.date(editingTrip.endDate) : null,
+    budget: editingTrip && ef.budget.clash(differs("budget")) ? elsewhere.money(editingTrip.budgetUSD, "USD") : null,
+    catRows: editingTrip && ef.catRows.clash(differs("catRows")) ? elsewhere.changed() : null,
+    places: editingTrip && ef.places.clash(differs("places")) ? elsewhere.changed() : null,
+    notes: editingTrip && ef.notes.clash(differs("notes")) ? elsewhere.changed() : null,
+  };
   const [editError, setEditError] = useState("");
   // Session 20, item 1: one card's foreign-cash form open at a time (the
   // Currency screen's own form components, with this card's trip preset).
@@ -230,13 +281,27 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
 
   function toggleEdit(trip: StoredTrip) {
     if (editing === trip.id) { setEditing(null); return; }
-    setEditing(trip.id); setEditDraft(draftOf(trip)); setEditError("");
+    setEditing(trip.id); Object.values(ef).forEach((x) => x.reset()); setEditError("");
   }
 
   function saveEdit(trip: StoredTrip) {
-    const r = editTrip(financials, trip.id, paramsOf(editDraft, cities.rows));
+    // Checked as the trip it would be (a start the other device moved past an end typed here is refused). Places and notes
+    // not typed aren't sent, so the trip's own are used as they are (lib/trips.ts).
+    const params = paramsOf(editDraft, cities.rows);
+    const r = editTrip(financials, trip.id, { ...params, stops: ef.places.typed === null ? undefined : params.stops, notes: ef.notes.typed === null ? undefined : params.notes });
     if (!r.ok) { setEditError(REASONS[r.reason]); return; }
-    onChange(r.data);
+    const built = (r.data.trips ?? []).find((t) => t.id === trip.id);
+    if (!built) { setEditing(null); return; } // gone on another device: not brought back
+    const FIELD = { name: "name", start: "startDate", end: "endDate", budget: "budgetUSD", catRows: "categoryBudgetsUSD", places: "stops", notes: "notes" } as const;
+    const changed = (Object.keys(FIELD) as (keyof typeof FIELD)[]).filter((k) => ef[k].typed !== null && !sameValue(built[FIELD[k]], trip[FIELD[k]]));
+    if (changed.length > 0) {
+      const next: Record<string, unknown> = { ...trip, updatedAt: built.updatedAt };
+      for (const k of changed) {
+        const field = FIELD[k];
+        if (built[field] === undefined) delete next[field]; else next[field] = built[field];
+      }
+      onChange({ ...financials, trips: (financials.trips ?? []).map((t) => (t.id === trip.id ? (next as unknown as StoredTrip) : t)) });
+    } // nothing changed: nothing written, no edit time
     setEditing(null);
   }
 
@@ -305,7 +370,7 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
               </div>
               {editing === trip.id && (
                 <form aria-label="Edit trip" className="space-y-3 pb-3" style={{ borderBottom: `1px solid ${T.line}` }} onSubmit={(e) => { e.preventDefault(); saveEdit(trip); }}>
-                  <TripFields idPrefix={`trip-edit-${trip.id}`} testIdPrefix="trip-edit" draft={editDraft} onDraft={setEditDraft} financials={financials} cities={cities} needCities={needCities} />
+                  <TripFields idPrefix={`trip-edit-${trip.id}`} testIdPrefix="trip-edit" draft={editDraft} onDraft={setEditDraft} financials={financials} cities={cities} needCities={needCities} lines={editLines} />
                   <div role="status">{editError && <p className="text-[11px]" style={{ color: T.coral }}>{editError}</p>}</div>
                   <button type="submit" disabled={draftOver(editDraft)} className="w-full py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save changes</button>
                 </form>
