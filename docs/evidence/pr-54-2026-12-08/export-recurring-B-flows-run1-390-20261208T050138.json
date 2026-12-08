@@ -1,0 +1,233 @@
+{
+  "schemaVersion": 12,
+  "userName": "Quartz Nine",
+  "income": 3000,
+  "lbpRate": 89500,
+  "emergencyFundTargetMonths": 6,
+  "emergencyFundBalance": 500,
+  "emergencyFundOpeningBalance": 500,
+  "transactions": [
+    {
+      "id": "5i8hcnt3",
+      "amount": 200,
+      "currency": "USD",
+      "bucket": "SAVINGS",
+      "goalId": "lap1",
+      "description": "Goal: Laptop",
+      "date": "2026-12-08",
+      "paymentMethod": "cash",
+      "createdAt": "2026-12-08T05:02:17.452Z",
+      "updatedAt": "2026-12-08T05:02:17.452Z"
+    },
+    {
+      "id": "tea1",
+      "amount": 40,
+      "currency": "USD",
+      "bucket": "WANTS",
+      "paymentMethod": "card",
+      "description": "Tea",
+      "date": "2026-12-01",
+      "createdAt": "2026-11-20T09:00:00.000Z",
+      "updatedAt": "2026-11-20T09:00:00.000Z"
+    }
+  ],
+  "goals": [
+    {
+      "id": "lap1",
+      "name": "Laptop fund",
+      "emoji": "💻",
+      "targetAmount": 1800,
+      "openingAmount": 100,
+      "currentAmount": 100,
+      "currency": "USD",
+      "targetDate": "2027-03-01",
+      "createdAt": "2026-11-20T09:00:00.000Z",
+      "updatedAt": "2026-12-08T05:02:54.125Z"
+    }
+  ],
+  "debts": [
+    {
+      "id": "d1",
+      "name": "Birch loan",
+      "openingBalance": 2000,
+      "balance": 2000,
+      "apr": 11,
+      "minPayment": 100,
+      "currency": "USD",
+      "openedDate": "2026-06-01",
+      "createdAt": "2026-11-20T09:00:00.000Z",
+      "updatedAt": "2026-12-08T05:03:25.639Z"
+    }
+  ],
+  "recurring": [
+    {
+      "id": "r1",
+      "name": "Dune rent",
+      "emoji": "R",
+      "amount": 600,
+      "currency": "USD",
+      "frequency": "monthly",
+      "bucket": "NEEDS",
+      "startDate": "2026-06-15",
+      "endDate": null,
+      "totalAmount": null,
+      "createdAt": "2026-11-20T09:00:00.000Z",
+      "updatedAt": "2026-12-08T05:04:28.120Z"
+    }
+  ],
+  "cards": [],
+  "assets": [
+    {
+      "id": "a1",
+      "name": "Car",
+      "value": 10000,
+      "currency": "USD",
+      "createdAt": "2026-11-20T09:00:00.000Z",
+      "updatedAt": "2026-11-20T09:00:00.000Z"
+    }
+  ],
+  "trackedBalances": [
+    {
+      "id": "b1",
+      "name": "Elm wallet",
+      "paymentMethod": "cash",
+      "currency": "USD",
+      "startingBalance": 200,
+      "startingDate": "2026-11-01"
+    }
+  ],
+  "customCategories": [
+    {
+      "value": "pet-care",
+      "label": "Pet care",
+      "icon": "P",
+      "usualBucket": "NEEDS",
+      "updatedAt": "2026-12-01T09:00:00.000Z"
+    }
+  ],
+  "categoryRules": [],
+  "wishlist": [
+    {
+      "id": "w1",
+      "name": "Lamp",
+      "emoji": "L",
+      "price": 80,
+      "currency": "USD",
+      "priority": "medium",
+      "createdAt": "2026-12-01T09:00:00.000Z",
+      "updatedAt": "2026-12-01T09:00:00.000Z"
+    }
+  ],
+  "netWorthHistory": [
+    {
+      "ym": "2026-12",
+      "value": 8800,
+      "at": "2026-12-08T05:01:47.383Z",
+      "leftOut": []
+    }
+  ],
+  "incomeHistory": [
+    {
+      "ym": "2026-12",
+      "value": 3000,
+      "at": "2026-12-02T04:48:56.172Z"
+    }
+  ],
+  "lbpRateHistory": [
+    {
+      "ym": "2026-12",
+      "value": 89500,
+      "at": "2026-12-02T04:48:51.503Z"
+    }
+  ],
+  "budgetRuleHistory": [
+    {
+      "ym": "2026-12",
+      "needs": 50,
+      "wants": 30,
+      "savings": 20,
+      "at": "2026-12-02T04:48:51.503Z"
+    }
+  ],
+  "periodCloses": [],
+  "budgetRule": "50-30-20",
+  "settingsUpdatedAt": {
+    "income": "2026-12-02T04:48:56.170Z"
+  },
+  "trips": [
+    {
+      "id": "trip-lis",
+      "name": "Lisbon",
+      "startDate": "2027-01-10",
+      "endDate": "2027-01-17",
+      "budgetUSD": 1200,
+      "categoryBudgetsUSD": {
+        "dining": 400
+      },
+      "notes": "Pack light",
+      "createdAt": "2026-12-01T09:00:00.000Z",
+      "updatedAt": "2026-12-01T09:00:00.000Z"
+    }
+  ],
+  "foreignEntries": [],
+  "recurringModelNoticeSeen": true,
+  "revivedKeys": {
+    "wishlist": {
+      "w1": 1
+    },
+    "customCategories": {
+      "pet-care": 1
+    },
+    "trackedBalances": {
+      "b1": 1
+    },
+    "transactions": {
+      "tea1": 1
+    },
+    "goals": {
+      "lap1": 1
+    },
+    "debts": {
+      "d1": 1
+    },
+    "recurring": {
+      "r1": 1
+    },
+    "assets": {
+      "a1": 1
+    },
+    "trips": {
+      "trip-lis": 1
+    }
+  },
+  "syncChoice": {
+    "enabled": true,
+    "decidedAt": "2026-12-08T05:01:42.709Z"
+  },
+  "clashRecords": [
+    {
+      "kind": "goal",
+      "name": "Laptop fund",
+      "later": true,
+      "key": "lap1",
+      "at": "2026-12-08T05:02:56.668Z",
+      "id": "0c7dd3bceea7e636"
+    },
+    {
+      "kind": "debt",
+      "name": "Birch loan",
+      "later": true,
+      "key": "d1",
+      "at": "2026-12-08T05:03:28.276Z",
+      "id": "2d5d1de2f2b13896"
+    },
+    {
+      "kind": "recurring",
+      "name": "Dune rent",
+      "later": true,
+      "key": "r1",
+      "at": "2026-12-08T05:04:30.671Z",
+      "id": "d8ee64c9641e1536"
+    }
+  ]
+}

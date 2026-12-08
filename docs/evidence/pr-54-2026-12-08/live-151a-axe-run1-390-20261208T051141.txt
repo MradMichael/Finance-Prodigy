@@ -1,0 +1,33 @@
+=== 390 wide, part axe, run1. One throwaway account on two devices, A and B; the seed holds a goal, a debt, a recurring payment, a custom category and a trip.
+axe ledger, goal (fetch 200), the line ["Changed on another device to $1,610.00 while you were editing."]: none
+axe ledger, debt (fetch 200), the line ["Changed on another device to $202.00 while you were editing."]: none
+axe ledger, recurring (fetch 200), the line ["Changed on another device to $553.00 while you were editing."]: none
+axe ledger, category (fetch 200), the line ["Changed on another device to \"Pets 4\" while you were editing."]: none
+axe ledger, trip (fetch 200), the line ["Changed on another device to $1,550.00 while you were editing."]: none
+axe midnight, goal (fetch 200), the line ["Changed on another device to $1,660.00 while you were editing."]: none
+axe midnight, debt (fetch 200), the line ["Changed on another device to $207.00 while you were editing."]: none
+axe midnight, recurring (fetch 200), the line ["Changed on another device to $558.00 while you were editing."]: none
+axe midnight, category (fetch 200), the line ["Changed on another device to \"Pets 9\" while you were editing."]: none
+axe midnight, trip (fetch 200), the line ["Changed on another device to $1,600.00 while you were editing."]: none
+axe obsidian, goal (fetch 200), the line ["Changed on another device to $1,710.00 while you were editing."]: none
+axe obsidian, debt (fetch 200), the line ["Changed on another device to $212.00 while you were editing."]: none
+axe obsidian, recurring (fetch 200), the line ["Changed on another device to $563.00 while you were editing."]: none
+axe obsidian, category (fetch 200), the line ["Changed on another device to \"Pets 14\" while you were editing."]: none
+axe obsidian, trip (fetch 200), the line ["Changed on another device to $1,650.00 while you were editing."]: none
+axe aurora, goal (fetch 200), the line ["Changed on another device to $1,760.00 while you were editing."]: none
+axe aurora, debt (fetch 200), the line ["Changed on another device to $217.00 while you were editing."]: none
+axe aurora, recurring (fetch 200), the line ["Changed on another device to $568.00 while you were editing."]: none
+axe aurora, category (fetch 200), the line ["Changed on another device to \"Pets 19\" while you were editing."]: none
+axe aurora, trip (fetch 200), the line ["Changed on another device to $1,700.00 while you were editing."]: none
+axe ember, goal (fetch 200), the line ["Changed on another device to $1,810.00 while you were editing."]: none
+axe ember, debt (fetch 200), the line ["Changed on another device to $222.00 while you were editing."]: none
+axe ember, recurring (fetch 200), the line ["Changed on another device to $573.00 while you were editing."]: none
+axe ember, category (fetch 200), the line ["Changed on another device to \"Pets 24\" while you were editing."]: none
+axe ember, trip (fetch 200), the line ["Changed on another device to $1,750.00 while you were editing."]: none
+axe ivory, goal (fetch 200), the line ["Changed on another device to $1,860.00 while you were editing."]: none
+axe ivory, debt (fetch 200), the line ["Changed on another device to $227.00 while you were editing."]: none
+axe ivory, recurring (fetch 200), the line ["Changed on another device to $578.00 while you were editing."]: none
+axe ivory, category (fetch 200), the line ["Changed on another device to \"Pets 29\" while you were editing."]: none
+axe ivory, trip (fetch 200), the line ["Changed on another device to $1,800.00 while you were editing."]: none
+sync requests in this run: 73 (the server's limit: 100 in 15 minutes)
+console: []

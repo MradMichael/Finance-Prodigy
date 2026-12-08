@@ -1,0 +1,27 @@
+=== 390 wide, part flows, run1. One throwaway account on two devices, A and B; the seed holds a goal, a debt, a recurring payment, a custom category and a trip.
+goal: B changed the target to 1,500 and added a contribution of 200 while A's Edit goal was open. A's fetch: 200.
+goal: A's open sheet now shows Target "1,500" and Saved "300"; lines []
+goal, device A's export: name "Laptop fund", target 1500, opening 100; the goal's entries [{"amount":200,"goalAmount":null,"description":"Goal: Laptop"}]
+goal, device B's export: name "Laptop fund", target 1500, opening 100; the goal's entries [{"amount":200,"goalAmount":null,"description":"Goal: Laptop"}]
+goal line: A typed Target 1,800; B then saved 1,600. A's fetch: 200.
+goal line: A's Target box "1800", described by "null"; lines []
+goal line, device A's export: target 1800
+goal line, device B's export: target 1800
+debt: B changed Min/mo to 200 while A's Edit debt was open. A's fetch: 200.
+debt: A's open sheet shows Min/mo "100", APR "10"; lines []
+debt, device A's export: APR 11, minimum 100, name "Birch loan"; correction entries 0
+debt, device B's export: APR 11, minimum 100, name "Birch loan"; correction entries 0
+recurring: B set an end date, 01/06/2027, while A's Edit recurring was open. A's fetch: 200.
+recurring: A's open sheet shows the end date's day box "(none)", Amount "500"; lines []
+recurring, device A's export: amount 600 USD, end date null, total null
+recurring, device B's export: amount 600 USD, end date null, total null
+category: B renamed "Pet care" to "Pets" while A's inline edit was open. A's fetch: 200.
+category: A's open editor shows Name "Pet care", Usually "NEEDS"; lines []
+category, device A's export: label "Pet care", usual WANTS
+category, device B's export: label "Pet care", usual WANTS
+trip: B changed the budget to 1,500 while A's Edit trip was open. A's fetch: 200.
+trip: A's open form shows Budget "1,200", Name "Lisbon"; lines []
+trip, device A's export: name "Lisbon and Porto", budget 1200, category budgets {"dining":400}, notes "Pack light"
+trip, device B's export: name "Lisbon and Porto", budget 1200, category budgets {"dining":400}, notes "Pack light"
+sync requests in this run: 78 (the server's limit: 100 in 15 minutes)
+console: []
