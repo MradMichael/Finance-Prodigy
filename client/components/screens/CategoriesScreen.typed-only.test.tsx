@@ -84,6 +84,15 @@ describe("Save writes only the fields typed that differ", () => {
     expect(catOf(writes[0])).toMatchObject({ label: "Pets", usualBucket: "SAVINGS" });
   });
 
+  it("a name not typed isn't checked against the others: another device's category with the same name doesn't stop a Save", () => {
+    open();
+    merge((d) => ({ ...d, customCategories: [...(d.customCategories ?? []), { value: "pets", label: "Pet care", icon: "🐶" }] }));
+    type("edit-cat-usual", "WANTS");
+    save();
+    expect(writes).toHaveLength(1);
+    expect(catOf(writes[0])).toMatchObject({ label: "Pet care", usualBucket: "WANTS" });
+  });
+
   it("the usual type set to none removes it, as before", () => {
     open();
     type("edit-cat-usual", "");

@@ -107,6 +107,15 @@ describe("Save writes only the fields typed that differ", () => {
     expect(derivedDebtBalance(debtOf(writes[0]), writes[0].transactions, writes[0])).toBe(4500);
   });
 
+  it("a Balance typed alone: one correction entry; the debt itself isn't written or stamped", () => {
+    open();
+    type("edit-debt-balance", "4200");
+    save();
+    expect(writes).toHaveLength(1);
+    expect(writes[0].transactions).toHaveLength(1);
+    expect(debtOf(writes[0])).toBe(debtOf(base())); // the same record, untouched
+  });
+
   it("an emptied APR is still 0", () => {
     open();
     type("edit-debt-apr", "");
