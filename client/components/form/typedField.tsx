@@ -1,0 +1,74 @@
+"use client";
+
+import { useState } from "react";
+import { useTheme } from "../../contexts/ThemeContext";
+import { fmtDate, type Currency } from "../../lib/localData";
+import { isMissing } from "../../lib/amount";
+import { fmtCur } from "../screens/shared";
+
+/**
+ * TODO 151 (owner-approved 2026-12-07): one field of an editor, by Edit asset's rule (TODO 145).
+ *
+ * Untouched (`typed` null), the field shows the record as it is now (`live`, from the page's current data at each render),
+ * so a change another device made while the editor is open shows in it, and Save leaves the field as the record has it.
+ * Typed, Save writes it when it differs from the record at Save.
+ *
+ * `base` is the record's value when the field was first typed. If the record has moved from it since, another device changed
+ * what was typed over: `clash(writes)` is true while Save would write over it (`writes`: the typed value differs from the
+ * record now), and the editor says so under the field (Q1, owner: only then).
+ */
+export function useTypedField<V, D>(live: V, toDraft: (v: V) => D) {
+  const [state, setState] = useState<{ typed: D; base: V } | null>(null);
+  return {
+    shown: state === null ? toDraft(live) : state.typed,
+    typed: state === null ? null : state.typed,
+    set: (d: D) => setState((s) => ({ typed: d, base: s === null ? live : s.base })),
+    reset: () => setState(null),
+    clash: (writes: boolean) => state !== null && writes && !sameValue(state.base, live),
+  };
+}
+
+/** Plain data equal: numbers, strings, null and undefined (alike), arrays and objects by their contents, not key order. */
+export function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b || (a == null && b == null)) return true;
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  if (Array.isArray(a)) return a.length === (b as unknown[]).length && a.every((x, i) => sameValue(x, (b as unknown[])[i]));
+  const ka = Object.keys(a).filter((k) => (a as Record<string, unknown>)[k] !== undefined);
+  const kb = Object.keys(b).filter((k) => (b as Record<string, unknown>)[k] !== undefined);
+  return ka.length === kb.length && ka.every((k) => sameValue((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
+}
+
+/** Q1's line (owner, 2026-12-07), by field type: the new value as the app shows it, or "Cleared" when it's gone. */
+export const ELSEWHERE_CLEARED = "Cleared on another device while you were editing.";
+/** For a list or long text (a trip's category budgets, places and notes): said without the value. */
+export const ELSEWHERE_CHANGED = "Changed on another device while you were editing.";
+const to = (shown: string) => `Changed on another device to ${shown} while you were editing.`;
+export const elsewhere = {
+  money: (n: number | null | undefined, currency: Currency) => (isMissing(n ?? null) ? ELSEWHERE_CLEARED : to(fmtCur(n ?? null, currency))),
+  text: (s: string | null | undefined) => (s?.trim() ? to(`"${s}"`) : ELSEWHERE_CLEARED),
+  emoji: (s: string | null | undefined) => (s?.trim() ? to(s) : ELSEWHERE_CLEARED),
+  date: (iso: string | null | undefined) => (iso ? to(fmtDate(iso)) : ELSEWHERE_CLEARED),
+  percent: (n: number | null | undefined) => (isMissing(n ?? null) ? ELSEWHERE_CLEARED : to(`${n}%`)),
+  /** A choice by the label its control shows. */
+  choice: (label: string) => to(`"${label}"`),
+  /** A recurring payment's end: never, a date, or a total. */
+  ends: (endDate: string | null | undefined, total: number | null | undefined, currency: Currency) =>
+    to(endDate ? `end on ${fmtDate(endDate)}` : total ? `end after ${fmtCur(total, currency)} in total` : "never end"),
+  changed: () => ELSEWHERE_CHANGED,
+};
+
+/** The line's id, from its field's. */
+export const elsewhereId = (fieldId: string) => `${fieldId}-elsewhere`;
+/** A field's aria-describedby: its own ids, and the line's while it says something. */
+export const describedBy = (...ids: (string | null | undefined | false)[]) => ids.filter(Boolean).join(" ") || undefined;
+
+/**
+ * The line under a field typed here and also changed on another device. As MoneyInput's limit line: always in place
+ * (aria-live), so a screen reader hears it appear, and empty, taking no room, otherwise. Brass: a caution, not an error
+ * (coral is the design's colour for attention); 4.5:1 on every surface in all six themes (lib/theme.contrast.test.ts).
+ */
+export function ElsewhereLine({ id, text }: { id: string; text: string | null }) {
+  const T = useTheme();
+  return <p id={id} aria-live="polite" className={text ? "text-[11px] mt-1 px-1" : ""} style={text ? { color: T.brass } : undefined}>{text ?? ""}</p>;
+}
