@@ -1,13 +1,14 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useRef } from "react";
 import { useDialogFocus } from "./useDialogFocus";
 import { useDismiss } from "./useDismiss";
 import type { LocalFinancials, StoredRecurring, RecurringFrequency, Currency } from "../lib/localData";
-import { FREQ_LABELS, fmtDate, pendingBackfillCycles, moneyMaxFor, edited, lbpRateOf } from "../lib/localData";
+import { FREQ_LABELS, fmtDate, pendingBackfillCycles, moneyMaxFor, edited, lbpRateOf, categoryLabel } from "../lib/localData";
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, DateFieldDMY, CurrencyToggle } from "./form/Primitives";
 import CategoryOptions from "./form/CategoryOptions";
+import { useTypedField, elsewhere, elsewhereId, describedBy, ElsewhereLine } from "./form/typedField";
 import { parseAmount, overLimit } from "../lib/amount";
 
 type Bucket = "NEEDS" | "WANTS" | "SAVINGS";
@@ -41,32 +42,73 @@ export default function EditRecurringSheet({
     { value: "SAVINGS", label: "Savings", icon: "💰", color: T.jade  },
   ];
 
-  const [name,     setName]     = useState(recurring.name);
-  const [emoji,    setEmoji]    = useState(recurring.emoji);
-  const [amount,   setAmount]   = useState(recurring.amount === null ? "" : String(recurring.amount)); // TODO 152: empty, never "null"
-  const [currency, setCurrency] = useState<Currency>(recurring.currency);
-  const [freq,     setFreq]     = useState<RecurringFrequency>(recurring.frequency);
-  const [bucket,   setBucket]   = useState<Bucket>(recurring.bucket);
-  const [category, setCategory] = useState<string>(recurring.category ?? "");
-  const [start,    setStart]    = useState(recurring.startDate);
-  const [endType,  setEndType]  = useState<"infinite" | "date" | "amount">(
-    recurring.endDate ? "date" : recurring.totalAmount ? "amount" : "infinite"
-  );
-  const [end,         setEnd]         = useState(recurring.endDate ?? "");
-  const [totalAmount, setTotalAmount] = useState(recurring.totalAmount ? String(recurring.totalAmount) : "");
+  // TODO 151 (owner-approved 2026-12-07): Edit asset's rule, field by field (components/form/typedField.tsx). An untouched
+  // field shows the payment as it is now (`recurring` is the page's current one); Save writes only the fields typed that
+  // differ from the payment at Save, and with nothing changed writes nothing and stamps nothing. The amount and its currency
+  // are one unit, and so is how it ends: touched, the unit is saved as shown; untouched, it's kept as the payment has it now.
+  // A field typed here and also changed on another device says so under it (Q1).
+  const name     = useTypedField(recurring.name, (v) => v);
+  const emoji    = useTypedField(recurring.emoji, (v) => v);
+  // TODO 152: a missing amount shows empty, never "null".
+  const money    = useTypedField({ amount: recurring.amount, currency: recurring.currency }, (v) => ({ amount: v.amount === null ? "" : String(v.amount), currency: v.currency as Currency }));
+  const freq     = useTypedField(recurring.frequency, (v) => v);
+  const bucket   = useTypedField<Bucket, Bucket>(recurring.bucket, (v) => v);
+  const category = useTypedField(recurring.category ?? "", (v) => v);
+  const start    = useTypedField(recurring.startDate, (v) => v);
+  const ends     = useTypedField({ endDate: recurring.endDate ?? null, totalAmount: recurring.totalAmount ?? null }, (v) => ({
+    type: (v.endDate ? "date" : v.totalAmount ? "amount" : "infinite") as "infinite" | "date" | "amount",
+    end: v.endDate ?? "", total: v.totalAmount ? String(v.totalAmount) : "",
+  }));
+  const currency = money.shown.currency;
+  const max = moneyMaxFor(currency, lbpRateOf(financials));
+
+  // What Save would write, field by field: undefined is no change.
+  const nameNow = name.shown.trim();
+  const emojiNow = emoji.shown || "🔁";
+  const amountNow = parseAmount(money.shown.amount);
+  const endsNow = {
+    endDate:     ends.shown.type === "date"   ? (ends.shown.end.trim() || null) : null,
+    totalAmount: ends.shown.type === "amount" ? (parseAmount(ends.shown.total) || null) : null,
+  };
+  const writes = {
+    name: name.typed !== null && nameNow !== recurring.name ? nameNow : undefined,
+    emoji: emoji.typed !== null && emojiNow !== recurring.emoji ? emojiNow : undefined,
+    money: money.typed !== null && (amountNow !== recurring.amount || currency !== recurring.currency) ? { amount: amountNow, currency } : undefined,
+    freq: freq.typed !== null && freq.typed !== recurring.frequency ? freq.typed : undefined,
+    bucket: bucket.typed !== null && bucket.typed !== recurring.bucket ? bucket.typed : undefined,
+    category: category.typed !== null && (category.typed || undefined) !== (recurring.category || undefined) ? { v: category.typed || undefined } : undefined,
+    start: start.typed !== null && start.typed !== recurring.startDate ? start.typed : undefined,
+    ends: ends.typed !== null && (endsNow.endDate !== (recurring.endDate ?? null) || endsNow.totalAmount !== (recurring.totalAmount ?? null)) ? endsNow : undefined,
+  };
+  const bucketLabel = (b: Bucket) => BUCKETS.find((x) => x.value === b)?.label ?? b;
+  const lines = {
+    name: name.clash(writes.name !== undefined) ? elsewhere.text(recurring.name) : null,
+    emoji: emoji.clash(writes.emoji !== undefined) ? elsewhere.emoji(recurring.emoji) : null,
+    money: money.clash(writes.money !== undefined) ? elsewhere.money(recurring.amount, recurring.currency) : null,
+    freq: freq.clash(writes.freq !== undefined) ? elsewhere.choice(FREQ_LABELS[recurring.frequency]) : null,
+    bucket: bucket.clash(writes.bucket !== undefined) ? elsewhere.choice(bucketLabel(recurring.bucket)) : null,
+    category: category.clash(writes.category !== undefined) ? elsewhere.choice(recurring.category ? categoryLabel(recurring.category, financials.customCategories) : "No category") : null,
+    start: start.clash(writes.start !== undefined) ? elsewhere.date(recurring.startDate) : null,
+    ends: ends.clash(writes.ends !== undefined) ? elsewhere.ends(recurring.endDate, recurring.totalAmount, recurring.currency) : null,
+  };
+  const line = (key: keyof typeof lines, fieldId: string) => (lines[key] ? elsewhereId(fieldId) : null);
 
   const pendingBackfill = pendingBackfillCycles(recurring, financials.transactions);
 
   function save() {
-    const amt = parseAmount(amount);
-    if (!name.trim() || amt === null || !start) return;
+    if (!nameNow || amountNow === null || !start.shown) return;
+    if (Object.values(writes).every((w) => w === undefined)) { onClose(); return; } // nothing changed: nothing written, no edit time
     update({
       recurring: (financials.recurring ?? []).map((r) => r.id !== recurring.id ? r : edited({
-        ...r, name: name.trim(), emoji: emoji || "🔁",
-        amount: amt, currency, frequency: freq,
-        bucket, category: category || undefined, startDate: start,
-        endDate:     endType === "date"   ? (end.trim() || null) : null,
-        totalAmount: endType === "amount" ? (parseAmount(totalAmount) || null) : null,
+        ...r,
+        ...(writes.name !== undefined ? { name: writes.name } : {}),
+        ...(writes.emoji !== undefined ? { emoji: writes.emoji } : {}),
+        ...(writes.money ? writes.money : {}),
+        ...(writes.freq !== undefined ? { frequency: writes.freq } : {}),
+        ...(writes.bucket !== undefined ? { bucket: writes.bucket } : {}),
+        ...(writes.category ? { category: writes.category.v } : {}),
+        ...(writes.start !== undefined ? { startDate: writes.start } : {}),
+        ...(writes.ends ? writes.ends : {}),
       })),
     });
     onClose();
@@ -95,82 +137,94 @@ export default function EditRecurringSheet({
           <div className="flex gap-2">
             <div style={{ width: 68 }}>
               <Label htmlFor="edit-rec-emoji">Icon</Label>
-              <FocusInput id="edit-rec-emoji" value={emoji} onChange={(e) => setEmoji(e.target.value)} />
+              <FocusInput id="edit-rec-emoji" value={emoji.shown} onChange={(e) => emoji.set(e.target.value)} aria-describedby={describedBy(line("emoji", "edit-rec-emoji"))} />
+              <ElsewhereLine id={elsewhereId("edit-rec-emoji")} text={lines.emoji} />
             </div>
             <div className="flex-1">
               <Label htmlFor="edit-rec-name">Name</Label>
-              <FocusInput id="edit-rec-name" value={name} onChange={(e) => setName(e.target.value)} />
+              <FocusInput id="edit-rec-name" value={name.shown} onChange={(e) => name.set(e.target.value)} aria-describedby={describedBy(line("name", "edit-rec-name"))} />
+              <ElsewhereLine id={elsewhereId("edit-rec-name")} text={lines.name} />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
               <Label htmlFor="edit-rec-amount">Amount</Label>
-              <MoneyInput id="edit-rec-amount" value={amount} onChange={setAmount} placeholder="0" max={moneyMaxFor(currency, lbpRateOf(financials))} />
+              <MoneyInput id="edit-rec-amount" value={money.shown.amount} onChange={(v) => money.set({ ...money.shown, amount: v })} placeholder="0" max={max} describedBy={describedBy(line("money", "edit-rec-amount"))} />
+              <ElsewhereLine id={elsewhereId("edit-rec-amount")} text={lines.money} />
             </div>
             <div>
               <Label htmlFor="edit-rec-freq">Frequency</Label>
-              <select id="edit-rec-freq" value={freq} onChange={(e) => setFreq(e.target.value as RecurringFrequency)}
+              <select id="edit-rec-freq" value={freq.shown} onChange={(e) => freq.set(e.target.value as RecurringFrequency)}
+                aria-describedby={describedBy(line("freq", "edit-rec-freq"))}
                 className="w-full rounded-xl px-3 py-2.5 text-sm"
                 style={{ background: T.ink, border: `1px solid ${T.line}`, color: T.text, outline: "none", colorScheme: "dark" }}>
                 {(Object.keys(FREQ_LABELS) as RecurringFrequency[]).map((f) => (
                   <option key={f} value={f}>{FREQ_LABELS[f]}</option>
                 ))}
               </select>
+              <ElsewhereLine id={elsewhereId("edit-rec-freq")} text={lines.freq} />
             </div>
           </div>
           <div>
             <Label>Currency</Label>
-            <CurrencyToggle value={currency} onChange={setCurrency} />
+            <CurrencyToggle value={currency} onChange={(c) => money.set({ ...money.shown, currency: c })} />
           </div>
           <div>
             <Label>Type</Label>
             <div className="grid grid-cols-3 gap-1.5">
               {BUCKETS.map((bkt) => (
-                <button key={bkt.value} onClick={() => setBucket(bkt.value)}
+                <button key={bkt.value} onClick={() => bucket.set(bkt.value)}
                   aria-label={bkt.label}
-                  aria-pressed={bucket === bkt.value}
+                  aria-pressed={bucket.shown === bkt.value}
+                  aria-describedby={describedBy(line("bucket", "edit-rec-type"))}
                   className="py-1.5 rounded-xl text-[10px] font-medium transition-all"
-                  style={{ background: bucket === bkt.value ? bkt.color + "22" : T.ink, border: `1px solid ${bucket === bkt.value ? bkt.color : T.line}`, color: bucket === bkt.value ? bkt.color : T.mute }}>
+                  style={{ background: bucket.shown === bkt.value ? bkt.color + "22" : T.ink, border: `1px solid ${bucket.shown === bkt.value ? bkt.color : T.line}`, color: bucket.shown === bkt.value ? bkt.color : T.mute }}>
                   {bkt.icon} {bkt.label}
                 </button>
               ))}
             </div>
+            <ElsewhereLine id={elsewhereId("edit-rec-type")} text={lines.bucket} />
           </div>
           <div>
             <Label htmlFor="edit-rec-category">Category</Label>
             <select
               id="edit-rec-category"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
+              value={category.shown}
+              onChange={(e) => category.set(e.target.value)}
+              aria-describedby={describedBy(line("category", "edit-rec-category"))}
               className="w-full rounded-xl px-3 py-2 text-xs"
               style={{ background: T.ink, border: `1px solid ${T.line}`, color: T.text, outline: "none", colorScheme: "dark" }}
             >
               <option value="">No category</option>
               <CategoryOptions customCategories={financials.customCategories} />
             </select>
+            <ElsewhereLine id={elsewhereId("edit-rec-category")} text={lines.category} />
           </div>
           <div>
             <Label htmlFor="edit-rec-start">Start date</Label>
-            <DateFieldDMY id="edit-rec-start" value={start} onChange={setStart} />
+            <DateFieldDMY id="edit-rec-start" value={start.shown} onChange={start.set} describedBy={describedBy(line("start", "edit-rec-start"))} />
+            <ElsewhereLine id={elsewhereId("edit-rec-start")} text={lines.start} />
           </div>
           <div>
             <Label>Ends</Label>
             <div className="grid grid-cols-3 gap-1.5 mb-2">
               {(["infinite", "date", "amount"] as const).map((t) => (
-                <button key={t} onClick={() => setEndType(t)}
+                <button key={t} onClick={() => ends.set({ ...ends.shown, type: t })}
+                  aria-describedby={describedBy(line("ends", "edit-rec-ends"))}
                   className="py-1.5 rounded-xl text-[10px] font-medium transition-all"
-                  style={{ background: endType === t ? T.jade + "22" : T.ink, border: `1px solid ${endType === t ? T.jade : T.line}`, color: endType === t ? T.jade : T.mute }}>
+                  style={{ background: ends.shown.type === t ? T.jade + "22" : T.ink, border: `1px solid ${ends.shown.type === t ? T.jade : T.line}`, color: ends.shown.type === t ? T.jade : T.mute }}>
                   {t === "infinite" ? "∞ Never" : t === "date" ? "📅 Date" : "💰 Amount"}
                 </button>
               ))}
             </div>
-            {endType === "date" && <DateFieldDMY value={end} onChange={setEnd} />}
-            {endType === "amount" && <MoneyInput value={totalAmount} onChange={setTotalAmount} placeholder="Total amount e.g. 10,000" max={moneyMaxFor(currency, lbpRateOf(financials))} />}
+            {ends.shown.type === "date" && <DateFieldDMY id="edit-rec-end" value={ends.shown.end} onChange={(v) => ends.set({ ...ends.shown, end: v })} describedBy={describedBy(line("ends", "edit-rec-ends"))} />}
+            {ends.shown.type === "amount" && <MoneyInput id="edit-rec-total" value={ends.shown.total} onChange={(v) => ends.set({ ...ends.shown, total: v })} placeholder="Total amount e.g. 10,000" max={max} describedBy={describedBy(line("ends", "edit-rec-ends"))} />}
+            <ElsewhereLine id={elsewhereId("edit-rec-ends")} text={lines.ends} />
           </div>
         </div>
 
         <div className="flex gap-2 mt-5">
-          <button onClick={save} disabled={overLimit(amount, moneyMaxFor(currency, lbpRateOf(financials))) || (endType === "amount" && overLimit(totalAmount, moneyMaxFor(currency, lbpRateOf(financials)))) /* TODO 152, PR C (M9) */} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
+          <button onClick={save} disabled={overLimit(money.shown.amount, max) || (ends.shown.type === "amount" && overLimit(ends.shown.total, max)) /* TODO 152, PR C (M9) */} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
           <button onClick={onClose} className="px-3 py-2 rounded-xl text-sm" style={{ color: T.mute }}>Cancel</button>
         </div>
 
