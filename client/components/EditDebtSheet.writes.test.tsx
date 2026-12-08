@@ -46,11 +46,11 @@ it("a higher balance typed records a correction the other way: $5,000 to $5,300"
   expect(derivedDebtBalance(LOAN, last().transactions, DEFAULT_DATA)).toBe(5300);
 });
 
+// TODO 151: and with nothing else changed, nothing is written at all.
 it("the same balance typed records no correction", () => {
-  const { last, writes } = open();
+  const { writes } = open();
   saveBalance("5000");
-  expect(writes).toHaveLength(1);
-  expect(last().transactions).toHaveLength(0);
+  expect(writes).toHaveLength(0);
 });
 
 it("Save stores the fields as typed, a negative APR as 0, and closes", () => {

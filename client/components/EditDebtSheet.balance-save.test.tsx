@@ -152,7 +152,7 @@ describe("only Save saves the Balance", () => {
     const a = open();
     save();
     expect(a.rows()).toHaveLength(0);
-    expect(a.writes).toHaveLength(1);
+    expect(a.writes).toHaveLength(0); // TODO 151: nothing changed, nothing written
     cleanup();
     const b = open();
     type("2500");
