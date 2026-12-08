@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useRef } from "react";
 import { useDialogFocus } from "./useDialogFocus";
 import { useDismiss } from "./useDismiss";
 import type { LocalFinancials, StoredDebt } from "../lib/localData";
@@ -8,6 +8,7 @@ import { derivedDebtBalance, debtPaidSoFar, debtPayoff, buildDebtAdjustmentTx, r
 import { fmtCur } from "./screens/shared";
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, DateFieldDMY } from "./form/Primitives";
+import { useTypedField, elsewhere, elsewhereId, describedBy, ElsewhereLine } from "./form/typedField";
 import { parseAmount, overLimit } from "../lib/amount";
 import { debtEntriesLeftOut, fixFirstSentence } from "../lib/missingEntries";
 import { NotCountedLine } from "./MissingLines";
@@ -35,17 +36,21 @@ export default function EditDebtSheet({
   const dismiss = useDismiss(sheetRef, onClose); // TODO 146: a tap outside, and Back
   const update = (patch: Partial<LocalFinancials>) => onChange({ ...financials, ...patch });
 
-  const [name,    setName]    = useState(debt.name);
-  // TODO 152: a missing figure starts empty, never "null" or 0, and stays missing unless a figure is typed.
-  const [apr,     setApr]     = useState(debt.apr === null ? "" : String(debt.apr));
-  const [min,     setMin]     = useState(debt.minPayment === null ? "" : String(debt.minPayment));
   const balanceMissing = debt.openingBalance === null;
   const paidSoFar = roundMoney(debtPaidSoFar(debt, financials.transactions, financials));
-  const [opened,  setOpened]  = useState(debt.openedDate ?? "");
-  // Phase 2.6.4 step 3: null = show the live derived value. What is typed is a draft until Save (TODO 147).
-  const [balanceInput, setBalanceInput] = useState<string | null>(null);
-
   const balance = derivedDebtBalance(debt, financials.transactions, financials);
+  const cur = debt.currency;
+  // TODO 151 (owner-approved 2026-12-07): Edit asset's rule, field by field (components/form/typedField.tsx). An untouched
+  // box shows the debt as it is now (`debt` is the page's current one); Save writes only the fields typed that differ from
+  // the debt at Save, and with nothing changed writes nothing and stamps nothing. A field typed here and also changed on
+  // another device says so under it (Q1). TODO 152: a missing figure shows empty, never "null" or 0, and stays missing
+  // unless a figure is typed.
+  const name = useTypedField(debt.name, (v) => v);
+  const apr = useTypedField(debt.apr, (v) => (v === null ? "" : String(v)));
+  const min = useTypedField(debt.minPayment, (v) => (v === null ? "" : String(v)));
+  const opened = useTypedField(debt.openedDate ?? "", (v) => v);
+  // Phase 2.6.4 step 3: untouched shows the live derived value. What is typed is a draft until Save (TODO 147).
+  const balanceBox = useTypedField(balanceMissing ? null : balance, (v) => (v === null ? "" : String(v)));
   // Session 68's plan, step A (owner approved, session 69, D4 (a)): a paid-off debt shows 0, not a blank field, and
   // says why; the field stays editable (a typed balance is a correction, as before). A 0 balance is always paid off.
   const payoff = debtPayoff(debt, financials.transactions, financials);
@@ -55,35 +60,57 @@ export default function EditDebtSheet({
 
   // TODO 147 (AUDIT 2.4.195): an empty or unreadable box is no change. It read as 0 and paid the debt off. A typed 0 is 0.
   function typedBalance(): number | null {
-    const n = parseAmount(balanceInput ?? "");
+    const n = parseAmount(balanceBox.typed ?? "");
     return n === null ? null : Math.max(0, n);
   }
 
+  // What Save would write, field by field: undefined is no change. A box typed into and emptied keeps today's meaning: an
+  // emptied APR or minimum is 0 (a missing one stays missing); an emptied Balance is no change.
+  const nameNow = name.shown.trim();
+  const typedApr = apr.typed === null ? null : parseAmount(apr.typed);
+  const typedMin = min.typed === null ? null : parseAmount(min.typed);
+  const aprNow = typedApr === null ? (debt.apr === null ? null : 0) : Math.max(0, typedApr);
+  const minNow = typedMin ?? (debt.minPayment === null ? null : 0);
+  const openedNow = opened.typed || undefined;
+  const stated = typedBalance();
+  const writes = {
+    name: name.typed !== null && nameNow !== debt.name ? nameNow : undefined,
+    apr: apr.typed !== null && aprNow !== debt.apr ? { v: aprNow } : undefined,
+    min: min.typed !== null && minNow !== debt.minPayment ? { v: minNow } : undefined,
+    opened: opened.typed !== null && openedNow !== (debt.openedDate || undefined) ? { v: openedNow } : undefined,
+    balance: stated !== null && (balanceMissing || roundMoney(balance - stated) !== 0) ? stated : undefined,
+  };
+  const lines = {
+    name: name.clash(writes.name !== undefined) ? elsewhere.text(debt.name) : null,
+    apr: apr.clash(writes.apr !== undefined) ? elsewhere.percent(debt.apr) : null,
+    min: min.clash(writes.min !== undefined) ? elsewhere.money(debt.minPayment, cur) : null,
+    opened: opened.clash(writes.opened !== undefined) ? elsewhere.date(debt.openedDate) : null,
+    balance: balanceBox.clash(writes.balance !== undefined) ? elsewhere.money(balanceMissing ? null : balance, cur) : null,
+  };
+
   function save() {
-    if (!name.trim()) return;
+    if (!nameNow) return;
+    if (Object.values(writes).every((w) => w === undefined)) { onClose(); return; } // nothing changed: nothing written, no edit time
+    const own = {
+      ...(writes.name !== undefined ? { name: writes.name } : {}),
+      ...(writes.apr ? { apr: writes.apr.v } : {}),
+      ...(writes.min ? { minPayment: writes.min.v } : {}),
+      ...(writes.opened ? { openedDate: writes.opened.v } : {}),
+    };
+    // TODO 152 (owner, 2026-12-01): a debt whose balance is missing has no figure to correct. A balance typed for it becomes
+    // its opening balance, with what's been paid to it added, so its balance is what was typed; no correction entry.
+    const opening = balanceMissing && writes.balance !== undefined ? roundMoney(writes.balance + paidSoFar) : null;
     // A different Balance is a correction entry, in this same write; the debt's own openingBalance isn't edited. Mirrors
     // SetupScreen's commitEfBalance, but with the OPPOSITE sign: derivedDebtBalance SUBTRACTS from openingBalance
     // (derivedEfBalance ADDS contributions), so a correction here is `current - stated`, not `stated - current`.
-    const typedApr = parseAmount(apr), typedMin = parseAmount(min);
-    const kept = { apr: typedApr === null ? (debt.apr === null ? null : 0) : Math.max(0, typedApr), minPayment: typedMin ?? (debt.minPayment === null ? null : 0) };
-    // TODO 152 (owner, 2026-12-01): a debt whose balance is missing has no figure to correct. A balance typed for it becomes
-    // its opening balance, with what's been paid to it added, so its balance is what was typed; no correction entry.
-    if (balanceMissing) {
-      const typed = typedBalance();
-      const opening = typed === null ? null : roundMoney(typed + paidSoFar);
-      update({ debts: financials.debts.map((d) => d.id !== debt.id ? d : edited({ ...d, name: name.trim(), ...kept, openedDate: opened || undefined, ...(opening === null ? {} : { openingBalance: opening, balance: opening }) })) });
-      onClose();
-      return;
-    }
-    const stated = typedBalance() ?? balance;
-    const delta = roundMoney(balance - stated);
+    const correction = !balanceMissing && writes.balance !== undefined
+      ? buildDebtAdjustmentTx(debt, roundMoney(balance - writes.balance), { stated: writes.balance, base: balance })
+      : null;
+    const record = { ...own, ...(opening === null ? {} : { openingBalance: opening, balance: opening }) };
     update({
-      debts: financials.debts.map((d) => d.id !== debt.id ? d : edited({
-        ...d, name: name.trim(),
-        ...kept,
-        openedDate: opened || undefined,
-      })),
-      ...(delta !== 0 ? { transactions: [buildDebtAdjustmentTx(debt, delta, { stated, base: balance }), ...financials.transactions] } : {}),
+      // The debt itself is written (and stamped) only when one of its own fields changed; a correction alone is an entry.
+      ...(Object.keys(record).length > 0 ? { debts: financials.debts.map((d) => d.id !== debt.id ? d : edited({ ...d, ...record })) } : {}),
+      ...(correction ? { transactions: [correction, ...financials.transactions] } : {}),
     });
     onClose();
   }
@@ -110,7 +137,8 @@ export default function EditDebtSheet({
         <div className="space-y-2.5">
           <div>
             <Label htmlFor="edit-debt-name">Name</Label>
-            <FocusInput id="edit-debt-name" value={name} onChange={(e) => setName(e.target.value)} />
+            <FocusInput id="edit-debt-name" value={name.shown} onChange={(e) => name.set(e.target.value)} aria-describedby={describedBy(lines.name && elsewhereId("edit-debt-name"))} />
+            <ElsewhereLine id={elsewhereId("edit-debt-name")} text={lines.name} />
           </div>
           <div className="grid grid-cols-3 gap-2">
             <div>
@@ -120,16 +148,25 @@ export default function EditDebtSheet({
                 type="number" inputMode="decimal" min="0" step="1"
                 className="w-full rounded-lg px-3 py-2 text-sm tabular-nums"
                 style={{ background: T.ink, border: `1px solid ${T.line}`, color: T.text, outline: "none" }}
-                value={balanceInput ?? (balanceMissing ? "" : balance)}
-                onChange={(e) => setBalanceInput(e.target.value)}
+                value={balanceBox.shown}
+                onChange={(e) => balanceBox.set(e.target.value)}
                 // Left empty, it shows the balance again: the placeholder would read as a 0 that Save doesn't write.
-                onBlur={() => { if (typedBalance() === null) setBalanceInput(null); }}
+                onBlur={() => { if (balanceBox.typed !== null && typedBalance() === null) balanceBox.reset(); }}
                 placeholder="0"
-                aria-describedby={[balanceMissing ? "edit-debt-opening-line" : payoff.paidOff ? "edit-debt-paid-off" : null, leftOut.length > 0 ? "edit-debt-left-out" : null].filter(Boolean).join(" ") || undefined}
+                aria-describedby={describedBy(balanceMissing ? "edit-debt-opening-line" : payoff.paidOff ? "edit-debt-paid-off" : null, leftOut.length > 0 ? "edit-debt-left-out" : null, lines.balance && elsewhereId("edit-debt-balance"))}
               />
+              <ElsewhereLine id={elsewhereId("edit-debt-balance")} text={lines.balance} />
             </div>
-            <div><Label htmlFor="edit-debt-apr">APR (%)</Label><FocusInput id="edit-debt-apr" type="number" inputMode="decimal" min="0" step="0.1" value={apr} onChange={(e) => setApr(e.target.value)} placeholder="0" /></div>
-            <div><Label htmlFor="edit-debt-min">Min/mo</Label><MoneyInput id="edit-debt-min" value={min} onChange={setMin} placeholder="0" max={moneyMaxFor(debt.currency, lbpRateOf(financials))} /></div>
+            <div>
+              <Label htmlFor="edit-debt-apr">APR (%)</Label>
+              <FocusInput id="edit-debt-apr" type="number" inputMode="decimal" min="0" step="0.1" value={apr.shown} onChange={(e) => apr.set(e.target.value)} placeholder="0" aria-describedby={describedBy(lines.apr && elsewhereId("edit-debt-apr"))} />
+              <ElsewhereLine id={elsewhereId("edit-debt-apr")} text={lines.apr} />
+            </div>
+            <div>
+              <Label htmlFor="edit-debt-min">Min/mo</Label>
+              <MoneyInput id="edit-debt-min" value={min.shown} onChange={min.set} placeholder="0" max={moneyMaxFor(cur, lbpRateOf(financials))} describedBy={describedBy(lines.min && elsewhereId("edit-debt-min"))} />
+              <ElsewhereLine id={elsewhereId("edit-debt-min")} text={lines.min} />
+            </div>
           </div>
           {leftOut.length > 0 && (
             <div id="edit-debt-left-out" className="px-1 space-y-1">
@@ -153,12 +190,13 @@ export default function EditDebtSheet({
           )}
           <div>
             <Label htmlFor="edit-debt-opened">Opened date (when this debt started)</Label>
-            <DateFieldDMY id="edit-debt-opened" value={opened} onChange={setOpened} />
+            <DateFieldDMY id="edit-debt-opened" value={opened.shown} onChange={opened.set} describedBy={describedBy(lines.opened && elsewhereId("edit-debt-opened"))} />
+            <ElsewhereLine id={elsewhereId("edit-debt-opened")} text={lines.opened} />
           </div>
         </div>
 
         <div className="flex gap-2 mt-5">
-          <button onClick={save} disabled={overLimit(min, moneyMaxFor(debt.currency, lbpRateOf(financials))) /* TODO 152, PR C (M9) */} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
+          <button onClick={save} disabled={overLimit(min.shown, moneyMaxFor(cur, lbpRateOf(financials))) /* TODO 152, PR C (M9) */} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
           <button onClick={onClose} className="px-3 py-2 rounded-xl text-sm" style={{ color: T.mute }}>Cancel</button>
         </div>
       </div>
