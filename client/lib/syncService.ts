@@ -109,8 +109,8 @@ export const BACKUP_TOO_LARGE = "This backup wasn't saved: your data is larger t
 const isSizeRefusal = (status: number, json: { [key: string]: unknown } | null) =>
   status === 422 && Array.isArray(json?.issues) && json.issues.some((i) => typeof (i as { message?: unknown })?.message === "string" && /byte limit/.test((i as { message: string }).message));
 
-/** TODO 153 (owner, 2026-12-09, F1): the stale refusal, pointing to Merge. It said the server's "Pull the latest before
- * pushing.", and Pull replaces this device's copy. The app's own words whatever the server sends; the server sends the
+/** TODO 153 (owner, 2026-12-09, F1): the stale refusal, pointing to Merge. It said the server's words, which told people to
+ * pull, and Pull replaces this device's copy. The app's own words whatever the server sends; the server sends the
  * same (server/src/routes/sync.ts, STALE_PUSH_SENTENCE) for older apps. */
 export const STALE_PUSH_MESSAGE = "Your backup has changed since this device last synced. Use Merge to combine the two.";
 

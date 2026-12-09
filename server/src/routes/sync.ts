@@ -153,8 +153,8 @@ class SyncAuthError extends Error {}
 // and the client needs to tell the two apart to know whether to pull before
 // retrying or just retry.
 class SyncConflictError extends Error {}
-// TODO 153 (owner, 2026-12-09, F1): the stale refusal's words. They said "Pull the latest before pushing.", and Pull
-// replaces the device's copy; they now point to Merge. The app says the same sentence (lib/syncService.ts,
+// TODO 153 (owner, 2026-12-09, F1): the stale refusal's words. They told people to pull, and Pull replaces the
+// device's copy; they now point to Merge. The app says the same sentence (lib/syncService.ts,
 // STALE_PUSH_MESSAGE; a client test pins the two equal); older apps show these words.
 export const STALE_PUSH_SENTENCE = "Your backup has changed since this device last synced. Use Merge to combine the two.";
 // TODO 154 (owner, 2026-12-07): the push comes from an app older than the stored copy (the schema floor) or than
