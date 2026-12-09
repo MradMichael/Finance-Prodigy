@@ -202,7 +202,7 @@ export default function EditRecurringSheet({
           </div>
           <div>
             <Label htmlFor="edit-rec-start">Start date</Label>
-            <DateFieldDMY id="edit-rec-start" value={start.shown} onChange={start.set} describedBy={describedBy(line("start", "edit-rec-start"))} />
+            <DateFieldDMY id="edit-rec-start" value={start.shown} onChange={start.set} onTyping={start.touch} describedBy={describedBy(line("start", "edit-rec-start"))} />
             <ElsewhereLine id={elsewhereId("edit-rec-start")} text={lines.start} />
           </div>
           <div>
@@ -217,7 +217,7 @@ export default function EditRecurringSheet({
                 </button>
               ))}
             </div>
-            {ends.shown.type === "date" && <DateFieldDMY id="edit-rec-end" value={ends.shown.end} onChange={(v) => ends.set({ ...ends.shown, end: v })} describedBy={describedBy(line("ends", "edit-rec-ends"))} />}
+            {ends.shown.type === "date" && <DateFieldDMY id="edit-rec-end" value={ends.shown.end} onChange={(v) => ends.set({ ...ends.shown, end: v })} onTyping={ends.touch} describedBy={describedBy(line("ends", "edit-rec-ends"))} />}
             {ends.shown.type === "amount" && <MoneyInput id="edit-rec-total" value={ends.shown.total} onChange={(v) => ends.set({ ...ends.shown, total: v })} placeholder="Total amount e.g. 10,000" max={max} describedBy={describedBy(line("ends", "edit-rec-ends"))} />}
             <ElsewhereLine id={elsewhereId("edit-rec-ends")} text={lines.ends} />
           </div>

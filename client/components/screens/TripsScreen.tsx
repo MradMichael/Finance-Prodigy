@@ -100,9 +100,11 @@ function paramsOf(d: Draft, cityRows: CityRow[] | null): Parameters<typeof build
  * The fields a new trip and an edited one share. `idPrefix` keeps two open forms' ids apart.
  * TODO 151: `lines` (the edit form only), each field's line when it was typed here and also changed on another device.
  */
-function TripFields({ idPrefix, testIdPrefix, draft, onDraft, financials, cities, needCities, lines }: {
+function TripFields({ idPrefix, testIdPrefix, draft, onDraft, financials, cities, needCities, lines, onTyping }: {
   idPrefix: string; testIdPrefix: string; draft: Draft; onDraft: (d: Draft) => void; financials: LocalFinancials;
   cities: CitiesState; needCities: () => void; lines?: Record<keyof Draft, string | null>;
+  /** TODO 151, PR 2 (owner, 2026-12-09): the edit form counts a date as typed from the first key, before it's whole. */
+  onTyping?: (k: "start" | "end") => void;
 }) {
   const T = useTheme();
   const lineId = (k: keyof Draft) => elsewhereId(`${idPrefix}-${k === "catRows" ? "cat-budgets" : k}`);
@@ -120,12 +122,12 @@ function TripFields({ idPrefix, testIdPrefix, draft, onDraft, financials, cities
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <div data-testid={`${testIdPrefix}-start`}>
           <Label htmlFor={`${idPrefix}-start-day`}>Starts</Label>
-          <DateFieldDMY id={`${idPrefix}-start-day`} value={draft.start} onChange={(v) => onDraft({ ...draft, start: v })} describedBy={describedBy(said("start"))} />
+          <DateFieldDMY id={`${idPrefix}-start-day`} value={draft.start} onChange={(v) => onDraft({ ...draft, start: v })} onTyping={onTyping && (() => onTyping("start"))} describedBy={describedBy(said("start"))} />
           {line("start")}
         </div>
         <div data-testid={`${testIdPrefix}-end`}>
           <Label htmlFor={`${idPrefix}-end-day`}>Ends</Label>
-          <DateFieldDMY id={`${idPrefix}-end-day`} value={draft.end} onChange={(v) => onDraft({ ...draft, end: v })} describedBy={describedBy(said("end"))} />
+          <DateFieldDMY id={`${idPrefix}-end-day`} value={draft.end} onChange={(v) => onDraft({ ...draft, end: v })} onTyping={onTyping && (() => onTyping("end"))} describedBy={describedBy(said("end"))} />
           {line("end")}
         </div>
       </div>
@@ -370,7 +372,7 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
               </div>
               {editing === trip.id && (
                 <form aria-label="Edit trip" className="space-y-3 pb-3" style={{ borderBottom: `1px solid ${T.line}` }} onSubmit={(e) => { e.preventDefault(); saveEdit(trip); }}>
-                  <TripFields idPrefix={`trip-edit-${trip.id}`} testIdPrefix="trip-edit" draft={editDraft} onDraft={setEditDraft} financials={financials} cities={cities} needCities={needCities} lines={editLines} />
+                  <TripFields idPrefix={`trip-edit-${trip.id}`} testIdPrefix="trip-edit" draft={editDraft} onDraft={setEditDraft} financials={financials} cities={cities} needCities={needCities} lines={editLines} onTyping={(k) => ef[k].touch()} />
                   <div role="status">{editError && <p className="text-[11px]" style={{ color: T.coral }}>{editError}</p>}</div>
                   <button type="submit" disabled={draftOver(editDraft)} className="w-full py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save changes</button>
                 </form>

@@ -154,7 +154,7 @@ export default function EditGoalSheet({
           </div>
           <div>
             <Label htmlFor="edit-goal-date">Target date</Label>
-            <DateFieldDMY id="edit-goal-date" value={date.shown} onChange={date.set} describedBy={describedBy(lines.date && elsewhereId("edit-goal-date"))} />
+            <DateFieldDMY id="edit-goal-date" value={date.shown} onChange={date.set} onTyping={date.touch} describedBy={describedBy(lines.date && elsewhereId("edit-goal-date"))} />
             <ElsewhereLine id={elsewhereId("edit-goal-date")} text={lines.date} />
           </div>
         </div>

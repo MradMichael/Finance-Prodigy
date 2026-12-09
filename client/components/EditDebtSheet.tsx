@@ -190,7 +190,7 @@ export default function EditDebtSheet({
           )}
           <div>
             <Label htmlFor="edit-debt-opened">Opened date (when this debt started)</Label>
-            <DateFieldDMY id="edit-debt-opened" value={opened.shown} onChange={opened.set} describedBy={describedBy(lines.opened && elsewhereId("edit-debt-opened"))} />
+            <DateFieldDMY id="edit-debt-opened" value={opened.shown} onChange={opened.set} onTyping={opened.touch} describedBy={describedBy(lines.opened && elsewhereId("edit-debt-opened"))} />
             <ElsewhereLine id={elsewhereId("edit-debt-opened")} text={lines.opened} />
           </div>
         </div>
