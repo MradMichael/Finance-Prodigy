@@ -35,6 +35,9 @@ import { downloadDataFile } from "../../lib/exportData";
 const THEME_SWATCHES: { key: ThemeKey; accent: string; bg: string }[] = (["ledger", "midnight", "obsidian", "aurora", "ember", "ivory"] as ThemeKey[])
   .map((key) => ({ key, accent: THEMES[key].jade, bg: THEMES[key].panel }));
 
+/** TODO 153 (owner, 2026-12-09, F2): while backup is off, nothing uploads from this device, Merge included. */
+const MERGE_OFF = "Merge is off while backup is off. Turn backup on to merge with your backup.";
+
 export default function ProfilePage() {
   const router  = useRouter();
   const T       = useTheme();
@@ -241,6 +244,8 @@ export default function ProfilePage() {
     setSyncing(true); setSyncMsg("");
     const local = await readLocal(session.userId);
     if (!local) { setSyncing(false); setSyncMsg("✗ " + LOAD_FAILED); return; }
+    // F2: this device's choice as stored now (another tab may have turned backup off since this page read it).
+    if (!syncAllowed(local)) { setSyncing(false); setBackupOn(false); setSyncMsg(MERGE_OFF); return; }
     const result = await mergeAndPush(session.email, local);
     if (!result.ok) {
       setSyncing(false);
@@ -673,12 +678,18 @@ export default function ProfilePage() {
               </p>
               <button
                 onClick={handleMerge}
-                disabled={syncing}
+                disabled={syncing || backupOn === false}
+                aria-describedby={backupOn === false ? "merge-off" : undefined}
                 className="w-full px-5 py-2.5 rounded-xl text-sm font-semibold transition-all hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2"
                 style={{ background: T.jade, color: T.ink }}
               >
                 {syncing ? "⏳ Merging…" : "⇄ Merge"}
               </button>
+              {/* F2: off only once backup is known to be off; while the page reads (or can't read) this device's data,
+                  Merge is as it was, and its handler refuses with backup off. */}
+              {backupOn === false && (
+                <p id="merge-off" className="text-xs mt-2" style={{ color: T.mute }}>{MERGE_OFF}</p>
+              )}
             </div>
             <div>
               <p className="text-xs mb-2" style={{ color: T.mute }}>
