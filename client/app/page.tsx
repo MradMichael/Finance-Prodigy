@@ -26,6 +26,7 @@ import { getSession, hasValidSession, signOut } from "../lib/auth";
 import { useSignOut } from "../components/useSignOut";
 import { isBehind } from "../lib/signOutBackup";
 import type { Session } from "../lib/auth";
+import { whenLeaving } from "../lib/leavingUpload";
 import { pushToServer, pullFromServer, hasAutoPulled, markAutoPulled, mergeAndPush, recordMergeStored, recordRestoreStored, fetchAndMerge, buildMergeNoticeText, checkEmailExists, applyBackupChoice, getLastSyncTime, NEWER_BACKUP_MESSAGE, OUTDATED_BUILD_MESSAGE, type BackupChoice } from "../lib/syncService";
 import { saveSeen, loadSeen } from "../lib/syncSeen";
 import { takeUnseenClashes } from "../lib/clashNotice";
@@ -259,7 +260,8 @@ export default function Home() {
     setSyncStatus(failedSyncStatus());
   }, []);
 
-  const autoSync = useCallback(async (data: LocalFinancials, email: string, { isRetry = false }: { isRetry?: boolean } = {}) => {
+  // TODO 137 (owner, 2026-12-09): `leaving` is the upload sent as the page goes away (the effect below whenLeaving).
+  const autoSync = useCallback(async (data: LocalFinancials, email: string, { isRetry = false, leaving = false }: { isRetry?: boolean; leaving?: boolean } = {}) => {
     // Audit 2.4.153: the gate. Every automatic upload in this file reaches
     // the network through here -- an edit, the monthly-snapshot write on
     // load, the auto-purge write on load, and the conflict merge below -- so
@@ -269,7 +271,11 @@ export default function Home() {
     if (refusedHere()) return; // SEC-07 amended: stopped until a sign-in here
     setSyncStatus("syncing");
     const onScreenAtStart = financialsRef.current; // item 8b: what the screen held when this sync began
-    const result = await pushToServer(email, data);
+    let result = await (leaving ? pushToServer(email, data, { leaving: true }) : pushToServer(email, data));
+    // TODO 137 (D2's guard): the leaving upload created nothing (no copy on the server) or wasn't sent (an empty copy,
+    // whose check asks the server). This page is still here, so the ordinary upload goes now: it creates the backup
+    // with the recovery code, or asks first.
+    if (result.noCopy || result.notSent) result = await pushToServer(email, data);
     // Travel slice 0: a copy from newer code isn't uploaded; this device stops syncing and says so.
     if (result.newerVersion) { stopForNewerBackup(); return; }
     if (result.outdatedBuild) { stopForOutdatedBuild(); return; } // TODO 154
@@ -941,6 +947,24 @@ export default function Home() {
       if (notice.text) setMergeNotice(notice);
     });
   }, [loaded, backupOn, financials]);
+  // TODO 137 (owner, 2026-12-09, A): what's owed goes at once when the page goes away: an edit's upload still waiting
+  // its 2.5 s, or a failed upload waiting for its retry. It's the copy last stored on this device, through every gate
+  // autoSync has, sent so its request starts inside the event (lib/leavingUpload.ts). Kept registered when Home
+  // closes, so an upload still waiting goes when the tab does; the next Home replaces it.
+  useEffect(() => {
+    whenLeaving(() => {
+      const s = sessionRef.current;
+      if (!s || getSession()?.userId !== s.userId) return; // signed out, or another account since
+      if (signingOutRef.current) return; // TODO 142: the sign-out uploads it
+      const waiting = syncTimer.current !== null;
+      if (!waiting && !backupFailedRef.current) return; // nothing owed
+      // A save in flight isn't stored yet (ERR-01): the copy last stored, else the one opened.
+      const d = lastSavedRef.current ?? (savingRef.current === 0 ? financialsRef.current : null);
+      if (!d) return;
+      if (waiting) { clearTimeout(syncTimer.current!); syncTimer.current = null; }
+      void autoSync(d, s.email, { leaving: true, isRetry: !waiting });
+    });
+  }, [autoSync]);
   useEffect(() => {
     const onReturn = () => { if (document.visibilityState === "visible") void runFetch(); };
     window.addEventListener("focus", onReturn);
