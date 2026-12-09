@@ -1,0 +1,233 @@
+{
+  "schemaVersion": 12,
+  "userName": "Quartz Nine",
+  "income": 3000,
+  "lbpRate": 89500,
+  "emergencyFundTargetMonths": 6,
+  "emergencyFundBalance": 500,
+  "emergencyFundOpeningBalance": 500,
+  "transactions": [
+    {
+      "id": "tea1",
+      "amount": 40,
+      "currency": "USD",
+      "bucket": "WANTS",
+      "paymentMethod": "card",
+      "description": "Tea",
+      "date": "2026-12-01",
+      "createdAt": "2026-11-20T09:00:00.000Z",
+      "updatedAt": "2026-11-20T09:00:00.000Z"
+    },
+    {
+      "id": "gym1",
+      "amount": 30,
+      "currency": "USD",
+      "bucket": "NEEDS",
+      "paymentMethod": "cash",
+      "description": "Gym",
+      "date": "2026-12-03",
+      "createdAt": "2026-12-02T09:00:00.000Z",
+      "updatedAt": "2026-12-02T09:00:00.000Z",
+      "efAmount": -30
+    },
+    {
+      "id": "milk1",
+      "amount": 5,
+      "currency": "USD",
+      "bucket": "NEEDS",
+      "paymentMethod": "cash",
+      "description": "Milk",
+      "date": "2026-12-05",
+      "createdAt": "2026-12-02T09:00:00.000Z",
+      "updatedAt": "2026-12-02T09:00:00.000Z"
+    },
+    {
+      "id": "bus1",
+      "amount": 20,
+      "currency": "USD",
+      "bucket": "NEEDS",
+      "paymentMethod": "cash",
+      "description": "Bus pass",
+      "date": "2026-12-06",
+      "createdAt": "2026-12-02T09:00:00.000Z",
+      "updatedAt": "2026-12-02T09:00:00.000Z"
+    }
+  ],
+  "goals": [
+    {
+      "id": "lap1",
+      "name": "Laptop",
+      "emoji": "💻",
+      "targetAmount": 1200,
+      "openingAmount": 100,
+      "currentAmount": 100,
+      "currency": "USD",
+      "targetDate": "2027-03-01",
+      "createdAt": "2026-11-20T09:00:00.000Z",
+      "updatedAt": "2026-11-20T09:00:00.000Z"
+    }
+  ],
+  "debts": [
+    {
+      "id": "d1",
+      "name": "Birch loan",
+      "openingBalance": 2000,
+      "balance": 2000,
+      "apr": 10,
+      "minPayment": 100,
+      "currency": "USD",
+      "openedDate": "2026-06-01",
+      "createdAt": "2026-11-20T09:00:00.000Z",
+      "updatedAt": "2026-11-20T09:00:00.000Z"
+    }
+  ],
+  "recurring": [
+    {
+      "id": "r1",
+      "name": "Dune rent",
+      "emoji": "R",
+      "amount": 500,
+      "currency": "USD",
+      "frequency": "monthly",
+      "bucket": "NEEDS",
+      "startDate": "2026-06-15",
+      "endDate": null,
+      "totalAmount": null,
+      "createdAt": "2026-11-20T09:00:00.000Z",
+      "updatedAt": "2026-11-20T09:00:00.000Z"
+    }
+  ],
+  "cards": [],
+  "assets": [
+    {
+      "id": "a1",
+      "name": "Car",
+      "value": 10000,
+      "currency": "USD",
+      "createdAt": "2026-11-20T09:00:00.000Z",
+      "updatedAt": "2026-11-20T09:00:00.000Z"
+    }
+  ],
+  "trackedBalances": [
+    {
+      "id": "b1",
+      "name": "Elm wallet",
+      "paymentMethod": "cash",
+      "currency": "USD",
+      "startingBalance": 200,
+      "startingDate": "2026-11-01"
+    }
+  ],
+  "customCategories": [
+    {
+      "value": "pet-care",
+      "label": "Pet care",
+      "icon": "P",
+      "usualBucket": "NEEDS",
+      "updatedAt": "2026-12-01T09:00:00.000Z"
+    }
+  ],
+  "categoryRules": [],
+  "wishlist": [
+    {
+      "id": "w1",
+      "name": "Lamp",
+      "emoji": "L",
+      "price": 80,
+      "currency": "USD",
+      "priority": "medium",
+      "createdAt": "2026-12-01T09:00:00.000Z",
+      "updatedAt": "2026-12-01T09:00:00.000Z"
+    }
+  ],
+  "netWorthHistory": [
+    {
+      "ym": "2026-12",
+      "value": 8715,
+      "at": "2026-12-09T17:00:33.645Z",
+      "leftOut": []
+    }
+  ],
+  "incomeHistory": [
+    {
+      "ym": "2026-12",
+      "value": 3000,
+      "at": "2026-12-02T04:48:56.172Z"
+    }
+  ],
+  "lbpRateHistory": [
+    {
+      "ym": "2026-12",
+      "value": 89500,
+      "at": "2026-12-02T04:48:51.503Z"
+    }
+  ],
+  "budgetRuleHistory": [
+    {
+      "ym": "2026-12",
+      "needs": 50,
+      "wants": 30,
+      "savings": 20,
+      "at": "2026-12-02T04:48:51.503Z"
+    }
+  ],
+  "periodCloses": [],
+  "budgetRule": "50-30-20",
+  "settingsUpdatedAt": {
+    "income": "2026-12-02T04:48:56.170Z"
+  },
+  "trips": [
+    {
+      "id": "trip-lis",
+      "name": "Lisbon",
+      "startDate": "2027-01-10",
+      "endDate": "2027-01-17",
+      "budgetUSD": 1200,
+      "categoryBudgetsUSD": {
+        "dining": 400
+      },
+      "notes": "Pack light",
+      "createdAt": "2026-12-01T09:00:00.000Z",
+      "updatedAt": "2026-12-01T09:00:00.000Z"
+    }
+  ],
+  "foreignEntries": [],
+  "recurringModelNoticeSeen": true,
+  "revivedKeys": {
+    "wishlist": {
+      "w1": 1
+    },
+    "customCategories": {
+      "pet-care": 1
+    },
+    "trackedBalances": {
+      "b1": 1
+    },
+    "transactions": {
+      "tea1": 1,
+      "gym1": 1,
+      "book1": 1,
+      "milk1": 1,
+      "bus1": 1
+    },
+    "goals": {
+      "lap1": 1
+    },
+    "debts": {
+      "d1": 1
+    },
+    "recurring": {
+      "r1": 1
+    },
+    "assets": {
+      "a1": 1
+    },
+    "trips": {
+      "trip-lis": 1
+    }
+  },
+  "syncChoice": {
+    "enabled": true,
+    "decidedAt": "2026-12-09T16:59:41.715Z"
+  }
+}
