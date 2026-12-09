@@ -695,11 +695,13 @@ export default function ProfilePage() {
               {backupOn === false && (
                 <p id="merge-off" className="text-xs mt-2" style={{ color: T.mute }}>{MERGE_OFF}</p>
               )}
-              {/* TODO 153 (owner, 2026-12-09, D1): Push is gone; the last resort, in two sentences. */}
+              {/* TODO 153 (owner, 2026-12-09, D1): Push is gone; the last resort. The recovery-code sentence comes last, so
+                  "it" in the one before still reads as the new backup. */}
               <p className="text-xs mt-2" style={{ color: T.mute }}>
                 To make your backup this device&apos;s copy instead, turn backup off with &quot;Turn off and delete the server
                 copy&quot;, then turn it on again: this device&apos;s copy is uploaded as the new backup. Your other devices
-                merge with it when they next sync.
+                merge with it at their next sync, so anything they added or deleted comes back. The recovery code that
+                restores your backup becomes this device&apos;s.
               </p>
             </div>
             <div>
