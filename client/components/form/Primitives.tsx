@@ -286,7 +286,7 @@ export function CurrencyToggle({ value, onChange }: { value: Currency; onChange:
  * short enough that the cursor position is never ambiguous.
  */
 export function DateFieldDMY({
-  value, onChange, style, id, allowEmpty = false,
+  value, onChange, style, id, allowEmpty = false, describedBy,
 }: {
   value: string; // YYYY-MM-DD, or "" for empty
   onChange: (iso: string) => void;
@@ -296,6 +296,8 @@ export function DateFieldDMY({
   // range: blank is all time). Once every box is empty it reports "". Without
   // it, clearing the boxes keeps the last whole date, as before.
   allowEmpty?: boolean;
+  /** TODO 151: the ids of the lines that describe this field, on the day box (where its label points). */
+  describedBy?: string;
 }) {
   const T = useTheme();
   const [focused, setFocused] = useState(false);
@@ -447,6 +449,7 @@ export function DateFieldDMY({
       />
       <input
         id={id}
+        aria-describedby={describedBy}
         ref={dayRef}
         type="text"
         inputMode="numeric"

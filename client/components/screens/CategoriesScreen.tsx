@@ -7,6 +7,7 @@ import { CATEGORIES, allCategories, categoryLabel, categoryIcon, matchCategoryRu
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money } from "./shared";
 import { Label, FocusInput, PrimaryBtn } from "../form/Primitives";
+import { useTypedField, elsewhere, elsewhereId, describedBy, ElsewhereLine, ELSEWHERE_CLEARED } from "../form/typedField";
 import Donut from "../charts/Donut";
 import {currentCycleKey, isInCycle, periodNoun } from "../../lib/period";
 import CategoryOptions from "../form/CategoryOptions";
@@ -17,11 +18,13 @@ function slugify(name: string): string {
   return name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "category";
 }
 
+const USUAL_LABEL: Record<string, string> = { NEEDS: "Needs", WANTS: "Wants", SAVINGS: "Savings" };
+
 /** T9 (session 33): "—" and the three spending types, by the names the app already uses. */
-function UsualSelect({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
+function UsualSelect({ id, value, onChange, describedBy }: { id: string; value: string; onChange: (v: string) => void; describedBy?: string }) {
   const T = useTheme();
   return (
-    <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className="w-full rounded-xl px-3 py-2.5 text-sm"
+    <select id={id} value={value} onChange={(e) => onChange(e.target.value)} aria-describedby={describedBy} className="w-full rounded-xl px-3 py-2.5 text-sm"
       style={{ background: T.panelSoft, border: `1px solid ${T.line}`, color: T.text, outline: "none" }}>
       <option value="">—</option>
       <option value="NEEDS">Needs</option>
@@ -44,11 +47,16 @@ export default function CategoriesScreen({
   const [newName, setNewName] = useState("");
   // T9 (owner, session 33, DECISIONS_PENDING 21 (a); "Usually" approved): a custom category's usual type.
   const [newUsual, setNewUsual] = useState("");
-  const [editUsual, setEditUsual] = useState("");
   const [scope, setScope] = useState<"month" | "all">("all");
   const [editingValue, setEditingValue] = useState<string | null>(null);
-  const [editIcon, setEditIcon] = useState("");
-  const [editName, setEditName] = useState("");
+  // TODO 151 (owner-approved 2026-12-07; the plan's rule extended to this inline edit): Edit asset's rule, field by field
+  // (components/form/typedField.tsx). An untouched box shows the category as it is now; Save writes only the fields typed
+  // that differ from the category at Save, and with nothing changed writes nothing and stamps nothing. A field typed here
+  // and also changed on another device says so under it (Q1).
+  const editingCat = (financials.customCategories ?? []).find((c) => c.value === editingValue);
+  const editIcon = useTypedField(editingCat?.icon ?? "", (v) => v);
+  const editName = useTypedField(editingCat?.label ?? "", (v) => v);
+  const editUsual = useTypedField<string, string>(editingCat?.usualBucket ?? "", (v) => v);
   // Session 22 (owner): no two categories in a picker may share a label. The label a
   // new name or a rename would repeat, ignoring case and surrounding spaces (approved wording; approved and merged in session 23, 2f5d30c).
   const [nameTaken, setNameTaken] = useState<string | null>(null);
@@ -89,27 +97,53 @@ export default function CategoriesScreen({
     onChange({ ...financials, customCategories: customCategories.filter((c) => c.value !== value), deletedKeys: recordDeletion(financials, "customCategories", value) });
   }
 
-  function startEdit(c: { value: string; label: string; icon: string; usualBucket?: string }) {
+  function startEdit(c: { value: string }) {
     setEditingValue(c.value);
     setEditTaken(null);
-    setEditIcon(c.icon);
-    setEditName(c.label);
-    setEditUsual(c.usualBucket ?? "");
+    editIcon.reset();
+    editName.reset();
+    editUsual.reset();
   }
+
+  // What Save would write, field by field: undefined is no change.
+  const editNameNow = editName.shown.trim();
+  const editIconNow = editIcon.shown.trim() || "🏷️";
+  const editWrites = {
+    name: editingCat && editName.typed !== null && editNameNow !== editingCat.label ? editNameNow : undefined,
+    icon: editingCat && editIcon.typed !== null && editIconNow !== editingCat.icon ? editIconNow : undefined,
+    usual: editingCat && editUsual.typed !== null && editUsual.typed !== (editingCat.usualBucket ?? "") ? { v: editUsual.typed } : undefined,
+  };
+  const editLines = {
+    name: editingCat && editName.clash(editWrites.name !== undefined) ? elsewhere.text(editingCat.label) : null,
+    icon: editingCat && editIcon.clash(editWrites.icon !== undefined) ? elsewhere.emoji(editingCat.icon) : null,
+    usual: editingCat && editUsual.clash(editWrites.usual !== undefined)
+      ? (editingCat.usualBucket ? elsewhere.choice(USUAL_LABEL[editingCat.usualBucket] ?? editingCat.usualBucket) : ELSEWHERE_CLEARED)
+      : null,
+  };
 
   // Renaming only ever touches label/icon, never `value` -- value is the key
   // every existing transaction/recurring item's `category` field points at,
   // so changing it would orphan every past reference instead of relabeling them.
   function saveEdit() {
-    const name = editName.trim();
-    if (!name || !editingValue) return;
-    const clash = labelTaken(name, editingValue); // its own name in another case is fine
+    if (!editNameNow || !editingValue || !editingCat) return;
+    if (Object.values(editWrites).every((w) => w === undefined)) { setEditingValue(null); return; } // nothing changed: nothing written, no edit time
+    // Only a name being written can repeat another's; its own name in another case is fine.
+    const clash = editWrites.name !== undefined ? labelTaken(editWrites.name, editingValue) : null;
     if (clash) { setEditTaken(clash); return; }
     onChange({
       ...financials,
-      customCategories: customCategories.map((c) =>
-        c.value !== editingValue ? c : (({ usualBucket: _was, ...rest }) => ({ ...rest, label: name, icon: editIcon.trim() || "🏷️", updatedAt: new Date().toISOString(), ...(editUsual ? { usualBucket: editUsual as "NEEDS" | "WANTS" | "SAVINGS" } : {}) }))(c)
-      ),
+      customCategories: customCategories.map((c) => {
+        if (c.value !== editingValue) return c;
+        const { usualBucket: was, ...rest } = c;
+        const usual = editWrites.usual ? editWrites.usual.v : (was ?? "");
+        return {
+          ...rest,
+          ...(editWrites.name !== undefined ? { label: editWrites.name } : {}),
+          ...(editWrites.icon !== undefined ? { icon: editWrites.icon } : {}),
+          updatedAt: new Date().toISOString(),
+          ...(usual ? { usualBucket: usual as "NEEDS" | "WANTS" | "SAVINGS" } : {}),
+        };
+      }),
     });
     setEditingValue(null);
   }
@@ -223,24 +257,28 @@ export default function CategoriesScreen({
                     <div className="flex gap-2">
                       <div style={{ width: 68 }}>
                         <Label htmlFor="edit-cat-icon">Emoji</Label>
-                        <FocusInput id="edit-cat-icon" value={editIcon} onChange={(e) => setEditIcon(e.target.value)} />
+                        <FocusInput id="edit-cat-icon" value={editIcon.shown} onChange={(e) => editIcon.set(e.target.value)} aria-describedby={describedBy(editLines.icon && elsewhereId("edit-cat-icon"))} />
+                        <ElsewhereLine id={elsewhereId("edit-cat-icon")} text={editLines.icon} />
                       </div>
                       <div className="flex-1">
                         <Label htmlFor="edit-cat-name">Name</Label>
                         <FocusInput
-                          id="edit-cat-name" value={editName}
-                          onChange={(e) => { setEditName(e.target.value); setEditTaken(null); }}
+                          id="edit-cat-name" value={editName.shown}
+                          onChange={(e) => { editName.set(e.target.value); setEditTaken(null); }}
                           onKeyDown={(e) => e.key === "Enter" && saveEdit()}
+                          aria-describedby={describedBy(editLines.name && elsewhereId("edit-cat-name"))}
                         />
+                        <ElsewhereLine id={elsewhereId("edit-cat-name")} text={editLines.name} />
                       </div>
                     </div>
                     <div>
                       <Label htmlFor="edit-cat-usual">Usually</Label>
-                      <UsualSelect id="edit-cat-usual" value={editUsual} onChange={setEditUsual} />
+                      <UsualSelect id="edit-cat-usual" value={editUsual.shown} onChange={editUsual.set} describedBy={describedBy(editLines.usual && elsewhereId("edit-cat-usual"))} />
+                      <ElsewhereLine id={elsewhereId("edit-cat-usual")} text={editLines.usual} />
                     </div>
                     {editTaken && <p role="alert" className="text-xs" style={{ color: T.coral }}>There&apos;s already a category called {editTaken}.</p>}
                     <div className="flex gap-2">
-                      <button onClick={saveEdit} disabled={!editName.trim()} className="px-3 py-1.5 rounded-xl text-xs font-semibold hover:opacity-90 disabled:opacity-40" style={{ background: T.jade, color: T.ink }}>Save</button>
+                      <button onClick={saveEdit} disabled={!editNameNow} className="px-3 py-1.5 rounded-xl text-xs font-semibold hover:opacity-90 disabled:opacity-40" style={{ background: T.jade, color: T.ink }}>Save</button>
                       <button onClick={() => setEditingValue(null)} className="px-3 py-1.5 rounded-xl text-xs" style={{ color: T.mute }}>Cancel</button>
                     </div>
                   </div>

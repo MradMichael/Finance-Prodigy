@@ -105,10 +105,13 @@ describe("the budget split", () => {
   });
 });
 
+// TODO 151: an edit is a field typed that differs; a Save with nothing changed writes nothing (EditGoalSheet.typed-only and
+// its siblings pin that).
 describe("records: an edit stamps updatedAt", () => {
   it("a goal", () => {
     const d = base({ goals: [GOAL] });
     render(<ThemeProvider><EditGoalSheet goal={GOAL} financials={d} onChange={onChange} onClose={vi.fn()} /></ThemeProvider>);
+    fireEvent.change(document.getElementById("edit-goal-name")!, { target: { value: "New laptop" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(last().goals[0].updatedAt).toBe(AT);
   });
@@ -116,6 +119,7 @@ describe("records: an edit stamps updatedAt", () => {
   it("a debt", () => {
     const d = base({ debts: [DEBT] });
     render(<ThemeProvider><EditDebtSheet debt={DEBT} financials={d} onChange={onChange} onClose={vi.fn()} /></ThemeProvider>);
+    fireEvent.change(document.getElementById("edit-debt-name")!, { target: { value: "Visa" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(last().debts[0].updatedAt).toBe(AT);
   });
@@ -123,6 +127,7 @@ describe("records: an edit stamps updatedAt", () => {
   it("a recurring item", () => {
     const d = base({ recurring: [REC] });
     render(<ThemeProvider><EditRecurringSheet recurring={REC} financials={d} onChange={onChange} onClose={vi.fn()} /></ThemeProvider>);
+    fireEvent.change(document.getElementById("edit-rec-name")!, { target: { value: "Flat rent" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(last().recurring[0].updatedAt).toBe(AT);
   });

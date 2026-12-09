@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useRef } from "react";
 import { useDialogFocus } from "./useDialogFocus";
 import { useDismiss } from "./useDismiss";
 import type { LocalFinancials, StoredGoal } from "../lib/localData";
 import { moneyMaxFor, goalProgress, goalAchievement, goalRowsLeftOut, buildGoalCorrectionTx, roundMoney, edited, lbpRateOf, todayISO } from "../lib/localData";
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, DateFieldDMY } from "./form/Primitives";
+import { useTypedField, elsewhere, elsewhereId, describedBy, ElsewhereLine } from "./form/typedField";
 import { parseAmount, overLimit } from "../lib/amount";
 
 /**
@@ -14,6 +15,12 @@ import { parseAmount, overLimit } from "../lib/amount";
  * from GoalsScreen alike (usability backlog, 2026-08-29; see EditDebtSheet's
  * own comment for why this isn't an independent implementation per screen).
  * Ported verbatim from InputPanel's former inline edit-goal form.
+ *
+ * TODO 151 (owner-approved 2026-12-07): Edit asset's rule, field by field (components/form/typedField.tsx). An untouched
+ * box shows the goal as it is now (`goal` is the page's current one); Save writes only the fields typed that differ from
+ * the goal at Save, and with nothing changed writes nothing and stamps nothing. Saved becomes a correction only when typed,
+ * against the progress at Save: captured at opening, an untouched Save cancelled a contribution another device added while
+ * the sheet was open. A field typed here and also changed on another device says so under it (Q1).
  */
 export default function EditGoalSheet({
   goal, financials, onChange, onClose,
@@ -28,45 +35,67 @@ export default function EditGoalSheet({
   useDialogFocus(sheetRef, true, onClose); // A11Y-02: a named modal dialog, focus in and back; U8 (session 32): Escape closes it
   const dismiss = useDismiss(sheetRef, onClose); // TODO 146: a tap outside, and Back
   const update = (patch: Partial<LocalFinancials>) => onChange({ ...financials, ...patch });
+  const max = moneyMaxFor(goal.currency, lbpRateOf(financials));
+  const sign = goal.currency === "LBP" ? "L£" : "$";
 
-  const [name,    setName]    = useState(goal.name);
-  const [emoji,   setEmoji]   = useState(goal.emoji);
-  // TODO 152: a missing figure starts empty, never "null" or 0.
+  // TODO 152: a missing figure shows empty, never "null" or 0.
   const savedMissing = goal.openingAmount == null && goal.currentAmount === null;
-  const [target,  setTarget]  = useState(goal.targetAmount === null ? "" : String(goal.targetAmount));
-  const [current, setCurrent] = useState(savedMissing ? "" : String(goalProgress(goal, financials)));
-  const [date,    setDate]    = useState(goal.targetDate);
+  const progress = goalProgress(goal, financials);
+  const name   = useTypedField(goal.name, (v) => v);
+  const emoji  = useTypedField(goal.emoji, (v) => v);
+  const target = useTypedField(goal.targetAmount, (v) => (v === null ? "" : String(v)));
+  const saved  = useTypedField(savedMissing ? null : progress, (v) => (v === null ? "" : String(v)));
+  const date   = useTypedField(goal.targetDate, (v) => v);
+
+  // What Save would write, field by field: undefined is no change.
+  const nameNow = name.shown.trim();
+  const emojiNow = emoji.shown || "🎯";
+  const targetNow = parseAmount(target.shown);
+  // Review fix 1 (owner, 2026-11-10): an empty or non-numeric "Saved" box is NO CHANGE (it read as 0 and wrote a correction
+  // for minus everything saved). A typed 0 is still 0.
+  const typedSaved = saved.typed === null ? null : parseAmount(saved.typed);
+  const writes = {
+    name: name.typed !== null && nameNow !== goal.name ? nameNow : undefined,
+    emoji: emoji.typed !== null && emojiNow !== goal.emoji ? emojiNow : undefined,
+    target: target.typed !== null && targetNow !== goal.targetAmount ? targetNow : undefined,
+    // Plan H 5a: against the progress now; a goal not yet migrated edits its stored total, as before.
+    saved: typedSaved !== null && (goal.openingAmount != null ? roundMoney(typedSaved - progress) !== 0 : typedSaved !== goal.currentAmount) ? typedSaved : undefined,
+    date: date.typed !== null && date.typed !== goal.targetDate ? date.typed : undefined,
+  };
+  const lines = {
+    name: name.clash(writes.name !== undefined) ? elsewhere.text(goal.name) : null,
+    emoji: emoji.clash(writes.emoji !== undefined) ? elsewhere.emoji(goal.emoji) : null,
+    target: target.clash(writes.target !== undefined) ? elsewhere.money(goal.targetAmount, goal.currency) : null,
+    saved: saved.clash(writes.saved !== undefined) ? elsewhere.money(savedMissing ? null : progress, goal.currency) : null,
+    date: date.clash(writes.date !== undefined) ? elsewhere.date(goal.targetDate) : null,
+  };
 
   function save() {
-    const targetNum  = parseAmount(target);
     // target <= 0 would read as 100%/achieved everywhere else that displays
     // this goal -- a $0 target isn't a real goal, same guard the add-goal
     // form already applies.
-    if (!name.trim() || targetNum === null || targetNum <= 0 || !date) return;
-    // Plan H 5a: "saved so far" is computed. A different figure becomes a $0
-    // correction row carrying the difference, not an edited total. (A goal
-    // not yet migrated still edits its stored total, as before.)
+    if (!nameNow || targetNow === null || targetNow <= 0 || !date.shown) return;
+    if (Object.values(writes).every((w) => w === undefined)) { onClose(); return; } // nothing changed: nothing written, no edit time
     const migrated = goal.openingAmount != null;
-    const progress = goalProgress(goal, financials);
-    // Review fix 1 (owner, 2026-11-10): an empty or non-numeric "Saved" box is NO CHANGE, so it reads as what's
-    // saved now. It used to read as 0 (`|| 0`): one cleared box and a Save wrote a correction for minus everything
-    // saved and cleared the achieved stamp. A typed 0 is still 0.
-    const typedSaved = parseAmount(current);
-    // TODO 152: a missing stored total stays missing unless a figure is typed.
-    const currentNum = typedSaved ?? (savedMissing ? null : progress);
-    const delta = currentNum === null ? 0 : roundMoney(currentNum - progress); // only a goal not yet migrated can have none
-    const correction = migrated && delta !== 0 ? buildGoalCorrectionTx(goal, delta, { stated: currentNum ?? progress, base: progress }) : null;
+    const correction = migrated && writes.saved !== undefined
+      ? buildGoalCorrectionTx(goal, roundMoney(writes.saved - progress), { stated: writes.saved, base: progress })
+      : null;
     const transactions = correction ? [correction, ...financials.transactions] : financials.transactions;
     update({
       goals: financials.goals.map((g) => {
         if (g.id !== goal.id) return g;
         const next = {
-          ...g, name: name.trim(), emoji: emoji || "🎯",
-          targetAmount: targetNum, targetDate: date, ...(migrated || currentNum === null ? {} : { currentAmount: currentNum }),
+          ...g,
+          ...(writes.name !== undefined ? { name: writes.name } : {}),
+          ...(writes.emoji !== undefined ? { emoji: writes.emoji } : {}),
+          ...(writes.target !== undefined ? { targetAmount: writes.target } : {}),
+          ...(writes.date !== undefined ? { targetDate: writes.date } : {}),
+          ...(!migrated && writes.saved !== undefined ? { currentAmount: writes.saved } : {}),
         };
         // TODO 152, PR B3b (G2): achieved by the one rule (goalAchievement), on the goal as saved and its ledger with the
-        // correction. While an entry feeding it is left out, what's saved isn't known: no stamp is added, none is cleared.
-        const unknown = currentNum === null || goalRowsLeftOut(transactions, g.id).length > 0;
+        // correction. While an entry feeding it is left out, or what's saved is missing, it isn't known: no stamp is added,
+        // none is cleared.
+        const unknown = (savedMissing && writes.saved === undefined) || goalRowsLeftOut(transactions, g.id).length > 0;
         // Review fix 2 (owner, 2026-11-10): the LOCAL day, as a contribution stamps it (TIME-02). toISOString() is
         // the UTC instant, and the screens show its first ten characters: a day early after local midnight east of UTC.
         return edited({
@@ -102,25 +131,36 @@ export default function EditGoalSheet({
           <div className="flex gap-2">
             <div style={{ width: 68 }}>
               <Label htmlFor="edit-goal-emoji">Emoji</Label>
-              <FocusInput id="edit-goal-emoji" value={emoji} onChange={(e) => setEmoji(e.target.value)} />
+              <FocusInput id="edit-goal-emoji" value={emoji.shown} onChange={(e) => emoji.set(e.target.value)} aria-describedby={describedBy(lines.emoji && elsewhereId("edit-goal-emoji"))} />
+              <ElsewhereLine id={elsewhereId("edit-goal-emoji")} text={lines.emoji} />
             </div>
             <div className="flex-1">
               <Label htmlFor="edit-goal-name">Name</Label>
-              <FocusInput id="edit-goal-name" value={name} onChange={(e) => setName(e.target.value)} />
+              <FocusInput id="edit-goal-name" value={name.shown} onChange={(e) => name.set(e.target.value)} aria-describedby={describedBy(lines.name && elsewhereId("edit-goal-name"))} />
+              <ElsewhereLine id={elsewhereId("edit-goal-name")} text={lines.name} />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <div><Label htmlFor="edit-goal-target">Target ({goal.currency === "LBP" ? "L£" : "$"})</Label><MoneyInput id="edit-goal-target" value={target} onChange={setTarget} placeholder="0" max={moneyMaxFor(goal.currency, lbpRateOf(financials))} /></div>
-            <div><Label htmlFor="edit-goal-saved">Saved ({goal.currency === "LBP" ? "L£" : "$"})</Label><MoneyInput id="edit-goal-saved" value={current} onChange={setCurrent} placeholder="0" max={moneyMaxFor(goal.currency, lbpRateOf(financials))} /></div>
+            <div>
+              <Label htmlFor="edit-goal-target">Target ({sign})</Label>
+              <MoneyInput id="edit-goal-target" value={target.shown} onChange={target.set} placeholder="0" max={max} describedBy={describedBy(lines.target && elsewhereId("edit-goal-target"))} />
+              <ElsewhereLine id={elsewhereId("edit-goal-target")} text={lines.target} />
+            </div>
+            <div>
+              <Label htmlFor="edit-goal-saved">Saved ({sign})</Label>
+              <MoneyInput id="edit-goal-saved" value={saved.shown} onChange={saved.set} placeholder="0" max={max} describedBy={describedBy(lines.saved && elsewhereId("edit-goal-saved"))} />
+              <ElsewhereLine id={elsewhereId("edit-goal-saved")} text={lines.saved} />
+            </div>
           </div>
           <div>
             <Label htmlFor="edit-goal-date">Target date</Label>
-            <DateFieldDMY id="edit-goal-date" value={date} onChange={setDate} />
+            <DateFieldDMY id="edit-goal-date" value={date.shown} onChange={date.set} describedBy={describedBy(lines.date && elsewhereId("edit-goal-date"))} />
+            <ElsewhereLine id={elsewhereId("edit-goal-date")} text={lines.date} />
           </div>
         </div>
 
         <div className="flex gap-2 mt-5">
-          <button onClick={save} disabled={overLimit(target, moneyMaxFor(goal.currency, lbpRateOf(financials))) || overLimit(current, moneyMaxFor(goal.currency, lbpRateOf(financials))) /* TODO 152, PR C (M9) */} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
+          <button onClick={save} disabled={overLimit(target.shown, max) || overLimit(saved.shown, max) /* TODO 152, PR C (M9) */} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
           <button onClick={onClose} className="px-3 py-2 rounded-xl text-sm" style={{ color: T.mute }}>Cancel</button>
         </div>
       </div>
