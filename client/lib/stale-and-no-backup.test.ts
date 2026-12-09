@@ -62,7 +62,7 @@ describe("D2: no backup", () => {
     const f = vi.fn(async () => new Response(JSON.stringify({ ok: false, notFound: true }), { status: 200 }));
     vi.stubGlobal("fetch", f);
     expect(await sync.mergeAndPush("u1@example.com", DATA)).toMatchObject({ ok: false, notFound: true });
-    expect(f.mock.calls.map((c) => String(c[0]))).toEqual(["/api/sync/pull"]);
+    expect(f.mock.calls.map((c) => String((c as unknown[])[0]))).toEqual(["/api/sync/pull"]);
   });
 });
 
