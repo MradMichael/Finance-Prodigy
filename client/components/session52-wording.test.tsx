@@ -3,7 +3,8 @@
 //       "To close, enter what you actually have for each balance, and a note for any gap you've ticked."
 //   R11 two placeholders were cut off on a phone: "Search entries" (Transactions) and "What you have now"
 //       (Balance Check).
-//   R15 the sync dot said "Resolve in Settings."; no screen is called Settings. It says "Resolve in Profile."
+//   R15 the sync dot said "Resolve in Settings."; no screen is called Settings. It said "Resolve in Profile.", and since
+//       TODO 153 (F1, extended) "Use Merge in Profile."
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import CloseCycleModal, { type CloseRow } from "./CloseCycleModal";
@@ -53,7 +54,7 @@ describe("R11: placeholders that fit a phone", () => {
 });
 
 describe("R15: the sync dot's conflict line", () => {
-  it("points at Profile", () => {
-    expect(syncStatusLongLabel("conflict")).toBe("Sync conflict — server has newer data. Resolve in Profile.");
+  it("points at Profile, and at Merge there (TODO 153)", () => {
+    expect(syncStatusLongLabel("conflict")).toBe("Sync conflict — server has newer data. Use Merge in Profile.");
   });
 });
