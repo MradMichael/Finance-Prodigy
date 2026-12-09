@@ -1,13 +1,13 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useDialogFocus } from "./useDialogFocus";
 import { useDismiss } from "./useDismiss";
 import type { LocalFinancials, StoredGoal } from "../lib/localData";
 import { moneyMaxFor, goalProgress, goalAchievement, goalRowsLeftOut, buildGoalCorrectionTx, roundMoney, edited, lbpRateOf, todayISO } from "../lib/localData";
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, DateFieldDMY } from "./form/Primitives";
-import { useTypedField, elsewhere, elsewhereId, describedBy, ElsewhereLine } from "./form/typedField";
+import { useTypedField, elsewhere, elsewhereId, describedBy, ElsewhereLine, named } from "./form/typedField";
 import { parseAmount, overLimit } from "../lib/amount";
 
 /**
@@ -70,7 +70,11 @@ export default function EditGoalSheet({
     date: date.clash(writes.date !== undefined) ? elsewhere.date(goal.targetDate) : null,
   };
 
+  // Owner, 2026-12-09: Save waits while the date is half-typed ("Finish the date to save." under it).
+  const [dateUnfinished, setDateUnfinished] = useState(false);
+
   function save() {
+    if (dateUnfinished) return;
     // target <= 0 would read as 100%/achieved everywhere else that displays
     // this goal -- a $0 target isn't a real goal, same guard the add-goal
     // form already applies.
@@ -128,39 +132,44 @@ export default function EditGoalSheet({
         </div>
 
         <div className="space-y-2.5">
+          {/* Owner, 2026-12-09: a row of narrow boxes says its lines full width under the row, each naming its field. */}
+          <div>
           <div className="flex gap-2">
             <div style={{ width: 68 }}>
               <Label htmlFor="edit-goal-emoji">Emoji</Label>
               <FocusInput id="edit-goal-emoji" value={emoji.shown} onChange={(e) => emoji.set(e.target.value)} aria-describedby={describedBy(lines.emoji && elsewhereId("edit-goal-emoji"))} />
-              <ElsewhereLine id={elsewhereId("edit-goal-emoji")} text={lines.emoji} />
             </div>
             <div className="flex-1">
               <Label htmlFor="edit-goal-name">Name</Label>
               <FocusInput id="edit-goal-name" value={name.shown} onChange={(e) => name.set(e.target.value)} aria-describedby={describedBy(lines.name && elsewhereId("edit-goal-name"))} />
-              <ElsewhereLine id={elsewhereId("edit-goal-name")} text={lines.name} />
             </div>
           </div>
+          <ElsewhereLine id={elsewhereId("edit-goal-emoji")} text={named("Emoji", lines.emoji)} />
+          <ElsewhereLine id={elsewhereId("edit-goal-name")} text={named("Name", lines.name)} />
+          </div>
+          <div>
           <div className="grid grid-cols-2 gap-2">
             <div>
               <Label htmlFor="edit-goal-target">Target ({sign})</Label>
               <MoneyInput id="edit-goal-target" value={target.shown} onChange={target.set} placeholder="0" max={max} describedBy={describedBy(lines.target && elsewhereId("edit-goal-target"))} />
-              <ElsewhereLine id={elsewhereId("edit-goal-target")} text={lines.target} />
             </div>
             <div>
               <Label htmlFor="edit-goal-saved">Saved ({sign})</Label>
               <MoneyInput id="edit-goal-saved" value={saved.shown} onChange={saved.set} placeholder="0" max={max} describedBy={describedBy(lines.saved && elsewhereId("edit-goal-saved"))} />
-              <ElsewhereLine id={elsewhereId("edit-goal-saved")} text={lines.saved} />
             </div>
+          </div>
+          <ElsewhereLine id={elsewhereId("edit-goal-target")} text={named("Target", lines.target)} />
+          <ElsewhereLine id={elsewhereId("edit-goal-saved")} text={named("Saved", lines.saved)} />
           </div>
           <div>
             <Label htmlFor="edit-goal-date">Target date</Label>
-            <DateFieldDMY id="edit-goal-date" value={date.shown} onChange={date.set} describedBy={describedBy(lines.date && elsewhereId("edit-goal-date"))} />
+            <DateFieldDMY id="edit-goal-date" value={date.shown} onChange={date.set} onTyping={date.touch} onUnfinished={setDateUnfinished} describedBy={describedBy(lines.date && elsewhereId("edit-goal-date"))} />
             <ElsewhereLine id={elsewhereId("edit-goal-date")} text={lines.date} />
           </div>
         </div>
 
         <div className="flex gap-2 mt-5">
-          <button onClick={save} disabled={overLimit(target.shown, max) || overLimit(saved.shown, max) /* TODO 152, PR C (M9) */} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
+          <button onClick={save} disabled={overLimit(target.shown, max) || overLimit(saved.shown, max) /* TODO 152, PR C (M9) */ || dateUnfinished} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
           <button onClick={onClose} className="px-3 py-2 rounded-xl text-sm" style={{ color: T.mute }}>Cancel</button>
         </div>
       </div>

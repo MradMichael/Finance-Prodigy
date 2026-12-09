@@ -100,9 +100,13 @@ function paramsOf(d: Draft, cityRows: CityRow[] | null): Parameters<typeof build
  * The fields a new trip and an edited one share. `idPrefix` keeps two open forms' ids apart.
  * TODO 151: `lines` (the edit form only), each field's line when it was typed here and also changed on another device.
  */
-function TripFields({ idPrefix, testIdPrefix, draft, onDraft, financials, cities, needCities, lines }: {
+function TripFields({ idPrefix, testIdPrefix, draft, onDraft, financials, cities, needCities, lines, onTyping, onUnfinished }: {
   idPrefix: string; testIdPrefix: string; draft: Draft; onDraft: (d: Draft) => void; financials: LocalFinancials;
   cities: CitiesState; needCities: () => void; lines?: Record<keyof Draft, string | null>;
+  /** TODO 151, PR 2 (owner, 2026-12-09): the edit form counts a date as typed from the first key, before it's whole. */
+  onTyping?: (k: "start" | "end") => void;
+  /** Owner, 2026-12-09: the edit form keeps Save off while a date is half-typed ("Finish the date to save." under it). */
+  onUnfinished?: (k: "start" | "end", unfinished: boolean) => void;
 }) {
   const T = useTheme();
   const lineId = (k: keyof Draft) => elsewhereId(`${idPrefix}-${k === "catRows" ? "cat-budgets" : k}`);
@@ -120,12 +124,12 @@ function TripFields({ idPrefix, testIdPrefix, draft, onDraft, financials, cities
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <div data-testid={`${testIdPrefix}-start`}>
           <Label htmlFor={`${idPrefix}-start-day`}>Starts</Label>
-          <DateFieldDMY id={`${idPrefix}-start-day`} value={draft.start} onChange={(v) => onDraft({ ...draft, start: v })} describedBy={describedBy(said("start"))} />
+          <DateFieldDMY id={`${idPrefix}-start-day`} value={draft.start} onChange={(v) => onDraft({ ...draft, start: v })} onTyping={onTyping && (() => onTyping("start"))} onUnfinished={onUnfinished && ((u) => onUnfinished("start", u))} describedBy={describedBy(said("start"))} />
           {line("start")}
         </div>
         <div data-testid={`${testIdPrefix}-end`}>
           <Label htmlFor={`${idPrefix}-end-day`}>Ends</Label>
-          <DateFieldDMY id={`${idPrefix}-end-day`} value={draft.end} onChange={(v) => onDraft({ ...draft, end: v })} describedBy={describedBy(said("end"))} />
+          <DateFieldDMY id={`${idPrefix}-end-day`} value={draft.end} onChange={(v) => onDraft({ ...draft, end: v })} onTyping={onTyping && (() => onTyping("end"))} onUnfinished={onUnfinished && ((u) => onUnfinished("end", u))} describedBy={describedBy(said("end"))} />
           {line("end")}
         </div>
       </div>
@@ -284,7 +288,12 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
     setEditing(trip.id); Object.values(ef).forEach((x) => x.reset()); setEditError("");
   }
 
+  // Owner, 2026-12-09: Save changes waits while a date is half-typed.
+  const [unfinished, setUnfinished] = useState({ start: false, end: false });
+  const datesUnfinished = unfinished.start || unfinished.end;
+
   function saveEdit(trip: StoredTrip) {
+    if (datesUnfinished) return;
     // Checked as the trip it would be (a start the other device moved past an end typed here is refused). Places and notes
     // not typed aren't sent, so the trip's own are used as they are (lib/trips.ts).
     const params = paramsOf(editDraft, cities.rows);
@@ -370,9 +379,9 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
               </div>
               {editing === trip.id && (
                 <form aria-label="Edit trip" className="space-y-3 pb-3" style={{ borderBottom: `1px solid ${T.line}` }} onSubmit={(e) => { e.preventDefault(); saveEdit(trip); }}>
-                  <TripFields idPrefix={`trip-edit-${trip.id}`} testIdPrefix="trip-edit" draft={editDraft} onDraft={setEditDraft} financials={financials} cities={cities} needCities={needCities} lines={editLines} />
+                  <TripFields idPrefix={`trip-edit-${trip.id}`} testIdPrefix="trip-edit" draft={editDraft} onDraft={setEditDraft} financials={financials} cities={cities} needCities={needCities} lines={editLines} onTyping={(k) => ef[k].touch()} onUnfinished={(k, u) => setUnfinished((x) => (x[k] === u ? x : { ...x, [k]: u }))} />
                   <div role="status">{editError && <p className="text-[11px]" style={{ color: T.coral }}>{editError}</p>}</div>
-                  <button type="submit" disabled={draftOver(editDraft)} className="w-full py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save changes</button>
+                  <button type="submit" disabled={draftOver(editDraft) || datesUnfinished} className="w-full py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save changes</button>
                 </form>
               )}
               {/* Travel map plan, Phase 1b (owner, D9): a $0 budget is no budget. With spending, "Spent $X" in plain

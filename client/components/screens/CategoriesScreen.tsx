@@ -7,7 +7,7 @@ import { CATEGORIES, allCategories, categoryLabel, categoryIcon, matchCategoryRu
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money } from "./shared";
 import { Label, FocusInput, PrimaryBtn } from "../form/Primitives";
-import { useTypedField, elsewhere, elsewhereId, describedBy, ElsewhereLine, ELSEWHERE_CLEARED } from "../form/typedField";
+import { useTypedField, elsewhere, elsewhereId, describedBy, ElsewhereLine, ELSEWHERE_CLEARED, named } from "../form/typedField";
 import Donut from "../charts/Donut";
 import {currentCycleKey, isInCycle, periodNoun } from "../../lib/period";
 import CategoryOptions from "../form/CategoryOptions";
@@ -254,11 +254,12 @@ export default function CategoriesScreen({
               {customCategories.map((c) =>
                 editingValue === c.value ? (
                   <div key={c.value} className="rounded-xl p-3 space-y-2.5" style={{ background: T.panelSoft, border: `1px solid ${T.jade}50` }}>
+                    {/* Owner, 2026-12-09: a row of narrow boxes says its lines full width under the row, each naming its field. */}
+                    <div>
                     <div className="flex gap-2">
                       <div style={{ width: 68 }}>
                         <Label htmlFor="edit-cat-icon">Emoji</Label>
                         <FocusInput id="edit-cat-icon" value={editIcon.shown} onChange={(e) => editIcon.set(e.target.value)} aria-describedby={describedBy(editLines.icon && elsewhereId("edit-cat-icon"))} />
-                        <ElsewhereLine id={elsewhereId("edit-cat-icon")} text={editLines.icon} />
                       </div>
                       <div className="flex-1">
                         <Label htmlFor="edit-cat-name">Name</Label>
@@ -268,8 +269,10 @@ export default function CategoriesScreen({
                           onKeyDown={(e) => e.key === "Enter" && saveEdit()}
                           aria-describedby={describedBy(editLines.name && elsewhereId("edit-cat-name"))}
                         />
-                        <ElsewhereLine id={elsewhereId("edit-cat-name")} text={editLines.name} />
                       </div>
+                    </div>
+                    <ElsewhereLine id={elsewhereId("edit-cat-icon")} text={named("Emoji", editLines.icon)} />
+                    <ElsewhereLine id={elsewhereId("edit-cat-name")} text={named("Name", editLines.name)} />
                     </div>
                     <div>
                       <Label htmlFor="edit-cat-usual">Usually</Label>

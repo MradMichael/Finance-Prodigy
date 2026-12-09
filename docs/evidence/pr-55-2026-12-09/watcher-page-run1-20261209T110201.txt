@@ -1,0 +1,30 @@
+﻿=== cancel only, touches: none. 30 Backs: 1 reached the page, 0 of them could be stopped, the watcher closed 1 times
+   Back 1: cancel, can be stopped: false | touched lately: false, ever: false
+   Back 1: the watcher closes | touched lately: false, ever: false
+   ... Back 1: the watcher closes | touched lately: false, ever: false
+=== cancel only, touches: first. 30 Backs: 2 reached the page, 1 of them could be stopped, the watcher closed 1 times
+   Back 1: cancel, can be stopped: true | touched lately: true, ever: true
+   Back 2: cancel, can be stopped: false | touched lately: true, ever: true
+   Back 2: the watcher closes | touched lately: true, ever: true
+   ... Back 2: the watcher closes | touched lately: true, ever: true
+=== again only, touches: none. 30 Backs: 30 reached the page, 0 of them could be stopped, the watcher closed 30 times
+   Back 1: cancel, can be stopped: false | touched lately: false, ever: false
+   Back 1: the watcher closes | touched lately: false, ever: false
+   Back 2: cancel, can be stopped: false | touched lately: false, ever: false
+   Back 2: the watcher closes | touched lately: false, ever: false
+   Back 3: cancel, can be stopped: false | touched lately: false, ever: false
+   ... Back 30: the watcher closes | touched lately: false, ever: false
+=== again only, touches: first. 30 Backs: 30 reached the page, 1 of them could be stopped, the watcher closed 30 times
+   Back 1: cancel, can be stopped: true | touched lately: true, ever: true
+   Back 1: the watcher closes | touched lately: true, ever: true
+   Back 2: cancel, can be stopped: false | touched lately: true, ever: true
+   Back 2: the watcher closes | touched lately: true, ever: true
+   Back 3: cancel, can be stopped: false | touched lately: true, ever: true
+   ... Back 30: the watcher closes | touched lately: true, ever: true
+=== cancel and again, touches: first. 30 Backs: 30 reached the page, 1 of them could be stopped, the watcher closed 29 times
+   Back 1: cancel, can be stopped: true | touched lately: true, ever: true
+   Back 2: cancel, can be stopped: false | touched lately: true, ever: true
+   Back 2: the watcher closes | touched lately: true, ever: true
+   Back 3: cancel, can be stopped: false | touched lately: true, ever: true
+   Back 3: the watcher closes | touched lately: true, ever: true
+   ... Back 30: the watcher closes | touched lately: true, ever: true

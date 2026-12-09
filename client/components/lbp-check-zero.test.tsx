@@ -31,6 +31,7 @@ it("the shared check: 0 is never a mistyped amount; L£400 still is; L£500 and 
 
 it("a lira debt correction row at 0 saves from the edit sheet without asking", () => {
   const s = open({ id: "t1", amount: 0, currency: "LBP", bucket: "SAVINGS", description: "Debt correction: Family loan", date: "2026-10-01", paymentMethod: "other", debtId: "d1", debtAdjustment: -300_000 } as StoredTransaction);
+  fireEvent.change(screen.getByLabelText("Description", { exact: true }), { target: { value: "Debt correction: Family loan (fee)" } }); // TODO 151, PR 2: untouched, nothing is written
   s.save();
   expect(screen.queryByRole("dialog", DIALOG)).toBeNull();
   expect(s.onChange).toHaveBeenCalledTimes(1);

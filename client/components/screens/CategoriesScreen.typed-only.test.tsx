@@ -107,14 +107,14 @@ describe("a field typed here and also changed on another device says so under it
     type("edit-cat-name", "Pets");
     expect(anyLine()).toEqual([]);
     merge(withCat({ label: "Animals" }));
-    expect(lineUnder("edit-cat-name")).toEqual(['Changed on another device to "Animals" while you were editing. Saving keeps yours.']);
+    expect(lineUnder("edit-cat-name")).toEqual(['Name: changed on another device to "Animals" while you were editing. Saving keeps yours.']);
   });
 
   it("the emoji, as it is", () => {
     open();
     type("edit-cat-icon", "🐶");
     merge(withCat({ icon: "🐱" }));
-    expect(lineUnder("edit-cat-icon")).toEqual(["Changed on another device to 🐱 while you were editing. Saving keeps yours."]);
+    expect(lineUnder("edit-cat-icon")).toEqual(["Emoji: changed on another device to 🐱 while you were editing. Saving keeps yours."]);
   });
 
   it("a choice: the usual type, by its label, and cleared", () => {
@@ -131,5 +131,20 @@ describe("a field typed here and also changed on another device says so under it
     type("edit-cat-name", "Pets");
     merge(withCat({ label: "Pets", icon: "🐶" }));
     expect(anyLine()).toEqual([]);
+  });
+});
+
+const column = (id: string) => document.querySelector(`label[for="${id}"]`)!.parentElement!;
+const placedUnderRow = (id: string) => {
+  const line = document.getElementById(`${id}-elsewhere`)!;
+  return { inColumn: column(id).contains(line), underRow: line.parentElement!.contains(column(id)) };
+};
+
+describe("under a row of narrow boxes, the lines sit full width under the row, each naming its field (owner, 2026-12-09)", () => {
+  it("Emoji and Name", () => {
+    open();
+    type("edit-cat-icon", "🐶"); type("edit-cat-name", "Pets");
+    merge(withCat({ icon: "🐱", label: "Animals" }));
+    for (const id of ["edit-cat-icon", "edit-cat-name"]) expect(placedUnderRow(id)).toEqual({ inColumn: false, underRow: true });
   });
 });

@@ -42,7 +42,10 @@ it("a correction that raised the debt reads as positive, as the text beside it s
 });
 
 it("saving it unchanged keeps the debt where it is", () => {
-  const { saved } = open();
+  const { field, saved } = open();
+  // TODO 151, PR 2: an untouched Save writes nothing, so a field is typed first; the box typed back as it reads.
+  fireEvent.change(field, { target: { value: "300" } });
+  fireEvent.change(screen.getByLabelText("Description", { exact: true }), { target: { value: "Lender fee" } });
   const { tx, balance } = saved();
   expect(tx.debtAdjustment).toBe(-300);
   expect(balance).toBe(5300);

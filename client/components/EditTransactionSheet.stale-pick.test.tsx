@@ -105,6 +105,7 @@ describe("a pick that leaves the list while the sheet is open", () => {
     change({ ...d, transactions: [plain, receipt("r2", "d1")] });
     expect(shown(list())).toBe("Not a loan");
     expect(screen.getByText(S23)).toBeTruthy();
+    touch(); // TODO 151, PR 2: untouched otherwise, nothing is written
     expect(save().borrowedForDebtId).toBeUndefined();
   });
   it("its debt deleted: Not a loan, a line, no link saved", () => {
@@ -112,6 +113,7 @@ describe("a pick that leaves the list while the sheet is open", () => {
     change({ ...d, debts: [CAR] });
     expect(shown(list())).toBe("Not a loan");
     expect(screen.getByText(S24)).toBeTruthy();
+    touch(); // TODO 151, PR 2: untouched otherwise, nothing is written
     expect(save().borrowedForDebtId).toBeUndefined();
   });
   it("the line goes when another debt is picked, and that one is saved", () => {
@@ -127,6 +129,7 @@ describe("a pick that leaves the list while the sheet is open", () => {
     const { change, save } = open(own, d);
     change({ ...d, debts: [CAR] });
     expect(shown(list())).toBe(S25);
+    touch(); // TODO 151, PR 2: untouched otherwise, nothing is written
     expect(save().borrowedForDebtId).toBe("d1");
   });
 });

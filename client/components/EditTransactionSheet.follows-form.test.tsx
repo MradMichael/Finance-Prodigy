@@ -64,6 +64,7 @@ describe("an amount of 0", () => {
 
   it("a goal correction stored at 0 still saves", () => {
     const s = open(row({ amount: 0, bucket: "SAVINGS", description: "Goal balance correction: Car", goalId: "g1", goalAmount: 100 }));
+    fireEvent.change(s.desc, { target: { value: "Goal balance correction: Car (bank)" } }); // TODO 151, PR 2: untouched, nothing is written
     fireEvent.click(s.save);
     expect(s.saved()?.amount).toBe(0);
   });
@@ -109,7 +110,7 @@ describe("a blank description takes the type's name", () => {
     const form = src("inputpanel/EntrySection.tsx");
     const sheet = src("EditTransactionSheet.tsx");
     expect(form.match(/entryDescription\(txDesc, txBucket\)/g)?.length).toBe(2);
-    expect(sheet).toMatch(/entryDescription\(desc, keptBucket\)/);
+    expect(sheet).toMatch(/entryDescription\(desc\.shown, keptBucket\)/); // TODO 151, PR 2: the description shown
     for (const s of [form, sheet]) expect(s).not.toMatch(/charAt\(0\) \+ \w+\.slice\(1\)\.toLowerCase\(\)/);
   });
 });

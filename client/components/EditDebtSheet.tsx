@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useDialogFocus } from "./useDialogFocus";
 import { useDismiss } from "./useDismiss";
 import type { LocalFinancials, StoredDebt } from "../lib/localData";
@@ -8,7 +8,7 @@ import { derivedDebtBalance, debtPaidSoFar, debtPayoff, buildDebtAdjustmentTx, r
 import { fmtCur } from "./screens/shared";
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, DateFieldDMY } from "./form/Primitives";
-import { useTypedField, elsewhere, elsewhereId, describedBy, ElsewhereLine } from "./form/typedField";
+import { useTypedField, elsewhere, elsewhereId, describedBy, ElsewhereLine, named } from "./form/typedField";
 import { parseAmount, overLimit } from "../lib/amount";
 import { debtEntriesLeftOut, fixFirstSentence } from "../lib/missingEntries";
 import { NotCountedLine } from "./MissingLines";
@@ -88,7 +88,11 @@ export default function EditDebtSheet({
     balance: balanceBox.clash(writes.balance !== undefined) ? elsewhere.money(balanceMissing ? null : balance, cur) : null,
   };
 
+  // Owner, 2026-12-09: Save waits while the opened date is half-typed ("Finish the date to save." under it).
+  const [openedUnfinished, setOpenedUnfinished] = useState(false);
+
   function save() {
+    if (openedUnfinished) return;
     if (!nameNow) return;
     if (Object.values(writes).every((w) => w === undefined)) { onClose(); return; } // nothing changed: nothing written, no edit time
     const own = {
@@ -140,6 +144,8 @@ export default function EditDebtSheet({
             <FocusInput id="edit-debt-name" value={name.shown} onChange={(e) => name.set(e.target.value)} aria-describedby={describedBy(lines.name && elsewhereId("edit-debt-name"))} />
             <ElsewhereLine id={elsewhereId("edit-debt-name")} text={lines.name} />
           </div>
+          {/* Owner, 2026-12-09: a row of narrow boxes says its lines full width under the row, each naming its field. */}
+          <div>
           <div className="grid grid-cols-3 gap-2">
             <div>
               <Label htmlFor="edit-debt-balance">Balance ({debt.currency === "LBP" ? "L£" : "$"})</Label>
@@ -155,18 +161,19 @@ export default function EditDebtSheet({
                 placeholder="0"
                 aria-describedby={describedBy(balanceMissing ? "edit-debt-opening-line" : payoff.paidOff ? "edit-debt-paid-off" : null, leftOut.length > 0 ? "edit-debt-left-out" : null, lines.balance && elsewhereId("edit-debt-balance"))}
               />
-              <ElsewhereLine id={elsewhereId("edit-debt-balance")} text={lines.balance} />
             </div>
             <div>
               <Label htmlFor="edit-debt-apr">APR (%)</Label>
               <FocusInput id="edit-debt-apr" type="number" inputMode="decimal" min="0" step="0.1" value={apr.shown} onChange={(e) => apr.set(e.target.value)} placeholder="0" aria-describedby={describedBy(lines.apr && elsewhereId("edit-debt-apr"))} />
-              <ElsewhereLine id={elsewhereId("edit-debt-apr")} text={lines.apr} />
             </div>
             <div>
               <Label htmlFor="edit-debt-min">Min/mo</Label>
               <MoneyInput id="edit-debt-min" value={min.shown} onChange={min.set} placeholder="0" max={moneyMaxFor(cur, lbpRateOf(financials))} describedBy={describedBy(lines.min && elsewhereId("edit-debt-min"))} />
-              <ElsewhereLine id={elsewhereId("edit-debt-min")} text={lines.min} />
             </div>
+          </div>
+          <ElsewhereLine id={elsewhereId("edit-debt-balance")} text={named("Balance", lines.balance)} />
+          <ElsewhereLine id={elsewhereId("edit-debt-apr")} text={named("APR", lines.apr)} />
+          <ElsewhereLine id={elsewhereId("edit-debt-min")} text={named("Min/mo", lines.min)} />
           </div>
           {leftOut.length > 0 && (
             <div id="edit-debt-left-out" className="px-1 space-y-1">
@@ -190,13 +197,13 @@ export default function EditDebtSheet({
           )}
           <div>
             <Label htmlFor="edit-debt-opened">Opened date (when this debt started)</Label>
-            <DateFieldDMY id="edit-debt-opened" value={opened.shown} onChange={opened.set} describedBy={describedBy(lines.opened && elsewhereId("edit-debt-opened"))} />
+            <DateFieldDMY id="edit-debt-opened" value={opened.shown} onChange={opened.set} onTyping={opened.touch} onUnfinished={setOpenedUnfinished} describedBy={describedBy(lines.opened && elsewhereId("edit-debt-opened"))} />
             <ElsewhereLine id={elsewhereId("edit-debt-opened")} text={lines.opened} />
           </div>
         </div>
 
         <div className="flex gap-2 mt-5">
-          <button onClick={save} disabled={overLimit(min.shown, moneyMaxFor(cur, lbpRateOf(financials))) /* TODO 152, PR C (M9) */} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
+          <button onClick={save} disabled={overLimit(min.shown, moneyMaxFor(cur, lbpRateOf(financials))) /* TODO 152, PR C (M9) */ || openedUnfinished} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
           <button onClick={onClose} className="px-3 py-2 rounded-xl text-sm" style={{ color: T.mute }}>Cancel</button>
         </div>
       </div>

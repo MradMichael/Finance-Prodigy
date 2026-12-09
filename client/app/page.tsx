@@ -120,6 +120,13 @@ export default function Home() {
   type EditTarget = { kind: "transaction" | "debt" | "recurring" | "goal" | "asset"; id: string };
   const [editing, setEditing] = useState<EditTarget | null>(null);
   const handleEdit = (kind: EditTarget["kind"], id: string) => setEditing({ kind, id });
+  // TODO 151, PR 2 (owner, 2026-12-09): an entry deleted or purged (on another device, or here) while its sheet is open is
+  // gone, as an asset removed elsewhere is: the sheet closes, so Save can't write what was typed into the deleted or purged
+  // copy, nor "Add to Recurring" add a payment from it, and it doesn't open again if the entry is restored.
+  // A purged entry keeps its deletion stamp (purgeTransaction), so one check covers both.
+  const liveEntry = (id: string) => financials?.transactions.find((t) => t.id === id && t.deletedAt == null);
+  const editingGone = editing?.kind === "transaction" && financials !== null && !liveEntry(editing.id);
+  useEffect(() => { if (editingGone) setEditing(null); }, [editingGone]);
   // "Record a payment" for a debt -- previously only reachable from
   // InputPanel's Manage tab, now also from DebtsScreen itself.
   const [payingDebtId, setPayingDebtId] = useState<string | null>(null);
@@ -1250,7 +1257,7 @@ export default function Home() {
         ) : null;
       })()}
       {editing?.kind === "transaction" && (() => {
-        const tx = financials.transactions.find((t) => t.id === editing.id);
+        const tx = liveEntry(editing.id);
         return tx ? (
           <EditTransactionSheet transaction={tx} financials={financials} onChange={handleChange} onClose={() => setEditing(null)} />
         ) : null;

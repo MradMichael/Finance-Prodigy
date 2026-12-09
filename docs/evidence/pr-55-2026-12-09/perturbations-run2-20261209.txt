@@ -1,0 +1,45 @@
+F1 Edit entry's Save not off while the date is half-typed: passed 38, failed 2
+   red: a half-typed date isn't replaced by another device's date; Save is off until it's whole, t
+   red: a date picked from the calendar while half-typed fills the boxes, and Save is on again
+F2 Edit goal's Save not off: passed 20, failed 1
+   red: another device's date doesn't replace it; Save is off until it's whole, then saves it
+F3 Edit debt's Save not off: passed 17, failed 1
+   red: another device's opened date doesn't replace it; Save is off until it's whole, then saves 
+F4 Edit recurring's Save not off for the end date: passed 20, failed 1
+   red: the end date: Save is off while it's half-typed; once it's no longer shown (Never), Save i
+F5 Edit recurring's Save not off for the start: passed 20, failed 1
+   red: the start: another device's doesn't replace it; Save is off until it's whole, then saves i
+F6 the trip's Save changes not off: passed 12, failed 2
+   red: the start: another device's doesn't replace it; Save is off until it's whole, then saves i
+   red: the end: the same
+F7 no "Finish the date to save." line: passed 66, failed 3
+   red: another device's date doesn't replace it; Save is off until it's whole, then saves it
+   red: a half-typed date isn't replaced by another device's date; Save is off until it's whole, t
+   red: half-typed: says so, and shows the line under the date, the day box described by it
+F8 not told false when the field leaves the screen: passed 27, failed 2
+   red: the end date: Save is off while it's half-typed; once it's no longer shown (Never), Save i
+   red: gone from the screen while half-typed: says it's no longer unfinished
+F9 whole boxes still counted unfinished (the year's length ignored): passed 7, failed 1
+   red: whole again: says so, and the line empties (it stays on the page)
+F10 the link's line mounted with its text again: passed 39, failed 1
+   red: the recurring link's line is on the page, empty, before anything changes, and the same reg
+F11 Edit debt's Min/mo line back in its column: passed 17, failed 1
+   red: Balance, APR and Min/mo
+F12 Edit goal's Target line without its field's name: passed 19, failed 2
+   red: money: the target
+   red: Emoji and Name, Target and Saved
+F13 Edit recurring's Frequency line without its field's name: passed 19, failed 2
+   red: a choice: the frequency, by its label
+   red: Icon and Name, Amount and Frequency
+F14 Categories' Name line without its field's name: passed 11, failed 1
+   red: text: the name, quoted
+F15 the named line keeps its capital ("Min/mo: Changed"): passed 30, failed 9
+   red: percent: the APR
+   red: money: the minimum
+   red: money: the Balance, when a payment arrives after it was typed
+   red: Balance, APR and Min/mo
+   red: money: the target
+   red: money: Saved, when a contribution arrives after it was typed
+   red: text: the name, quoted
+   red: the emoji, as it is
+   red: Emoji and Name, Target and Saved

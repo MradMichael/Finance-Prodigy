@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTheme } from "../../contexts/ThemeContext";
 import { fmtDate, type Currency } from "../../lib/localData";
 import { isMissing } from "../../lib/amount";
+import { fmtForeign } from "../../lib/foreignCash";
 import { fmtCur } from "../screens/shared";
 
 /**
@@ -16,13 +17,20 @@ import { fmtCur } from "../screens/shared";
  * `base` is the record's value when the field was first typed. If the record has moved from it since, another device changed
  * what was typed over: `clash(writes)` is true while Save would write over it (`writes`: the typed value differs from the
  * record now), and the editor says so under the field (Q1, owner: only then).
+ *
+ * Owner, 2026-12-09: a field counts as touched from the first key, a half-typed date included. A field that reports a value
+ * only once it's whole (the date field) calls `touch` as typing starts: from then it holds what it showed, so a change from
+ * another device never replaces what's being typed.
  */
 export function useTypedField<V, D>(live: V, toDraft: (v: V) => D) {
   const [state, setState] = useState<{ typed: D; base: V } | null>(null);
   return {
     shown: state === null ? toDraft(live) : state.typed,
     typed: state === null ? null : state.typed,
+    /** Typed into, for a field whose own draft can be null (Edit entry's detached parts). */
+    touched: state !== null,
     set: (d: D) => setState((s) => ({ typed: d, base: s === null ? live : s.base })),
+    touch: () => setState((s) => s ?? { typed: toDraft(live), base: live }),
     reset: () => setState(null),
     clash: (writes: boolean) => state !== null && writes && !sameValue(state.base, live),
   };
@@ -50,6 +58,8 @@ export const ELSEWHERE_CHANGED = `Changed on another device while you were editi
 const to = (shown: string) => `Changed on another device to ${shown} while you were editing. ${KEEPS}`;
 export const elsewhere = {
   money: (n: number | null | undefined, currency: Currency) => (isMissing(n ?? null) ? ELSEWHERE_CLEARED : to(fmtCur(n ?? null, currency))),
+  /** A foreign amount (Edit entry's euros received or changed back), in its own currency. */
+  foreign: (n: number | null | undefined, code: string) => (isMissing(n ?? null) ? ELSEWHERE_CLEARED : to(fmtForeign(n ?? null, code))),
   text: (s: string | null | undefined) => (s?.trim() ? to(`"${s}"`) : ELSEWHERE_CLEARED),
   emoji: (s: string | null | undefined) => (s?.trim() ? to(s) : ELSEWHERE_CLEARED),
   date: (iso: string | null | undefined) => (iso ? to(fmtDate(iso)) : ELSEWHERE_CLEARED),
@@ -61,6 +71,12 @@ export const elsewhere = {
     to(endDate ? `end on ${fmtDate(endDate)}` : total ? `end after ${fmtCur(total, currency)} in total` : "never end"),
   changed: () => ELSEWHERE_CHANGED,
 };
+
+/**
+ * Owner, 2026-12-09: under a row of narrow boxes, the lines sit full width under the row, each naming its field: "Min/mo:
+ * changed on another device to $220.00 while you were editing. Saving keeps yours."
+ */
+export const named = (field: string, text: string | null) => (text ? `${field}: ${text.charAt(0).toLowerCase()}${text.slice(1)}` : null);
 
 /** The line's id, from its field's. */
 export const elsewhereId = (fieldId: string) => `${fieldId}-elsewhere`;

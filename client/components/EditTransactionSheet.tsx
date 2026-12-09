@@ -8,7 +8,7 @@ import type { LocalFinancials, StoredTransaction, StoredCard, Currency, PaymentM
 import {
   fmtDate, looksRecurring, buildQuickRecurring, quickRecurringStart, cycleMonthDivergence,
   roundMoney, retagBucketAmount, moneyMaxFor, cycleStartDayOf, edited, saveCard as storeCard, cardRef, rateOn, lbpRateOf,
-  isTransferLeg } from "../lib/localData";
+  isTransferLeg, categoryLabel } from "../lib/localData";
 import { borrowedForPick, BORROWED_TEXT } from "../lib/borrowedFor";
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, DateFieldDMY, CurrencyToggle, PM_OPTIONS, CardPicker } from "./form/Primitives";
@@ -18,6 +18,7 @@ import { foreignCashRole } from "../lib/foreignCash";
 import { looksLikeMistypedLbp, entryDescription } from "../lib/entryGuards";
 import CategoryOptions from "./form/CategoryOptions";
 import { parseAmount, overLimit } from "../lib/amount";
+import { useTypedField, sameValue, elsewhere, elsewhereId, describedBy, ElsewhereLine } from "./form/typedField";
 
 type TxBucket = "NEEDS" | "WANTS" | "SAVINGS" | "INCOME" | "TRANSFER";
 
@@ -38,6 +39,15 @@ type TxBucket = "NEEDS" | "WANTS" | "SAVINGS" | "INCOME" | "TRANSFER";
  * than shared with InputPanel's own add-transaction copy -- it's a simple,
  * fixed-text confirmation gate, not diverging calculation logic (the class
  * of duplication this codebase has actually been burned by).
+ *
+ * TODO 151, PR 2 (owner-approved 2026-12-07): Edit asset's rule, unit by unit (components/form/typedField.tsx). An untouched
+ * field shows the entry as it is now (`transaction` is the page's current one); Save writes only the units typed that differ
+ * from the entry at Save, and with nothing changed writes nothing and stamps nothing. Each captured its field at opening, and
+ * Save wrote every one back and stamped, so a change the fetch brought while the sheet was open was silently undone.
+ * Units: the amount with its currency; the type with its direction; the payment method with its card and note; and the
+ * linked parts, each one unit (the safety-net portion, the debt link with its correction, the recurring link, "borrowed
+ * for"). A field typed here and also changed on another device says so under it (Q1). A field counts as touched from the
+ * first key, a half-typed date included (owner, 2026-12-09).
  */
 export default function EditTransactionSheet({
   transaction, financials, onChange, onClose,
@@ -56,7 +66,6 @@ export default function EditTransactionSheet({
   // it received (session 19: reimbursement-shaped, not income), with no
   // direction to choose. Enforced when saving, not only on screen.
   const fxRole = foreignCashRole(transaction);
-  const [fxAmt, setFxAmt] = useState(transaction.fx ? String(transaction.fx.amount) : "");
   const cards = financials.cards ?? [];
   function saveCard(type: StoredCard["type"], last4: string): StoredCard | null {
     // Plan H 5c: the shared saveCard; the same card typed twice is reused.
@@ -80,55 +89,61 @@ export default function EditTransactionSheet({
     { value: "TRANSFER", label: "Transfer", icon: "🔁", color: T.mute },
   ];
 
-  // 2.4.56 -- amt is always a magnitude (non-negative), even for an
+  // 2.4.56 -- the amount box is always a magnitude (non-negative), even for an
   // existing TRANSFER transaction's own negative amount, matching every
   // other bucket. MoneyInput strips any "-" the user types, so a signed
   // value could never be re-entered by hand once touched -- direction is
-  // tracked separately (transferGained) and only combined back into a
-  // signed number at commit(), never stored in the typed field itself.
+  // tracked separately (the type's `gained`) and only combined back into a
+  // signed number on Save, never stored in the typed field itself.
   // TODO 152, PR B: a missing amount starts the box empty (never "0" or "NaN"); Save waits for one to be typed.
-  const [amt,        setAmt]        = useState(transaction.amount === null ? "" : String(Math.abs(transaction.amount)));
-  const [transferGained, setTransferGained] = useState<boolean>(transaction.amount === null || transaction.amount >= 0);
-  const [desc,       setDesc]       = useState(transaction.description);
-  const [date,       setDate]       = useState(transaction.date);
-  const [bucket,     setBucket]     = useState<TxBucket>(transaction.bucket);
-  const [category,   setCategory]   = useState<string>(transaction.category ?? "");
+  const liveCurrency: Currency = transaction.currency ?? "USD";
+  const money    = useTypedField({ amount: transaction.amount, currency: liveCurrency },
+    (v) => ({ amount: v.amount === null ? "" : String(Math.abs(v.amount)), currency: v.currency }));
+  const liveGained = transaction.amount === null || transaction.amount >= 0;
+  const kind     = useTypedField({ bucket: transaction.bucket as TxBucket, gained: liveGained }, (v) => v);
+  const desc     = useTypedField(transaction.description, (v) => v);
+  const date     = useTypedField(transaction.date, (v) => v);
+  const category = useTypedField(transaction.category ?? "", (v) => v);
   // Travel slice 2 (merged in session 19, 15d791f): the trip this row belongs to; a tag whose trip is gone shows as none.
   const trips = financials.trips ?? [];
-  const [tripId,     setTripId]     = useState<string>(trips.some((x) => x.id === transaction.tripId) ? transaction.tripId! : "");
-  const [currency,   setCurrency]   = useState<Currency>(transaction.currency ?? "USD");
-  const [payMethod,  setPayMethod]  = useState<PaymentMethod>(transaction.paymentMethod ?? "cash");
-  const [payNote,    setPayNote]    = useState(transaction.paymentNote ?? "");
-  const [cardId,     setCardId]     = useState<string | null>(transaction.cardId ?? null);
+  const trip     = useTypedField(transaction.tripId, (v) => (v && trips.some((x) => x.id === v) ? v : ""));
+  const payment  = useTypedField({ method: (transaction.paymentMethod ?? "cash") as PaymentMethod, cardId: transaction.cardId ?? null, note: transaction.paymentNote ?? "" }, (v) => v);
+  const fx       = useTypedField(transaction.fx ? transaction.fx.amount : null, (v) => (v === null ? "" : String(v)));
   // 2.4.32/2.6.3c: tri-state, undefined = never linked (nothing to show),
   // a real value = still linked (show it, offer Detach), null = deliberately
   // detached (this session's edit) -- see StoredTransaction's own comment.
-  const [cycleDate,  setCycleDate]  = useState<string | null | undefined>(transaction.cycleDate);
-  const [efAmount,   setEfAmount]   = useState<string | null | undefined>(
-    transaction.efAmount == null ? transaction.efAmount : String(
-      // CUR-05 (plan J): at the entry's own day's rate, as it was entered; today's rate showed another figure.
-      transaction.currency === "LBP" ? roundMoney(transaction.efAmount * rateOn(financials, transaction.date)) : transaction.efAmount
-    )
-  );
-  const [debtId,          setDebtId]          = useState<string | undefined>(transaction.debtId);
-  // TODO 139: "Linked debt" shows the debt it saves too: one that was deleted is listed, not shown as "Not linked".
-  const [ownLinkedId] = useState<string | undefined>(transaction.debtId);
-  const goneLinkedIds = [...new Set([ownLinkedId, debtId])].filter((id): id is string => !!id && !financials.debts.some((d) => d.id === id));
-  // DI-02: the field reads as its help text says ("Positive increases the
+  const link     = useTypedField(transaction.cycleDate, (v) => v);
+  // CUR-05 (plan J): the safety-net portion at the entry's own day's rate, as it was entered; today's rate showed another figure.
+  const efText = (usd: number | null | undefined) =>
+    usd == null ? usd : String(transaction.currency === "LBP" ? roundMoney(usd * rateOn(financials, transaction.date)) : usd);
+  const ef       = useTypedField(transaction.efAmount, efText);
+  // DI-02: the correction reads as its help text says ("Positive increases the
   // debt"), the reverse of the stored sign (derivedDebtBalance subtracts
   // debtAdjustment, so a negative one raises the debt; Edit Debt stores
   // current - entered). Shown negated here, negated back on save.
-  const [debtAdjustment,  setDebtAdjustment]  = useState<string | null | undefined>(
-    transaction.debtAdjustment == null ? transaction.debtAdjustment : String(0 - transaction.debtAdjustment)
-  );
-  const [lbpConfirmAmount, setLbpConfirmAmount] = useState<number | null>(null);
+  const debt     = useTypedField({ debtId: transaction.debtId, adj: transaction.debtAdjustment },
+    (v) => ({ debtId: v.debtId, adj: v.adj == null ? v.adj : String(0 - v.adj) }));
   // Session 68's plan, step C (owner approved, session 69): "Money borrowed for", on a Transfer that gained (not a
   // foreign-cash row, not one leg of a transfer). Cleared on save if the row stops being one.
-  // TODO 139 (owner, session 69's follow-ups): what the list shows is what is saved. The entry's own debt (as it was when the
-  // sheet opened) is always listed; a pick that leaves the list while the sheet is open isn't saved.
-  const [borrowedPick, setBorrowedPick] = useState(transaction.borrowedForDebtId ?? "");
-  const [ownDebtId] = useState(transaction.borrowedForDebtId ?? "");
-  const borrowed = borrowedForPick(borrowedPick, financials.debts, financials.transactions, { txId: transaction.id, debtId: ownDebtId });
+  const borrowedFor = useTypedField(transaction.borrowedForDebtId ?? "", (v) => v);
+
+  const amt = money.shown.amount;
+  const currency = money.shown.currency;
+  const bucket = kind.shown.bucket;
+  const transferGained = kind.shown.gained;
+  const payMethod = payment.shown.method, cardId = payment.shown.cardId, payNote = payment.shown.note;
+  const cycleDate = link.shown;
+  const efAmount = ef.shown;
+  const debtId = debt.shown.debtId, debtAdjustment = debt.shown.adj;
+
+  // TODO 139: "Linked debt" lists the debt it saves too: one that was deleted is listed, not shown as "Not linked". The
+  // entry's own debt is the entry's as it is now (TODO 151), and the pick.
+  const goneLinkedIds = [...new Set([transaction.debtId, debtId])].filter((id): id is string => !!id && !financials.debts.some((d) => d.id === id));
+  const [lbpConfirmAmount, setLbpConfirmAmount] = useState<number | null>(null);
+  // TODO 139 (owner, session 69's follow-ups): what the list shows is what is saved. The entry's own debt (as the entry has
+  // it now, TODO 151) is always listed; a pick that leaves the list while the sheet is open isn't saved.
+  const ownDebtId = transaction.borrowedForDebtId ?? "";
+  const borrowed = borrowedForPick(borrowedFor.shown, financials.debts, financials.transactions, { txId: transaction.id, debtId: ownDebtId });
   const isLeg = isTransferLeg(transaction, financials.transactions);
   const sheetRef = useRef<HTMLDivElement>(null);
   useDialogFocus(sheetRef, true, onClose); // A11Y-02: a named modal dialog, focus in and back; U8 (session 32): Escape closes it
@@ -138,30 +153,28 @@ export default function EditTransactionSheet({
   // A transfer, like income, doesn't fit "convert to a recurring bill" --
   // StoredRecurring.bucket stays NEEDS/WANTS/SAVINGS only (2.4.55).
   const showRecurringNudge = bucket !== "INCOME" && bucket !== "TRANSFER"
-    && cycleKeyForISO(date, startDay) === currentCycleKey(new Date(), startDay)
-    && looksRecurring(desc, date, financials.transactions.filter((t) => t.id !== transaction.id), financials.recurring ?? [], startDay);
+    && cycleKeyForISO(date.shown, startDay) === currentCycleKey(new Date(), startDay)
+    && looksRecurring(desc.shown, date.shown, financials.transactions.filter((t) => t.id !== transaction.id), financials.recurring ?? [], startDay);
 
   // 2.4.56 -- picking a new bucket here used to just relabel the
   // transaction, leaving TRANSFER's signed amount however it happened to be
   // typed under its old (always-non-negative) bucket. retagBucketAmount
-  // decides the correct DIRECTION for the transition (amt itself, a
+  // decides the correct DIRECTION for the transition (the amount itself, a
   // magnitude, never changes -- the function never alters magnitude, only
   // sign) -- so the picker is safe by construction, no separate "guided
   // retag" surface needed, matching its own original design (see the
   // TRANSFER entry's comment above).
   function selectBucket(newBucket: TxBucket) {
     const magnitude = parseAmount(amt);
-    if (magnitude !== null) {
-      const currentSigned = bucket === "TRANSFER" && !transferGained ? -magnitude : magnitude;
-      setTransferGained(retagBucketAmount(bucket, newBucket, currentSigned) >= 0);
-    }
-    setBucket(newBucket);
+    const gained = magnitude === null ? transferGained
+      : retagBucketAmount(bucket, newBucket, bucket === "TRANSFER" && !transferGained ? -magnitude : magnitude) >= 0;
+    kind.set({ bucket: newBucket, gained });
   }
 
   function convertToRecurring() {
     // Session 62 (TODO 117): one month after the latest payment of this bill, this one (as dated on screen) included.
-    const start = quickRecurringStart(desc, financials.transactions.filter((t) => t.id !== transaction.id), date);
-    const rec = buildQuickRecurring(desc, amt, currency, bucket === "INCOME" || bucket === "TRANSFER" ? "NEEDS" : bucket, category, start);
+    const start = quickRecurringStart(desc.shown, financials.transactions.filter((t) => t.id !== transaction.id), date.shown);
+    const rec = buildQuickRecurring(desc.shown, amt, currency, bucket === "INCOME" || bucket === "TRANSFER" ? "NEEDS" : bucket, category.shown, start);
     if (!rec) return;
     update({ recurring: [...(financials.recurring ?? []), edited(rec)] });
   }
@@ -173,7 +186,7 @@ export default function EditTransactionSheet({
   // Transfer) the link is shown only when the row already has one: a wrong link stays visible and can be removed
   // (session 68's H2: an Income entry linked to its own loan read the debt as paid off).
   const showLinkedDebt = !(bucket === "INCOME" || loanable) || transaction.debtId != null;
-  const fxAmtNum = parseAmount(fxAmt) ?? 0;
+  const fxAmtNum = parseAmount(fx.shown) ?? 0;
 
   // D-a (owner, session 56): as the entry form, an amount of 0 is refused and Save is disabled until there is one.
   // A row stored at 0 on purpose (a debt, safety net or goal correction: amount 0, the change in its own field)
@@ -181,50 +194,100 @@ export default function EditTransactionSheet({
   const amountOk = (n: number | null): n is number => n !== null && (n > 0 || (transaction.amount === 0 && n === 0));
   // TODO 152, PR C (M9): and no box past its limit, until it's left and cut.
   const boxMax = moneyMaxFor(currency, lbpRateOf(financials));
-  const canSave = amountOk(parseAmount(amt)) && !overLimit(amt, boxMax) && !overLimit(fxAmt, moneyMaxFor("USD", lbpRateOf(financials)))
-    && !(efAmount != null && overLimit(efAmount, boxMax, true)) && !(debtAdjustment != null && overLimit(debtAdjustment, boxMax, true));
+  // Owner, 2026-12-09: and not while the date is half-typed ("Finish the date to save." under it).
+  const [dateUnfinished, setDateUnfinished] = useState(false);
+  const canSave = amountOk(parseAmount(amt)) && !overLimit(amt, boxMax) && !overLimit(fx.shown, moneyMaxFor("USD", lbpRateOf(financials)))
+    && !(efAmount != null && overLimit(efAmount, boxMax, true)) && !(debtAdjustment != null && overLimit(debtAdjustment, boxMax, true))
+    && !dateUnfinished;
+
+  // What Save would write, unit by unit. A unit not typed isn't in it, so the entry keeps it as it is now.
+  const amtNum = parseAmount(amt);
+  // Model 2: an exchange stays spending; a change-back stays a TRANSFER that gained (session 19).
+  const keptBucket: TxBucket = fxRole === "exchange" ? (isSpending(bucket) ? bucket : transaction.bucket) : fxRole === "back" ? "TRANSFER" : bucket;
+  const keptGained = transferGained || fxRole === "back";
+  // 2.4.56 -- the amount box is a magnitude; TRANSFER is the one bucket whose stored amount is signed (see retagBucketAmount's own doc comment).
+  const signedAmt = amtNum === null ? null : keptBucket === "TRANSFER" && !keptGained ? -amtNum : amtNum;
+  const writesDate = date.touched && date.shown !== transaction.date;
+  const writesCurrency = money.touched && currency !== liveCurrency;
+  // The portion in dollars from the figure shown, at the day's rate (CUR-05). Untouched, it's kept as the entry has it, unless
+  // the date or the currency is written: then it's worked out again from the figure shown, as before.
+  const efFrom = (text: string | null | undefined) =>
+    text == null ? text : roundMoney(currency === "LBP" ? (parseAmount(text) ?? 0) / rateOn(financials, date.shown) : (parseAmount(text) ?? 0));
+  const efMoved = ef.touched && !sameValue(ef.typed, efText(transaction.efAmount));
+  const { cardId: resolvedCardId, cardLabel: resolvedCardLabel } = cardRef(cards, payMethod, cardId);
+  const loanableNext = keptBucket === "TRANSFER" && signedAmt !== null && signedAmt > 0 && !fxRole && !isLeg;
+  const next: Partial<StoredTransaction> = {
+    ...(money.touched || kind.touched ? { amount: signedAmt } : {}),
+    ...(money.touched ? { currency } : {}),
+    ...(kind.touched ? { bucket: keptBucket } : {}),
+    ...(desc.touched ? { description: entryDescription(desc.shown, keptBucket) } : {}), // D-a: blank takes the type's name
+    ...(date.touched ? { date: date.shown } : {}),
+    ...(category.touched ? { category: category.shown || undefined } : {}),
+    // Travel slice 2: a tag whose trip is gone shows as none and is kept.
+    ...(trip.touched ? { tripId: trip.shown || (transaction.tripId && !trips.some((x) => x.id === transaction.tripId) ? transaction.tripId : undefined) } : {}),
+    ...(payment.touched ? {
+      paymentMethod: payMethod,
+      paymentNote: payMethod === "other" && payNote.trim() ? payNote.trim() : undefined,
+      cardId: resolvedCardId, cardLabel: resolvedCardLabel,
+    } : {}),
+    ...(fx.touched && transaction.fx ? { fx: { ...transaction.fx, amount: roundMoney(fxAmtNum) } } : {}),
+    ...(link.touched ? { cycleDate } : {}),
+    ...(efMoved || writesDate || writesCurrency ? { efAmount: efFrom(efAmount) } : {}),
+    ...(debt.touched ? { debtId, debtAdjustment: debtAdjustment == null ? debtAdjustment : roundMoney(0 - (parseAmount(debtAdjustment) ?? 0)) } : {}), // DI-02: back to the stored sign
+    ...(borrowedFor.touched || kind.touched || money.touched ? { borrowedForDebtId: loanableNext && borrowed.value ? borrowed.value : undefined } : {}),
+  };
+  const differs = (...keys: (keyof StoredTransaction)[]) => keys.some((k) => k in next && !sameValue(next[k], transaction[k]));
+  const writes = {
+    money: money.touched && amtNum !== null && (amtNum !== (transaction.amount === null ? null : Math.abs(transaction.amount)) || currency !== liveCurrency),
+    kind: kind.touched && (keptBucket !== transaction.bucket || (keptBucket === "TRANSFER" && keptGained !== liveGained)),
+    desc: desc.touched && differs("description"),
+    date: writesDate,
+    category: category.touched && differs("category"),
+    trip: trip.touched && differs("tripId"),
+    payment: payment.touched && differs("paymentMethod", "paymentNote", "cardId", "cardLabel"),
+    fx: fx.touched && differs("fx"),
+    link: link.touched && differs("cycleDate"),
+    ef: ef.touched && differs("efAmount"),
+    debt: debt.touched && differs("debtId", "debtAdjustment"),
+    borrowed: borrowedFor.touched && differs("borrowedForDebtId"),
+  };
+  const bucketLabel = (b: TxBucket) => TX_BUCKETS.find((x) => x.value === b)?.label ?? b;
+  const debtName = (id: string | undefined) => (id ? financials.debts.find((d) => d.id === id)?.name ?? BORROWED_TEXT.deletedDebt : null);
+  const payLabel = (method: PaymentMethod, card: string | null | undefined, note: string, label?: string) =>
+    method === "card" ? (cards.find((c) => c.id === card)?.label ?? label ?? "Card")
+      : method === "other" && note.trim() ? note.trim()
+      : PM_OPTIONS.find((p) => p.value === method)?.label ?? method;
+  const lines = {
+    money: money.clash(writes.money) ? elsewhere.money(transaction.amount === null ? null : Math.abs(transaction.amount), liveCurrency) : null,
+    kind: kind.clash(writes.kind) ? elsewhere.choice(transaction.bucket !== bucket ? bucketLabel(transaction.bucket) : liveGained ? "Pool gained this" : "Pool lost this") : null,
+    desc: desc.clash(writes.desc) ? elsewhere.text(transaction.description) : null,
+    date: date.clash(writes.date) ? elsewhere.date(transaction.date) : null,
+    category: category.clash(writes.category) ? elsewhere.choice(transaction.category ? categoryLabel(transaction.category, financials.customCategories) : "No category") : null,
+    trip: trip.clash(writes.trip) ? elsewhere.choice(trips.find((x) => x.id === transaction.tripId)?.name ?? "No trip") : null,
+    payment: payment.clash(writes.payment) ? elsewhere.choice(payLabel(transaction.paymentMethod ?? "cash", transaction.cardId, transaction.paymentNote ?? "", transaction.cardLabel)) : null,
+    fx: fx.clash(writes.fx) && transaction.fx ? elsewhere.foreign(transaction.fx.amount, transaction.fx.code) : null,
+    link: link.clash(writes.link) ? elsewhere.date(transaction.cycleDate) : null,
+    ef: ef.clash(writes.ef) ? elsewhere.money(transaction.efAmount == null ? null : Number(efText(transaction.efAmount)), liveCurrency) : null,
+    debt: debt.clash(writes.debt) ? (transaction.debtId !== debtId ? elsewhere.choice(debtName(transaction.debtId) ?? "Not linked")
+      : elsewhere.money(transaction.debtAdjustment == null ? null : 0 - transaction.debtAdjustment, liveCurrency)) : null,
+    borrowed: borrowedFor.clash(writes.borrowed) ? elsewhere.choice(debtName(transaction.borrowedForDebtId) ?? "Not a loan") : null,
+  };
+  const line = (key: keyof typeof lines, fieldId: string) => (lines[key] ? elsewhereId(fieldId) : null);
 
   function save() {
+    if (dateUnfinished) return;
     if (fxRole && !(fxAmtNum > 0)) return;
-    const amtNum = parseAmount(amt);
-    if (!amountOk(amtNum) || !date) return;
+    if (!amountOk(amtNum) || !date.shown) return;
     if (looksLikeMistypedLbp(amtNum, currency)) { setLbpConfirmAmount(amtNum); return; }
     commit();
   }
 
   function commit() {
-    const amtNum = parseAmount(amt);
-    if (!amountOk(amtNum) || !date) return;
-    const { cardId: resolvedCardId, cardLabel: resolvedCardLabel } = cardRef(cards, payMethod, cardId);
-    const efAmountUSD = efAmount == null ? efAmount : roundMoney(
-      currency === "LBP"
-        ? (parseAmount(efAmount) ?? 0) / rateOn(financials, date) // CUR-05 (plan J): the entry's own day
-        : (parseAmount(efAmount) ?? 0)
-    );
-    const debtAdjustmentNum = debtAdjustment == null ? debtAdjustment
-      : roundMoney(0 - (parseAmount(debtAdjustment) ?? 0)); // DI-02: back to the stored sign
-    // 2.4.56 -- amtNum is a magnitude; TRANSFER is the one bucket whose
-    // stored amount is signed (see retagBucketAmount's own doc comment).
+    if (!amountOk(amtNum) || !date.shown) return;
     if (fxRole && !(fxAmtNum > 0)) return;
-    // Model 2: an exchange stays spending; a change-back stays a TRANSFER that gained (session 19).
-    const keptBucket: TxBucket = fxRole === "exchange" ? (isSpending(bucket) ? bucket : transaction.bucket) : fxRole === "back" ? "TRANSFER" : bucket;
-    const signedAmt = keptBucket === "TRANSFER" ? (transferGained || fxRole === "back" ? amtNum : -amtNum) : amtNum;
+    if (!differs(...(Object.keys(next) as (keyof StoredTransaction)[]))) { onClose(); return; } // nothing changed: nothing written, no edit time
     update({
-      transactions: financials.transactions.map((t) => t.id !== transaction.id ? t : {
-        ...t, amount: signedAmt, description: entryDescription(desc, keptBucket), // D-a: blank takes the type's name
-        date, bucket: keptBucket, category: category || undefined, currency,
-        ...(t.fx ? { fx: { ...t.fx, amount: roundMoney(fxAmtNum) } } : {}),
-        paymentMethod: payMethod,
-        paymentNote: payMethod === "other" && payNote.trim() ? payNote.trim() : undefined,
-        cardId: resolvedCardId, cardLabel: resolvedCardLabel,
-        ...(tripId ? { tripId } : transaction.tripId && !trips.some((x) => x.id === transaction.tripId) ? {} : { tripId: undefined }),
-        cycleDate,
-        efAmount: efAmountUSD,
-        debtId,
-        debtAdjustment: debtAdjustmentNum,
-        borrowedForDebtId: keptBucket === "TRANSFER" && signedAmt > 0 && !fxRole && !isLeg && borrowed.value ? borrowed.value : undefined,
-        updatedAt: new Date().toISOString(),
-      }),
+      transactions: financials.transactions.map((t) => t.id !== transaction.id ? t : { ...t, ...next, updatedAt: new Date().toISOString() }),
     });
     onClose();
   }
@@ -255,24 +318,28 @@ export default function EditTransactionSheet({
           <div className="grid grid-cols-1 gap-2">
             <div>
               <Label htmlFor="edit-tx-amount">Amount</Label>
-              <MoneyInput id="edit-tx-amount" value={amt} onChange={setAmt} placeholder="0" max={moneyMaxFor(currency, lbpRateOf(financials))} />
+              <MoneyInput id="edit-tx-amount" value={amt} onChange={(v) => money.set({ ...money.shown, amount: v })} placeholder="0" max={boxMax} describedBy={describedBy(line("money", "edit-tx-amount"))} />
+              <ElsewhereLine id={elsewhereId("edit-tx-amount")} text={lines.money} />
             </div>
             <div>
               <Label htmlFor="edit-tx-date">Date</Label>
-              <DateFieldDMY id="edit-tx-date" value={date} onChange={setDate} />
-              {transaction.goalId && <FutureDateNote date={date} />}
+              <DateFieldDMY id="edit-tx-date" value={date.shown} onChange={date.set} onTyping={date.touch} onUnfinished={setDateUnfinished} describedBy={describedBy(line("date", "edit-tx-date"))} />
+              <ElsewhereLine id={elsewhereId("edit-tx-date")} text={lines.date} />
+              {transaction.goalId && <FutureDateNote date={date.shown} />}
             </div>
           </div>
           {/* Foreign cash, model 2: the euros (labels approved, session 19). */}
           {fxRole && (
             <div>
               <Label htmlFor="edit-tx-fx">{fxRole === "exchange" ? "Amount received" : "Amount changed back"}</Label>
-              <MoneyInput id="edit-tx-fx" value={fxAmt} onChange={setFxAmt} placeholder="0" max={moneyMaxFor("USD", lbpRateOf(financials))} />
+              <MoneyInput id="edit-tx-fx" value={fx.shown} onChange={fx.set} placeholder="0" max={moneyMaxFor("USD", lbpRateOf(financials))} describedBy={describedBy(line("fx", "edit-tx-fx"))} />
+              <ElsewhereLine id={elsewhereId("edit-tx-fx")} text={lines.fx} />
             </div>
           )}
           <div>
             <Label htmlFor="edit-tx-desc">Description</Label>
-            <FocusInput id="edit-tx-desc" value={desc} onChange={(e) => setDesc(e.target.value)} />
+            <FocusInput id="edit-tx-desc" value={desc.shown} onChange={(e) => desc.set(e.target.value)} aria-describedby={describedBy(line("desc", "edit-tx-desc"))} />
+            <ElsewhereLine id={elsewhereId("edit-tx-desc")} text={lines.desc} />
             {showRecurringNudge && (
               <div className="mt-2 rounded-xl px-3 py-2.5 flex items-center justify-between gap-2" style={{ background: T.brass + "14", border: `1px solid ${T.brass}30` }}>
                 <p className="text-[11px]" style={{ color: T.brass }}>You&apos;ve logged this before in another month. Looks recurring.</p>
@@ -287,18 +354,23 @@ export default function EditTransactionSheet({
               </div>
             )}
           </div>
-          {fxRole !== "back" && <div className="grid grid-cols-2 gap-1.5">
-            {TX_BUCKETS.filter((bkt) => fxRole !== "exchange" || isSpending(bkt.value)).map((bkt) => (
-              <button key={bkt.value} onClick={() => selectBucket(bkt.value)}
-                className="py-1.5 rounded-lg text-[10px] font-medium transition-all"
-                style={{ background: bucket === bkt.value ? bkt.color + "22" : T.ink, border: `1px solid ${bucket === bkt.value ? bkt.color : T.line}`, color: bucket === bkt.value ? bkt.color : T.mute }}>
-                {bkt.icon} {bkt.label}
-              </button>
-            ))}
+          {/* TODO 151: each line sits inside its field's own wrapper, so an empty one takes no room in this spaced column. */}
+          {fxRole !== "back" && <div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {TX_BUCKETS.filter((bkt) => fxRole !== "exchange" || isSpending(bkt.value)).map((bkt) => (
+                <button key={bkt.value} onClick={() => selectBucket(bkt.value)}
+                  aria-describedby={describedBy(line("kind", "edit-tx-type"))}
+                  className="py-1.5 rounded-lg text-[10px] font-medium transition-all"
+                  style={{ background: bucket === bkt.value ? bkt.color + "22" : T.ink, border: `1px solid ${bucket === bkt.value ? bkt.color : T.line}`, color: bucket === bkt.value ? bkt.color : T.mute }}>
+                  {bkt.icon} {bkt.label}
+                </button>
+              ))}
+            </div>
+            <ElsewhereLine id={elsewhereId("edit-tx-type")} text={lines.kind} />
           </div>}
           {bucket === "TRANSFER" && !fxRole && (
             <div className="space-y-1.5">
-              {/* 2.4.56 -- amt above is always a magnitude; direction is this
+              {/* 2.4.56 -- the amount above is always a magnitude; direction is this
                   explicit toggle, never a typed sign (MoneyInput strips any
                   "-" the user enters, so a signed field could never hold
                   one on re-edit). selectBucket already set a sensible
@@ -306,12 +378,14 @@ export default function EditTransactionSheet({
                   user override it, e.g. a same-moment transfer entered on
                   the destination side instead of the source. */}
               <div className="grid grid-cols-2 gap-1.5">
-                <button type="button" onClick={() => setTransferGained(true)} aria-pressed={transferGained}
+                <button type="button" onClick={() => kind.set({ ...kind.shown, gained: true })} aria-pressed={transferGained}
+                  aria-describedby={describedBy(line("kind", "edit-tx-type"))}
                   className="py-1.5 rounded-lg text-[10px] font-medium transition-all"
                   style={{ background: transferGained ? T.jade + "22" : T.ink, border: `1px solid ${transferGained ? T.jade : T.line}`, color: transferGained ? T.jade : T.mute }}>
                   📥 Pool gained this
                 </button>
-                <button type="button" onClick={() => setTransferGained(false)} aria-pressed={!transferGained}
+                <button type="button" onClick={() => kind.set({ ...kind.shown, gained: false })} aria-pressed={!transferGained}
+                  aria-describedby={describedBy(line("kind", "edit-tx-type"))}
                   className="py-1.5 rounded-lg text-[10px] font-medium transition-all"
                   style={{ background: !transferGained ? T.coral + "22" : T.ink, border: `1px solid ${!transferGained ? T.coral : T.line}`, color: !transferGained ? T.coral : T.mute }}>
                   📤 Pool lost this
@@ -326,8 +400,8 @@ export default function EditTransactionSheet({
                   <select
                     id="edit-tx-borrowed-for"
                     value={borrowed.value}
-                    onChange={(e) => setBorrowedPick(e.target.value)}
-                    aria-describedby={borrowed.line ? "edit-tx-borrowed-line" : undefined}
+                    onChange={(e) => borrowedFor.set(e.target.value)}
+                    aria-describedby={describedBy(borrowed.line && "edit-tx-borrowed-line", line("borrowed", "edit-tx-borrowed-for"))}
                     className="w-full rounded-lg px-2 py-1.5 text-[10px]"
                     style={{ background: T.ink, border: `1px solid ${T.line}`, color: T.text, outline: "none", colorScheme: "dark" }}
                   >
@@ -340,48 +414,64 @@ export default function EditTransactionSheet({
                   {borrowed.line && (
                     <p id="edit-tx-borrowed-line" role="status" className="text-[11px] mt-1.5 px-1 font-medium" style={{ color: T.brass }}>{borrowed.line}</p>
                   )}
+                  <ElsewhereLine id={elsewhereId("edit-tx-borrowed-for")} text={lines.borrowed} />
                 </div>
               )}
             </div>
           )}
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            aria-label="Category"
-            className="w-full rounded-lg px-2 py-1.5 text-[10px]"
-            style={{ background: T.ink, border: `1px solid ${T.line}`, color: T.text, outline: "none", colorScheme: "dark" }}
-          >
-            <option value="">No category</option>
-            <CategoryOptions customCategories={financials.customCategories} />
-          </select>
+          <div>
+            <select
+              id="edit-tx-category"
+              value={category.shown}
+              onChange={(e) => category.set(e.target.value)}
+              aria-label="Category"
+              aria-describedby={describedBy(line("category", "edit-tx-category"))}
+              className="w-full rounded-lg px-2 py-1.5 text-[10px]"
+              style={{ background: T.ink, border: `1px solid ${T.line}`, color: T.text, outline: "none", colorScheme: "dark" }}
+            >
+              <option value="">No category</option>
+              <CategoryOptions customCategories={financials.customCategories} />
+            </select>
+            <ElsewhereLine id={elsewhereId("edit-tx-category")} text={lines.category} />
+          </div>
           {/* Travel slice 2 (merged in session 19, 15d791f): labels approved in session 17. */}
           {trips.length > 0 && (
-            <select value={tripId} onChange={(e) => setTripId(e.target.value)} aria-label="Trip"
-              className="w-full rounded-lg px-2 py-1.5 text-[10px]"
-              style={{ background: T.ink, border: `1px solid ${T.line}`, color: T.text, outline: "none", colorScheme: "dark" }}>
-              <option value="">No trip</option>
-              {trips.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-            </select>
+            <div>
+              <select id="edit-tx-trip" value={trip.shown} onChange={(e) => trip.set(e.target.value)} aria-label="Trip"
+                aria-describedby={describedBy(line("trip", "edit-tx-trip"))}
+                className="w-full rounded-lg px-2 py-1.5 text-[10px]"
+                style={{ background: T.ink, border: `1px solid ${T.line}`, color: T.text, outline: "none", colorScheme: "dark" }}>
+                <option value="">No trip</option>
+                {trips.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+              </select>
+              <ElsewhereLine id={elsewhereId("edit-tx-trip")} text={lines.trip} />
+            </div>
           )}
           {(<>
-          <CurrencyToggle value={currency} onChange={setCurrency} />
+          <CurrencyToggle value={currency} onChange={(c) => money.set({ ...money.shown, currency: c })} />
           <div>
             <div className="grid grid-cols-3 gap-1.5 mb-1.5">
               {PM_OPTIONS.map((p) => (
                 <button key={p.value} type="button"
-                  onClick={() => { setPayMethod(p.value); setCardId(null); }}
+                  onClick={() => payment.set({ ...payment.shown, method: p.value, cardId: null })}
                   aria-pressed={payMethod === p.value}
+                  aria-describedby={describedBy(line("payment", "edit-tx-payment"))}
                   className="py-1.5 rounded-lg text-[10px] font-medium transition-all"
                   style={{ background: payMethod === p.value ? T.jade + "22" : T.ink, border: `1px solid ${payMethod === p.value ? T.jade : T.line}`, color: payMethod === p.value ? T.jade : T.mute }}
                 >{p.icon} {p.label}</button>
               ))}
             </div>
             {payMethod === "card" && (
-              <CardPicker cardId={cardId} onCardIdChange={setCardId} cards={cards} onSaveCard={saveCard} />
+              <CardPicker cardId={cardId} onCardIdChange={(id) => payment.set({ ...payment.shown, cardId: id })} cards={cards} onSaveCard={saveCard} />
             )}
             {payMethod === "other" && (
-              <FocusInput value={payNote} onChange={(e) => setPayNote(e.target.value)} placeholder="Who paid or how?" />
+              <FocusInput value={payNote} onChange={(e) => payment.set({ ...payment.shown, note: e.target.value })} placeholder="Who paid or how?" />
             )}
+            <ElsewhereLine id={elsewhereId("edit-tx-payment")} text={lines.payment} />
+            {/* The recurring link's line (owner, 2026-12-09): always on the page, empty until it has something to say, as the
+                other lines. It shows only once the link was detached here, so it sits where the "Settles" row below was,
+                inside this always-present block (an empty line of its own in the column would add a gap). */}
+            <ElsewhereLine id={elsewhereId("edit-tx-cycle")} text={lines.link} />
           </div>
           {cycleDate && (
             <div className="rounded-lg px-2.5 py-2 flex items-center justify-between gap-2" style={{ background: T.ink, border: `1px solid ${T.line}` }}>
@@ -390,7 +480,7 @@ export default function EditTransactionSheet({
               </p>
               <button
                 type="button"
-                onClick={() => setCycleDate(null)}
+                onClick={() => link.set(null)}
                 aria-label="Detach this transaction from its recurring cycle"
                 className="text-[10px] font-semibold px-2 py-1 rounded-lg transition-all flex-shrink-0"
                 style={{ color: T.coral, border: `1px solid ${T.coral}40` }}
@@ -399,18 +489,21 @@ export default function EditTransactionSheet({
               </button>
             </div>
           )}
+          <div>
           {efAmount != null ? (
             <div className="rounded-lg px-2.5 py-2 space-y-1.5" style={{ background: T.ink, border: `1px solid ${T.line}` }}>
               <div className="flex items-center justify-between gap-2">
                 <p className="text-[10px]" style={{ color: T.mute }}>Emergency fund</p>
-                <button type="button" onClick={() => setEfAmount(null)} aria-label="Detach this transaction from the emergency fund" className="text-[10px] font-semibold px-2 py-1 rounded-lg transition-all flex-shrink-0" style={{ color: T.coral, border: `1px solid ${T.coral}40` }}>Detach</button>
+                <button type="button" onClick={() => ef.set(null)} aria-label="Detach this transaction from the emergency fund" className="text-[10px] font-semibold px-2 py-1 rounded-lg transition-all flex-shrink-0" style={{ color: T.coral, border: `1px solid ${T.coral}40` }}>Detach</button>
               </div>
-              <MoneyInput value={efAmount} onChange={setEfAmount} placeholder="0" max={moneyMaxFor(currency, lbpRateOf(financials))} allowNegative /> {/* a draw is negative, as the text says (session 8) */}
+              <MoneyInput id="edit-tx-ef" value={efAmount} onChange={ef.set} placeholder="0" max={boxMax} allowNegative describedBy={describedBy(line("ef", "edit-tx-ef"))} /> {/* a draw is negative, as the text says (session 8) */}
               <p className="text-[9px]" style={{ color: T.mute }}>Positive adds to it, negative draws from it.</p>
             </div>
           ) : (
-            <button type="button" onClick={() => setEfAmount(amt)} className="text-[10px] font-medium px-2.5 py-1.5 rounded-lg transition-all" style={{ color: T.jade, border: `1px solid ${T.jade}40` }}>+ Link to Emergency fund</button>
+            <button type="button" onClick={() => ef.set(amt)} className="text-[10px] font-medium px-2.5 py-1.5 rounded-lg transition-all" style={{ color: T.jade, border: `1px solid ${T.jade}40` }}>+ Link to Emergency fund</button>
           )}
+          <ElsewhereLine id={elsewhereId("edit-tx-ef")} text={lines.ef} />
+          </div>
           {showLinkedDebt && <div>
             <Label htmlFor="edit-tx-debt">Linked debt</Label>
             <select
@@ -418,9 +511,9 @@ export default function EditTransactionSheet({
               value={debtId ?? ""}
               onChange={(e) => {
                 const id = e.target.value || undefined;
-                setDebtId(id);
-                if (!id) setDebtAdjustment(undefined);
+                debt.set({ debtId: id, adj: id ? debtAdjustment : undefined });
               }}
+              aria-describedby={describedBy(line("debt", "edit-tx-debt"))}
               className="w-full rounded-lg px-2 py-1.5 text-[10px]"
               style={{ background: T.ink, border: `1px solid ${T.line}`, color: T.text, outline: "none", colorScheme: "dark" }}
             >
@@ -430,19 +523,20 @@ export default function EditTransactionSheet({
               ))}
               {goneLinkedIds.map((id) => <option key={id} value={id}>{BORROWED_TEXT.deletedDebt}</option>)}
             </select>
+            <ElsewhereLine id={elsewhereId("edit-tx-debt")} text={lines.debt} />
           </div>}
           {debtId && (
             debtAdjustment != null ? (
               <div className="rounded-lg px-2.5 py-2 space-y-1.5" style={{ background: T.ink, border: `1px solid ${T.line}` }}>
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-[10px]" style={{ color: T.mute }}>Debt correction</p>
-                  <button type="button" onClick={() => setDebtAdjustment(null)} aria-label="Detach this debt correction" className="text-[10px] font-semibold px-2 py-1 rounded-lg transition-all flex-shrink-0" style={{ color: T.coral, border: `1px solid ${T.coral}40` }}>Detach</button>
+                  <button type="button" onClick={() => debt.set({ debtId, adj: null })} aria-label="Detach this debt correction" className="text-[10px] font-semibold px-2 py-1 rounded-lg transition-all flex-shrink-0" style={{ color: T.coral, border: `1px solid ${T.coral}40` }}>Detach</button>
                 </div>
-                <MoneyInput value={debtAdjustment} onChange={setDebtAdjustment} placeholder="0" max={moneyMaxFor(currency, lbpRateOf(financials))} allowNegative />
+                <MoneyInput id="edit-tx-debt-adj" value={debtAdjustment} onChange={(v) => debt.set({ debtId, adj: v })} placeholder="0" max={boxMax} allowNegative describedBy={describedBy(line("debt", "edit-tx-debt"))} />
                 <p className="text-[9px]" style={{ color: T.mute }}>Positive increases the debt, negative reduces it further.</p>
               </div>
             ) : (
-              <button type="button" onClick={() => setDebtAdjustment("0")} className="text-[10px] font-medium px-2.5 py-1.5 rounded-lg transition-all" style={{ color: T.jade, border: `1px solid ${T.jade}40` }}>+ Add debt correction</button>
+              <button type="button" onClick={() => debt.set({ debtId, adj: "0" })} className="text-[10px] font-medium px-2.5 py-1.5 rounded-lg transition-all" style={{ color: T.jade, border: `1px solid ${T.jade}40` }}>+ Add debt correction</button>
             )
           )}
           </>)}
