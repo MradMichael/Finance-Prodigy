@@ -1,0 +1,90 @@
+E1 the amount back to its capture (shown and written from opening): passed 32, failed 6
+   red: the amount, description and date another device changed show in the boxes
+   red: the description typed while another device changed the amount: the description written, th
+   red: the type: Wants typed while another device changed the amount: the amount kept
+   red: the direction: Pool lost this typed while another device changed the amount: the new amoun
+   red: money: the amount, wired to its box
+   red: money: the currency moved to lira, said in lira
+E2 an unchanged Save writes and stamps: passed 36, failed 2
+   red: nothing typed: nothing written, no edit time, and the sheet closes
+   red: fields typed to the values they already have: nothing written
+E3 the safety-net portion back to its capture: passed 34, failed 4
+   red: the linked parts another device changed show: the safety-net portion, the correction, the 
+   red: the safety-net portion another device changed is kept when only the description is typed
+   red: a lira entry's safety-net portion, untouched, is kept exactly (no round trip through lira)
+   red: the safety-net portion: changed, and detached
+E4 the portion worked out again on every Save (no longer kept exactly): passed 37, failed 1
+   red: a lira entry's safety-net portion, untouched, is kept exactly (no round trip through lira)
+E5 the portion not worked out again when the date is written: passed 37, failed 1
+   red: a lira entry's date typed, its portion untouched: worked out again from the lira figure at
+E6 the currency split from the amount (the entry's own taken): passed 37, failed 1
+   red: the amount and its currency: an amount typed while another device moved the entry to lira 
+E7 the direction split from the type (the entry's own taken): passed 36, failed 2
+   red: the direction: Pool lost this typed while another device changed the amount: the new amoun
+   red: a choice: the direction alone, by its label
+E8 the payment back to its capture: passed 35, failed 3
+   red: the category, the type and the payment another device changed show
+   red: the date typed while another device changed the payment: the payment kept
+   red: a choice: the payment, by what it shows (the card's name, the note, the method)
+E9 the debt link and correction back to their capture: passed 35, failed 3
+   red: the linked parts another device changed show: the safety-net portion, the correction, the 
+   red: the debt link and its correction another device changed are kept
+   red: the debt correction, as the box reads it, and the debt itself
+E10 the recurring link back to its capture: passed 35, failed 3
+   red: the linked parts another device changed show: the safety-net portion, the correction, the 
+   red: the recurring link another device detached stays detached
+   red: the recurring link: detached here, moved on another device
+E11 "borrowed for" back to its capture: passed 36, failed 2
+   red: "borrowed for" another device changed is kept, and the list shows it
+   red: "borrowed for": a debt picked here, Not a loan on another device
+E12 the trip back to its capture: passed 36, failed 2
+   red: the trip another device changed is kept
+   red: a choice: the trip
+E13 the line shown when Save wouldn't write (the description): passed 36, failed 2
+   red: no line for a field not typed, though it changed; none when changed to what was typed
+   red: the line goes once the field is typed back to the other device's value
+E14 the line never shown (the amount): passed 36, failed 2
+   red: money: the amount, wired to its box
+   red: money: the currency moved to lira, said in lira
+E15 the direction's label swapped: passed 37, failed 1
+   red: a choice: the direction alone, by its label
+E16 the payment's line without the card's name: passed 37, failed 1
+   red: a choice: the payment, by what it shows (the card's name, the note, the method)
+E17 the foreign amount said in the entry's currency: passed 37, failed 1
+   red: the foreign amount, in its own currency
+E18 the correction's line in the stored sign: passed 37, failed 1
+   red: the debt correction, as the box reads it, and the debt itself
+D1 the date field doesn't say a key is typing: passed 105, failed 8
+   red: another device's opened date doesn't replace it; Save keeps the date it held, and the line
+   red: another device's date doesn't replace it; Save keeps the date it held, and the line says s
+   red: the start: another device's doesn't replace it; Save keeps the date it held, and the line 
+   red: the end date: the same, for how it ends as a unit
+   red: a half-typed date isn't replaced by another device's date; Save keeps the date it held, an
+   red: a key in a box: typing, before any whole date
+   red: the start: another device's doesn't replace it; Save keeps the date it held, and the line 
+   red: the end: the same
+D2 nor Backspace into the box before: passed 3, failed 1
+   red: Backspace from an empty box into the one before: typing
+D3 nor a paste: passed 3, failed 1
+   red: a pasted date: typing, and the date
+D4 touch() puts the record back over a field already typed: passed 37, failed 1
+   red: a key in the date after a whole date was typed keeps the date typed, not the other device'
+D5 Edit entry's date without onTyping: passed 37, failed 1
+   red: a half-typed date isn't replaced by another device's date; Save keeps the date it held, an
+D6 Edit goal's date without onTyping: passed 19, failed 1
+   red: another device's date doesn't replace it; Save keeps the date it held, and the line says s
+D7 Edit debt's opened date without onTyping: passed 16, failed 1
+   red: another device's opened date doesn't replace it; Save keeps the date it held, and the line
+D8 Edit recurring's start without onTyping: passed 19, failed 1
+   red: the start: another device's doesn't replace it; Save keeps the date it held, and the line 
+D9 Edit recurring's end without onTyping: passed 19, failed 1
+   red: the end date: the same, for how it ends as a unit
+D10 the trip's dates without onTyping: passed 12, failed 2
+   red: the start: another device's doesn't replace it; Save keeps the date it held, and the line 
+   red: the end: the same
+G1 the page finds deleted entries again: passed 0, failed 3
+   red: deleted on another device while the sheet is open: it closes, and nothing typed is written
+   red: purged on another device while the sheet is open: it closes, and the purged copy stays emp
+   red: restored on the other device afterwards: the sheet doesn't open again
+G2 the open editor not cleared when its entry is gone: passed 2, failed 1
+   red: restored on the other device afterwards: the sheet doesn't open again
