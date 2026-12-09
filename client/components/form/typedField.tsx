@@ -39,11 +39,15 @@ export function sameValue(a: unknown, b: unknown): boolean {
   return ka.length === kb.length && ka.every((k) => sameValue((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
 }
 
-/** Q1's line (owner, 2026-12-07), by field type: the new value as the app shows it, or "Cleared" when it's gone. */
-export const ELSEWHERE_CLEARED = "Cleared on another device while you were editing.";
+/**
+ * Q1's line (owner, 2026-12-07), by field type: the new value as the app shows it, or "Cleared" when it's gone. Each ends
+ * with what Save does about it (owner's wording, 2026-12-09).
+ */
+const KEEPS = "Saving keeps yours.";
+export const ELSEWHERE_CLEARED = `Cleared on another device while you were editing. ${KEEPS}`;
 /** For a list or long text (a trip's category budgets, places and notes): said without the value. */
-export const ELSEWHERE_CHANGED = "Changed on another device while you were editing.";
-const to = (shown: string) => `Changed on another device to ${shown} while you were editing.`;
+export const ELSEWHERE_CHANGED = `Changed on another device while you were editing. ${KEEPS}`;
+const to = (shown: string) => `Changed on another device to ${shown} while you were editing. ${KEEPS}`;
 export const elsewhere = {
   money: (n: number | null | undefined, currency: Currency) => (isMissing(n ?? null) ? ELSEWHERE_CLEARED : to(fmtCur(n ?? null, currency))),
   text: (s: string | null | undefined) => (s?.trim() ? to(`"${s}"`) : ELSEWHERE_CLEARED),
