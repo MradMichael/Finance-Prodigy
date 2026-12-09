@@ -375,6 +375,15 @@ describe("a field counts as touched from the first key (owner, 2026-12-09)", () 
     expect(entryOf(writes[0])).toMatchObject({ date: "2026-11-20", description: "Supermarket" });
   });
 
+  it("a key in the date after a whole date was typed keeps the date typed, not the other device's (written after the code)", () => {
+    open();
+    typeDate("edit-tx-date", "2026-11-21");
+    merge(withEntry({ date: "2026-11-25" }));
+    type("edit-tx-date", "2");
+    save();
+    expect(entryOf(writes[0]).date).toBe("2026-11-21");
+  });
+
   it("the first key in the amount box: another device's amount doesn't replace it", () => {
     open();
     type("edit-tx-amount", "6");
