@@ -7,6 +7,7 @@ import { mergeFinancials, stableStringify, unknownFieldsOf, MERGED_FIELDS, RULE_
 import { cycleLabelLong, dayLabel } from "./period";
 import { getSyncToken } from "./crypto";
 import { getRecoveryTokenForSync, getSession } from "./auth";
+import { canSendWhenLeaving } from "./leavingUpload";
 import { loadSeen, saveSeen } from "./syncSeen";
 import { CLOSED_EDIT_SENTENCE, type ClosedEdit } from "./closedEditNotice";
 import { RESET_ELSEWHERE_SENTENCE, type ResetElsewhere } from "./resetNotice";
@@ -51,6 +52,32 @@ export function recordSyncTime(userId: string, syncedAt: string): void {
 // being treated as hung rather than just slow.
 const SYNC_TIMEOUT_MS = 15_000;
 
+/**
+ * TODO 137 (owner, 2026-12-09, D3): the most body a `keepalive` upload carries, in bytes. The Fetch standard lets all
+ * `keepalive` requests in flight together carry 64 KiB (65,536 bytes); this leaves room for an error report.
+ */
+export const KEEPALIVE_MAX_BYTES = 60_000;
+let keepaliveBytesInFlight = 0; // this app's own keepalive uploads not yet answered
+
+/**
+ * TODO 137 (D3): an upload goes as `keepalive`, which a closing page doesn't cut off, when its body fits beside this
+ * app's own others still in flight. One the browser refuses at once (another request holds the room) is sent again,
+ * once, as an ordinary request; one that got no answer in time isn't. The request starts before this returns.
+ */
+function sendPush(body: string): Promise<Response> {
+  const init = (): RequestInit => ({ method: "POST", headers: { "Content-Type": "application/json" }, body, signal: AbortSignal.timeout(SYNC_TIMEOUT_MS) });
+  const size = new TextEncoder().encode(body).length;
+  if (keepaliveBytesInFlight + size > KEEPALIVE_MAX_BYTES) return fetch("/api/sync/push", init());
+  keepaliveBytesInFlight += size;
+  const sent = fetch("/api/sync/push", { ...init(), keepalive: true });
+  const giveBack = () => { keepaliveBytesInFlight -= size; };
+  sent.then(giveBack, giveBack);
+  return sent.catch((err: unknown) => {
+    if (err instanceof TypeError) return fetch("/api/sync/push", init());
+    throw err;
+  });
+}
+
 export interface SyncResult {
   ok: boolean;
   syncedAt?: string;
@@ -88,6 +115,11 @@ export interface SyncResult {
   // SEC-07 amended (session 26, item 2; merged in session 28): refused for its credentials (the server's
   // code "credentials_refused"): the caller stops automatic sync until a sign-in.
   credentialsRefused?: boolean;
+  // TODO 137 (D2's guard): the upload sent as the page went away found no copy on the server and created none. If the
+  // page is still here, the caller's ordinary upload creates it, with the recovery code.
+  noCopy?: boolean;
+  // TODO 137 (A): not sent as the page went away (an empty copy, whose check asks the server); it goes the ordinary way.
+  notSent?: boolean;
 }
 
 /** COPY-11, owner-approved wording (session 3): the ask before an empty account replaces a backup that has data. */
@@ -221,20 +253,25 @@ export async function pushToServer(
   // DI-15: the conflict merge passes `record: false` (the caller records once
   // it has stored the merged copy: recordMergeStored) and the sync time of the
   // copy it pulled as `baseSyncedAt`.
-  { allowEmptyOverwrite = false, record = true, baseSyncedAt: base }: { allowEmptyOverwrite?: boolean; record?: boolean; baseSyncedAt?: string } = {},
+  // TODO 137 (owner, 2026-12-09, A): `leaving` is the upload Home sends as the page goes away. It waits for nothing
+  // before its request (a closing page never runs what comes after a wait), carries no recovery token (D2: decrypting
+  // it waits), and only updates a backup that exists (D2's guard: `existingOnly`).
+  { allowEmptyOverwrite = false, record = true, baseSyncedAt: base, leaving = false }: { allowEmptyOverwrite?: boolean; record?: boolean; baseSyncedAt?: string; leaving?: boolean } = {},
 ): Promise<SyncResult> {
   const token = getSyncToken();
   if (!token) return { ok: false, error: "Not signed in. Sign in again to sync." };
   // Travel slice 0: a copy this device read from newer code isn't this code's to upload.
   if (isFromNewerVersion(data)) return { ok: false, newerVersion: true };
-  if (!allowEmptyOverwrite && isEmptyFinancials(data) && !holdsDeletions(data) && !(await emptyOverwriteAllowed(email))) {
+  // TODO 137: an empty copy's check (COPY-11) asks the server, so it isn't sent as the page goes away.
+  if (leaving && !canSendWhenLeaving(data)) return { ok: false, notSent: true };
+  if (!leaving && !allowEmptyOverwrite && isEmptyFinancials(data) && !holdsDeletions(data) && !(await emptyOverwriteAllowed(email))) {
     return { ok: false, declined: true, error: EMPTY_PUSH_DECLINED };
   }
   // Registers this account's recovery-derived token server-side (if one
   // exists locally) so a future password reset can relink sync via
   // relinkSync below instead of hitting the old "server rejects every push
-  // after a reset" limitation.
-  const recoveryToken = await getRecoveryTokenForSync(email);
+  // after a reset" limitation. Not when leaving (TODO 137, D2).
+  const recoveryToken = leaving ? undefined : await getRecoveryTokenForSync(email);
   // 2.4.38: the last syncedAt this device actually observed (from its own
   // last successful push or pull) -- lets the server tell "I'm still
   // building on what I last saw" apart from "something else has moved the
@@ -248,12 +285,10 @@ export async function pushToServer(
   const baseSyncedAt = base ?? getLastSyncTime(syncing) ?? (syncing ? FIRST_PUSH_BASE : undefined);
   const build = clientBuild(); // TODO 154: the build this page came from
   try {
-    const res = await fetch("/api/sync/push", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, data, token, ...(recoveryToken ? { recoveryToken } : {}), ...(baseSyncedAt ? { baseSyncedAt } : {}), ...(build ? { build } : {}) }),
-      signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
-    });
+    const res = await sendPush(JSON.stringify({
+      email, data, token, ...(recoveryToken ? { recoveryToken } : {}), ...(baseSyncedAt ? { baseSyncedAt } : {}), ...(build ? { build } : {}),
+      ...(leaving ? { existingOnly: true } : {}),
+    }));
     const json = await parseJsonSafe(res);
     // TODO 154 (owner, 2026-12-07): the server refused an app older than the stored copy (reason "schema": the same stop
     // as a backup from newer code) or than its minimum build (reason "build"). Neither is retried.
@@ -264,6 +299,8 @@ export async function pushToServer(
     if (isSizeRefusal(res.status, json)) return { ok: false, tooLarge: true, error: BACKUP_TOO_LARGE };
     if (res.status === 401 && json?.code === "credentials_refused") return { ok: false, credentialsRefused: true, error: errorText(json, "Invalid sync credentials for this account.") };
     if (!res.ok) return { ok: false, error: errorText(json, serverTrouble(res.status)) };
+    // TODO 137 (D2's guard): no copy on the server, so the leaving upload created none (the server's quiet answer).
+    if (leaving && json?.ok === false && json.notFound === true) return { ok: false, noCopy: true };
     // A 200 that isn't our reply (a login page reached through a redirect, a
     // proxy glitch, a truncated body) is a real but different failure from
     // "couldn't reach the server at all". Session 41 (owner): it says so with the
