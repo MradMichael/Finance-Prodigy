@@ -256,9 +256,10 @@ export default function ProfilePage() {
   }
 
   // Phase 2.7 sub-phase 3 -- the primary action for a known conflict:
-  // merge instead of choosing a side. Push/Pull stay available below as
-  // manual overrides for when someone actually wants to discard a side
-  // (design note, docs/ROADMAP.md Phase 2.7).
+  // merge instead of choosing a side. Restore stays below, to discard this
+  // device's side (design note, docs/ROADMAP.md Phase 2.7). Push, which
+  // discarded the server's, is gone (TODO 153, D1): the backup switch is the
+  // last resort, said under the button.
   async function handleMerge() {
     if (!session) return;
     setSyncing(true); setSyncMsg("");
@@ -291,23 +292,6 @@ export default function ProfilePage() {
     // Same reload requirement as handlePull -- the dashboard only reads
     // localStorage once, on its own mount.
     reloadSoon(900);
-  }
-
-  async function handlePush() {
-    if (!session) return;
-    setSyncing(true); setSyncMsg("");
-    const data = await readLocal(session.userId);
-    if (!data) { setSyncing(false); setSyncMsg("✗ " + LOAD_FAILED); return; }
-    const result = await pushToServer(session.email, data);
-    setSyncing(false);
-    if (result.ok) {
-      setLastSync(result.syncedAt ?? null);
-      // Session 8 (owner-approved wording, merged session 9): pushed, but this device couldn't record when.
-      setSyncMsg(result.notRecorded ? "✓ Pushed to database. " + PUSH_NOT_RECORDED : "✓ Pushed to database.");
-    } else {
-      // Travel slice 0: this device's copy came from newer code; not uploaded (the owner's message, session 15).
-      setSyncMsg(result.newerVersion ? NEWER_BACKUP_MESSAGE : result.outdatedBuild ? OUTDATED_BUILD_MESSAGE : "✗ " + result.error);
-    }
   }
 
   function handleSave(e: React.FormEvent) {
@@ -711,19 +695,12 @@ export default function ProfilePage() {
               {backupOn === false && (
                 <p id="merge-off" className="text-xs mt-2" style={{ color: T.mute }}>{MERGE_OFF}</p>
               )}
-            </div>
-            <div>
-              <p className="text-xs mb-2" style={{ color: T.mute }}>
-                Push this device&apos;s data to the database now (overwrites the server&apos;s copy entirely):
+              {/* TODO 153 (owner, 2026-12-09, D1): Push is gone; the last resort, in two sentences. */}
+              <p className="text-xs mt-2" style={{ color: T.mute }}>
+                To make your backup this device&apos;s copy instead, turn backup off with &quot;Turn off and delete the server
+                copy&quot;, then turn it on again: this device&apos;s copy is uploaded as the new backup. Your other devices
+                merge with it when they next sync.
               </p>
-              <button
-                onClick={handlePush}
-                disabled={syncing}
-                className="w-full px-5 py-2.5 rounded-xl text-sm font-semibold transition-all hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2"
-                style={{ background: T.line, color: T.text }}
-              >
-                {syncing ? "⏳ Syncing…" : "⬆ Push to database"}
-              </button>
             </div>
             <div>
               <p className="text-xs mb-2" style={{ color: T.mute }}>
