@@ -187,3 +187,15 @@ describe("a field typed here and also changed on another device says so under it
     expect(anyLine()).toEqual([]);
   });
 });
+
+describe("a half-typed date counts as typed (owner, 2026-12-09)", () => {
+  it("another device's opened date doesn't replace it; Save keeps the date it held, and the line says so first", () => {
+    open();
+    type("edit-debt-opened", "1");
+    merge(withDebt({ openedDate: "2026-02-15", minPayment: 200 }));
+    expect(box("edit-debt-opened").value).toBe("1");
+    expect(lineUnder("edit-debt-opened")).toEqual(["Changed on another device to 15/02/2026 while you were editing. Saving keeps yours."]);
+    save();
+    expect(debtOf(writes[0])).toMatchObject({ openedDate: "2026-01-01", minPayment: 200 });
+  });
+});

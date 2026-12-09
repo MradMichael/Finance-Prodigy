@@ -215,3 +215,15 @@ describe("a field typed here and also changed on another device says so under it
     expect(document.getElementById(id)!.getAttribute("aria-live")).toBe("polite");
   });
 });
+
+describe("a half-typed date counts as typed (owner, 2026-12-09)", () => {
+  it("another device's date doesn't replace it; Save keeps the date it held, and the line says so first", () => {
+    open();
+    type("edit-goal-date", "1");
+    merge(withGoal({ targetDate: "2027-06-15", name: "Car fund" }));
+    expect(box("edit-goal-date").value).toBe("1");
+    expect(lineUnder("edit-goal-date")).toEqual(["Changed on another device to 15/06/2027 while you were editing. Saving keeps yours."]);
+    save();
+    expect(goalOf(writes[0])).toMatchObject({ targetDate: "2027-01-01", name: "Car fund" });
+  });
+});

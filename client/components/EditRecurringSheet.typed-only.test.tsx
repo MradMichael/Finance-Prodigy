@@ -210,3 +210,25 @@ describe("a field typed here and also changed on another device says so under it
     expect(anyLine()).toEqual([]);
   });
 });
+
+describe("a half-typed date counts as typed (owner, 2026-12-09)", () => {
+  it("the start: another device's doesn't replace it; Save keeps the date it held, and the line says so first", () => {
+    open();
+    type("edit-rec-start", "1");
+    merge(withRec({ startDate: "2026-02-15", name: "Flat rent" }));
+    expect(box("edit-rec-start").value).toBe("1");
+    expect(lineUnder("edit-rec-start")).toEqual(["Changed on another device to 15/02/2026 while you were editing. Saving keeps yours."]);
+    save();
+    expect(recOf(writes[0])).toMatchObject({ startDate: "2026-01-01", name: "Flat rent" });
+  });
+
+  it("the end date: the same, for how it ends as a unit", () => {
+    open(base({ ...RENT, endDate: "2027-06-01" }));
+    type("edit-rec-end", "1");
+    merge(withRec({ endDate: "2027-09-01" }));
+    expect(box("edit-rec-end").value).toBe("1");
+    expect(lineUnder("edit-rec-end")).toEqual(["Changed on another device to end on 01/09/2027 while you were editing. Saving keeps yours."]);
+    save();
+    expect(recOf(writes[0])).toMatchObject({ endDate: "2027-06-01" });
+  });
+});

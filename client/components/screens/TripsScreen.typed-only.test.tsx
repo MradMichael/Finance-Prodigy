@@ -147,3 +147,25 @@ describe("a field typed here and also changed on another device says so under it
     expect(anyLine()).toEqual([]);
   });
 });
+
+describe("a half-typed date counts as typed (owner, 2026-12-09)", () => {
+  it("the start: another device's doesn't replace it; Save keeps the date it held, and the line says so first", () => {
+    open();
+    type("start-day", "1");
+    merge(withTrip({ startDate: "2026-11-03", name: "Portugal" }));
+    expect(box("start-day").value).toBe("1");
+    expect(lineUnder("start-day")).toEqual(["Changed on another device to 03/11/2026 while you were editing. Saving keeps yours."]);
+    save();
+    expect(tripOf(writes[0])).toMatchObject({ startDate: "2026-11-02", name: "Portugal" });
+  });
+
+  it("the end: the same", () => {
+    open();
+    type("end-day", "1");
+    merge(withTrip({ endDate: "2026-11-12" }));
+    expect(box("end-day").value).toBe("1");
+    expect(lineUnder("end-day")).toEqual(["Changed on another device to 12/11/2026 while you were editing. Saving keeps yours."]);
+    save();
+    expect(tripOf(writes[0])).toMatchObject({ endDate: "2026-11-09" });
+  });
+});
