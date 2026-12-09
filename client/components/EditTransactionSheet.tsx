@@ -468,27 +468,27 @@ export default function EditTransactionSheet({
               <FocusInput value={payNote} onChange={(e) => payment.set({ ...payment.shown, note: e.target.value })} placeholder="Who paid or how?" />
             )}
             <ElsewhereLine id={elsewhereId("edit-tx-payment")} text={lines.payment} />
-          </div>
-          {/* The recurring link's line takes the row's place when it was detached here and moved on another device. */}
-          {(cycleDate || lines.link) && <div>
-            {cycleDate && (
-              <div className="rounded-lg px-2.5 py-2 flex items-center justify-between gap-2" style={{ background: T.ink, border: `1px solid ${T.line}` }}>
-                <p className="text-[10px]" style={{ color: T.mute }}>
-                  Settles: <span style={{ color: T.text }}>{financials.recurring?.find((r) => r.id === transaction.recurringId)?.name ?? "a deleted recurring item"}</span> · {fmtDate(cycleDate)}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => link.set(null)}
-                  aria-label="Detach this transaction from its recurring cycle"
-                  className="text-[10px] font-semibold px-2 py-1 rounded-lg transition-all flex-shrink-0"
-                  style={{ color: T.coral, border: `1px solid ${T.coral}40` }}
-                >
-                  Detach
-                </button>
-              </div>
-            )}
+            {/* The recurring link's line (owner, 2026-12-09): always on the page, empty until it has something to say, as the
+                other lines. It shows only once the link was detached here, so it sits where the "Settles" row below was,
+                inside this always-present block (an empty line of its own in the column would add a gap). */}
             <ElsewhereLine id={elsewhereId("edit-tx-cycle")} text={lines.link} />
-          </div>}
+          </div>
+          {cycleDate && (
+            <div className="rounded-lg px-2.5 py-2 flex items-center justify-between gap-2" style={{ background: T.ink, border: `1px solid ${T.line}` }}>
+              <p className="text-[10px]" style={{ color: T.mute }}>
+                Settles: <span style={{ color: T.text }}>{financials.recurring?.find((r) => r.id === transaction.recurringId)?.name ?? "a deleted recurring item"}</span> · {fmtDate(cycleDate)}
+              </p>
+              <button
+                type="button"
+                onClick={() => link.set(null)}
+                aria-label="Detach this transaction from its recurring cycle"
+                className="text-[10px] font-semibold px-2 py-1 rounded-lg transition-all flex-shrink-0"
+                style={{ color: T.coral, border: `1px solid ${T.coral}40` }}
+              >
+                Detach
+              </button>
+            </div>
+          )}
           <div>
           {efAmount != null ? (
             <div className="rounded-lg px-2.5 py-2 space-y-1.5" style={{ background: T.ink, border: `1px solid ${T.line}` }}>
