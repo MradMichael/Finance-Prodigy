@@ -291,7 +291,12 @@ describe("Q1: a field typed here and also changed on another device says so unde
     expect(said(screen.getByRole("button", { name: "💵 Cash" }))).toEqual([changedTo('"Visa •••• 1234"')]);
     merge(withEntry({ paymentMethod: "other", cardId: undefined, cardLabel: undefined, paymentNote: "Rami lent it" }));
     expect(said(screen.getByRole("button", { name: "💵 Cash" }))).toEqual([changedTo('"Rami lent it"')]);
-    merge(withEntry({ paymentMethod: "cash", paymentNote: undefined }));
+    merge(withEntry({ paymentMethod: "cash", paymentNote: undefined })); // back to what it was when typing began: no line
+    expect(anyLine()).toEqual([]);
+    cleanup();
+    open(base({ paymentMethod: "card", cardId: "c1", cardLabel: "Visa •••• 1234" }, { cards: [{ id: "c1", type: "Visa", last4: "1234", label: "Visa •••• 1234" }] }));
+    tap("🔗 Other");
+    merge(withEntry({ paymentMethod: "cash", cardId: undefined, cardLabel: undefined }));
     expect(said(screen.getByRole("button", { name: "💵 Cash" }))).toEqual([changedTo('"Cash"')]);
   });
 
