@@ -255,6 +255,23 @@ describe("A: nothing goes where the automatic upload wouldn't", () => {
     expect(push).toHaveBeenCalledTimes(1);
     expect(leavingCalls()).toHaveLength(0);
   });
+
+  it("a failed upload waiting for its retry, then a sign-out uploading it: nothing more on hiding", async () => {
+    push.mockResolvedValueOnce(FAIL);
+    await open();
+    edit();
+    await pass(3000);
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText(NOTICE)).toBeTruthy();
+    uploads();
+    fireEvent.click(screen.getByRole("button", { name: /account menu/i }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Sign out/ }));
+    await pass(60);
+    expect(push).toHaveBeenCalledTimes(2); // the sign-out's own upload, waiting for its answer
+    await hide();
+    expect(push).toHaveBeenCalledTimes(2);
+    expect(leavingCalls()).toHaveLength(0);
+  });
 });
 
 describe("D2: no copy on the server", () => {
