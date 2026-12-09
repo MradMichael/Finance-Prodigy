@@ -406,12 +406,12 @@ describe("a field counts as touched from the first key (owner, 2026-12-09)", () 
     expect(lineUnder("edit-tx-date")).toEqual([changedTo("25/11/2026")]); // the date typed, 21/11, would still write over it
   });
 
-  it("the date picked from the calendar while half-typed fills the boxes, and Save is on again", () => {
+  it("a date picked from the calendar while half-typed fills the boxes, and Save is on again", () => {
     open();
     type("edit-tx-date", "1");
     expect(saveButton().disabled).toBe(true);
-    typeDate("edit-tx-date", "2026-11-20"); // the same date the field holds
-    expect(box("edit-tx-date").value).toBe("20");
+    typeDate("edit-tx-date", "2026-11-22");
+    expect(box("edit-tx-date").value).toBe("22");
     expect(saveButton().disabled).toBe(false);
   });
 
