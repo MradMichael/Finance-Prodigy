@@ -12,7 +12,7 @@ import type { Session } from "../../lib/auth";
 import { loadData, saveData, keepUnreadableRecord, removeUnreadableCopies, hasUnreadableCopies, activeTransactions, syncAllowed, resetFinancials, saveFailureKind, SAVE_FAILURE_REASON, listKeptCopies, removeKeptCopy, fmtDate, isoLocalDay } from "../../lib/localData";
 import { computeDashboard } from "../../lib/computeDashboard";
 import { buildReportHtml } from "../../lib/printReport";
-import { pushToServer, pullFromServer, getLastSyncTime, confirmOverwriteIfNeeded, mergeAndPush, recordMergeStored, recordRestoreStored, buildMergeNoticeText, applyBackupChoice, NEWER_BACKUP_MESSAGE, OUTDATED_BUILD_MESSAGE, mergeCopyIntoLocal, type BackupChoice } from "../../lib/syncService";
+import { pushToServer, pullFromServer, getLastSyncTime, confirmOverwriteIfNeeded, mergeAndPush, recordMergeStored, recordRestoreStored, buildMergeNoticeText, applyBackupChoice, NEWER_BACKUP_MESSAGE, OUTDATED_BUILD_MESSAGE, mergeCopyIntoLocal, FIRST_PUSH_BASE, type BackupChoice } from "../../lib/syncService";
 import { PUSH_NOT_RECORDED, RESTORE_NOT_RECORDED_NOTICE } from "../../lib/storageNotices";
 import { saveSeen, loadSeen } from "../../lib/syncSeen";
 import { takeUnseenClashes } from "../../lib/clashNotice";
@@ -37,6 +37,10 @@ const THEME_SWATCHES: { key: ThemeKey; accent: string; bg: string }[] = (["ledge
 
 /** TODO 153 (owner, 2026-12-09, F2): while backup is off, nothing uploads from this device, Merge included. */
 const MERGE_OFF = "Merge is off while backup is off. Turn backup on to merge with your backup.";
+/** TODO 153 (D2): Merge with no backup uploads this device's copy, and says so. */
+const MERGED_NO_BACKUP = "✓ There was no backup on the server, so this device's copy is now your backup.";
+/** TODO 153 (D2): Restore with no backup. (It said the pull's text, which ended by telling people to push.) */
+const NOTHING_TO_RESTORE = "✗ There's no backup on the server yet, so there's nothing to restore.";
 
 export default function ProfilePage() {
   const router  = useRouter();
@@ -231,8 +235,24 @@ export default function ProfilePage() {
       reloadSoon(notRecorded ? 3000 : 700);
     } else {
       setSyncing(false);
-      setSyncMsg("✗ " + result.error);
+      setSyncMsg(result.notFound ? NOTHING_TO_RESTORE : "✗ " + result.error);
     }
+  }
+
+  /**
+   * TODO 153 (owner, 2026-12-09, D2): Merge found no backup to merge with, so this device's copy becomes it. Based on
+   * 1970, so a copy another device made meanwhile is refused (the stale sentence, pointing to Merge), not replaced.
+   * Nothing on this device changes, so there's no reload.
+   */
+  async function uploadAsBackup(email: string, local: LocalFinancials) {
+    const r = await pushToServer(email, local, { baseSyncedAt: FIRST_PUSH_BASE });
+    setSyncing(false);
+    if (r.ok) {
+      setLastSync(r.syncedAt ?? null);
+      setSyncMsg(r.notRecorded ? MERGED_NO_BACKUP + " " + PUSH_NOT_RECORDED : MERGED_NO_BACKUP);
+      return;
+    }
+    setSyncMsg(r.newerVersion ? NEWER_BACKUP_MESSAGE : r.outdatedBuild ? OUTDATED_BUILD_MESSAGE : "✗ " + r.error);
   }
 
   // Phase 2.7 sub-phase 3 -- the primary action for a known conflict:
@@ -247,6 +267,7 @@ export default function ProfilePage() {
     // F2: this device's choice as stored now (another tab may have turned backup off since this page read it).
     if (!syncAllowed(local)) { setSyncing(false); setBackupOn(false); setSyncMsg(MERGE_OFF); return; }
     const result = await mergeAndPush(session.email, local);
+    if (!result.ok && "notFound" in result && result.notFound) { await uploadAsBackup(session.email, local); return; } // D2
     if (!result.ok) {
       setSyncing(false);
       // Travel slice 0: a backup from newer code; nothing merged (the owner's message, session 15).
