@@ -50,9 +50,9 @@ describe("a failed response whose error is an object: the approved fallback, nev
     expect(await deleteFromServer("u1@example.com", "tok")).toMatchObject({ ok: false, serverStatus: 502, error: serverTrouble(502) });
   });
 
-  it("the stale-push refusal keeps its own sentence", async () => {
+  it("the stale-push refusal keeps its own sentence (TODO 153: the one pointing to Merge, always)", async () => {
     answer(409, { code: "stale_push", error: { detail: "x" } });
-    expect(await pushToServer("u1@example.com", DATA)).toMatchObject({ ok: false, conflict: true, error: "Server data has changed since your last sync." });
+    expect(await pushToServer("u1@example.com", DATA)).toMatchObject({ ok: false, conflict: true, error: "Your backup has changed since this device last synced. Use Merge to combine the two." });
   });
 
   it("the refused-credentials answer keeps its own sentence", async () => {

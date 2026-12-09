@@ -1,0 +1,27 @@
+=== 390 wide, part flows, run2. One throwaway account on devices A and B (and C, a third sign-in that reads the backup); the seed holds Tea 40, Books 25 and Milk 5 among its entries.
+set up: uploads and fetches since the last step: A pull 200, push 200, pull 200, pull 200, push 200; B pull 200, pull 200
+Profile, backup on: the section's buttons ["⇄ Merge","⬇ Restore from database"]; a Push button anywhere: 0; Merge disabled: false; F2's line: false; H shown: true, under Merge: true
+H measured: {"lines":5,"width":308,"column":308,"inside":true,"overflowX":false,"overlaps":[]}
+D1: B changed Tea to 55 and deleted Books, both uploaded. uploads and fetches since the last step: A none; B pull 200, push 200, pull 200, push 200
+D1: A turns backup off, deleting the copy: "✓ Backup is off and the server copy has been deleted."
+D1: A's Merge disabled: true; F2's line: true; described by: merge-off
+F2's line measured: {"lines":2,"width":308,"column":308,"inside":true,"overflowX":false,"overlaps":[]}
+D1: A turns backup on: "✓ Backup is on. Your data has been copied to the server.". uploads and fetches since the last step: A delete 200, push 200; B none
+D1: the backup (C signs in from it, then exports): Tea 40, Books 25, Milk 5
+D1: B's next sync: fetch 200. uploads and fetches since the last step: A none; B pull 200, push 409, pull 200, push 200, push 409, pull 200, push 200
+D1: B's own copy now: Tea 40, Books not there (deleted; the export leaves deleted entries out), Milk 5
+D1: the backup after B's sync (C restores from it, then exports): Tea 40, Books not there (deleted; the export leaves deleted entries out), Milk 5
+F1: A turns backup off, keeping the copy: "✓ Backup is off. The copy already on the server was kept and will no longer update."
+F1: B changed Milk to 7, uploaded. uploads and fetches since the last step: A none; B pull 200, push 200
+F1: A turns backup on: "Backup is on, but the first upload failed: Your backup has changed since this device last synced. Use Merge to combine the two. It will retry after your next change." (the expected line: true)
+F1: the line measured: {"lines":3,"width":308,"column":308,"inside":true,"overflowX":false,"overlaps":[]}
+F1: A's Merge: "✓ Merged. Nothing new from your other device.". uploads and fetches since the last step: A push 409, pull 200, push 200; B none
+F1: A's copy after the merge: Tea 40, Books not there (deleted; the export leaves deleted entries out), Milk 7
+D2: B turns backup off, deleting the copy: "✓ Backup is off and the server copy has been deleted.". uploads and fetches since the last step: A pull 200; B delete 200
+D2: A's Restore with no backup: "✗ There's no backup on the server yet, so there's nothing to restore." (the expected sentence: true)
+D2: Restore's sentence measured: {"lines":2,"width":308,"column":308,"inside":true,"overflowX":false,"overlaps":[]}
+D2: A's Merge with no backup: "✗ Too many requests. Please wait a few minutes and try again." (the expected sentence: false). uploads and fetches since the last step: A pull 200, pull 200, push 429; B none
+D2: STOPPED page.waitForURL: Timeout 20000ms exceeded.
+console C: ["dialog(confirm): This will replace your local data with what's on the server (last synced 09/12/2026, 19:00:26). Anything changed on this device since then will be lost. Continue?","dialog(confirm): This will replace your local data with what's on the server (last synced 09/12/2026, 19:00:36). Anything changed on this device since then will be lost. Continue?"]
+sync requests in this run: 35 (the server's limit: 100 in 15 minutes)
+console: ["dialog(confirm): This will replace your local data with what's on the server (last synced 09/12/2026, 19:01:03). Anything changed on this device since then will be lost. Continue?","dialog(confirm): Delete this transaction?"]

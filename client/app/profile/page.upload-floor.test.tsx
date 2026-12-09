@@ -1,3 +1,4 @@
+// TODO 153 (owner, 2026-12-09): Push is gone; its case is Merge's with no backup (D2), and Merge needs backup on (F2).
 // TODO 154 (owner, 2026-12-07), Profile's half: Push, Merge and turning backup on, each met by the server's build floor,
 // say S2; by its schema floor, S1 (as a backup from newer code always has). Turning backup on said "the first upload
 // failed: unknown error" for either (the owner's rule, carried to a place the plan didn't list). The harness is
@@ -37,14 +38,19 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-it("Push, met by the build floor: S2", async () => {
+const ON = { ...DEFAULT_DATA, income: 3000, syncChoice: { enabled: true, decidedAt: "2026-12-01T09:00:00.000Z" } } as LocalFinancials;
+
+it("Merge with no backup, its upload met by the build floor: S2", async () => {
+  await saveData(ON, SESSION.userId);
+  merge.mockResolvedValue({ ok: false, error: "No data on server yet.", notFound: true });
   push.mockResolvedValue({ ok: false, outdatedBuild: true });
   render(<ThemeProvider><ProfilePage /></ThemeProvider>);
-  fireEvent.click(await screen.findByRole("button", { name: /Push to database/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /Merge/ }));
   expect(await screen.findByText(S2)).toBeTruthy();
 });
 
 it("Merge, met by the build floor: S2", async () => {
+  await saveData(ON, SESSION.userId);
   merge.mockResolvedValue({ ok: false, outdatedBuild: true });
   render(<ThemeProvider><ProfilePage /></ThemeProvider>);
   fireEvent.click(await screen.findByRole("button", { name: /Merge/ }));

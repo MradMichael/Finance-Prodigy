@@ -12,7 +12,7 @@ import type { Session } from "../../lib/auth";
 import { loadData, saveData, keepUnreadableRecord, removeUnreadableCopies, hasUnreadableCopies, activeTransactions, syncAllowed, resetFinancials, saveFailureKind, SAVE_FAILURE_REASON, listKeptCopies, removeKeptCopy, fmtDate, isoLocalDay } from "../../lib/localData";
 import { computeDashboard } from "../../lib/computeDashboard";
 import { buildReportHtml } from "../../lib/printReport";
-import { pushToServer, pullFromServer, getLastSyncTime, confirmOverwriteIfNeeded, mergeAndPush, recordMergeStored, recordRestoreStored, buildMergeNoticeText, applyBackupChoice, NEWER_BACKUP_MESSAGE, OUTDATED_BUILD_MESSAGE, mergeCopyIntoLocal, type BackupChoice } from "../../lib/syncService";
+import { pushToServer, pullFromServer, getLastSyncTime, confirmOverwriteIfNeeded, mergeAndPush, recordMergeStored, recordRestoreStored, buildMergeNoticeText, applyBackupChoice, NEWER_BACKUP_MESSAGE, OUTDATED_BUILD_MESSAGE, mergeCopyIntoLocal, FIRST_PUSH_BASE, type BackupChoice } from "../../lib/syncService";
 import { PUSH_NOT_RECORDED, RESTORE_NOT_RECORDED_NOTICE } from "../../lib/storageNotices";
 import { saveSeen, loadSeen } from "../../lib/syncSeen";
 import { takeUnseenClashes } from "../../lib/clashNotice";
@@ -34,6 +34,13 @@ import { downloadDataFile } from "../../lib/exportData";
 // a theme changes: A11Y-01, session 22).
 const THEME_SWATCHES: { key: ThemeKey; accent: string; bg: string }[] = (["ledger", "midnight", "obsidian", "aurora", "ember", "ivory"] as ThemeKey[])
   .map((key) => ({ key, accent: THEMES[key].jade, bg: THEMES[key].panel }));
+
+/** TODO 153 (owner, 2026-12-09, F2): while backup is off, nothing uploads from this device, Merge included. */
+const MERGE_OFF = "Merge is off while backup is off. Turn backup on to merge with your backup.";
+/** TODO 153 (D2): Merge with no backup uploads this device's copy, and says so. */
+const MERGED_NO_BACKUP = "✓ There was no backup on the server, so this device's copy is now your backup.";
+/** TODO 153 (D2): Restore with no backup. (It said the pull's text, which ended by telling people to push.) */
+const NOTHING_TO_RESTORE = "✗ There's no backup on the server yet, so there's nothing to restore.";
 
 export default function ProfilePage() {
   const router  = useRouter();
@@ -228,20 +235,40 @@ export default function ProfilePage() {
       reloadSoon(notRecorded ? 3000 : 700);
     } else {
       setSyncing(false);
-      setSyncMsg("✗ " + result.error);
+      setSyncMsg(result.notFound ? NOTHING_TO_RESTORE : "✗ " + result.error);
     }
   }
 
+  /**
+   * TODO 153 (owner, 2026-12-09, D2): Merge found no backup to merge with, so this device's copy becomes it. Based on
+   * 1970, so a copy another device made meanwhile is refused (the stale sentence, pointing to Merge), not replaced.
+   * Nothing on this device changes, so there's no reload.
+   */
+  async function uploadAsBackup(email: string, local: LocalFinancials) {
+    const r = await pushToServer(email, local, { baseSyncedAt: FIRST_PUSH_BASE });
+    setSyncing(false);
+    if (r.ok) {
+      setLastSync(r.syncedAt ?? null);
+      setSyncMsg(r.notRecorded ? MERGED_NO_BACKUP + " " + PUSH_NOT_RECORDED : MERGED_NO_BACKUP);
+      return;
+    }
+    setSyncMsg(r.newerVersion ? NEWER_BACKUP_MESSAGE : r.outdatedBuild ? OUTDATED_BUILD_MESSAGE : "✗ " + r.error);
+  }
+
   // Phase 2.7 sub-phase 3 -- the primary action for a known conflict:
-  // merge instead of choosing a side. Push/Pull stay available below as
-  // manual overrides for when someone actually wants to discard a side
-  // (design note, docs/ROADMAP.md Phase 2.7).
+  // merge instead of choosing a side. Restore stays below, to discard this
+  // device's side (design note, docs/ROADMAP.md Phase 2.7). Push, which
+  // discarded the server's, is gone (TODO 153, D1): the backup switch is the
+  // last resort, said under the button.
   async function handleMerge() {
     if (!session) return;
     setSyncing(true); setSyncMsg("");
     const local = await readLocal(session.userId);
     if (!local) { setSyncing(false); setSyncMsg("✗ " + LOAD_FAILED); return; }
+    // F2: this device's choice as stored now (another tab may have turned backup off since this page read it).
+    if (!syncAllowed(local)) { setSyncing(false); setBackupOn(false); setSyncMsg(MERGE_OFF); return; }
     const result = await mergeAndPush(session.email, local);
+    if (!result.ok && "notFound" in result && result.notFound) { await uploadAsBackup(session.email, local); return; } // D2
     if (!result.ok) {
       setSyncing(false);
       // Travel slice 0: a backup from newer code; nothing merged (the owner's message, session 15).
@@ -265,23 +292,6 @@ export default function ProfilePage() {
     // Same reload requirement as handlePull -- the dashboard only reads
     // localStorage once, on its own mount.
     reloadSoon(900);
-  }
-
-  async function handlePush() {
-    if (!session) return;
-    setSyncing(true); setSyncMsg("");
-    const data = await readLocal(session.userId);
-    if (!data) { setSyncing(false); setSyncMsg("✗ " + LOAD_FAILED); return; }
-    const result = await pushToServer(session.email, data);
-    setSyncing(false);
-    if (result.ok) {
-      setLastSync(result.syncedAt ?? null);
-      // Session 8 (owner-approved wording, merged session 9): pushed, but this device couldn't record when.
-      setSyncMsg(result.notRecorded ? "✓ Pushed to database. " + PUSH_NOT_RECORDED : "✓ Pushed to database.");
-    } else {
-      // Travel slice 0: this device's copy came from newer code; not uploaded (the owner's message, session 15).
-      setSyncMsg(result.newerVersion ? NEWER_BACKUP_MESSAGE : result.outdatedBuild ? OUTDATED_BUILD_MESSAGE : "✗ " + result.error);
-    }
   }
 
   function handleSave(e: React.FormEvent) {
@@ -673,25 +683,26 @@ export default function ProfilePage() {
               </p>
               <button
                 onClick={handleMerge}
-                disabled={syncing}
+                disabled={syncing || backupOn === false}
+                aria-describedby={backupOn === false ? "merge-off" : undefined}
                 className="w-full px-5 py-2.5 rounded-xl text-sm font-semibold transition-all hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2"
                 style={{ background: T.jade, color: T.ink }}
               >
                 {syncing ? "⏳ Merging…" : "⇄ Merge"}
               </button>
-            </div>
-            <div>
-              <p className="text-xs mb-2" style={{ color: T.mute }}>
-                Push this device&apos;s data to the database now (overwrites the server&apos;s copy entirely):
+              {/* F2: off only once backup is known to be off; while the page reads (or can't read) this device's data,
+                  Merge is as it was, and its handler refuses with backup off. */}
+              {backupOn === false && (
+                <p id="merge-off" className="text-xs mt-2" style={{ color: T.mute }}>{MERGE_OFF}</p>
+              )}
+              {/* TODO 153 (owner, 2026-12-09, D1): Push is gone; the last resort. The recovery-code sentence comes last, so
+                  "it" in the one before still reads as the new backup. */}
+              <p className="text-xs mt-2" style={{ color: T.mute }}>
+                To make your backup this device&apos;s copy instead, turn backup off with &quot;Turn off and delete the server
+                copy&quot;, then turn it on again: this device&apos;s copy is uploaded as the new backup. Your other devices
+                merge with it at their next sync, so anything they added or deleted comes back. The recovery code that
+                restores your backup becomes this device&apos;s.
               </p>
-              <button
-                onClick={handlePush}
-                disabled={syncing}
-                className="w-full px-5 py-2.5 rounded-xl text-sm font-semibold transition-all hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2"
-                style={{ background: T.line, color: T.text }}
-              >
-                {syncing ? "⏳ Syncing…" : "⬆ Push to database"}
-              </button>
             </div>
             <div>
               <p className="text-xs mb-2" style={{ color: T.mute }}>

@@ -109,6 +109,11 @@ export const BACKUP_TOO_LARGE = "This backup wasn't saved: your data is larger t
 const isSizeRefusal = (status: number, json: { [key: string]: unknown } | null) =>
   status === 422 && Array.isArray(json?.issues) && json.issues.some((i) => typeof (i as { message?: unknown })?.message === "string" && /byte limit/.test((i as { message: string }).message));
 
+/** TODO 153 (owner, 2026-12-09, F1): the stale refusal, pointing to Merge. It said the server's words, which told people to
+ * pull, and Pull replaces this device's copy. The app's own words whatever the server sends; the server sends the
+ * same (server/src/routes/sync.ts, STALE_PUSH_SENTENCE) for older apps. */
+export const STALE_PUSH_MESSAGE = "Your backup has changed since this device last synced. Use Merge to combine the two.";
+
 export const EMPTY_PUSH_DECLINED = "Not uploaded: your backup on the server has data and this device has none, so the backup was kept.";
 
 /**
@@ -254,7 +259,7 @@ export async function pushToServer(
     // as a backup from newer code) or than its minimum build (reason "build"). Neither is retried.
     if (res.status === 409 && json?.code === "client_outdated") return json.reason === "build" ? { ok: false, outdatedBuild: true } : { ok: false, newerVersion: true };
     if (res.status === 409 && json?.code === "stale_push") {
-      return { ok: false, conflict: true, error: errorText(json, "Server data has changed since your last sync.") };
+      return { ok: false, conflict: true, error: STALE_PUSH_MESSAGE };
     }
     if (isSizeRefusal(res.status, json)) return { ok: false, tooLarge: true, error: BACKUP_TOO_LARGE };
     if (res.status === 401 && json?.code === "credentials_refused") return { ok: false, credentialsRefused: true, error: errorText(json, "Invalid sync credentials for this account.") };
@@ -396,6 +401,12 @@ export async function relinkSync(
  * fetch wait out Render's wake-up. `notFound` marks the API's own "no copy"
  * answer, apart from a failure.
  */
+/**
+ * TODO 153 (owner, 2026-12-09, D2): the pull's "no copy" text. It ended by telling people to push, and Push is gone. Shown by no screen as it is (Restore and Merge say their own sentences); sign-in on a device with no local
+ * account recognises "no copy" by its start (auth.ts, signInFromSync), so that start stays.
+ */
+const NO_COPY_TEXT = "No data on server yet.";
+
 export async function pullFromServer(
   email: string,
   { timeoutMs = SYNC_TIMEOUT_MS }: { timeoutMs?: number } = {},
@@ -419,7 +430,7 @@ export async function pullFromServer(
     });
     const json = await parseJsonSafe(res);
     if (res.ok && json?.ok === false && json?.notFound === true) {
-      return { ok: false, error: "No data on server yet. Push first.", notFound: true };
+      return { ok: false, error: NO_COPY_TEXT, notFound: true };
     }
     // 2.4.22: a bare 404 status alone isn't enough to conclude "no account
     // for this email" -- that's also what a platform-level 404 (routing
@@ -427,7 +438,7 @@ export async function pullFromServer(
     // here. Only trust it when the body actually carries the API's own
     // error-shaped response, matching what /pull's real 404 branch returns.
     if (res.status === 404 && json && typeof json.error === "string") {
-      return { ok: false, error: "No data on server yet. Push first.", notFound: true };
+      return { ok: false, error: NO_COPY_TEXT, notFound: true };
     }
     // SEC-07 (session 25, item 4b; merged in session 28): a locked account's refusal carries the server's sentence and a flag.
     if (res.status === 429 && json?.accountLocked === true && typeof json.error === "string") return { ok: false, error: json.error, accountLocked: true };
@@ -524,7 +535,7 @@ export interface ReplacedCloseNotice { cycleLabel: string; standingClosedAt: str
 export type MergeAndPushResult =
   // mergedData is on the server, not yet on this device: store it, then recordMergeStored. If the store fails, record nothing.
   | { ok: true; syncedAt: string; addedFromServer: number; conflictsResolved: number; conflicts: StoredTransaction[]; conflictDetails: MergeConflictDetail[]; clashes: MergeClash[]; nonTransactionDivergence: string[]; replacedCloses: ReplacedCloseNotice[]; mergedData: LocalFinancials; firstSync: boolean; /** Item 7: the other device's edits inside a closed cycle. */ closedEdits: ClosedEdit[]; /** Session 10, item 2: another device's reset, when it cleared something here. */ resetElsewhere?: ResetElsewhere }
-  | { ok: false; error: string; conflict?: boolean; newerVersion?: undefined; outdatedBuild?: undefined; /** ERR-03 (session 23, item 5): the merged push refused for size. */ tooLarge?: boolean; /** SEC-07 amended (session 26): refused for its credentials. */ credentialsRefused?: boolean }
+  | { ok: false; error: string; conflict?: boolean; newerVersion?: undefined; outdatedBuild?: undefined; /** ERR-03 (session 23, item 5): the merged push refused for size. */ tooLarge?: boolean; /** SEC-07 amended (session 26): refused for its credentials. */ credentialsRefused?: boolean; /** TODO 153 (D2): there's no backup to merge with; nothing was uploaded. Profile's Merge then uploads this device's copy. */ notFound?: true }
   // Travel slice 0: the backup was written by newer code; nothing merged or pushed. The caller shows NEWER_BACKUP_MESSAGE.
   | { ok: false; newerVersion: true; error?: undefined; conflict?: undefined; outdatedBuild?: undefined }
   // TODO 154: the merged push met the server's build floor. The caller shows OUTDATED_BUILD_MESSAGE.
@@ -562,7 +573,7 @@ export type MergeAndPushResult =
 export async function mergeAndPush(email: string, local: LocalFinancials): Promise<MergeAndPushResult> {
   const seen = await lastSeen();
   const pulled = await pullFromServer(email);
-  if (!pulled.ok) return { ok: false, error: pulled.error, ...(pulled.credentialsRefused ? { credentialsRefused: true } : {}) };
+  if (!pulled.ok) return { ok: false, error: pulled.error, ...(pulled.credentialsRefused ? { credentialsRefused: true } : {}), ...(pulled.notFound ? { notFound: true as const } : {}) };
   // Travel slice 0: never merged into, never written over.
   if (isFromNewerVersion(pulled.data)) return { ok: false, newerVersion: true };
   // Session 18: an older copy is brought up to this version before it's merged.

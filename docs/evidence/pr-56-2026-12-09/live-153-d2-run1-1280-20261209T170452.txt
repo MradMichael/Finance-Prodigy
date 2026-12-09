@@ -1,0 +1,11 @@
+=== 1280 wide, part d2, run1. One throwaway account on devices A and B (and C, a third sign-in that reads the backup); the seed holds Tea 40, Books 25 and Milk 5 among its entries.
+set up: uploads and fetches since the last step: A pull 200, push 200, pull 200, pull 200, push 200; B pull 200, pull 200
+D2: B turns backup off, deleting the copy: "✓ Backup is off and the server copy has been deleted.". uploads and fetches since the last step: A none; B delete 200
+D2: A's Restore with no backup: "✗ There's no backup on the server yet, so there's nothing to restore." (the expected sentence: true)
+D2: Restore's sentence measured: {"lines":1,"width":430,"column":430,"inside":true,"overflowX":false,"overlaps":[]}
+D2: A's Merge with no backup: "✓ There was no backup on the server, so this device's copy is now your backup." (the expected sentence: true). uploads and fetches since the last step: A pull 200, pull 200, push 200; B none
+D2: the backup now (C signs in from it, then exports): Tea 40, Books 25, Milk 5
+D2: A's own copy: Tea 40, Books 25, Milk 5
+console C: []
+sync requests in this run: 13 (the server's limit: 100 in 15 minutes)
+console: ["dialog(confirm): This will replace your local data with what's on the server (last synced 09/12/2026, 19:05:01). Anything changed on this device since then will be lost. Continue?"]

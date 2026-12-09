@@ -280,8 +280,8 @@ export default function Home() {
     // merge transactions (both devices' new transactions survive,
     // tombstones win, a genuine same-id conflict resolves by updatedAt),
     // push the merged result. Falls back to the static "conflict"
-    // indicator (stays visible until resolved via Push/Pull/Merge on the
-    // profile page) only if the merge itself can't complete.
+    // indicator (stays visible until resolved via Merge on the profile
+    // page; Push is gone, TODO 153) only if the merge itself can't complete.
     if (result.conflict) {
       const merged = await mergeAndPush(email, data);
       // Travel slice 0: a backup from newer code is neither merged into nor written over; this device stops syncing and says so.

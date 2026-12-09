@@ -153,6 +153,10 @@ class SyncAuthError extends Error {}
 // and the client needs to tell the two apart to know whether to pull before
 // retrying or just retry.
 class SyncConflictError extends Error {}
+// TODO 153 (owner, 2026-12-09, F1): the stale refusal's words. They told people to pull, and Pull replaces the
+// device's copy; they now point to Merge. The app says the same sentence (lib/syncService.ts,
+// STALE_PUSH_MESSAGE; a client test pins the two equal); older apps show these words.
+export const STALE_PUSH_SENTENCE = "Your backup has changed since this device last synced. Use Merge to combine the two.";
 // TODO 154 (owner, 2026-12-07): the push comes from an app older than the stored copy (the schema floor) or than
 // MIN_CLIENT_BUILT_AT (the build floor). Not an auth failure: it doesn't count toward the account's lock.
 class OutdatedClientError extends Error {
@@ -278,7 +282,7 @@ router.post("/push", async (req, res, next) => {
       // but only one of them means "retry now," so the client needs to be
       // able to tell them apart (see syncService.ts's pushToServer).
       if (err instanceof SyncConflictError) {
-        return res.status(409).json({ code: "stale_push", error: "Server data has changed since your last sync. Pull the latest before pushing." });
+        return res.status(409).json({ code: "stale_push", error: STALE_PUSH_SENTENCE });
       }
       // P2034 = write conflict / deadlock from the isolation level above —
       // the losing side of a genuine race. Safe to ask the client to retry.

@@ -41,7 +41,8 @@ beforeEach(async () => {
   localStorage.clear(); sessionStorage.clear();
   activateSessionKey(new Uint8Array(32).fill(7));
   records = []; divergence = []; firstSync = false;
-  await saveData({ ...DEFAULT_DATA, income: 3000 } as LocalFinancials, "u1");
+  // TODO 153 (F2): backup on, as Merge is off while backup is off.
+  await saveData({ ...DEFAULT_DATA, income: 3000, syncChoice: { enabled: true, decidedAt: "2026-12-01T09:00:00.000Z" } } as LocalFinancials, "u1");
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 

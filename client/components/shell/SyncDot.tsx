@@ -22,11 +22,12 @@ export function syncStatusShortLabel(status: Exclude<SyncStatus, "idle">): strin
   return status === "syncing" ? "Syncing…" : status === "synced" ? "Synced" : status === "conflict" ? "Sync conflict" : status === "unreachable" ? "Couldn't reach backup" : "Offline";
 }
 
-/** Long form, for a dedicated status line (TopBar's account-menu paragraph). */
+/** Long form, for a dedicated status line (TopBar's account-menu paragraph). The conflict's names Merge (TODO 153, F1,
+ * extended: it said "Resolve in Profile", where Restore, which replaces this device's copy, was one of the ways). */
 export function syncStatusLongLabel(status: Exclude<SyncStatus, "idle">): string {
   return status === "syncing" ? "Syncing…"
     : status === "synced" ? "Synced"
-    : status === "conflict" ? "Sync conflict — server has newer data. Resolve in Profile."
+    : status === "conflict" ? "Sync conflict — server has newer data. Use Merge in Profile."
     : status === "unreachable" ? "Couldn't reach backup"
     : "Sync offline — changes saved on this device only";
 }

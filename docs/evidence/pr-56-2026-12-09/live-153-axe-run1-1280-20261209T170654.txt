@@ -1,0 +1,32 @@
+=== 1280 wide, part axe, run1. One throwaway account on devices A and B (and C, a third sign-in that reads the backup); the seed holds Tea 40, Books 25 and Milk 5 among its entries.
+set up: uploads and fetches since the last step: A pull 200, push 200, pull 200, pull 200, push 200; B pull 200, pull 200
+backup off: Merge disabled true, F2's line true, H true
+axe Ledger, backup off, F2's line and H: none
+axe Midnight, backup off, F2's line and H: none
+axe Obsidian, backup off, F2's line and H: none
+axe Aurora, backup off, F2's line and H: none
+axe Ember, backup off, F2's line and H: none
+axe Ivory, backup off, F2's line and H: none
+the switch's line: "Backup is on, but the first upload failed: Your backup has changed since this device last synced. Use Merge to combine the two. It will retry after your next change." (expected: true)
+axe Ledger, the switch's line with E: none
+axe Midnight, the switch's line with E: none
+axe Obsidian, the switch's line with E: none
+axe Aurora, the switch's line with E: none
+axe Ember, the switch's line with E: none
+axe Ivory, the switch's line with E: none
+Restore with no backup: "✗ There's no backup on the server yet, so there's nothing to restore." (expected: true)
+axe Ledger, Restore with no backup: none
+axe Midnight, Restore with no backup: none
+axe Obsidian, Restore with no backup: none
+axe Aurora, Restore with no backup: none
+axe Ember, Restore with no backup: none
+axe Ivory, Restore with no backup: none
+Merge with no backup: "✓ There was no backup on the server, so this device's copy is now your backup." (expected: true)
+axe Ledger, Merge with no backup: none
+axe Midnight, Merge with no backup: none
+axe Obsidian, Merge with no backup: none
+axe Aurora, Merge with no backup: none
+axe Ember, Merge with no backup: none
+axe Ivory, Merge with no backup: none
+sync requests in this run: 17 (the server's limit: 100 in 15 minutes)
+console: ["dialog(confirm): This will replace your local data with what's on the server (last synced 09/12/2026, 19:07:43). Anything changed on this device since then will be lost. Continue?"]

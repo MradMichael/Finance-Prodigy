@@ -1,6 +1,8 @@
 // Travel slice 0's message (owner-approved, session 15), Profile's half: Push
 // and Merge refuse a backup written by newer code (and a copy of this
 // device's that came from it), and say so in the owner's words.
+// TODO 153 (owner, 2026-12-09): Push is gone. Its case is Merge's with no backup
+// (D2), which uploads this device's copy; and Merge needs backup on (F2).
 import { it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 
@@ -22,6 +24,7 @@ vi.mock("../../lib/analytics", () => ({ isAnalyticsOptedIn: () => false, setAnal
 
 import ProfilePage from "./page";
 import { ThemeProvider } from "../../contexts/ThemeContext";
+import { saveData, DEFAULT_DATA, type LocalFinancials } from "../../lib/localData";
 import { activateSessionKey } from "../../lib/crypto";
 
 const MESSAGE = "Your backup was saved by a newer version of ESSA, so this device has stopped syncing. Reload ESSA to update it. Until then, changes stay on this device.";
@@ -33,14 +36,19 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-it("Push: a copy from newer code isn't uploaded, and the owner's message says why", async () => {
+const ON = { ...DEFAULT_DATA, income: 3000, syncChoice: { enabled: true, decidedAt: "2026-12-01T09:00:00.000Z" } } as LocalFinancials;
+
+it("Merge with no backup: a copy from newer code isn't uploaded, and the owner's message says why", async () => {
+  await saveData(ON, SESSION.userId);
+  merge.mockResolvedValue({ ok: false, error: "No data on server yet.", notFound: true });
   push.mockResolvedValue({ ok: false, newerVersion: true });
   render(<ThemeProvider><ProfilePage /></ThemeProvider>);
-  fireEvent.click(await screen.findByRole("button", { name: /Push to database/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /Merge/ }));
   expect(await screen.findByText(MESSAGE)).toBeTruthy();
 });
 
 it("Merge: a backup from newer code isn't merged into, and the owner's message says why", async () => {
+  await saveData(ON, SESSION.userId);
   merge.mockResolvedValue({ ok: false, newerVersion: true });
   render(<ThemeProvider><ProfilePage /></ThemeProvider>);
   fireEvent.click(await screen.findByRole("button", { name: /Merge/ }));

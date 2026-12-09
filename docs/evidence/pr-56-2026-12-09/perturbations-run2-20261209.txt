@@ -1,0 +1,6 @@
+﻿17 the second sentence's old ending back: passed 12, failed 1
+   red: H sits under the Merge button, in the Advanced section
+18 caveat 3 removed: passed 12, failed 1
+   red: H sits under the Merge button, in the Advanced section
+19 caveat 3 moved before the other devices' sentence: passed 12, failed 1
+   red: H sits under the Merge button, in the Advanced section

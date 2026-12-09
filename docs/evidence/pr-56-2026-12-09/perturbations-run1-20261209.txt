@@ -1,0 +1,48 @@
+﻿1 Push's button back: passed 12, failed 2
+   red: Merge and Restore sit in a collapsed section, opened by its heading
+   red: no Push button and no Push line; Merge and Restore stay
+2 Merge enabled with backup off: passed 10, failed 3
+   red: backup off: Merge is disabled, and its line shows and describes it
+   red: undecided is off too, as the switch shows it
+   red: turning backup off on this page turns Merge off
+3 the handler without its check: passed 12, failed 1
+   red: the handler refuses too, reading this device's choice when pressed
+4 no-backup upload on the last sync time: passed 12, failed 1
+   red: Merge uploads this device's copy, based on 1970, and says so
+5 D2 not uploading: passed 15, failed 6
+   red: Merge with no backup: a copy from newer code isn't uploaded, and the owner's message says 
+   red: Merge uploads this device's copy, based on 1970, and says so
+   red: when this device couldn't note the time, it says that too
+   red: a backup made meanwhile: refused, E, and nothing replaced
+   red: Merge with no backup: the server took this device's copy, whose time this device couldn't 
+   red: Merge with no backup, its upload met by the build floor: S2
+6 the server's words used again: passed 16, failed 2
+   red: a stale push says E, not the server's old words
+   red: whatever the server's words, or none
+7 the server's sentence one character off: passed 7, failed 1
+   red: the server's sentence is the app's, word for word
+8 the internal text losing sign-in's start: passed 7, failed 3
+   red: no copy on the server, today's answer: "No account found"
+   red: no copy on the server, an older server's 404: the same
+   red: the internal text keeps sign-in's start and has no Push
+9 H removed: passed 12, failed 1
+   red: H sits under the Merge button, in the Advanced section
+10 F2's line removed: passed 10, failed 3
+   red: backup off: Merge is disabled, and its line shows and describes it
+   red: undecided is off too, as the switch shows it
+   red: turning backup off on this page turns Merge off
+11 the line not describing the button: passed 12, failed 1
+   red: backup off: Merge is disabled, and its line shows and describes it
+12 Restore's sentence back to the raw text: passed 12, failed 1
+   red: Restore with no backup says there's nothing to restore
+13 the merge not passing notFound on: passed 7, failed 1
+   red: the merge says there's no backup, and uploads nothing itself
+14 the sync dot back to Resolve: passed 5, failed 2
+   red: points at Profile, and at Merge there (TODO 153)
+   red: the conflict's long text points to Merge
+15 Push first back in a sentence: passed 5, failed 3
+   red: the internal text keeps sign-in's start and has no Push
+   red: the same from an older server's 404
+   red: no "Push first" and no "Pull the latest" in the app or the server
+16 Merge off while backup is unknown: passed 4, failed 1
+   red: Merge, which needs this device's data, says it can't open it (and stays pressable: the cho
