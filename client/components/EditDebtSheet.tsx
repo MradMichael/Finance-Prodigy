@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useDialogFocus } from "./useDialogFocus";
 import { useDismiss } from "./useDismiss";
 import type { LocalFinancials, StoredDebt } from "../lib/localData";
@@ -88,7 +88,11 @@ export default function EditDebtSheet({
     balance: balanceBox.clash(writes.balance !== undefined) ? elsewhere.money(balanceMissing ? null : balance, cur) : null,
   };
 
+  // Owner, 2026-12-09: Save waits while the opened date is half-typed ("Finish the date to save." under it).
+  const [openedUnfinished, setOpenedUnfinished] = useState(false);
+
   function save() {
+    if (openedUnfinished) return;
     if (!nameNow) return;
     if (Object.values(writes).every((w) => w === undefined)) { onClose(); return; } // nothing changed: nothing written, no edit time
     const own = {
@@ -190,13 +194,13 @@ export default function EditDebtSheet({
           )}
           <div>
             <Label htmlFor="edit-debt-opened">Opened date (when this debt started)</Label>
-            <DateFieldDMY id="edit-debt-opened" value={opened.shown} onChange={opened.set} onTyping={opened.touch} describedBy={describedBy(lines.opened && elsewhereId("edit-debt-opened"))} />
+            <DateFieldDMY id="edit-debt-opened" value={opened.shown} onChange={opened.set} onTyping={opened.touch} onUnfinished={setOpenedUnfinished} describedBy={describedBy(lines.opened && elsewhereId("edit-debt-opened"))} />
             <ElsewhereLine id={elsewhereId("edit-debt-opened")} text={lines.opened} />
           </div>
         </div>
 
         <div className="flex gap-2 mt-5">
-          <button onClick={save} disabled={overLimit(min.shown, moneyMaxFor(cur, lbpRateOf(financials))) /* TODO 152, PR C (M9) */} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
+          <button onClick={save} disabled={overLimit(min.shown, moneyMaxFor(cur, lbpRateOf(financials))) /* TODO 152, PR C (M9) */ || openedUnfinished} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
           <button onClick={onClose} className="px-3 py-2 rounded-xl text-sm" style={{ color: T.mute }}>Cancel</button>
         </div>
       </div>

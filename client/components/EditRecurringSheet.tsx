@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useDialogFocus } from "./useDialogFocus";
 import { useDismiss } from "./useDismiss";
 import type { LocalFinancials, StoredRecurring, RecurringFrequency, Currency } from "../lib/localData";
@@ -95,7 +95,13 @@ export default function EditRecurringSheet({
 
   const pendingBackfill = pendingBackfillCycles(recurring, financials.transactions);
 
+  // Owner, 2026-12-09: Save waits while a date is half-typed ("Finish the date to save." under it). The end date's field
+  // says it's no longer unfinished when it leaves the screen (how it ends set to Never or a total).
+  const [startUnfinished, setStartUnfinished] = useState(false);
+  const [endUnfinished, setEndUnfinished] = useState(false);
+
   function save() {
+    if (startUnfinished || endUnfinished) return;
     if (!nameNow || amountNow === null || !start.shown) return;
     if (Object.values(writes).every((w) => w === undefined)) { onClose(); return; } // nothing changed: nothing written, no edit time
     update({
@@ -202,7 +208,7 @@ export default function EditRecurringSheet({
           </div>
           <div>
             <Label htmlFor="edit-rec-start">Start date</Label>
-            <DateFieldDMY id="edit-rec-start" value={start.shown} onChange={start.set} onTyping={start.touch} describedBy={describedBy(line("start", "edit-rec-start"))} />
+            <DateFieldDMY id="edit-rec-start" value={start.shown} onChange={start.set} onTyping={start.touch} onUnfinished={setStartUnfinished} describedBy={describedBy(line("start", "edit-rec-start"))} />
             <ElsewhereLine id={elsewhereId("edit-rec-start")} text={lines.start} />
           </div>
           <div>
@@ -217,14 +223,14 @@ export default function EditRecurringSheet({
                 </button>
               ))}
             </div>
-            {ends.shown.type === "date" && <DateFieldDMY id="edit-rec-end" value={ends.shown.end} onChange={(v) => ends.set({ ...ends.shown, end: v })} onTyping={ends.touch} describedBy={describedBy(line("ends", "edit-rec-ends"))} />}
+            {ends.shown.type === "date" && <DateFieldDMY id="edit-rec-end" value={ends.shown.end} onChange={(v) => ends.set({ ...ends.shown, end: v })} onTyping={ends.touch} onUnfinished={setEndUnfinished} describedBy={describedBy(line("ends", "edit-rec-ends"))} />}
             {ends.shown.type === "amount" && <MoneyInput id="edit-rec-total" value={ends.shown.total} onChange={(v) => ends.set({ ...ends.shown, total: v })} placeholder="Total amount e.g. 10,000" max={max} describedBy={describedBy(line("ends", "edit-rec-ends"))} />}
             <ElsewhereLine id={elsewhereId("edit-rec-ends")} text={lines.ends} />
           </div>
         </div>
 
         <div className="flex gap-2 mt-5">
-          <button onClick={save} disabled={overLimit(money.shown.amount, max) || (ends.shown.type === "amount" && overLimit(ends.shown.total, max)) /* TODO 152, PR C (M9) */} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
+          <button onClick={save} disabled={overLimit(money.shown.amount, max) || (ends.shown.type === "amount" && overLimit(ends.shown.total, max)) /* TODO 152, PR C (M9) */ || startUnfinished || endUnfinished} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
           <button onClick={onClose} className="px-3 py-2 rounded-xl text-sm" style={{ color: T.mute }}>Cancel</button>
         </div>
 

@@ -194,8 +194,11 @@ export default function EditTransactionSheet({
   const amountOk = (n: number | null): n is number => n !== null && (n > 0 || (transaction.amount === 0 && n === 0));
   // TODO 152, PR C (M9): and no box past its limit, until it's left and cut.
   const boxMax = moneyMaxFor(currency, lbpRateOf(financials));
+  // Owner, 2026-12-09: and not while the date is half-typed ("Finish the date to save." under it).
+  const [dateUnfinished, setDateUnfinished] = useState(false);
   const canSave = amountOk(parseAmount(amt)) && !overLimit(amt, boxMax) && !overLimit(fx.shown, moneyMaxFor("USD", lbpRateOf(financials)))
-    && !(efAmount != null && overLimit(efAmount, boxMax, true)) && !(debtAdjustment != null && overLimit(debtAdjustment, boxMax, true));
+    && !(efAmount != null && overLimit(efAmount, boxMax, true)) && !(debtAdjustment != null && overLimit(debtAdjustment, boxMax, true))
+    && !dateUnfinished;
 
   // What Save would write, unit by unit. A unit not typed isn't in it, so the entry keeps it as it is now.
   const amtNum = parseAmount(amt);
@@ -272,6 +275,7 @@ export default function EditTransactionSheet({
   const line = (key: keyof typeof lines, fieldId: string) => (lines[key] ? elsewhereId(fieldId) : null);
 
   function save() {
+    if (dateUnfinished) return;
     if (fxRole && !(fxAmtNum > 0)) return;
     if (!amountOk(amtNum) || !date.shown) return;
     if (looksLikeMistypedLbp(amtNum, currency)) { setLbpConfirmAmount(amtNum); return; }
@@ -319,7 +323,7 @@ export default function EditTransactionSheet({
             </div>
             <div>
               <Label htmlFor="edit-tx-date">Date</Label>
-              <DateFieldDMY id="edit-tx-date" value={date.shown} onChange={date.set} onTyping={date.touch} describedBy={describedBy(line("date", "edit-tx-date"))} />
+              <DateFieldDMY id="edit-tx-date" value={date.shown} onChange={date.set} onTyping={date.touch} onUnfinished={setDateUnfinished} describedBy={describedBy(line("date", "edit-tx-date"))} />
               <ElsewhereLine id={elsewhereId("edit-tx-date")} text={lines.date} />
               {transaction.goalId && <FutureDateNote date={date.shown} />}
             </div>

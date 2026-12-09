@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useDialogFocus } from "./useDialogFocus";
 import { useDismiss } from "./useDismiss";
 import type { LocalFinancials, StoredGoal } from "../lib/localData";
@@ -70,7 +70,11 @@ export default function EditGoalSheet({
     date: date.clash(writes.date !== undefined) ? elsewhere.date(goal.targetDate) : null,
   };
 
+  // Owner, 2026-12-09: Save waits while the date is half-typed ("Finish the date to save." under it).
+  const [dateUnfinished, setDateUnfinished] = useState(false);
+
   function save() {
+    if (dateUnfinished) return;
     // target <= 0 would read as 100%/achieved everywhere else that displays
     // this goal -- a $0 target isn't a real goal, same guard the add-goal
     // form already applies.
@@ -154,13 +158,13 @@ export default function EditGoalSheet({
           </div>
           <div>
             <Label htmlFor="edit-goal-date">Target date</Label>
-            <DateFieldDMY id="edit-goal-date" value={date.shown} onChange={date.set} onTyping={date.touch} describedBy={describedBy(lines.date && elsewhereId("edit-goal-date"))} />
+            <DateFieldDMY id="edit-goal-date" value={date.shown} onChange={date.set} onTyping={date.touch} onUnfinished={setDateUnfinished} describedBy={describedBy(lines.date && elsewhereId("edit-goal-date"))} />
             <ElsewhereLine id={elsewhereId("edit-goal-date")} text={lines.date} />
           </div>
         </div>
 
         <div className="flex gap-2 mt-5">
-          <button onClick={save} disabled={overLimit(target.shown, max) || overLimit(saved.shown, max) /* TODO 152, PR C (M9) */} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
+          <button onClick={save} disabled={overLimit(target.shown, max) || overLimit(saved.shown, max) /* TODO 152, PR C (M9) */ || dateUnfinished} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
           <button onClick={onClose} className="px-3 py-2 rounded-xl text-sm" style={{ color: T.mute }}>Cancel</button>
         </div>
       </div>
