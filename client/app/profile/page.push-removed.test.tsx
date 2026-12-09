@@ -1,6 +1,6 @@
 // TODO 153 (owner, 2026-12-09), Profile's half.
-// D1: Push is gone. The last resort is the backup switch (turn off and delete the server copy, then on again), said in
-// two sentences (H) under Merge.
+// D1: Push is gone. The last resort is the backup switch (turn off and delete the server copy, then on again), said
+// under Merge (H): the two steps, what comes back to the other devices, and whose recovery code restores the backup.
 // D2: with no backup, Merge uploads this device's copy, based on 1970 so a copy made meanwhile is refused, not
 // replaced; Restore with no backup says there's nothing to restore.
 // F1: the switch's failed-upload line carries E, which points to Merge.
@@ -36,7 +36,9 @@ import { saveData, DEFAULT_DATA, type LocalFinancials } from "../../lib/localDat
 import { PUSH_NOT_RECORDED } from "../../lib/storageNotices";
 
 const E = "Your backup has changed since this device last synced. Use Merge to combine the two.";
-const H = "To make your backup this device's copy instead, turn backup off with \"Turn off and delete the server copy\", then turn it on again: this device's copy is uploaded as the new backup. Your other devices merge with it when they next sync.";
+// The owner's two additions before merge (2026-12-09): what comes back to the other devices, then caveat 3 last, so
+// "it" in the second sentence still reads as the new backup.
+const H = "To make your backup this device's copy instead, turn backup off with \"Turn off and delete the server copy\", then turn it on again: this device's copy is uploaded as the new backup. Your other devices merge with it at their next sync, so anything they added or deleted comes back. The recovery code that restores your backup becomes this device's.";
 const MERGED_NO_BACKUP = "✓ There was no backup on the server, so this device's copy is now your backup.";
 const NOTHING_TO_RESTORE = "✗ There's no backup on the server yet, so there's nothing to restore.";
 const MERGE_OFF = "Merge is off while backup is off. Turn backup on to merge with your backup.";
