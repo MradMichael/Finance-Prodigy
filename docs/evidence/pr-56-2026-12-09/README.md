@@ -51,9 +51,18 @@ Four states of Profile, each in the six themes (switched in place by Profile's s
 
 **No violations in 48 checks.**
 
-## Perturbations (`perturbations-run1-20261209.txt`)
+## Perturbations (`perturbations-run1-20261209.txt`, `perturbations-run2-20261209.txt`)
 
-16, each red.
+- Run 1: 16, each red.
+- Run 2: 3 on H after the owner's two additions (the old ending back, caveat 3 removed, caveat 3 moved first), each red.
+
+## H after this run
+
+Before merge, the owner added two things to H (commit `05c53f1`, after the build checked here):
+- the second sentence ends "at their next sync, so anything they added or deleted comes back.";
+- a last sentence: "The recovery code that restores your backup becomes this device's."
+
+Their words and their order are pinned by the Profile test. The page wasn't checked live again, so the line counts above are for the two-sentence text.
 
 ## TODO 148's watcher check (`watcher-page-run1-*.txt`)
 
