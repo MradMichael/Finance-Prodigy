@@ -33,6 +33,9 @@ it("CUR-05: a past lira entry's emergency-fund draw shows as typed, L£895,000, 
   render(<ThemeProvider><EditTransactionSheet transaction={tx} financials={data} onChange={onChange} onClose={vi.fn()} /></ThemeProvider>);
   const box = screen.getByText("Emergency fund").parentElement!.parentElement!;
   expect((box.querySelector("input") as HTMLInputElement).value.replace(/,/g, "")).toBe("-895000");
+  // TODO 151, PR 2: untouched, nothing is written. Typed (the same figure, written another way), it's read back at the entry's own day's rate.
+  fireEvent.change(box.querySelector("input")!, { target: { value: "-895000.0" } });
+  fireEvent.change(screen.getByLabelText("Description", { exact: true }), { target: { value: "Generator repair" } });
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   expect(onChange.mock.calls.at(-1)![0].transactions.find((t) => t.id === "t1")!.efAmount).toBe(-10);
 });

@@ -31,6 +31,9 @@ function open(tx: StoredTransaction = DRAW) {
 it("a stored draw reads as negative, and saving it unchanged keeps the fund where it is", () => {
   const { field, saved } = open();
   expect(field.value).toBe("-200");
+  // TODO 151, PR 2: an untouched Save writes nothing, so a field is typed first; the box typed back as it reads.
+  fireEvent.change(field, { target: { value: "-200" } });
+  fireEvent.change(screen.getByLabelText("Description", { exact: true }), { target: { value: "Car repair" } });
   const { tx, fund } = saved();
   expect(tx.efAmount).toBe(-200);
   expect(fund).toBe(800);
