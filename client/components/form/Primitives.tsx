@@ -285,8 +285,11 @@ export function CurrencyToggle({ value, onChange }: { value: Currency; onChange:
  * feels broken. Segments avoid that class of bug entirely: each one is
  * short enough that the cursor position is never ambiguous.
  */
+/** Owner, 2026-12-09: under a date half-typed in an editor, while Save waits for it to be whole. */
+export const FINISH_DATE = "Finish the date to save.";
+
 export function DateFieldDMY({
-  value, onChange, style, id, allowEmpty = false, describedBy, onTyping,
+  value, onChange, style, id, allowEmpty = false, describedBy, onTyping, onUnfinished,
 }: {
   value: string; // YYYY-MM-DD, or "" for empty
   onChange: (iso: string) => void;
@@ -304,6 +307,12 @@ export function DateFieldDMY({
    * doesn't replace a half-typed date. A value changed from outside isn't typing.
    */
   onTyping?: () => void;
+  /**
+   * TODO 151, PR 2 (owner, 2026-12-09): told whether the boxes hold a date not yet whole (something typed, not a whole date),
+   * so an editor can keep Save off meanwhile; told false when the field leaves the screen. A field given it also says
+   * "Finish the date to save." under the boxes while that's so (an announcement region, always in place, empty otherwise).
+   */
+  onUnfinished?: (unfinished: boolean) => void;
 }) {
   const T = useTheme();
   const [focused, setFocused] = useState(false);
@@ -318,6 +327,15 @@ export function DateFieldDMY({
   const monthRef = useRef<HTMLInputElement>(null);
   const yearRef = useRef<HTMLInputElement>(null);
   const nativeRef = useRef<HTMLInputElement>(null);
+
+  const unfinished = !!(day || month || year) && !(day.length === 2 && month.length === 2 && year.length === 4);
+  const reportRef = useRef(onUnfinished);
+  useEffect(() => { reportRef.current = onUnfinished; });
+  useEffect(() => { reportRef.current?.(unfinished); }, [unfinished]);
+  useEffect(() => () => reportRef.current?.(false), []);
+  const generatedId = useId();
+  const finishId = `${id ?? generatedId}-unfinished`;
+  const finish = onUnfinished && unfinished ? FINISH_DATE : null;
 
   // Stay in sync if the value changes from outside (e.g. loading a record to edit).
   useEffect(() => {
@@ -437,6 +455,7 @@ export function DateFieldDMY({
   }
 
   return (
+    <>
     <div
       className="dmy-field w-full rounded-xl px-3 py-2.5 flex items-center gap-1 text-sm tabular-nums transition-all duration-150"
       style={{
@@ -458,7 +477,7 @@ export function DateFieldDMY({
       />
       <input
         id={id}
-        aria-describedby={describedBy}
+        aria-describedby={[describedBy, finish ? finishId : null].filter(Boolean).join(" ") || undefined}
         ref={dayRef}
         type="text"
         inputMode="numeric"
@@ -506,6 +525,10 @@ export function DateFieldDMY({
         📅
       </button>
     </div>
+    {onUnfinished && (
+      <p id={finishId} aria-live="polite" className={finish ? "text-[11px] mt-1 px-1" : ""} style={finish ? { color: T.brass } : undefined}>{finish ?? ""}</p>
+    )}
+    </>
   );
 }
 
