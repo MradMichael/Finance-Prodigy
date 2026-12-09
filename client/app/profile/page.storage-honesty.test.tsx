@@ -1,6 +1,9 @@
 // Session 8, item 6 (wording approved and merged, session 9): Profile → Push to
 // database, when the server took the push but this device couldn't record its
 // time. It used to say "✗ Could not reach server. Is it running?".
+// TODO 153 (owner, 2026-12-09): Push is gone. The upload Profile still makes by
+// hand is Merge's with no backup (D2); the same honesty, there. (Push's ordinary
+// case is gone with it: page.push-removed.test.tsx has Merge's.)
 import { it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import type { LocalFinancials } from "../../lib/localData";
@@ -18,7 +21,7 @@ vi.mock("../../lib/syncService", async (importOriginal) => {
   const real = await importOriginal<typeof import("../../lib/syncService")>();
   return {
     pushToServer: vi.fn(async () => pushResult), pullFromServer: vi.fn(async () => pullResult), getLastSyncTime: () => null, confirmOverwriteIfNeeded: vi.fn(async () => true),
-    recordRestoreStored: real.recordRestoreStored,
+    recordRestoreStored: real.recordRestoreStored, FIRST_PUSH_BASE: real.FIRST_PUSH_BASE,
     mergeAndPush: vi.fn(), recordMergeStored: vi.fn(), buildMergeNoticeText: real.buildMergeNoticeText, applyBackupChoice: vi.fn(),
   };
 });
@@ -36,19 +39,15 @@ beforeEach(async () => {
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
-it("a push the server took, whose time this device couldn't record: pushed, and storage named as the problem", async () => {
+it("Merge with no backup: the server took this device's copy, whose time this device couldn't record: uploaded, and storage named as the problem", async () => {
+  await saveData({ ...DEFAULT_DATA, income: 3000, syncChoice: { enabled: true, decidedAt: "2026-12-01T09:00:00.000Z" } } as LocalFinancials, "u1");
+  const { mergeAndPush } = await import("../../lib/syncService");
+  vi.mocked(mergeAndPush).mockResolvedValue({ ok: false, error: "No data on server yet.", notFound: true });
   pushResult = { ok: true, syncedAt: "2026-10-08T09:01:00.000Z", notRecorded: true };
   render(<ThemeProvider><ProfilePage /></ThemeProvider>);
-  fireEvent.click(await screen.findByRole("button", { name: /Push to database/ }));
-  expect(await screen.findByText("✓ Pushed to database. " + PUSH_NOT_RECORDED)).toBeTruthy();
+  fireEvent.click(await screen.findByRole("button", { name: /⇄ Merge/ }));
+  expect(await screen.findByText("✓ There was no backup on the server, so this device's copy is now your backup. " + PUSH_NOT_RECORDED)).toBeTruthy();
   expect(screen.queryByText(/Could not reach server/)).toBeNull();
-});
-
-it("an ordinary push says what it said", async () => {
-  pushResult = { ok: true, syncedAt: "2026-10-08T09:01:00.000Z" };
-  render(<ThemeProvider><ProfilePage /></ThemeProvider>);
-  fireEvent.click(await screen.findByRole("button", { name: /Push to database/ }));
-  expect(await screen.findByText("✓ Pushed to database.")).toBeTruthy();
 });
 
 // Session 9 (owner): Profile → Pull, when the server answered but this device

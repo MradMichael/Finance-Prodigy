@@ -20,9 +20,10 @@ vi.mock("../../lib/auth", () => ({
   deleteAccount: vi.fn(), ensureFirstUserIsAdmin: vi.fn(), regenerateRecoveryCode: vi.fn(),
 }));
 const push = vi.fn();
+const merge = vi.fn();
 vi.mock("../../lib/syncService", () => ({
   pushToServer: (...a: unknown[]) => push(...a), pullFromServer: vi.fn(), getLastSyncTime: () => null,
-  confirmOverwriteIfNeeded: vi.fn(async () => true), mergeAndPush: vi.fn(), buildMergeNoticeText: () => ({ text: "" }),
+  confirmOverwriteIfNeeded: vi.fn(async () => true), mergeAndPush: (...a: unknown[]) => merge(...a), buildMergeNoticeText: () => ({ text: "" }),
   applyBackupChoice: vi.fn(),
 }));
 vi.mock("../../lib/analytics", () => ({ isAnalyticsOptedIn: () => false, setAnalyticsOptIn: vi.fn() }));
@@ -35,7 +36,7 @@ import { activateSessionKey } from "../../lib/crypto";
 beforeEach(() => {
   localStorage.clear(); sessionStorage.clear();
   activateSessionKey(new Uint8Array(32).fill(7));
-  push.mockReset();
+  push.mockReset(); merge.mockReset();
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
@@ -67,10 +68,11 @@ describe("A11Y-03: Profile's results are announced", () => {
     expect(screen.getAllByRole("status").length).toBe(before); // the region was already there
   });
 
-  it("a push that fails is announced", async () => {
-    push.mockResolvedValue({ ok: false, error: "Could not reach server. Is it running?" });
-    await open();
-    fireEvent.click(screen.getByRole("button", { name: /Push to database/ }));
+  // TODO 153: Push is gone; Merge's failure is announced the same way (with backup on, as Merge needs: F2).
+  it("a merge that fails is announced", async () => {
+    merge.mockResolvedValue({ ok: false, error: "Could not reach server. Is it running?" });
+    await open({ syncChoice: { enabled: true, decidedAt: "2026-12-01T09:00:00.000Z" } });
+    fireEvent.click(screen.getByRole("button", { name: /⇄ Merge/ }));
     const msg = await screen.findByText("✗ Could not reach server. Is it running?");
     expect(msg.closest('[role="status"]')).not.toBeNull();
   });

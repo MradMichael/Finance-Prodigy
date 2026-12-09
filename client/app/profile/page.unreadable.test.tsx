@@ -5,8 +5,8 @@
 // read the record and threw. Now Profile says what ERR-04 says, in its approved
 // words, and stays usable; Restore from database asks first, as it does for
 // any data on this device, then replaces the unreadable record with the
-// server's copy. Push and Merge, which need this device's data, say they
-// can't open it. No new wording.
+// server's copy. Merge, which needs this device's data, says it can't open
+// it (Push did too, until TODO 153 took it out). No new wording.
 //
 // The owner's addition: before a restore (from the database, or from a file)
 // replaces the unreadable record, the stored encrypted value is kept as it is,
@@ -96,11 +96,9 @@ it("declining the ask leaves the record as it is", async () => {
   expect(kept()).toEqual([]); // nothing copied when nothing is replaced
 });
 
-it("Push and Merge, which need this device's data, say they can't open it", async () => {
+it("Merge, which needs this device's data, says it can't open it (and stays pressable: the choice can't be read)", async () => {
   render(<ThemeProvider><ProfilePage /></ThemeProvider>);
-  fireEvent.click(await screen.findByRole("button", { name: /Push to database/ }));
-  expect(await screen.findByText("✗ " + FIRST)).toBeTruthy();
-  expect(push).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: /Merge/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /⇄ Merge/ }));
   expect((await screen.findAllByText("✗ " + FIRST)).length).toBeGreaterThan(0);
+  expect(push).not.toHaveBeenCalled();
 });

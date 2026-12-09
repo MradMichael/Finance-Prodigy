@@ -1,5 +1,6 @@
 // U9 (owner, session 33, DECISIONS_PENDING 24; heading approved): Profile's Merge, Push and Restore sit in a
 // collapsed section, "Advanced: replace one copy with the other". The harness is page.storage-honesty's.
+// TODO 153 (owner, 2026-12-09, D1): Push is gone; Merge and Restore stay there.
 import { it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import type { LocalFinancials } from "../../lib/localData";
@@ -32,13 +33,14 @@ beforeEach(async () => {
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
-it("Merge, Push and Restore sit in a collapsed section, opened by its heading", async () => {
+it("Merge and Restore sit in a collapsed section, opened by its heading", async () => {
   render(<ThemeProvider><ProfilePage /></ThemeProvider>);
   const toggle = await screen.findByRole("button", { name: "Advanced: replace one copy with the other" });
   expect(toggle.getAttribute("aria-expanded")).toBe("false");
   const region = document.getElementById(toggle.getAttribute("aria-controls")!)!;
   expect(region.className.split(/\s+/)).toContain("hidden");
-  for (const name of [/⇄ Merge/, /Push to database/, /Restore from database/]) expect(region.contains(screen.getByRole("button", { name }))).toBe(true);
+  for (const name of [/⇄ Merge/, /Restore from database/]) expect(region.contains(screen.getByRole("button", { name }))).toBe(true);
+  expect(screen.queryByRole("button", { name: /Push/ })).toBeNull();
   fireEvent.click(toggle);
   expect(toggle.getAttribute("aria-expanded")).toBe("true");
   expect(region.className.split(/\s+/)).not.toContain("hidden");
