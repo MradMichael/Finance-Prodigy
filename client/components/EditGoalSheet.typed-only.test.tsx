@@ -151,7 +151,7 @@ describe("a field typed here and also changed on another device says so under it
     type("edit-goal-target", "1800");
     expect(anyLine()).toEqual([]);
     merge(withGoal({ targetAmount: 1500 }));
-    expect(lineUnder("edit-goal-target")).toEqual(["Changed on another device to $1,500.00 while you were editing. Saving keeps yours."]);
+    expect(lineUnder("edit-goal-target")).toEqual(["Target: changed on another device to $1,500.00 while you were editing. Saving keeps yours."]);
     expect(box("edit-goal-target").value).toBe("1,800"); // what was typed stays
     save();
     expect(goalOf(writes[0]).targetAmount).toBe(1800); // Save writes what was typed, as said
@@ -161,21 +161,21 @@ describe("a field typed here and also changed on another device says so under it
     open();
     type("edit-goal-saved", "1500");
     merge(withEntry(saved("t2", 200)));
-    expect(lineUnder("edit-goal-saved")).toEqual(["Changed on another device to $1,200.00 while you were editing. Saving keeps yours."]);
+    expect(lineUnder("edit-goal-saved")).toEqual(["Saved: changed on another device to $1,200.00 while you were editing. Saving keeps yours."]);
   });
 
   it("text: the name, quoted", () => {
     open();
     type("edit-goal-name", "New car");
     merge(withGoal({ name: "Car fund" }));
-    expect(lineUnder("edit-goal-name")).toEqual(['Changed on another device to "Car fund" while you were editing. Saving keeps yours.']);
+    expect(lineUnder("edit-goal-name")).toEqual(['Name: changed on another device to "Car fund" while you were editing. Saving keeps yours.']);
   });
 
   it("the emoji, as it is", () => {
     open();
     type("edit-goal-emoji", "🏎️");
     merge(withGoal({ emoji: "🎯" }));
-    expect(lineUnder("edit-goal-emoji")).toEqual(["Changed on another device to 🎯 while you were editing. Saving keeps yours."]);
+    expect(lineUnder("edit-goal-emoji")).toEqual(["Emoji: changed on another device to 🎯 while you were editing. Saving keeps yours."]);
   });
 
   it("a date, as the app shows dates", () => {
@@ -216,14 +216,42 @@ describe("a field typed here and also changed on another device says so under it
   });
 });
 
-describe("a half-typed date counts as typed (owner, 2026-12-09)", () => {
-  it("another device's date doesn't replace it; Save keeps the date it held, and the line says so first", () => {
+/** The field's column: its label's box. */
+const column = (id: string) => document.querySelector(`label[for="${id}"]`)!.parentElement!;
+const placedUnderRow = (id: string) => {
+  const line = document.getElementById(`${id}-elsewhere`)!;
+  return { inColumn: column(id).contains(line), underRow: line.parentElement!.contains(column(id)) };
+};
+const saveButton = () => screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
+const finishUnder = (id: string) => (box(id).getAttribute("aria-describedby") ?? "").split(" ").filter(Boolean)
+  .map((i) => document.getElementById(i)?.textContent ?? "").filter((t) => /Finish the date/.test(t));
+
+describe("a half-typed date: Save waits until it's whole, and the date says so (owner, 2026-12-09)", () => {
+  it("another device's date doesn't replace it; Save is off until it's whole, then saves it", () => {
     open();
     type("edit-goal-date", "1");
+    expect(saveButton().disabled).toBe(true);
+    expect(finishUnder("edit-goal-date")).toEqual(["Finish the date to save."]);
     merge(withGoal({ targetDate: "2027-06-15", name: "Car fund" }));
     expect(box("edit-goal-date").value).toBe("1");
     expect(lineUnder("edit-goal-date")).toEqual(["Changed on another device to 15/06/2027 while you were editing. Saving keeps yours."]);
     save();
-    expect(goalOf(writes[0])).toMatchObject({ targetDate: "2027-01-01", name: "Car fund" });
+    expect(writes).toHaveLength(0);
+    type("edit-goal-date", "20");
+    expect(saveButton().disabled).toBe(false);
+    expect(finishUnder("edit-goal-date")).toEqual([]);
+    save();
+    expect(goalOf(writes[0])).toMatchObject({ targetDate: "2027-01-20", name: "Car fund" });
+  });
+});
+
+describe("under a row of narrow boxes, the lines sit full width under the row, each naming its field (owner, 2026-12-09)", () => {
+  it("Emoji and Name, Target and Saved", () => {
+    open();
+    type("edit-goal-emoji", "🚙"); type("edit-goal-name", "New car"); type("edit-goal-target", "1800"); type("edit-goal-saved", "1100");
+    merge(withGoal({ emoji: "🎯", name: "Car fund", targetAmount: 1500 }));
+    merge(withEntry(saved("t2", 200)));
+    for (const id of ["edit-goal-emoji", "edit-goal-name", "edit-goal-target", "edit-goal-saved"]) expect(placedUnderRow(id)).toEqual({ inColumn: false, underRow: true });
+    expect(lineUnder("edit-goal-target")).toEqual(["Target: changed on another device to $1,500.00 while you were editing. Saving keeps yours."]);
   });
 });

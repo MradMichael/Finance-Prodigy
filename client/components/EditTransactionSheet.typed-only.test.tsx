@@ -62,6 +62,9 @@ const said = (el: Element) => (el.getAttribute("aria-describedby") ?? "").split(
 const lineUnder = (id: string) => said(box(id));
 const lineAt = (id: string) => document.getElementById(id)?.textContent ?? "";
 const anyLine = () => document.body.textContent?.match(/[^.]*another device[^.]*\./g) ?? [];
+const saveButton = () => screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
+const finishUnder = (id: string) => (box(id).getAttribute("aria-describedby") ?? "").split(" ").filter(Boolean)
+  .map((i) => document.getElementById(i)?.textContent ?? "").filter((t) => /Finish the date/.test(t));
 const changedTo = (shown: string) => `Changed on another device to ${shown} while you were editing. Saving keeps yours.`;
 const CLEARED = "Cleared on another device while you were editing. Saving keeps yours.";
 
@@ -340,6 +343,18 @@ describe("Q1: a field typed here and also changed on another device says so unde
     expect(lineAt("edit-tx-cycle-elsewhere")).toBe(changedTo("01/12/2026"));
   });
 
+  it("the recurring link's line is on the page, empty, before anything changes, and the same region takes the text (owner, 2026-12-09)", () => {
+    open(base({ recurringId: "r1", cycleDate: "2026-11-01" }));
+    const region = document.getElementById("edit-tx-cycle-elsewhere")!;
+    expect(region.getAttribute("aria-live")).toBe("polite");
+    expect(region.textContent).toBe("");
+    tap("Detach this transaction from its recurring cycle");
+    expect(region.isConnected).toBe(true);
+    merge(withEntry({ cycleDate: "2026-12-01" }));
+    expect(region.isConnected).toBe(true);
+    expect(region.textContent).toBe(changedTo("01/12/2026"));
+  });
+
   it("\"borrowed for\": a debt picked here, Not a loan on another device", () => {
     open(base({ bucket: "TRANSFER", amount: 900, description: "Borrowed", borrowedForDebtId: "d1" }));
     fireEvent.change(screen.getByLabelText("Money borrowed for", { exact: true }), { target: { value: "d2" } });
@@ -365,14 +380,22 @@ describe("Q1: a field typed here and also changed on another device says so unde
 });
 
 describe("a field counts as touched from the first key (owner, 2026-12-09)", () => {
-  it("a half-typed date isn't replaced by another device's date; Save keeps the date it held, and the line says so first", () => {
+  // Owner, 2026-12-09 (before #55's merge): while a date is half-typed, Save is off, with "Finish the date to save." under it.
+  it("a half-typed date isn't replaced by another device's date; Save is off until it's whole, then saves it", () => {
     open();
     type("edit-tx-date", "1");
+    expect(saveButton().disabled).toBe(true);
+    expect(finishUnder("edit-tx-date")).toEqual(["Finish the date to save."]);
     merge(withEntry({ date: "2026-11-25", description: "Supermarket" }));
     expect(box("edit-tx-date").value).toBe("1");
     expect(lineUnder("edit-tx-date")).toEqual([changedTo("25/11/2026")]);
     save();
-    expect(entryOf(writes[0])).toMatchObject({ date: "2026-11-20", description: "Supermarket" });
+    expect(writes).toHaveLength(0);
+    type("edit-tx-date", "18");
+    expect(saveButton().disabled).toBe(false);
+    expect(finishUnder("edit-tx-date")).toEqual([]);
+    save();
+    expect(entryOf(writes[0])).toMatchObject({ date: "2026-11-18", description: "Supermarket" });
   });
 
   it("a key in the date after a whole date was typed keeps the date typed, not the other device's (written after the code)", () => {
@@ -380,8 +403,16 @@ describe("a field counts as touched from the first key (owner, 2026-12-09)", () 
     typeDate("edit-tx-date", "2026-11-21");
     merge(withEntry({ date: "2026-11-25" }));
     type("edit-tx-date", "2");
-    save();
-    expect(entryOf(writes[0]).date).toBe("2026-11-21");
+    expect(lineUnder("edit-tx-date")).toEqual([changedTo("25/11/2026")]); // the date typed, 21/11, would still write over it
+  });
+
+  it("the date picked from the calendar while half-typed fills the boxes, and Save is on again", () => {
+    open();
+    type("edit-tx-date", "1");
+    expect(saveButton().disabled).toBe(true);
+    typeDate("edit-tx-date", "2026-11-20"); // the same date the field holds
+    expect(box("edit-tx-date").value).toBe("20");
+    expect(saveButton().disabled).toBe(false);
   });
 
   it("the first key in the amount box: another device's amount doesn't replace it", () => {

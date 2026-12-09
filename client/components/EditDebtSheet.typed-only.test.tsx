@@ -145,7 +145,7 @@ describe("a field typed here and also changed on another device says so under it
     type("edit-debt-apr", "11");
     expect(anyLine()).toEqual([]);
     merge(withDebt({ apr: 12.5 }));
-    expect(lineUnder("edit-debt-apr")).toEqual(["Changed on another device to 12.5% while you were editing. Saving keeps yours."]);
+    expect(lineUnder("edit-debt-apr")).toEqual(["APR: changed on another device to 12.5% while you were editing. Saving keeps yours."]);
     save();
     expect(debtOf(writes[0]).apr).toBe(11);
   });
@@ -154,14 +154,14 @@ describe("a field typed here and also changed on another device says so under it
     open();
     type("edit-debt-min", "175");
     merge(withDebt({ minPayment: 200 }));
-    expect(lineUnder("edit-debt-min")).toEqual(["Changed on another device to $200.00 while you were editing. Saving keeps yours."]);
+    expect(lineUnder("edit-debt-min")).toEqual(["Min/mo: changed on another device to $200.00 while you were editing. Saving keeps yours."]);
   });
 
   it("money: the Balance, when a payment arrives after it was typed", () => {
     open();
     type("edit-debt-balance", "4200");
     merge(withEntry(paid("p1", 500)));
-    expect(lineUnder("edit-debt-balance")).toEqual(["Changed on another device to $4,500.00 while you were editing. Saving keeps yours."]);
+    expect(lineUnder("edit-debt-balance")).toEqual(["Balance: changed on another device to $4,500.00 while you were editing. Saving keeps yours."]);
   });
 
   it("text: the name, quoted", () => {
@@ -188,14 +188,42 @@ describe("a field typed here and also changed on another device says so under it
   });
 });
 
-describe("a half-typed date counts as typed (owner, 2026-12-09)", () => {
-  it("another device's opened date doesn't replace it; Save keeps the date it held, and the line says so first", () => {
+/** The field's column: its label's box. */
+const column = (id: string) => document.querySelector(`label[for="${id}"]`)!.parentElement!;
+const placedUnderRow = (id: string) => {
+  const line = document.getElementById(`${id}-elsewhere`)!;
+  return { inColumn: column(id).contains(line), underRow: line.parentElement!.contains(column(id)) };
+};
+const saveButton = () => screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
+const finishUnder = (id: string) => (box(id).getAttribute("aria-describedby") ?? "").split(" ").filter(Boolean)
+  .map((i) => document.getElementById(i)?.textContent ?? "").filter((t) => /Finish the date/.test(t));
+
+describe("a half-typed date: Save waits until it's whole, and the date says so (owner, 2026-12-09)", () => {
+  it("another device's opened date doesn't replace it; Save is off until it's whole, then saves it", () => {
     open();
     type("edit-debt-opened", "1");
+    expect(saveButton().disabled).toBe(true);
+    expect(finishUnder("edit-debt-opened")).toEqual(["Finish the date to save."]);
     merge(withDebt({ openedDate: "2026-02-15", minPayment: 200 }));
     expect(box("edit-debt-opened").value).toBe("1");
     expect(lineUnder("edit-debt-opened")).toEqual(["Changed on another device to 15/02/2026 while you were editing. Saving keeps yours."]);
     save();
-    expect(debtOf(writes[0])).toMatchObject({ openedDate: "2026-01-01", minPayment: 200 });
+    expect(writes).toHaveLength(0);
+    type("edit-debt-opened", "15");
+    expect(saveButton().disabled).toBe(false);
+    expect(finishUnder("edit-debt-opened")).toEqual([]);
+    save();
+    expect(debtOf(writes[0])).toMatchObject({ openedDate: "2026-01-15", minPayment: 200 });
+  });
+});
+
+describe("under a row of narrow boxes, the lines sit full width under the row, each naming its field (owner, 2026-12-09)", () => {
+  it("Balance, APR and Min/mo", () => {
+    open();
+    type("edit-debt-balance", "4200"); type("edit-debt-apr", "11"); type("edit-debt-min", "175");
+    merge(withDebt({ apr: 12.5, minPayment: 200 }));
+    merge(withEntry(paid("p1", 500)));
+    for (const id of ["edit-debt-balance", "edit-debt-apr", "edit-debt-min"]) expect(placedUnderRow(id)).toEqual({ inColumn: false, underRow: true });
+    expect(lineUnder("edit-debt-min")).toEqual(["Min/mo: changed on another device to $200.00 while you were editing. Saving keeps yours."]);
   });
 });

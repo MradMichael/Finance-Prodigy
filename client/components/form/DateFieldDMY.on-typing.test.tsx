@@ -47,3 +47,46 @@ it("a value changed from outside isn't typing, and fills the boxes", () => {
   expect(f.onTyping).not.toHaveBeenCalled();
   expect([f.day.value, f.month.value, f.year.value]).toEqual(["01", "12", "2026"]);
 });
+
+// Owner, 2026-12-09 (before #55's merge): while a date is half-typed, Save is off, with "Finish the date to save." under the
+// date. The field says when its boxes don't make a whole date (onUnfinished), and then shows the line itself, under the boxes;
+// a field without onUnfinished shows nothing new.
+function unfinishedField(value = "2026-11-20") {
+  const onUnfinished = vi.fn<(u: boolean) => void>();
+  const ui = (show: boolean) => <ThemeProvider>{show && <DateFieldDMY id="d" value={value} onChange={() => {}} onUnfinished={onUnfinished} />}</ThemeProvider>;
+  const r = render(ui(true));
+  const [day] = [...document.querySelectorAll<HTMLInputElement>('input[type="text"]')];
+  const line = () => [...document.querySelectorAll('[aria-live="polite"]')].map((e) => e.textContent).filter(Boolean);
+  return { onUnfinished, day, line, unmount: () => r.rerender(ui(false)) };
+}
+
+it("half-typed: says so, and shows the line under the date, the day box described by it", () => {
+  const f = unfinishedField();
+  fireEvent.change(f.day, { target: { value: "1" } });
+  expect(f.onUnfinished).toHaveBeenLastCalledWith(true);
+  expect(f.line()).toEqual(["Finish the date to save."]);
+  const ids = (f.day.getAttribute("aria-describedby") ?? "").split(" ");
+  expect(ids.map((i) => document.getElementById(i)?.textContent)).toContain("Finish the date to save.");
+});
+
+it("whole again: says so, and the line empties (it stays on the page)", () => {
+  const f = unfinishedField();
+  fireEvent.change(f.day, { target: { value: "1" } });
+  fireEvent.change(f.day, { target: { value: "15" } });
+  expect(f.onUnfinished).toHaveBeenLastCalledWith(false);
+  expect(f.line()).toEqual([]);
+  expect(document.querySelector('[aria-live="polite"]')).not.toBeNull();
+});
+
+it("gone from the screen while half-typed: says it's no longer unfinished", () => {
+  const f = unfinishedField();
+  fireEvent.change(f.day, { target: { value: "1" } });
+  f.unmount();
+  expect(f.onUnfinished).toHaveBeenLastCalledWith(false);
+});
+
+it("a field without onUnfinished shows no line", () => {
+  const f = field();
+  fireEvent.change(f.day, { target: { value: "1" } });
+  expect(document.querySelector('[aria-live="polite"]')).toBeNull();
+});

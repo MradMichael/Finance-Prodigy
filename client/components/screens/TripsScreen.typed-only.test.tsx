@@ -148,24 +148,35 @@ describe("a field typed here and also changed on another device says so under it
   });
 });
 
-describe("a half-typed date counts as typed (owner, 2026-12-09)", () => {
-  it("the start: another device's doesn't replace it; Save keeps the date it held, and the line says so first", () => {
+const saveButton = () => screen.getByRole("button", { name: "Save changes" }) as HTMLButtonElement;
+const finishUnder = (id: string) => (box(id).getAttribute("aria-describedby") ?? "").split(" ").filter(Boolean)
+  .map((i) => document.getElementById(i)?.textContent ?? "").filter((t) => /Finish the date/.test(t));
+
+describe("a half-typed date: Save waits until it's whole, and the date says so (owner, 2026-12-09)", () => {
+  it("the start: another device's doesn't replace it; Save is off until it's whole, then saves it", () => {
     open();
     type("start-day", "1");
+    expect(saveButton().disabled).toBe(true);
+    expect(finishUnder("start-day")).toEqual(["Finish the date to save."]);
     merge(withTrip({ startDate: "2026-11-03", name: "Portugal" }));
     expect(box("start-day").value).toBe("1");
     expect(lineUnder("start-day")).toEqual(["Changed on another device to 03/11/2026 while you were editing. Saving keeps yours."]);
     save();
-    expect(tripOf(writes[0])).toMatchObject({ startDate: "2026-11-02", name: "Portugal" });
+    expect(writes).toHaveLength(0);
+    type("start-day", "05");
+    expect(saveButton().disabled).toBe(false);
+    save();
+    expect(tripOf(writes[0])).toMatchObject({ startDate: "2026-11-05", name: "Portugal" });
   });
 
   it("the end: the same", () => {
     open();
     type("end-day", "1");
-    merge(withTrip({ endDate: "2026-11-12" }));
-    expect(box("end-day").value).toBe("1");
-    expect(lineUnder("end-day")).toEqual(["Changed on another device to 12/11/2026 while you were editing. Saving keeps yours."]);
+    expect(saveButton().disabled).toBe(true);
+    expect(finishUnder("end-day")).toEqual(["Finish the date to save."]);
+    type("end-day", "10");
+    expect(saveButton().disabled).toBe(false);
     save();
-    expect(tripOf(writes[0])).toMatchObject({ endDate: "2026-11-09" });
+    expect(tripOf(writes[0])).toMatchObject({ endDate: "2026-11-10" });
   });
 });

@@ -134,35 +134,35 @@ describe("a field typed here and also changed on another device says so under it
     type("edit-rec-amount", "600");
     expect(anyLine()).toEqual([]);
     merge(withRec({ amount: 550 }));
-    expect(lineUnder("edit-rec-amount")).toEqual(["Changed on another device to $550.00 while you were editing. Saving keeps yours."]);
+    expect(lineUnder("edit-rec-amount")).toEqual(["Amount: changed on another device to $550.00 while you were editing. Saving keeps yours."]);
   });
 
   it("money: the amount, moved to lira", () => {
     open();
     type("edit-rec-amount", "600");
     merge(withRec({ amount: 45_000_000, currency: "LBP" }));
-    expect(lineUnder("edit-rec-amount")).toEqual(["Changed on another device to L£45,000,000 while you were editing. Saving keeps yours."]);
+    expect(lineUnder("edit-rec-amount")).toEqual(["Amount: changed on another device to L£45,000,000 while you were editing. Saving keeps yours."]);
   });
 
   it("text: the name, quoted", () => {
     open();
     type("edit-rec-name", "Flat");
     merge(withRec({ name: "Flat rent" }));
-    expect(lineUnder("edit-rec-name")).toEqual(['Changed on another device to "Flat rent" while you were editing. Saving keeps yours.']);
+    expect(lineUnder("edit-rec-name")).toEqual(['Name: changed on another device to "Flat rent" while you were editing. Saving keeps yours.']);
   });
 
   it("the icon, as it is", () => {
     open();
     type("edit-rec-emoji", "🏢");
     merge(withRec({ emoji: "🔑" }));
-    expect(lineUnder("edit-rec-emoji")).toEqual(["Changed on another device to 🔑 while you were editing. Saving keeps yours."]);
+    expect(lineUnder("edit-rec-emoji")).toEqual(["Icon: changed on another device to 🔑 while you were editing. Saving keeps yours."]);
   });
 
   it("a choice: the frequency, by its label", () => {
     open();
     fireEvent.change(box("edit-rec-freq"), { target: { value: "yearly" } });
     merge(withRec({ frequency: "quarterly" }));
-    expect(lineUnder("edit-rec-freq")).toEqual(['Changed on another device to "Quarterly" while you were editing. Saving keeps yours.']);
+    expect(lineUnder("edit-rec-freq")).toEqual(['Frequency: changed on another device to "Quarterly" while you were editing. Saving keeps yours.']);
   });
 
   it("a choice: the type, by its label", () => {
@@ -211,24 +211,52 @@ describe("a field typed here and also changed on another device says so under it
   });
 });
 
-describe("a half-typed date counts as typed (owner, 2026-12-09)", () => {
-  it("the start: another device's doesn't replace it; Save keeps the date it held, and the line says so first", () => {
+/** The field's column: its label's box. */
+const column = (id: string) => document.querySelector(`label[for="${id}"]`)!.parentElement!;
+const placedUnderRow = (id: string) => {
+  const line = document.getElementById(`${id}-elsewhere`)!;
+  return { inColumn: column(id).contains(line), underRow: line.parentElement!.contains(column(id)) };
+};
+const saveButton = () => screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
+const finishUnder = (id: string) => (box(id).getAttribute("aria-describedby") ?? "").split(" ").filter(Boolean)
+  .map((i) => document.getElementById(i)?.textContent ?? "").filter((t) => /Finish the date/.test(t));
+
+describe("a half-typed date: Save waits until it's whole, and the date says so (owner, 2026-12-09)", () => {
+  it("the start: another device's doesn't replace it; Save is off until it's whole, then saves it", () => {
     open();
     type("edit-rec-start", "1");
+    expect(saveButton().disabled).toBe(true);
+    expect(finishUnder("edit-rec-start")).toEqual(["Finish the date to save."]);
     merge(withRec({ startDate: "2026-02-15", name: "Flat rent" }));
     expect(box("edit-rec-start").value).toBe("1");
     expect(lineUnder("edit-rec-start")).toEqual(["Changed on another device to 15/02/2026 while you were editing. Saving keeps yours."]);
     save();
-    expect(recOf(writes[0])).toMatchObject({ startDate: "2026-01-01", name: "Flat rent" });
+    expect(writes).toHaveLength(0);
+    type("edit-rec-start", "15");
+    expect(saveButton().disabled).toBe(false);
+    save();
+    expect(recOf(writes[0])).toMatchObject({ startDate: "2026-01-15", name: "Flat rent" });
   });
 
-  it("the end date: the same, for how it ends as a unit", () => {
+  it("the end date: Save is off while it's half-typed; once it's no longer shown (Never), Save is on again", () => {
     open(base({ ...RENT, endDate: "2027-06-01" }));
     type("edit-rec-end", "1");
-    merge(withRec({ endDate: "2027-09-01" }));
-    expect(box("edit-rec-end").value).toBe("1");
-    expect(lineUnder("edit-rec-end")).toEqual(["Changed on another device to end on 01/09/2027 while you were editing. Saving keeps yours."]);
+    expect(saveButton().disabled).toBe(true);
+    expect(finishUnder("edit-rec-end")).toEqual(["Finish the date to save."]);
+    press("∞ Never");
+    expect(saveButton().disabled).toBe(false);
     save();
-    expect(recOf(writes[0])).toMatchObject({ endDate: "2027-06-01" });
+    expect(recOf(writes[0])).toMatchObject({ endDate: null, totalAmount: null });
+  });
+});
+
+describe("under a row of narrow boxes, the lines sit full width under the row, each naming its field (owner, 2026-12-09)", () => {
+  it("Icon and Name, Amount and Frequency", () => {
+    open();
+    type("edit-rec-emoji", "🏡"); type("edit-rec-name", "Home rent"); type("edit-rec-amount", "600");
+    fireEvent.change(box("edit-rec-freq"), { target: { value: "yearly" } });
+    merge(withRec({ emoji: "🔑", name: "Flat rent", amount: 550, frequency: "quarterly" }));
+    for (const id of ["edit-rec-emoji", "edit-rec-name", "edit-rec-amount", "edit-rec-freq"]) expect(placedUnderRow(id)).toEqual({ inColumn: false, underRow: true });
+    expect(lineUnder("edit-rec-freq")).toEqual(['Frequency: changed on another device to "Quarterly" while you were editing. Saving keeps yours.']);
   });
 });
