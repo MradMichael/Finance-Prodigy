@@ -72,6 +72,12 @@ export const elsewhere = {
   changed: () => ELSEWHERE_CHANGED,
 };
 
+/**
+ * Owner, 2026-12-09: under a row of narrow boxes, the lines sit full width under the row, each naming its field: "Min/mo:
+ * changed on another device to $220.00 while you were editing. Saving keeps yours."
+ */
+export const named = (field: string, text: string | null) => (text ? `${field}: ${text.charAt(0).toLowerCase()}${text.slice(1)}` : null);
+
 /** The line's id, from its field's. */
 export const elsewhereId = (fieldId: string) => `${fieldId}-elsewhere`;
 /** A field's aria-describedby: its own ids, and the line's while it says something. */

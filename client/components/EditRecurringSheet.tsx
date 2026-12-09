@@ -8,7 +8,7 @@ import { FREQ_LABELS, fmtDate, pendingBackfillCycles, moneyMaxFor, edited, lbpRa
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, DateFieldDMY, CurrencyToggle } from "./form/Primitives";
 import CategoryOptions from "./form/CategoryOptions";
-import { useTypedField, elsewhere, elsewhereId, describedBy, ElsewhereLine } from "./form/typedField";
+import { useTypedField, elsewhere, elsewhereId, describedBy, ElsewhereLine, named } from "./form/typedField";
 import { parseAmount, overLimit } from "../lib/amount";
 
 type Bucket = "NEEDS" | "WANTS" | "SAVINGS";
@@ -140,23 +140,26 @@ export default function EditRecurringSheet({
         </div>
 
         <div className="space-y-2.5">
+          {/* Owner, 2026-12-09: a row of narrow boxes says its lines full width under the row, each naming its field. */}
+          <div>
           <div className="flex gap-2">
             <div style={{ width: 68 }}>
               <Label htmlFor="edit-rec-emoji">Icon</Label>
               <FocusInput id="edit-rec-emoji" value={emoji.shown} onChange={(e) => emoji.set(e.target.value)} aria-describedby={describedBy(line("emoji", "edit-rec-emoji"))} />
-              <ElsewhereLine id={elsewhereId("edit-rec-emoji")} text={lines.emoji} />
             </div>
             <div className="flex-1">
               <Label htmlFor="edit-rec-name">Name</Label>
               <FocusInput id="edit-rec-name" value={name.shown} onChange={(e) => name.set(e.target.value)} aria-describedby={describedBy(line("name", "edit-rec-name"))} />
-              <ElsewhereLine id={elsewhereId("edit-rec-name")} text={lines.name} />
             </div>
           </div>
+          <ElsewhereLine id={elsewhereId("edit-rec-emoji")} text={named("Icon", lines.emoji)} />
+          <ElsewhereLine id={elsewhereId("edit-rec-name")} text={named("Name", lines.name)} />
+          </div>
+          <div>
           <div className="grid grid-cols-2 gap-2">
             <div>
               <Label htmlFor="edit-rec-amount">Amount</Label>
               <MoneyInput id="edit-rec-amount" value={money.shown.amount} onChange={(v) => money.set({ ...money.shown, amount: v })} placeholder="0" max={max} describedBy={describedBy(line("money", "edit-rec-amount"))} />
-              <ElsewhereLine id={elsewhereId("edit-rec-amount")} text={lines.money} />
             </div>
             <div>
               <Label htmlFor="edit-rec-freq">Frequency</Label>
@@ -168,8 +171,10 @@ export default function EditRecurringSheet({
                   <option key={f} value={f}>{FREQ_LABELS[f]}</option>
                 ))}
               </select>
-              <ElsewhereLine id={elsewhereId("edit-rec-freq")} text={lines.freq} />
             </div>
+          </div>
+          <ElsewhereLine id={elsewhereId("edit-rec-amount")} text={named("Amount", lines.money)} />
+          <ElsewhereLine id={elsewhereId("edit-rec-freq")} text={named("Frequency", lines.freq)} />
           </div>
           <div>
             <Label>Currency</Label>
