@@ -109,6 +109,11 @@ export const BACKUP_TOO_LARGE = "This backup wasn't saved: your data is larger t
 const isSizeRefusal = (status: number, json: { [key: string]: unknown } | null) =>
   status === 422 && Array.isArray(json?.issues) && json.issues.some((i) => typeof (i as { message?: unknown })?.message === "string" && /byte limit/.test((i as { message: string }).message));
 
+/** TODO 153 (owner, 2026-12-09, F1): the stale refusal, pointing to Merge. It said the server's "Pull the latest before
+ * pushing.", and Pull replaces this device's copy. The app's own words whatever the server sends; the server sends the
+ * same (server/src/routes/sync.ts, STALE_PUSH_SENTENCE) for older apps. */
+export const STALE_PUSH_MESSAGE = "Your backup has changed since this device last synced. Use Merge to combine the two.";
+
 export const EMPTY_PUSH_DECLINED = "Not uploaded: your backup on the server has data and this device has none, so the backup was kept.";
 
 /**
@@ -254,7 +259,7 @@ export async function pushToServer(
     // as a backup from newer code) or than its minimum build (reason "build"). Neither is retried.
     if (res.status === 409 && json?.code === "client_outdated") return json.reason === "build" ? { ok: false, outdatedBuild: true } : { ok: false, newerVersion: true };
     if (res.status === 409 && json?.code === "stale_push") {
-      return { ok: false, conflict: true, error: errorText(json, "Server data has changed since your last sync.") };
+      return { ok: false, conflict: true, error: STALE_PUSH_MESSAGE };
     }
     if (isSizeRefusal(res.status, json)) return { ok: false, tooLarge: true, error: BACKUP_TOO_LARGE };
     if (res.status === 401 && json?.code === "credentials_refused") return { ok: false, credentialsRefused: true, error: errorText(json, "Invalid sync credentials for this account.") };
