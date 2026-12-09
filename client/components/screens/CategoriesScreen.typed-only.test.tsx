@@ -107,23 +107,23 @@ describe("a field typed here and also changed on another device says so under it
     type("edit-cat-name", "Pets");
     expect(anyLine()).toEqual([]);
     merge(withCat({ label: "Animals" }));
-    expect(lineUnder("edit-cat-name")).toEqual(['Changed on another device to "Animals" while you were editing.']);
+    expect(lineUnder("edit-cat-name")).toEqual(['Changed on another device to "Animals" while you were editing. Saving keeps yours.']);
   });
 
   it("the emoji, as it is", () => {
     open();
     type("edit-cat-icon", "🐶");
     merge(withCat({ icon: "🐱" }));
-    expect(lineUnder("edit-cat-icon")).toEqual(["Changed on another device to 🐱 while you were editing."]);
+    expect(lineUnder("edit-cat-icon")).toEqual(["Changed on another device to 🐱 while you were editing. Saving keeps yours."]);
   });
 
   it("a choice: the usual type, by its label, and cleared", () => {
     open();
     type("edit-cat-usual", "WANTS");
     merge(withCat({ usualBucket: "SAVINGS" }));
-    expect(lineUnder("edit-cat-usual")).toEqual(['Changed on another device to "Savings" while you were editing.']);
+    expect(lineUnder("edit-cat-usual")).toEqual(['Changed on another device to "Savings" while you were editing. Saving keeps yours.']);
     merge(withCat({ usualBucket: undefined }));
-    expect(lineUnder("edit-cat-usual")).toEqual(["Cleared on another device while you were editing."]);
+    expect(lineUnder("edit-cat-usual")).toEqual(["Cleared on another device while you were editing. Saving keeps yours."]);
   });
 
   it("no line for a field not typed, though it changed; none when changed to what was typed", () => {

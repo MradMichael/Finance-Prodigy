@@ -114,21 +114,21 @@ describe("a field typed here and also changed on another device says so under it
     type("name", "Lisbon and Porto");
     expect(anyLine()).toEqual([]);
     merge(withTrip({ name: "Portugal" }));
-    expect(lineUnder("name")).toEqual(['Changed on another device to "Portugal" while you were editing.']);
+    expect(lineUnder("name")).toEqual(['Changed on another device to "Portugal" while you were editing. Saving keeps yours.']);
   });
 
   it("money: the budget, in dollars", () => {
     open();
     type("budget", "1300");
     merge(withTrip({ budgetUSD: 1500 }));
-    expect(lineUnder("budget")).toEqual(["Changed on another device to $1,500.00 while you were editing."]);
+    expect(lineUnder("budget")).toEqual(["Changed on another device to $1,500.00 while you were editing. Saving keeps yours."]);
   });
 
   it("a date: the end", () => {
     open();
     typeDate("end-day", "2026-11-10");
     merge(withTrip({ endDate: "2026-11-12" }));
-    expect(lineUnder("end-day")).toEqual(["Changed on another device to 12/11/2026 while you were editing."]);
+    expect(lineUnder("end-day")).toEqual(["Changed on another device to 12/11/2026 while you were editing. Saving keeps yours."]);
   });
 
   it("the category budgets and the notes: said without the new value", () => {
@@ -136,8 +136,8 @@ describe("a field typed here and also changed on another device says so under it
     type("cat-amount-0", "450");
     type("notes", "Pack light, bring a jacket");
     merge(withTrip({ categoryBudgetsUSD: { dining: 500 }, notes: "Book the tram." }));
-    expect(lineUnder("cat-amount-0")).toEqual(["Changed on another device while you were editing."]);
-    expect(lineUnder("notes")).toEqual(["Changed on another device while you were editing."]);
+    expect(lineUnder("cat-amount-0")).toEqual(["Changed on another device while you were editing. Saving keeps yours."]);
+    expect(lineUnder("notes")).toEqual(["Changed on another device while you were editing. Saving keeps yours."]);
   });
 
   it("no line for a field not typed, though it changed; none when changed to what was typed", () => {

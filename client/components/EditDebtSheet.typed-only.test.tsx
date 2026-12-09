@@ -145,7 +145,7 @@ describe("a field typed here and also changed on another device says so under it
     type("edit-debt-apr", "11");
     expect(anyLine()).toEqual([]);
     merge(withDebt({ apr: 12.5 }));
-    expect(lineUnder("edit-debt-apr")).toEqual(["Changed on another device to 12.5% while you were editing."]);
+    expect(lineUnder("edit-debt-apr")).toEqual(["Changed on another device to 12.5% while you were editing. Saving keeps yours."]);
     save();
     expect(debtOf(writes[0]).apr).toBe(11);
   });
@@ -154,30 +154,30 @@ describe("a field typed here and also changed on another device says so under it
     open();
     type("edit-debt-min", "175");
     merge(withDebt({ minPayment: 200 }));
-    expect(lineUnder("edit-debt-min")).toEqual(["Changed on another device to $200.00 while you were editing."]);
+    expect(lineUnder("edit-debt-min")).toEqual(["Changed on another device to $200.00 while you were editing. Saving keeps yours."]);
   });
 
   it("money: the Balance, when a payment arrives after it was typed", () => {
     open();
     type("edit-debt-balance", "4200");
     merge(withEntry(paid("p1", 500)));
-    expect(lineUnder("edit-debt-balance")).toEqual(["Changed on another device to $4,500.00 while you were editing."]);
+    expect(lineUnder("edit-debt-balance")).toEqual(["Changed on another device to $4,500.00 while you were editing. Saving keeps yours."]);
   });
 
   it("text: the name, quoted", () => {
     open();
     type("edit-debt-name", "Car loan (BLOM)");
     merge(withDebt({ name: "BLOM car loan" }));
-    expect(lineUnder("edit-debt-name")).toEqual(['Changed on another device to "BLOM car loan" while you were editing.']);
+    expect(lineUnder("edit-debt-name")).toEqual(['Changed on another device to "BLOM car loan" while you were editing. Saving keeps yours.']);
   });
 
   it("a date, and a date cleared", () => {
     open();
     typeDate("edit-debt-opened", "2026-03-01");
     merge(withDebt({ openedDate: "2026-02-01" }));
-    expect(lineUnder("edit-debt-opened")).toEqual(["Changed on another device to 01/02/2026 while you were editing."]);
+    expect(lineUnder("edit-debt-opened")).toEqual(["Changed on another device to 01/02/2026 while you were editing. Saving keeps yours."]);
     merge(withDebt({ openedDate: undefined }));
-    expect(lineUnder("edit-debt-opened")).toEqual(["Cleared on another device while you were editing."]);
+    expect(lineUnder("edit-debt-opened")).toEqual(["Cleared on another device while you were editing. Saving keeps yours."]);
   });
 
   it("no line for a field not typed, though it changed; none when changed to what was typed", () => {

@@ -6,7 +6,7 @@
 //     correction that cancelled a contribution the other device added. Now Saved becomes a correction only when typed,
 //     against the progress at Save.
 //   - Q1 (owner): when a field typed here was also changed on another device while the sheet is open, a line under that field
-//     says so before Save ("Changed on another device to $X while you were editing."). Only then.
+//     says so before Save ("Changed on another device to $X while you were editing. Saving keeps yours."). Only then.
 // Money in the goal's own currency (USD here).
 import { describe, it, expect, afterEach } from "vitest";
 import { useState } from "react";
@@ -151,7 +151,7 @@ describe("a field typed here and also changed on another device says so under it
     type("edit-goal-target", "1800");
     expect(anyLine()).toEqual([]);
     merge(withGoal({ targetAmount: 1500 }));
-    expect(lineUnder("edit-goal-target")).toEqual(["Changed on another device to $1,500.00 while you were editing."]);
+    expect(lineUnder("edit-goal-target")).toEqual(["Changed on another device to $1,500.00 while you were editing. Saving keeps yours."]);
     expect(box("edit-goal-target").value).toBe("1,800"); // what was typed stays
     save();
     expect(goalOf(writes[0]).targetAmount).toBe(1800); // Save writes what was typed, as said
@@ -161,28 +161,28 @@ describe("a field typed here and also changed on another device says so under it
     open();
     type("edit-goal-saved", "1500");
     merge(withEntry(saved("t2", 200)));
-    expect(lineUnder("edit-goal-saved")).toEqual(["Changed on another device to $1,200.00 while you were editing."]);
+    expect(lineUnder("edit-goal-saved")).toEqual(["Changed on another device to $1,200.00 while you were editing. Saving keeps yours."]);
   });
 
   it("text: the name, quoted", () => {
     open();
     type("edit-goal-name", "New car");
     merge(withGoal({ name: "Car fund" }));
-    expect(lineUnder("edit-goal-name")).toEqual(['Changed on another device to "Car fund" while you were editing.']);
+    expect(lineUnder("edit-goal-name")).toEqual(['Changed on another device to "Car fund" while you were editing. Saving keeps yours.']);
   });
 
   it("the emoji, as it is", () => {
     open();
     type("edit-goal-emoji", "🏎️");
     merge(withGoal({ emoji: "🎯" }));
-    expect(lineUnder("edit-goal-emoji")).toEqual(["Changed on another device to 🎯 while you were editing."]);
+    expect(lineUnder("edit-goal-emoji")).toEqual(["Changed on another device to 🎯 while you were editing. Saving keeps yours."]);
   });
 
   it("a date, as the app shows dates", () => {
     open();
     typeDate("edit-goal-date", "2027-03-01");
     merge(withGoal({ targetDate: "2027-06-15" }));
-    expect(lineUnder("edit-goal-date")).toEqual(["Changed on another device to 15/06/2027 while you were editing."]);
+    expect(lineUnder("edit-goal-date")).toEqual(["Changed on another device to 15/06/2027 while you were editing. Saving keeps yours."]);
   });
 
   it("no line for a field not typed, though it changed", () => {

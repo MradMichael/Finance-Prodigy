@@ -134,58 +134,58 @@ describe("a field typed here and also changed on another device says so under it
     type("edit-rec-amount", "600");
     expect(anyLine()).toEqual([]);
     merge(withRec({ amount: 550 }));
-    expect(lineUnder("edit-rec-amount")).toEqual(["Changed on another device to $550.00 while you were editing."]);
+    expect(lineUnder("edit-rec-amount")).toEqual(["Changed on another device to $550.00 while you were editing. Saving keeps yours."]);
   });
 
   it("money: the amount, moved to lira", () => {
     open();
     type("edit-rec-amount", "600");
     merge(withRec({ amount: 45_000_000, currency: "LBP" }));
-    expect(lineUnder("edit-rec-amount")).toEqual(["Changed on another device to L£45,000,000 while you were editing."]);
+    expect(lineUnder("edit-rec-amount")).toEqual(["Changed on another device to L£45,000,000 while you were editing. Saving keeps yours."]);
   });
 
   it("text: the name, quoted", () => {
     open();
     type("edit-rec-name", "Flat");
     merge(withRec({ name: "Flat rent" }));
-    expect(lineUnder("edit-rec-name")).toEqual(['Changed on another device to "Flat rent" while you were editing.']);
+    expect(lineUnder("edit-rec-name")).toEqual(['Changed on another device to "Flat rent" while you were editing. Saving keeps yours.']);
   });
 
   it("the icon, as it is", () => {
     open();
     type("edit-rec-emoji", "🏢");
     merge(withRec({ emoji: "🔑" }));
-    expect(lineUnder("edit-rec-emoji")).toEqual(["Changed on another device to 🔑 while you were editing."]);
+    expect(lineUnder("edit-rec-emoji")).toEqual(["Changed on another device to 🔑 while you were editing. Saving keeps yours."]);
   });
 
   it("a choice: the frequency, by its label", () => {
     open();
     fireEvent.change(box("edit-rec-freq"), { target: { value: "yearly" } });
     merge(withRec({ frequency: "quarterly" }));
-    expect(lineUnder("edit-rec-freq")).toEqual(['Changed on another device to "Quarterly" while you were editing.']);
+    expect(lineUnder("edit-rec-freq")).toEqual(['Changed on another device to "Quarterly" while you were editing. Saving keeps yours.']);
   });
 
   it("a choice: the type, by its label", () => {
     open();
     press("Wants");
     merge(withRec({ bucket: "SAVINGS" }));
-    expect(describedLines(screen.getByRole("button", { name: "Wants" }))).toEqual(['Changed on another device to "Savings" while you were editing.']);
+    expect(describedLines(screen.getByRole("button", { name: "Wants" }))).toEqual(['Changed on another device to "Savings" while you were editing. Saving keeps yours.']);
   });
 
   it("a choice: the category, by its label, and no category", () => {
     open();
     fireEvent.change(box("edit-rec-category"), { target: { value: "groceries" } });
     merge(withRec({ category: "utilities" }));
-    expect(lineUnder("edit-rec-category")).toEqual(['Changed on another device to "Utilities" while you were editing.']);
+    expect(lineUnder("edit-rec-category")).toEqual(['Changed on another device to "Utilities" while you were editing. Saving keeps yours.']);
     merge(withRec({ category: undefined }));
-    expect(lineUnder("edit-rec-category")).toEqual(['Changed on another device to "No category" while you were editing.']);
+    expect(lineUnder("edit-rec-category")).toEqual(['Changed on another device to "No category" while you were editing. Saving keeps yours.']);
   });
 
   it("a date: the start", () => {
     open();
     typeDate("edit-rec-start", "2026-02-01");
     merge(withRec({ startDate: "2026-03-01" }));
-    expect(lineUnder("edit-rec-start")).toEqual(["Changed on another device to 01/03/2026 while you were editing."]);
+    expect(lineUnder("edit-rec-start")).toEqual(["Changed on another device to 01/03/2026 while you were editing. Saving keeps yours."]);
   });
 
   it("how it ends: a date, a total, and never", () => {
@@ -193,14 +193,14 @@ describe("a field typed here and also changed on another device says so under it
     press("📅 Date");
     typeDate("edit-rec-end", "2027-12-01");
     merge(withRec({ endDate: "2027-06-01" }));
-    expect(lineUnder("edit-rec-end")).toEqual(["Changed on another device to end on 01/06/2027 while you were editing."]);
+    expect(lineUnder("edit-rec-end")).toEqual(["Changed on another device to end on 01/06/2027 while you were editing. Saving keeps yours."]);
     merge(withRec({ endDate: null, totalAmount: 6000 }));
-    expect(lineUnder("edit-rec-end")).toEqual(["Changed on another device to end after $6,000.00 in total while you were editing."]);
+    expect(lineUnder("edit-rec-end")).toEqual(["Changed on another device to end after $6,000.00 in total while you were editing. Saving keeps yours."]);
     cleanup();
     open(base({ ...RENT, endDate: "2027-06-01" }));
     typeDate("edit-rec-end", "2027-12-01");
     merge(withRec({ endDate: null }));
-    expect(lineUnder("edit-rec-end")).toEqual(["Changed on another device to never end while you were editing."]);
+    expect(lineUnder("edit-rec-end")).toEqual(["Changed on another device to never end while you were editing. Saving keeps yours."]);
   });
 
   it("no line for a field not typed, though it changed; none when changed to what was typed", () => {
