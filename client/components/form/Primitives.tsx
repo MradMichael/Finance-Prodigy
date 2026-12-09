@@ -286,7 +286,7 @@ export function CurrencyToggle({ value, onChange }: { value: Currency; onChange:
  * short enough that the cursor position is never ambiguous.
  */
 export function DateFieldDMY({
-  value, onChange, style, id, allowEmpty = false, describedBy,
+  value, onChange, style, id, allowEmpty = false, describedBy, onTyping,
 }: {
   value: string; // YYYY-MM-DD, or "" for empty
   onChange: (iso: string) => void;
@@ -298,6 +298,12 @@ export function DateFieldDMY({
   allowEmpty?: boolean;
   /** TODO 151: the ids of the lines that describe this field, on the day box (where its label points). */
   describedBy?: string;
+  /**
+   * TODO 151, PR 2 (owner, 2026-12-09): called as the person types in a box (a key, Backspace into the box before, a paste),
+   * before the boxes make a whole date. An editor counts the field as touched from then, so a change from another device
+   * doesn't replace a half-typed date. A value changed from outside isn't typing.
+   */
+  onTyping?: () => void;
 }) {
   const T = useTheme();
   const [focused, setFocused] = useState(false);
@@ -355,6 +361,7 @@ export function DateFieldDMY({
   // with no feedback that nothing was actually saved.
   function makeHandler(maxLen: number, maxValue: number, setter: (v: string) => void, next?: React.RefObject<HTMLInputElement | null>) {
     return (e: React.ChangeEvent<HTMLInputElement>) => {
+      onTyping?.();
       // Session 15 (owner): a full box that gets another digit starts over
       // from what was typed, as a native date field's segments do. The boxes
       // used to carry maxLength, so the browser refused that keystroke before
@@ -379,6 +386,7 @@ export function DateFieldDMY({
   function handleBackspace(e: React.KeyboardEvent<HTMLInputElement>, current: string, prev?: React.RefObject<HTMLInputElement | null>, prevValue?: string, prevSetter?: (v: string) => void) {
     if (e.key === "Backspace" && current === "" && prev && prevSetter && prevValue !== undefined) {
       e.preventDefault();
+      onTyping?.();
       const shortened = prevValue.slice(0, -1);
       prevSetter(shortened);
       prev.current?.focus();
@@ -391,6 +399,7 @@ export function DateFieldDMY({
     const digits = e.clipboardData.getData("text").replace(/\D/g, "");
     if (digits.length < 4) return; // too short to be a pasted date — let default paste happen
     e.preventDefault();
+    onTyping?.();
     const d = digits.slice(0, 2), m = digits.slice(2, 4), y = digits.slice(4, 8);
     setDay(d); setMonth(m); setYear(y);
     commit(d, m, y);
