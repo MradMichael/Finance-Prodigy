@@ -123,7 +123,8 @@ export default function Home() {
   // TODO 151, PR 2 (owner, 2026-12-09): an entry deleted or purged (on another device, or here) while its sheet is open is
   // gone, as an asset removed elsewhere is: the sheet closes, so Save can't write what was typed into the deleted or purged
   // copy, nor "Add to Recurring" add a payment from it, and it doesn't open again if the entry is restored.
-  const liveEntry = (id: string) => financials?.transactions.find((t) => t.id === id && t.deletedAt == null && t.purgedAt == null);
+  // A purged entry keeps its deletion stamp (purgeTransaction), so one check covers both.
+  const liveEntry = (id: string) => financials?.transactions.find((t) => t.id === id && t.deletedAt == null);
   const editingGone = editing?.kind === "transaction" && financials !== null && !liveEntry(editing.id);
   useEffect(() => { if (editingGone) setEditing(null); }, [editingGone]);
   // "Record a payment" for a debt -- previously only reachable from
