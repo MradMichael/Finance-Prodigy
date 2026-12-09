@@ -1,0 +1,40 @@
+=== 390 wide, part dates, run2. One throwaway account on two devices, A and B; the seed holds five entries this month (Tea, Gym with a safety-net portion, Books, Milk, Bus pass), a goal, a debt, a recurring payment, a custom category and a trip.
+entry: "0" typed in the day box: {"box":"0","saveOn":false,"said":["Finish the date to save."],"line":{"lines":1,"width":308,"column":308,"inside":true,"overflowX":false,"overlaps":[]}}
+entry: finished: box "06", Save on true, said []
+goal: "0" typed in the day box: {"box":"0","saveOn":false,"said":["Finish the date to save."],"line":{"lines":1,"width":308,"column":308,"inside":true,"overflowX":false,"overlaps":[]}}
+goal: finished: box "01", Save on true, said []
+debt: "0" typed in the day box: {"box":"0","saveOn":false,"said":["Finish the date to save."],"line":{"lines":1,"width":308,"column":308,"inside":true,"overflowX":false,"overlaps":[]}}
+debt: finished: box "02", Save on true, said []
+recurring start: "0" typed in the day box: {"box":"0","saveOn":false,"said":["Finish the date to save."],"line":{"lines":1,"width":308,"column":308,"inside":true,"overflowX":false,"overlaps":[]}}
+recurring start: finished: box "06", Save on true, said []
+recurring end: "0" typed in the day box: {"box":"0","saveOn":false,"said":["Finish the date to save."],"line":{"lines":1,"width":308,"column":308,"inside":true,"overflowX":false,"overlaps":[]}}
+recurring end: finished: box "01", Save on true, said []
+trip: "0" typed in the day box: {"box":"0","saveOn":false,"said":["Finish the date to save."],"line":{"lines":1,"width":316,"column":316,"inside":true,"overflowX":false,"overlaps":[]}}
+trip: finished: box "01", Save on true, said []
+two devices: A typed "0" into Milk's day box; B changed the date to 07/12/2026. A's fetch: 200. uploads and fetches since the last step: A pull 200, push 200, pull 200, pull 200, push 200, pull 200, pull 200, pull 200, pull 200, pull 200, pull 200, pull 200, pull 200; B pull 200, pull 200, pull 200, push 200
+two devices: A's day box "0", Save on false; lines [{"id":"edit-tx-date-elsewhere","text":"Changed on another device to 07/12/2026 while you were editing. Saving keeps yours."}]; said ["Finish the date to save."]
+two devices: A finished the date: "06", Save on true
+device A's export: Milk's date 2026-12-06. uploads and fetches since the last step: A push 409, pull 200, push 200, pull 200; B pull 200
+device B's export: Milk's date 2026-12-06. uploads and fetches since the last step: A none; B none
+link: before Detach, the region {"live":"polite","text":""}; the Settles row shown: 1; the column's gaps [10,10,10,10,10,10,10,10,10,10]
+link: after Detach, the region {"same":true,"connected":true,"text":""}; the Settles row shown: 0; the column's gaps [10,10,10,10,10,10,10,10,10]
+axe ledger, entry, half-typed (said ["Finish the date to save."]): none
+axe ledger, debt, half-typed (said ["Finish the date to save."]): none
+axe ledger, trip, half-typed (said ["Finish the date to save."]): none
+axe midnight, entry, half-typed (said ["Finish the date to save."]): none
+axe midnight, debt, half-typed (said ["Finish the date to save."]): none
+axe midnight, trip, half-typed (said ["Finish the date to save."]): none
+axe obsidian, entry, half-typed (said ["Finish the date to save."]): none
+axe obsidian, debt, half-typed (said ["Finish the date to save."]): none
+axe obsidian, trip, half-typed (said ["Finish the date to save."]): none
+axe aurora, entry, half-typed (said ["Finish the date to save."]): none
+axe aurora, debt, half-typed (said ["Finish the date to save."]): none
+axe aurora, trip, half-typed (said ["Finish the date to save."]): none
+axe ember, entry, half-typed (said ["Finish the date to save."]): none
+axe ember, debt, half-typed (said ["Finish the date to save."]): none
+axe ember, trip, half-typed (said ["Finish the date to save."]): none
+axe ivory, entry, half-typed (said ["Finish the date to save."]): none
+axe ivory, debt, half-typed (said ["Finish the date to save."]): none
+axe ivory, trip, half-typed (said ["Finish the date to save."]): none
+sync requests in this run: 29 (the server's limit: 100 in 15 minutes)
+console: []
