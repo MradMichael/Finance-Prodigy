@@ -1,0 +1,14 @@
+﻿1 Edit goal: 'already achieved before' ignored: passed 15, failed 3
+   red: none left out: a rename of a goal already met stores no date (TODO 155, D2); cleared below
+   red: renaming a goal already met by its opening stores no date
+   red: lowering its target further, still met before and after, stores no date
+2 Edit goal: never stores a date: passed 16, failed 2
+   red: none left out: a rename of a goal already met stores no date (TODO 155, D2); cleared below
+   red: lowering the target to what's saved stores today: the save is what met it (pin)
+3 Edit goal: a stored date dropped on a save: passed 17, failed 1
+   red: a date already stored is kept on a rename (pin)
+4 contribution: 'already achieved before' ignored: passed 8, failed 2
+   red: to a goal already achieved stores no date
+   red: from before openings, already over its target, stores no date
+5 contribution: 'before' read with the contribution in it: passed 9, failed 1
+   red: that takes it over its target stores today (pin)
