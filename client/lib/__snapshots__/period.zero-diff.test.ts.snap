@@ -205,6 +205,7 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
   ],
   "goals": [
     {
+      "achievedWhen": null,
       "currency": "USD",
       "currentAmount": 500,
       "emoji": null,
@@ -225,6 +226,7 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
       "type": "SAVINGS",
     },
     {
+      "achievedWhen": null,
       "currency": "USD",
       "currentAmount": 0,
       "emoji": null,
@@ -565,6 +567,7 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
   ],
   "goals": [
     {
+      "achievedWhen": null,
       "currency": "USD",
       "currentAmount": 500,
       "emoji": null,
@@ -585,6 +588,7 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
       "type": "SAVINGS",
     },
     {
+      "achievedWhen": null,
       "currency": "USD",
       "currentAmount": 0,
       "emoji": null,
@@ -925,6 +929,7 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
   ],
   "goals": [
     {
+      "achievedWhen": null,
       "currency": "USD",
       "currentAmount": 500,
       "emoji": null,
@@ -945,6 +950,7 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
       "type": "SAVINGS",
     },
     {
+      "achievedWhen": null,
       "currency": "USD",
       "currentAmount": 0,
       "emoji": null,

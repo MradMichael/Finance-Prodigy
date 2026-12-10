@@ -6,6 +6,7 @@ import { simulateDebtPayoff, type DebtInput } from "./debtEngine";
 import { calendarDayOf, dayStart } from "./calendarDay";
 import { rateAge } from "./rateAge";
 import { orZero, isMissing } from "./amount";
+import { achievedWhenFrom, type GoalAchievedWhen } from "./goalAchieved";
 import { debtBalanceMissing, debtTermsMissing, goalMissing, goalSavedMissing, holdingsNotCounted } from "./missing";
 import { entriesLeftOut, entryName, safetyNetName, shareWasSet, goalEntriesLeftOut, cyclesEntriesLeftOut, holdingsEntriesLeftOut, walletEntriesLeftOut } from "./missingEntries";
 
@@ -100,6 +101,8 @@ export interface DashboardPayload {
     paused: boolean;
     /** Phase 2.8.3: the one rule (goalAchievement): achieved, and since when (a local day; null when nothing dates it). */
     achieved: boolean; achievedOn: string | null;
+    /** TODO 155: what an achieved goal says about when (lib/goalAchieved.ts); null when it isn't achieved. */
+    achievedWhen: GoalAchievedWhen | null;
     /** TODO 152, PR B3a: the entries left out of its saved figure (none for a goal whose saved figure is missing: it's named itself). */
     leftOut: string[];
   }[];
@@ -857,7 +860,7 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
       id: i + 1, storedId: g.id, name: g.name, emoji: g.emoji || null, type: "SAVINGS",
       targetAmount: g.targetAmount, currentAmount: goalSavedMissing(g) ? null : goalProgress(g, data), currency: g.currency,
       paused: !!g.pausedAt, missing,
-      achieved: achievement.achieved, achievedOn: achievement.on,
+      achieved: achievement.achieved, achievedOn: achievement.on, achievedWhen: achievedWhenFrom(g, achievement),
       leftOut: goalSavedMissing(g) ? [] : goalEntriesLeftOut(g.id, input),
       // TODO 152, PR B (M3): a goal with a figure missing has no percent or pace; no screen shows this projection.
       projection: missing ? { pctComplete: 0, monthsRemaining: Math.max(0, rawMs), requiredMonthly: 0, paceRatio: 0, onTrack: false, targetDateDisplay: dateFmt(td) } : {

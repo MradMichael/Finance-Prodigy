@@ -100,7 +100,7 @@ export function buildReportHtml(userName: string, data: LocalFinancials, dash: D
 
   const goalRows = dash.goals.map((g) => `
     <tr>
-      <td>${escapeHtml(g.emoji ?? "")} ${escapeHtml(g.name)}${g.paused ? ' <span class="tag">paused</span>' : ""}</td>
+      <td>${escapeHtml(g.emoji ?? "")} ${escapeHtml(g.name)}${g.paused ? ' <span class="tag">paused</span>' : ""}${g.achieved ? ' <span class="tag">achieved</span>' : ""}</td>
       <td class="num">${money(isMissing(g.currentAmount) ? null : toUSD(g.currentAmount, g.currency))}</td>
       <td class="num">${money(isMissing(g.targetAmount) ? null : toUSD(g.targetAmount, g.currency))}</td>
       <td class="num">${g.missing ? "—" : `${h(g.projection.pctComplete)}%`}</td>
