@@ -1,0 +1,6 @@
+﻿start { state: 'visible', heard: '' }
+minimized { state: 'visible', heard: '' }
+another page in front { state: 'visible', heard: '' }
+back in front { state: 'visible', heard: '' }
+createTarget failed cdpSession.send: Protocol error (Target.createTarget): Failed to open new tab - no browser is open
+after frozen/active { state: 'visible', heard: '' }
