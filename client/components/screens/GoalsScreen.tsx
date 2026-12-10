@@ -15,6 +15,7 @@ import { parseAmount, orZero, overLimit } from "../../lib/amount";
 import { MISSING_EDIT } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
 import { goalFixSentence } from "../../lib/missingEntries";
+import { achievedSentence } from "../../lib/goalAchieved";
 
 export default function GoalsScreen({
   dashData,
@@ -339,14 +340,17 @@ export default function GoalsScreen({
                     {/* TODO 152, PR B3a: the entries left out of what's saved. */}
                     <NotCountedLine names={g.leftOut} className="text-xs mt-3" />
 
-                    {/* Timeline row */}
+                    {/* Timeline row. TODO 155 (owner, 2026-12-10): an achieved goal, paused or not, has no schedule: one
+                        sentence says when it was achieved, never an invented date (lib/goalAchieved.ts). */}
                     <div className="mt-3 flex flex-wrap gap-x-4 text-xs" style={{ color: T.mute }}>
-                      {/* TODO 152 (owner, 2026-12-03): at its target with an entry left out, what to fix, not "$0.00/mo needed". */}
-                      {g.leftOut.length > 0 && suggested === 0
-                        ? <span style={{ color: T.text }}>{goalFixSentence(g.leftOut)}</span>
-                        : <span><span style={{ color }}>{fmtCur(suggested, g.currency)}/mo</span> needed</span>}
-                      <span>{g.projection.monthsRemaining} mo left</span>
-                      <span>by {g.projection.targetDateDisplay}</span>
+                      {g.achievedWhen ? <span>{achievedSentence(g.achievedWhen)}</span> : <>
+                        {/* TODO 152 (owner, 2026-12-03): at its target with an entry left out, what to fix, not "$0.00/mo needed". */}
+                        {g.leftOut.length > 0 && suggested === 0
+                          ? <span style={{ color: T.text }}>{goalFixSentence(g.leftOut)}</span>
+                          : <span><span style={{ color }}>{fmtCur(suggested, g.currency)}/mo</span> needed</span>}
+                        <span>{g.projection.monthsRemaining} mo left</span>
+                        <span>by {g.projection.targetDateDisplay}</span>
+                      </>}
                     </div>
                   </div>
 
