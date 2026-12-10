@@ -102,9 +102,13 @@ export default function EditGoalSheet({
         const unknown = (savedMissing && writes.saved === undefined) || goalRowsLeftOut(transactions, g.id).length > 0;
         // Review fix 2 (owner, 2026-11-10): the LOCAL day, as a contribution stamps it (TIME-02). toISOString() is
         // the UTC instant, and the screens show its first ten characters: a day early after local midnight east of UTC.
+        // TODO 155, D2 (owner, 2026-12-10): today is stored only when this save is what makes the goal achieved. A goal
+        // already achieved before it (met by its opening, say) keeps no date: a rename isn't the day it was met.
+        const achievedNow = goalAchievement(next, { ...financials, transactions }).achieved;
+        const achievedBefore = goalAchievement(g, financials).achieved;
         return edited({
           ...next,
-          achievedAt: unknown ? g.achievedAt : goalAchievement(next, { ...financials, transactions }).achieved ? (g.achievedAt ?? todayISO()) : undefined,
+          achievedAt: unknown ? g.achievedAt : achievedNow ? (g.achievedAt ?? (achievedBefore ? undefined : todayISO())) : undefined,
         });
       }),
       ...(correction ? { transactions } : {}),
