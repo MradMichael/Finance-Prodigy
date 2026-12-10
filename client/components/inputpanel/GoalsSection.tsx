@@ -8,6 +8,7 @@ import { MISSING_EDIT, goalMissing, goalSavedMissing } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
 import { goalEntriesLeftOut } from "../../lib/missingEntries";
 import { buildNewGoal, goalProgress, goalAchievement, goalPercent, todayISO, fmtDate, lbpRateOf, edited, recordDeletion, moneyMaxFor, cardRef, applyGoalContribution } from "../../lib/localData";
+import { achievedWhenFrom, ACHIEVED_FROM_START } from "../../lib/goalAchieved";
 import { useTheme } from "../../contexts/ThemeContext";
 import { fmtCur } from "../screens/shared";
 import FutureDateNote from "../form/FutureDateNote";
@@ -125,6 +126,7 @@ export default function GoalsSection({ financials, update, lbpRate, cards, saveC
         // Phase 2.8.3: achieved, its date and the percent shown follow the one
         // rule (goalAchievement, goalPercent), as every other goal screen does.
         const achievement = goalAchievement(g, financials);
+        const fromStart = achievedWhenFrom(g, achievement)?.kind === "fromStart"; // TODO 155: S2 (lib/goalAchieved.ts)
         const pctShown = goalPercent(saved, target, achievement.achieved);
         // TODO 152, PR B3a (addition 1): the bar fills to the percent shown, the one rule's; it filled from saved / target, so
         // a goal at 99.6% (or at its target with an entry left out) showed a full bar beside "99%". Never below empty.
@@ -165,10 +167,11 @@ export default function GoalsSection({ financials, update, lbpRate, cards, saveC
                     </p>
                     )}
                     <NotCountedLine names={leftOut} className="text-[10px] mt-0.5" />
-                    {(g.createdAt || achievement.on || g.pausedAt) && (
+                    {(g.createdAt || achievement.on || fromStart || g.pausedAt) && (
                       <p className="text-[9px] mt-0.5" style={{ color: T.mute }}>
                         {g.createdAt && <span>Added {fmtDate(g.createdAt)}</span>}
                         {achievement.on && <span style={{ color: T.jade }}> · Achieved {fmtDate(achievement.on)}</span>}
+                        {fromStart && <span style={{ color: T.jade }}> · {ACHIEVED_FROM_START}</span>}
                         {g.pausedAt && <span> · Paused {fmtDate(g.pausedAt)}</span>}
                       </p>
                     )}
