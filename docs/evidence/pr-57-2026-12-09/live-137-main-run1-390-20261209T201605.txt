@@ -1,0 +1,25 @@
+=== 390 wide, part main, run1. One throwaway account; the backup after sign-up and the seed: there true, 5 entries, a recovery hash true.
+the page's network from here: 300 ms latency, 30 KB/s up (a phone's)
+awake, close: closed within the 2.5 s. The server's pushes since: [{"arrivedS":21.2,"answeredS":21.2,"waitedMs":0,"bytes":4076,"existingOnly":true,"recoveryToken":false,"status":200}]. The backup holds "Case awake close": true.
+awake, close: what the closed page heard: ["pagehide","visibilitychange:hidden"]; what it sent: [{"keepalive":true,"bytes":4076}]
+awake, close: the next open's pushes: []. The backup holds "Case awake close": true.
+awake, hide: hidden within the 2.5 s (the page said "visible"); it heard [] and sent [{"keepalive":true,"bytes":4302},{"keepalive":true,"bytes":4302}]. The server's pushes: [{"arrivedS":38.9,"answeredS":38.9,"waitedMs":0,"bytes":4302,"existingOnly":false,"recoveryToken":true,"status":409},{"arrivedS":39.7,"answeredS":39.7,"waitedMs":0,"bytes":4302,"existingOnly":false,"recoveryToken":true,"status":200}]. The backup holds "Case awake hide": true.
+awake, hide: back in view ("visible"); pushes since: []
+asleep (20 s), close: closed within the 2.5 s. The server's pushes since: [{"arrivedS":48.6,"answeredS":68.6,"waitedMs":20000,"bytes":4444,"existingOnly":true,"recoveryToken":false,"status":200}]. The backup holds "Case asleep close": true.
+asleep (20 s), close: what the closed page heard: ["pagehide","visibilitychange:hidden"]; what it sent: [{"keepalive":true,"bytes":4444}]
+asleep (20 s), close: the next open's pushes: []. The backup holds "Case asleep close": true.
+asleep (20 s), hide: hidden within the 2.5 s (the page said "visible"); it heard [] and sent [{"keepalive":true,"bytes":4671}]. The server's pushes: [{"arrivedS":88.4,"answeredS":108.4,"waitedMs":20000,"bytes":4671,"existingOnly":false,"recoveryToken":true,"status":409}]. The backup holds "Case asleep hide": false.
+asleep (20 s), hide: back in view ("visible"); pushes since: []
+D2, close: the backup copy dropped (as another device's delete): {"dropped":true}
+D2, close: closed within the 2.5 s. The server's pushes since: [{"arrivedS":120.1,"answeredS":120.1,"waitedMs":0,"bytes":4814,"existingOnly":true,"recoveryToken":false,"status":200}]. The backup holds "Case no copy close": false.
+D2, close: what the closed page heard: ["pagehide","visibilitychange:hidden"]; what it sent: [{"keepalive":true,"bytes":4814}]
+D2, close: the next open's pushes: []. The backup holds "Case no copy close": false.
+D2, close: after the next open, the backup is there: false
+D2, close: the next edit's ordinary upload: [{"arrivedS":137.8,"answeredS":137.8,"waitedMs":0,"bytes":5047,"existingOnly":false,"recoveryToken":true,"status":200}]. The backup now: there true, a recovery hash true, holds both cases: true.
+axe Ledger, Home: none
+axe Midnight, Home: none
+axe Obsidian, Home: none
+axe Aurora, Home: none
+axe Ember, Home: none
+axe Ivory, Home: none
+console: []

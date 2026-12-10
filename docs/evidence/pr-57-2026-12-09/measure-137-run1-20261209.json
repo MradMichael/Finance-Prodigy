@@ -1,0 +1,114 @@
+[
+ {
+  "n": 50,
+  "plainKB": 14.6,
+  "gzipKB": 3.5,
+  "ratio": 4.1,
+  "plainFits": true,
+  "gzipFits": true
+ },
+ {
+  "n": 100,
+  "plainKB": 26.2,
+  "gzipKB": 5.6,
+  "ratio": 4.6,
+  "plainFits": true,
+  "gzipFits": true
+ },
+ {
+  "n": 150,
+  "plainKB": 37.6,
+  "gzipKB": 7.7,
+  "ratio": 4.9,
+  "plainFits": true,
+  "gzipFits": true
+ },
+ {
+  "n": 200,
+  "plainKB": 49.5,
+  "gzipKB": 9.8,
+  "ratio": 5,
+  "plainFits": true,
+  "gzipFits": true
+ },
+ {
+  "n": 250,
+  "plainKB": 61.1,
+  "gzipKB": 11.9,
+  "ratio": 5.1,
+  "plainFits": false,
+  "gzipFits": true
+ },
+ {
+  "n": 300,
+  "plainKB": 72.7,
+  "gzipKB": 13.9,
+  "ratio": 5.2,
+  "plainFits": false,
+  "gzipFits": true
+ },
+ {
+  "n": 500,
+  "plainKB": 119.5,
+  "gzipKB": 22.3,
+  "ratio": 5.4,
+  "plainFits": false,
+  "gzipFits": true
+ },
+ {
+  "n": 1000,
+  "plainKB": 235.1,
+  "gzipKB": 42.6,
+  "ratio": 5.5,
+  "plainFits": false,
+  "gzipFits": true
+ },
+ {
+  "n": 1481,
+  "plainKB": 347.3,
+  "gzipKB": 62.2,
+  "ratio": 5.6,
+  "plainFits": false,
+  "gzipFits": false
+ },
+ {
+  "n": 1800,
+  "plainKB": 421.8,
+  "gzipKB": 75.2,
+  "ratio": 5.6,
+  "plainFits": false,
+  "gzipFits": false
+ },
+ {
+  "n": 2000,
+  "plainKB": 467.6,
+  "gzipKB": 83.3,
+  "ratio": 5.6,
+  "plainFits": false,
+  "gzipFits": false
+ },
+ {
+  "n": 2200,
+  "plainKB": 514.5,
+  "gzipKB": 91.4,
+  "ratio": 5.6,
+  "plainFits": false,
+  "gzipFits": false
+ },
+ {
+  "n": 3000,
+  "plainKB": 700.5,
+  "gzipKB": 124,
+  "ratio": 5.7,
+  "plainFits": false,
+  "gzipFits": false
+ },
+ {
+  "n": 5000,
+  "plainKB": 1165.3,
+  "gzipKB": 205.5,
+  "ratio": 5.7,
+  "plainFits": false,
+  "gzipFits": false
+ }
+]

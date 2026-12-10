@@ -1,0 +1,59 @@
+﻿1 no listener: passed 5, failed 8
+   red: hidden within the 2.5 s: one upload at once, of the copy stored, with the leaving option; 
+   red: hidden while a newer change is still being stored: the copy sent is the last one stored
+   red: hidden, then pagehide: one upload, not two
+   red: pagehide alone (a browser that skips the first): the upload goes
+   red: an edit, then Profile within the 2.5 s (Home closed), then hidden: the upload still goes
+   red: the page comes back before the answer: "Synced", as after any upload
+   red: goes now when hidden; a failure keeps the notice and the remaining retries
+   red: the leaving upload creates nothing; the page still here, the ordinary upload follows at on
+2 an await before the request when leaving: passed 13, failed 1
+   red: starts its request before the call returns: nothing is awaited first
+3 keepalive always: passed 10, failed 4
+   red: goes as an ordinary request when its body is larger
+   red: counts bytes, not characters: Arabic text under 60,000 characters but over 60,000 bytes is
+   red: an ordinary upload that fits: keepalive; a larger one: not
+   red: counts this app's own keepalive uploads still in flight: two that don't fit together, the 
+4 keepalive never: passed 10, failed 4
+   red: goes as keepalive when its body is 60,000 bytes or less
+   red: an ordinary upload that fits: keepalive; a larger one: not
+   red: counts this app's own keepalive uploads still in flight: two that don't fit together, the 
+   red: refused at once by the browser: sent again once, ordinarily, with the same body
+5 characters counted, not bytes: passed 13, failed 1
+   red: counts bytes, not characters: Arabic text under 60,000 characters but over 60,000 bytes is
+6 the token decrypted when leaving: passed 12, failed 2
+   red: starts its request before the call returns: nothing is awaited first
+   red: carries no recovery token, and none is decrypted
+7 existingOnly not sent: passed 13, failed 1
+   red: asks the server to update only a copy that exists
+8 no second try after a refusal at once: passed 13, failed 1
+   red: refused at once by the browser: sent again once, ordinarily, with the same body
+9 this app's own in flight not counted: passed 13, failed 1
+   red: counts this app's own keepalive uploads still in flight: two that don't fit together, the 
+10 the room not given back: passed 13, failed 1
+   red: counts this app's own keepalive uploads still in flight: two that don't fit together, the 
+11 the gate skipped when leaving: passed 10, failed 3
+   red: backup off: nothing on hiding
+   red: stopped for a newer backup: nothing on hiding
+   red: stopped for a refused password: nothing on hiding
+12 the sign-out hold ignored: passed 13, failed 0  <-- NOTHING WENT RED
+13 the copy on screen sent, not the one stored: passed 12, failed 1
+   red: hidden while a newer change is still being stored: the copy sent is the last one stored
+14 the timer not cleared when leaving: passed 12, failed 1
+   red: hidden within the 2.5 s: one upload at once, of the copy stored, with the leaving option; 
+15 pagehide not deduplicated: passed 19, failed 1
+   red: runs once per time the page goes away: hidden, then pagehide, is one
+16 the listener tied to Home's screen: passed 12, failed 1
+   red: an edit, then Profile within the 2.5 s (Home closed), then hidden: the upload still goes
+17 no copy not followed by the ordinary upload: passed 12, failed 1
+   red: the leaving upload creates nothing; the page still here, the ordinary upload follows at on
+18 a failed upload not sent when leaving: passed 12, failed 1
+   red: goes now when hidden; a failure keeps the notice and the remaining retries
+S1 existingOnly ignored: the copy created: passed 4, failed 2
+   red: creates nothing, and says so quietly
+   red: uses nothing of the copy limit: two new copies can still be made from the same address
+S2 no copy answered as an error, not quietly: passed 4, failed 2
+   red: creates nothing, and says so quietly
+   red: uses nothing of the copy limit: two new copies can still be made from the same address
+12 the sign-out hold ignored (rerun with the added test): passed 13, failed 1
+   red: a failed upload waiting for its retry, then a sign-out uploading it: nothing more on hidin

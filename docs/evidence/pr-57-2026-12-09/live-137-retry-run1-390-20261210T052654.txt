@@ -1,0 +1,10 @@
+=== 390 wide, part retry, run1. One throwaway account; the backup after sign-up and the seed: there true, 5 entries, a recovery hash true.
+the page's network from here: 300 ms latency, 30 KB/s up (a phone's)
+first, awake, close: closed within the 2.5 s. The server's pushes since: [{"arrivedS":20.5,"answeredS":20.5,"waitedMs":0,"bytes":4072,"existingOnly":true,"recoveryToken":false,"status":200}]. The backup holds "Case before": true.
+first, awake, close: what the closed page heard: ["pagehide","visibilitychange:hidden"]; what it sent: [{"keepalive":true,"bytes":4072}]
+first, awake, close: the next open's pushes: []. The backup holds "Case before": true.
+asleep (20 s), hide: hidden within the 2.5 s (the page said "hidden"); it heard ["visibilitychange:hidden"] and sent [{"keepalive":true,"bytes":4252}]. The server's pushes: [{"arrivedS":36.3,"answeredS":56.3,"waitedMs":20000,"bytes":4252,"existingOnly":true,"recoveryToken":false,"status":409}]. The backup holds "Case retried": false.
+asleep (20 s), hide: back in view ("visible"); pushes since: []
+after it: the "aren't backed up yet" notice is shown: true
+the retry: pushes [{"arrivedS":111.3,"answeredS":111.3,"waitedMs":0,"bytes":4295,"existingOnly":false,"recoveryToken":true,"status":409},{"arrivedS":112,"answeredS":112,"waitedMs":0,"bytes":4295,"existingOnly":false,"recoveryToken":true,"status":200}]. The backup holds "Case retried": true. The notice still shown: false.
+console: []

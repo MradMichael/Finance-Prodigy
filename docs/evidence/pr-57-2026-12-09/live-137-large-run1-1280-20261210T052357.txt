@@ -1,0 +1,12 @@
+=== 1280 wide, part large, run1. One throwaway account; the backup after sign-up and the seed: there true, 2005 entries, a recovery hash true.
+the page's network from here: 300 ms latency, 100 KB/s up (a phone's)
+large, close: closed within the 2.5 s. The server's pushes since: [{"arrivedS":30.8,"answeredS":30.8,"waitedMs":0,"bytes":489214,"existingOnly":true,"recoveryToken":false,"status":200}]. The backup holds "Case large close": true.
+large, close: what the closed page heard: ["pagehide","visibilitychange:hidden"]; what it sent: [{"keepalive":false,"bytes":489214}]
+large, close: the next open's pushes: []. The backup holds "Case large close": true.
+large, hide: hidden within the 2.5 s (the page said "hidden"); it heard ["visibilitychange:hidden"] and sent [{"keepalive":false,"bytes":489397},{"keepalive":false,"bytes":489440}]. The server's pushes: [{"arrivedS":68.6,"answeredS":68.6,"waitedMs":0,"bytes":489397,"existingOnly":true,"recoveryToken":false,"status":409},{"arrivedS":75.3,"answeredS":75.3,"waitedMs":0,"bytes":489440,"existingOnly":false,"recoveryToken":true,"status":200}]. The backup holds "Case large hide": true.
+large, hide: back in view ("visible"); pushes since: []
+D2, hide: the backup copy dropped: {"dropped":true}
+D2, hide: hidden within the 2.5 s (the page said "hidden"); it heard ["visibilitychange:hidden"] and sent [{"keepalive":false,"bytes":489582},{"keepalive":false,"bytes":489625}]. The server's pushes: [{"arrivedS":112.3,"answeredS":112.3,"waitedMs":0,"bytes":489582,"existingOnly":true,"recoveryToken":false,"status":200},{"arrivedS":117.5,"answeredS":117.5,"waitedMs":0,"bytes":489625,"existingOnly":false,"recoveryToken":true,"status":200}]. The backup holds "Case no copy hide": true.
+D2, hide: back in view ("visible"); pushes since: []
+D2, hide: the backup now: there true, a recovery hash true, 2005 entries
+console: []

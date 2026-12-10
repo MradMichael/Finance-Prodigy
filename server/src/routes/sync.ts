@@ -97,6 +97,9 @@ const pushSchema = z.object({
   baseSyncedAt: z.string().datetime().optional(),
   // TODO 154: the build the push came from (lib/clientVersion.ts). Optional: apps from before it send none.
   build: buildSchema.optional(),
+  // TODO 137 (owner, 2026-12-09, D2's guard): the upload a page sends as it goes away carries no recovery token, so it
+  // only ever updates a copy that exists. With none, nothing is created; the app's ordinary upload creates it.
+  existingOnly: z.boolean().optional(),
   data: z.record(z.string(), z.unknown()).refine( // zod 4 (session 30): the key schema is required
     // .length counts UTF-16 code units, not bytes — a payload heavy in
     // multi-byte UTF-8 characters (e.g. Arabic text in transaction notes,
@@ -165,11 +168,13 @@ class OutdatedClientError extends Error {
 // TODO 154 (the owner's change 1): the copy changed between this push's read and its write, so the write (conditional
 // on the copy being the one that was checked) applied to nothing. Retried: read again, checked again.
 class WriteRaceError extends Error {}
+// TODO 137 (D2's guard): an existingOnly push found no copy. Nothing is created, and nothing of the copy limit is used.
+class NoCopyError extends Error {}
 
 // POST /api/sync/push  — body: { email, data, token, baseSyncedAt? }
 router.post("/push", async (req, res, next) => {
   try {
-    const { email: normalizedEmail, data, token, recoveryToken, baseSyncedAt, build } = pushSchema.parse(req.body);
+    const { email: normalizedEmail, data, token, recoveryToken, baseSyncedAt, build, existingOnly } = pushSchema.parse(req.body);
     const pushedVersion = pushedSchemaVersion(data);
     if (refuseIfLocked(req, res, normalizedEmail)) return;
     const tokenHash = hashToken(token);
@@ -192,6 +197,7 @@ router.post("/push", async (req, res, next) => {
     try {
       syncedAt = await withTransactionRetry(() => prisma.$transaction(async (tx) => {
         const existing = await tx.userSync.findUnique({ where: { email: normalizedEmail } });
+        if (!existing && existingOnly) throw new NoCopyError(); // before the copy limit's reservation: nothing used
         if (existing && reservation !== null) { copyCreationLimit(req).release(client, reservation); reservation = null; }
         if (!existing && reservation === null) {
           reservation = copyCreationLimit(req).reserve(client);
@@ -260,6 +266,9 @@ router.post("/push", async (req, res, next) => {
       }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }));
     } catch (err) {
       if (reservation !== null) { copyCreationLimit(req).release(client, reservation); reservation = null; }
+      // TODO 137: the quiet "no copy" answer the pull gives (200, so a browser logs no error). It says no more than the
+      // pull already says to any caller.
+      if (err instanceof NoCopyError) return res.json({ ok: false, notFound: true });
       if (err instanceof CopyLimitError) {
         logger.warn("push_denied_copy_limit", { emailRef: emailRef(normalizedEmail), userAgent: req.header("user-agent") ?? null });
         return res.status(429).json({ error: COPY_LIMIT_SENTENCE });
