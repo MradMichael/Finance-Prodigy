@@ -76,8 +76,10 @@ describe("G2: Edit goal", () => {
     expect(saveWith(data(goal({ achievedAt: "2026-11-15" }), [LEFT]), { "edit-goal-name": "Car 2" }).achievedAt).toBe("2026-11-15");
     expect(saveWith(data(goal({ achievedAt: "2026-11-15", targetAmount: 5000 }), [LEFT]), { "edit-goal-name": "Car 2" }).achievedAt).toBe("2026-11-15");
   });
-  it("none left out: stamped at its target, cleared below it, as before", () => {
-    expect(saveWith(data(goal(), []), { "edit-goal-name": "Car 2" }).achievedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  it("none left out: a rename of a goal already met stores no date (TODO 155, D2); cleared below it, as before", () => {
+    // It was stamped with the rename's day before D2 (owner, 2026-12-10): a date only when the save is what meets it.
+    expect(saveWith(data(goal(), []), { "edit-goal-name": "Car 2" }).achievedAt).toBeUndefined();
+    expect(saveWith(data(goal({ targetAmount: 1500 }), []), { "edit-goal-target": "1000" }).achievedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(saveWith(data(goal({ achievedAt: "2026-11-15", targetAmount: 5000 }), []), { "edit-goal-name": "Car 2" }).achievedAt).toBeUndefined();
   });
 });
