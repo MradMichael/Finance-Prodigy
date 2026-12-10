@@ -1,0 +1,37 @@
+﻿1 the opening test removed (S2 never): passed 20, failed 6
+   red: S2: met by its opening, no date stored
+   red: paused and achieved: the sentence too
+   red: S2: '· Achieved from the start'
+   red: the opening meets the target, no entry crosses, no date stored
+   red: still so with contributions after, none crossing
+   red: a target of 0 with an opening of 0
+2 from the start over a stored date (D1 (a), not (b)): passed 24, failed 2
+   red: D1 (b): met by its opening with a date stored: that date
+   red: D1 (b): the opening meets the target and a date is stored: the stored day
+3 the stored date ignored for a goal with no opening: passed 11, failed 1
+   red: no opening (from before openings), a date stored: that day
+4 the card's old row kept for an achieved goal: passed 9, failed 5
+   red: S1: an entry dates it
+   red: S2: met by its opening, no date stored
+   red: S3: from before openings, no date
+   red: D1 (b): met by its opening with a date stored: that date
+   red: paused and achieved: the sentence too
+5 the sentence only when not paused: passed 13, failed 1
+   red: paused and achieved: the sentence too
+6 the ISO day in place of DD/MM/YYYY: passed 23, failed 3
+   red: S1: an entry dates it
+   red: D1 (b): met by its opening with a date stored: that date
+   red: S1, S2, S3, word for word
+7 My Finances' S2 dropped: passed 13, failed 1
+   red: S2: '· Achieved from the start'
+8 the report's tag removed: passed 12, failed 2
+   red: an achieved goal's row has it
+   red: paused and achieved: both tags
+9 the report's tag on every goal: passed 13, failed 1
+   red: not achieved: no tag (pin)
+10 the dashboard passes nothing: passed 9, failed 5
+   red: S1: an entry dates it
+   red: S2: met by its opening, no date stored
+   red: S3: from before openings, no date
+   red: D1 (b): met by its opening with a date stored: that date
+   red: paused and achieved: the sentence too

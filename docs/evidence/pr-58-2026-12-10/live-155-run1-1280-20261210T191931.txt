@@ -1,0 +1,29 @@
+=== 1280 wide, run1. One throwaway account; the seed's five goals.
+Goals, Phone: the row says "Achieved on 28/09/2026" (as expected); 1 line(s), inside its card true, overflow false, overlaps []
+Goals, Car fund: the row says "Achieved from the start" (as expected); 1 line(s), inside its card true, overflow false, overlaps []
+Goals, Old jar: the row says "Achieved" (as expected); 1 line(s), inside its card true, overflow false, overlaps []
+Goals, Wedding gift: the row says "Achieved from the start" (as expected); 1 line(s), inside its card true, overflow false, overlaps []
+Goals, Laptop: the row says "$300.00/mo needed3 mo leftby 01/03/2027" (as expected); 1 line(s), inside its card true, overflow false, overlaps []
+My Finances, 📱 Phone: the dates line "Added 01/09/2026 · Achieved 28/09/2026"
+My Finances, 🚗 Car fund: the dates line "Added 01/09/2026 · Achieved from the start"
+My Finances, 🏺 Old jar: the dates line "Added 01/09/2026"
+My Finances, 🎁 Wedding gift: the dates line "Added 01/09/2026 · Achieved from the start · Paused 01/10/2026"
+My Finances, 💻 Laptop: the dates line "Added 01/09/2026"
+the printed report, Phone: tags ["achieved"]
+the printed report, Car fund: tags ["achieved"]
+the printed report, Old jar: tags ["achieved"]
+the printed report, Wedding gift: tags ["paused","achieved"]
+the printed report, Laptop: tags []
+axe Ledger, Goals: none
+axe Ledger, My Finances' goals: none
+axe Midnight, Goals: none
+axe Midnight, My Finances' goals: none
+axe Obsidian, Goals: none
+axe Obsidian, My Finances' goals: none
+axe Aurora, Goals: none
+axe Aurora, My Finances' goals: none
+axe Ember, Goals: none
+axe Ember, My Finances' goals: none
+axe Ivory, Goals: none
+axe Ivory, My Finances' goals: none
+console: []
