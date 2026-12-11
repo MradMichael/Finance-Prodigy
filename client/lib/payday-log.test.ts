@@ -126,6 +126,17 @@ describe("the period functions read the log (what PR 2's change will write)", ()
   });
 });
 
+describe("pins added after the code (each one's perturbation needs it)", () => {
+  it("a copy that already has a log keeps it through the migration", () => {
+    const log = [{ fromKey: asCycleKey("1970-01"), day: 27 }, { fromKey: asCycleKey("2027-01"), day: 5 }];
+    expect(migrateFinancials({ ...history(), paydayLog: log } as LocalFinancials).paydayLog).toEqual(log);
+  });
+  it("the dashboard reads the log, not the one number: a change to the 5th from November puts today in 5 Dec - 4 Jan", () => {
+    const d = { ...migrateFinancials(history()), paydayLog: [{ fromKey: asCycleKey("1970-01"), day: 27 }, { fromKey: asCycleKey("2026-11"), day: 5 }] } as LocalFinancials;
+    expect(computeDashboard(d).periodLabel).toBe("5 Dec – 4 Jan");
+  });
+});
+
 describe("sync", () => {
   it("the log is merged with the payday setting", () => {
     expect(SETTING_FIELDS.payday).toContain("paydayLog");
