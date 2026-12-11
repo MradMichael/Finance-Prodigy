@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { LocalFinancials, TrackedBalance, PaymentMethod, StoredCard, Currency, StoredDebt } from "../../lib/localData";
 import {
   uid, todayISO, fmtDate, fmtLocalDay, withRate, reanchorTrackedBalance, moneyMaxFor,
-  buildPeriodClose, cycleStartDayOf, unclosedCycles, isCycleClosedBySpan,
+  buildPeriodClose, paydayOf, unclosedCycles, isCycleClosedBySpan,
   closeMovesBaselineBackwards, canReopen, reopenCycle, planReopen, activeCloseForCycle, rateForMonth,
   derivedEfBalance, derivedDebtBalance, planEfClose, planDebtClose, recordDeletion, closeHistoryFor, saveCard as storeCard, rateOn, isoLocalDay, lbpRateOf } from "../../lib/localData";
 import { balanceCheckReconciliation, trackedBalanceExpectedAsOf, trackedBalanceLeftOutAsOf, type computeDashboard } from "../../lib/computeDashboard";
@@ -58,7 +58,7 @@ export default function BalanceCheckScreen({
   // Phase 3: holds the cycle KEY being closed, so the same dialog serves the
   // current cycle and any past one. null = shut.
   const [closing, setClosing] = useState<CycleKey | null>(null);
-  const startDay = cycleStartDayOf(financials);
+  const startDay = paydayOf(financials);
   const currentKey = currentCycleKey(new Date(), startDay);
   const closingKey = closing ?? currentKey;
   const unclosed = unclosedCycles(financials, new Date());

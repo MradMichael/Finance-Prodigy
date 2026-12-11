@@ -3,14 +3,14 @@
 import { totalSpent } from "../../lib/spending";
 import { useState } from "react";
 import type { LocalFinancials } from "../../lib/localData";
-import { historizedRecurringContribution, moneyEquals, activeTransactions, cycleStartDayOf, recordRateEdit, confirmRate, lbpRateOf, makeToUSDLive } from "../../lib/localData";
+import { historizedRecurringContribution, moneyEquals, activeTransactions, paydayOf, recordRateEdit, confirmRate, lbpRateOf, makeToUSDLive } from "../../lib/localData";
 import { computeHoldingsByCurrency } from "../../lib/computeDashboard";
 import { rateAge } from "../../lib/rateAge";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money, fmtCur } from "./shared";
 import Donut from "../charts/Donut";
 import ForeignCashPanel from "../ForeignCashPanel";
-import {currentCycleKey, isInCycle, periodNoun, cycleLabel, type CycleKey } from "../../lib/period";
+import { paydayToday,currentCycleKey, isInCycle, periodNoun, cycleLabel, type CycleKey } from "../../lib/period";
 import { parseAmount, limitLine, cutLine } from "../../lib/amount";
 import { LimitLine } from "../form/Primitives";
 import { holdingsNotCounted } from "../../lib/missing";
@@ -81,7 +81,7 @@ function RateStaleness({ updatedAt, rate, onConfirm, justConfirmed }: { updatedA
 export default function CurrencyScreen({ financials, onChange }: { financials: LocalFinancials; onChange: (updated: LocalFinancials) => void }) {
   const T = useTheme();
   const lbpRate = lbpRateOf(financials);
-  const startDay = cycleStartDayOf(financials);
+  const startDay = paydayOf(financials);
 
   // Draft state, committed on blur. Bounding per keystroke would rewrite the
   // display back mid-entry and make a rate impossible to type; bounds are
@@ -122,7 +122,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
   // native currency (not converted) so this actually measures which
   // currency money is changing hands in, not just USD-equivalent totals. ──
   const currentYm = currentCycleKey(new Date(), startDay);
-  const noun = periodNoun(startDay);
+  const noun = periodNoun(paydayToday(startDay));
   // TRANSFER (2.4.55) excluded too -- not spend, and its amount can be
   // negative (an incoming leg), which would corrupt this currency total.
   // Session 19: the shared spending rule (lib/spending.ts): a change-back nets against Wants; income, transfers and other reimbursements stay out. Each currency in its own units.

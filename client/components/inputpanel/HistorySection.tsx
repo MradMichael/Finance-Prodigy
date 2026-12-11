@@ -7,7 +7,8 @@
 // past entry on every render, closed, which cost 500 ms a render at 15,000 entries and 0.65 s per action on a
 // mid-range phone at 1,500. InputPanel wrapped it in a small "BuiltWhenOpen" component for that; this
 // component is that boundary now (a closed Section doesn't render its children, so this isn't called).
-import type { LocalFinancials, StoredCard, StoredTransaction, cycleStartDayOf, makeToUSDOn } from "../../lib/localData";
+import type { Payday } from "../../lib/period";
+import type { LocalFinancials, StoredCard, StoredTransaction, makeToUSDOn } from "../../lib/localData";
 import { cycleMonthDivergence } from "../../lib/localData";
 import { cycleKeyForISO, cycleLabel, type CycleKey } from "../../lib/period";
 import { totalSpent } from "../../lib/spending";
@@ -19,7 +20,7 @@ export default function HistorySection({ financials, cards, pastTx, startDay, TX
   cards: StoredCard[];
   /** The live entries outside the current cycle. */
   pastTx: StoredTransaction[];
-  startDay: ReturnType<typeof cycleStartDayOf>;
+  startDay: Payday; // TODO 171: the payday log, or one day
   TX_BUCKETS: { value: string; label: string; icon: string; color: string }[];
   toUSDOn: ReturnType<typeof makeToUSDOn>;
   fmt: (n: number) => string;

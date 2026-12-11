@@ -2,7 +2,7 @@
 
 import type { CycleKey, CycleHistory, CalendarHistory, PaydayEntry, Payday } from "./period";
 import type { ClashRecord } from "./syncMerge";
-import {CYCLE_START_DAY, cycleKeyForISO, cycleLabel, cycleBounds, cycleKeyMinus, currentCycleKey, cycleCloseInstant } from "./period";
+import {CYCLE_START_DAY, paydayFor, cycleKeyForISO, cycleLabel, cycleBounds, cycleKeyMinus, currentCycleKey, cycleCloseInstant } from "./period";
 import { stableStringify, tieBreak } from "./canonical";
 import { type CalendarDay, asCalendarDay, storedDay, calendarDayOf, todayCalendarDay, dayStart, occurrenceDay, addDays } from "./calendarDay";
 export type { CycleKey, CalendarKey, CycleHistory, CalendarHistory, PaydayEntry, Payday } from "./period";
@@ -2285,7 +2285,7 @@ export function planDebtClose(
  */
 export function buildPeriodClose(input: {
   cycleKey: CycleKey;
-  startDay: number;
+  startDay: Payday;
   closedAt: Date;
   lbpRate: number;
   /**
@@ -2306,7 +2306,7 @@ export function buildPeriodClose(input: {
     cycleKey,
     rangeStart: isoLocalDay(start),
     rangeEnd: isoLocalDay(new Date(end.getTime() - 1)),
-    startDayAtClose: startDay,
+    startDayAtClose: paydayFor(startDay, cycleKey), // TODO 171: the day in force for the closed period
     closedAt: closedAt.toISOString(),
     ...(emergencyFund ? { emergencyFund } : {}),
     ...(debts && debts.length ? { debts } : {}),
@@ -2390,7 +2390,7 @@ export function canReopen(
   cycleKey: CycleKey,
   now: Date,
 ): { ok: true; close: PeriodClose } | { ok: false; reason: ReopenRefusal } {
-  const startDay = cycleStartDayOf(data);
+  const startDay = paydayOf(data);
   // Same span rule as isCycleClosedBySpan, same function -- but the
   // reopened ones are NOT filtered out here, because "already reopened" is
   // a distinct answer from "never closed" and the user deserves the right
@@ -2649,7 +2649,7 @@ export interface UnclosedCycle {
  * this comparison could drift, and the drift would be invisible (both would
  * still look right in isolation).
  */
-function closesForSpan(closes: PeriodClose[], cycleKey: CycleKey, startDay: number): PeriodClose[] {
+function closesForSpan(closes: PeriodClose[], cycleKey: CycleKey, startDay: Payday): PeriodClose[] {
   const b = cycleBounds(cycleKey, startDay);
   const rangeStart = isoLocalDay(b.start);
   const rangeEnd = isoLocalDay(new Date(b.end.getTime() - 1));
@@ -2666,7 +2666,7 @@ function closesForSpan(closes: PeriodClose[], cycleKey: CycleKey, startDay: numb
 export function activeCloseForCycle(
   data: Pick<LocalFinancials, "periodCloses">,
   cycleKey: CycleKey,
-  startDay: number,
+  startDay: Payday,
 ): PeriodClose | null {
   const live = (data.periodCloses ?? []).filter((c) => !c.reopenedAt);
   return closesForSpan(live, cycleKey, startDay)[0] ?? null;
@@ -2691,7 +2691,7 @@ export function activeCloseForCycle(
 export function isCycleClosedBySpan(
   data: Pick<LocalFinancials, "periodCloses">,
   cycleKey: CycleKey,
-  startDay: number,
+  startDay: Payday,
 ): { closed: boolean; closedUnderOtherSpan: { rangeStart: string; rangeEnd: string } | null } {
   // Phase 4: a reopened close is not a close. Filtered HERE rather than at
   // each caller, so the unclosed list, the re-close guard and the
@@ -2733,7 +2733,7 @@ export function unclosedCycles(
   const empty = { rows: [], hiddenEarlier: 0 };
   if (!(data.periodCloses ?? []).length) return empty;
 
-  const startDay = cycleStartDayOf(data);
+  const startDay = paydayOf(data);
   const dates: string[] = [
     ...activeTransactions(data.transactions ?? []).map((t) => t.date),
     ...(data.trackedBalances ?? []).map((tb) => tb.startingDate),
@@ -2890,7 +2890,7 @@ export function rateOn(d: LocalFinancials, day: string): number {
   let best: { from: string; value: number } | null = null;
   for (const e of d.lbpRateLog ?? []) if (e.from <= on && (best === null || e.from > best.from)) best = e;
   if (best) return rateOrDefault(best.value);
-  return rateForMonth(d.lbpRateHistory, cycleKeyForISO(on, cycleStartDayOf(d)), lbpRateOf(d));
+  return rateForMonth(d.lbpRateHistory, cycleKeyForISO(on, paydayOf(d)), lbpRateOf(d));
 }
 
 /** Plan J: an amount in USD at the rate in effect on its own day (`toUSD`'s guards, `rateOn`'s rate). */
@@ -2917,7 +2917,7 @@ export function recordRateEdit(d: LocalFinancials, value: number, now: Date = ne
   // no log), an earlier day this cycle fell back to the cycle's history entry, which the load-time snapshot
   // rewrites to the live rate after every change, so this edit would reprice it. The rate in effect
   // (read before the edit) is recorded first, from the cycle's first day. Past cycles keep their own entries.
-  const startDay = cycleStartDayOf(d);
+  const startDay = paydayOf(d);
   const cycleStart = isoLocalDay(cycleBounds(cycleKeyForISO(from, startDay), startDay).start);
   const covered = (d.lbpRateLog ?? []).some((e) => e.from < from);
   const inEffect = covered || cycleStart >= from ? [] : [{ from: cycleStart, value: rateOn(d, isoLocalDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))), at }];
@@ -3696,7 +3696,7 @@ function confirmedCycles(transactions: StoredTransaction[]): Map<string, Set<str
  * month matches `date`'s month exactly (the ordinary, expected case --
  * paid a few days early/late within the same month is not a divergence).
  */
-export function cycleMonthDivergence(tx: StoredTransaction, recurring: StoredRecurring[], startDay: number): string | null {
+export function cycleMonthDivergence(tx: StoredTransaction, recurring: StoredRecurring[], startDay: Payday): string | null {
   if (tx.cycleDate == null) return null;
   // Both sides were raw calendar slices. Phase 1's branding could not see
   // this site -- it never calls a cycle-keyed lookup, it just compares two
@@ -3827,7 +3827,7 @@ export function nextConfirmTarget(r: StoredRecurring, transactions: StoredTransa
  * ym < cutoverYm` would read as "no cutover -> always old rule," which is
  * backwards; the condition below is deliberately the other way around.
  */
-export function historizedRecurringContribution(r: StoredRecurring, ym: CycleKey, asOf: Date, startDay: number): number {
+export function historizedRecurringContribution(r: StoredRecurring, ym: CycleKey, asOf: Date, startDay: Payday): number {
   // MIXED before Phase 2a: `ym` is a branded CycleKey, the right side was a
   // raw calendar slice. `<` does not enforce brands, so this compiled and
   // type-checked while comparing two different key spaces.
@@ -4526,7 +4526,7 @@ export function buildDebtAdjustmentTx(debt: StoredDebt, delta: number, statement
  * main entry form and the edit-transaction sheet alike (usability backlog,
  * 2026-08-29) -- previously duplicated as a private helper in InputPanel.tsx.
  */
-export function looksRecurring(description: string, date: string, transactions: StoredTransaction[], recurring: StoredRecurring[], startDay: number): boolean {
+export function looksRecurring(description: string, date: string, transactions: StoredTransaction[], recurring: StoredRecurring[], startDay: Payday): boolean {
   const norm = description.trim().toLowerCase();
   if (!norm) return false;
   if (recurring.some((r) => r.name.trim().toLowerCase() === norm)) return false;

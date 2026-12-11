@@ -112,6 +112,11 @@ export function paydayFor(payday: Payday, key: string): number {
   return best ? best.day : 1;
 }
 
+/** The payday in force now: for the word for a period ("month" or "cycle") and whether a payday is set. */
+export function paydayToday(payday: Payday, now: Date = new Date()): number {
+  return typeof payday === "number" ? payday : paydayFor(payday, currentCycleKey(now, payday));
+}
+
 /** One day for every period from 1970 on (a number, or a log of one entry from then): the old, fast path. */
 function oneDay(payday: Payday): number | null {
   if (typeof payday === "number") return payday;

@@ -3,7 +3,8 @@
 // InputPanel split, S11 (session 55): My Finances' This month section, moved here line for line. The section's
 // header (title and count) stays in InputPanel, and so does "Show all" (so it isn't forgotten when the section
 // is closed) and the list's scroll-focus ref.
-import type { LocalFinancials, StoredCard, StoredRecurring, StoredTransaction, cycleStartDayOf } from "../../lib/localData";
+import type { Payday } from "../../lib/period";
+import type { LocalFinancials, StoredCard, StoredRecurring, StoredTransaction } from "../../lib/localData";
 import { FREQ_LABELS, cycleMonthDivergence } from "../../lib/localData";
 import type { periodNoun } from "../../lib/period";
 import { useTheme } from "../../contexts/ThemeContext";
@@ -17,7 +18,7 @@ export default function ThisMonthSection({ financials, cards, monthTx, recurRows
   monthTx: StoredTransaction[];
   recurRowsThisMonth: { r: StoredRecurring; usd: number }[];
   noun: ReturnType<typeof periodNoun>;
-  startDay: ReturnType<typeof cycleStartDayOf>;
+  startDay: Payday; // TODO 171: the payday log, or one day
   TX_BUCKETS: { value: string; label: string; icon: string; color: string }[];
   PHONE_MONTH_ROWS: number;
   showAllMonth: boolean;

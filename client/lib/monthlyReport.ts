@@ -24,10 +24,10 @@
 //   least CHANGE_MIN_USD, at most three, the largest move first. Compared in whole cents, so the edges are exact.
 //   A figure that was 0 before has no percent to give and isn't compared.
 import {
-  cycleStartDayOf, makeToUSDOn, incomeForCycle, categoryLabel, goalProgress, goalPercent, goalAchievement, liveGoalRows, contributionToGoal,
+  paydayOf, makeToUSDOn, incomeForCycle, categoryLabel, goalProgress, goalPercent, goalAchievement, liveGoalRows, contributionToGoal,
   roundMoney, transferLegLinks, isCounted, type CountedTransaction, type Currency, type LocalFinancials, type StoredTransaction,
 } from "./localData";
-import { transactionsInCycle, cycleKeyMinus, cycleKeyForISO, currentCycleKey, cycleBounds, cycleLabel, cycleLabelLong, periodNoun, type CycleKey } from "./period";
+import { paydayToday, transactionsInCycle, cycleKeyMinus, cycleKeyForISO, currentCycleKey, cycleBounds, cycleLabel, cycleLabelLong, periodNoun, type CycleKey } from "./period";
 import { spendingEffect, spentByBucket, spentByCategory, categoryKey, isChangeBack } from "./spending";
 import { fmtCur } from "../components/screens/shared";
 import { isMissing } from "./amount";
@@ -97,7 +97,7 @@ const total = (lines: ReportLine[]) => roundMoney(lines.reduce((s, l) => s + l.u
 
 /** One period's figures, without the comparison (also used for the period before). */
 function figures(data: LocalFinancials, key: CycleKey) {
-  const startDay = cycleStartDayOf(data);
+  const startDay = paydayOf(data);
   const toUSDOn = makeToUSDOn(data);
   const usd = (t: CountedTransaction) => toUSDOn(t.amount, t.currency, t.date);
   const rows = live(transactionsInCycle(data.transactions ?? [], key, startDay));
@@ -150,7 +150,7 @@ function figures(data: LocalFinancials, key: CycleKey) {
 
 /** The periods the picker offers: this one, then each one before it back to the first live entry's. */
 export function reportPeriods(data: LocalFinancials, now: Date): CycleKey[] {
-  const startDay = cycleStartDayOf(data);
+  const startDay = paydayOf(data);
   const current = currentCycleKey(now, startDay);
   let earliest: string | null = null;
   for (const t of data.transactions ?? []) if (t.deletedAt == null && t.purgedAt == null && (earliest === null || t.date < earliest)) earliest = t.date;
@@ -162,7 +162,7 @@ export function reportPeriods(data: LocalFinancials, now: Date): CycleKey[] {
 }
 
 export function buildMonthlyReport(data: LocalFinancials, key: CycleKey, now: Date): MonthlyReport {
-  const startDay = cycleStartDayOf(data);
+  const startDay = paydayOf(data);
   const previous = cycleKeyMinus(key, 1);
   const { start, end } = cycleBounds(key, startDay);
   const startISO = dayOf(start), endISO = dayOf(end), lastISO = dayOf(new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1));
@@ -209,7 +209,7 @@ export function buildMonthlyReport(data: LocalFinancials, key: CycleKey, now: Da
   }
 
   return {
-    key, previous, noun: periodNoun(startDay), label: cycleLabel(key, startDay), longLabel: cycleLabelLong(key, startDay), previousLabel: cycleLabel(previous, startDay),
+    key, previous, noun: periodNoun(paydayToday(startDay)), label: cycleLabel(key, startDay), longLabel: cycleLabelLong(key, startDay), previousLabel: cycleLabel(previous, startDay),
     empty, first,
     moneyIn: cur.moneyIn, paidBackAndBorrowed: cur.paidBackAndBorrowed, bills: cur.bills, whereItWent: cur.whereItWent, saved: cur.saved,
     goals, changes,

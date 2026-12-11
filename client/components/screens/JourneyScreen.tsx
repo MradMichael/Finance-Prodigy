@@ -3,7 +3,7 @@
 import { spendingEffect, spentByBucket } from "../../lib/spending";
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import type { LocalFinancials } from "../../lib/localData";
-import { activeTransactions, cycleStartDayOf, makeToUSDOn, debtPayoff, goalAchievement } from "../../lib/localData";
+import { activeTransactions, cycleStartDayOf, paydayOf, makeToUSDOn, debtPayoff, goalAchievement } from "../../lib/localData";
 import { monthNamed, type computeDashboard } from "../../lib/computeDashboard";
 import { NotCountedLine, IncompleteMonthLines } from "../MissingLines";
 import { NetWorthDot, netWorthTooltipValue, useTooltipTrigger, type NetWorthPoint } from "../overview/netWorthMarks";
@@ -11,7 +11,7 @@ import { projectCompletion } from "../../lib/projections";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, NUMS, money, type Screen } from "./shared";
 import Donut from "../charts/Donut";
-import { cycleKeyForISO, cycleLabel, cycleLabelLong, cycleTickLabel, ymKeyToCycleKey, periodNoun, asCycleKey, asCalendarKey, type CalendarKey } from "../../lib/period";
+import { paydayToday, cycleKeyForISO, cycleLabel, cycleLabelLong, cycleTickLabel, ymKeyToCycleKey, periodNoun, asCycleKey, asCalendarKey, type CalendarKey } from "../../lib/period";
 
 /** A CALENDAR month -- see FinancialDashboard's copy of this. */
 const ymStrLabel = (ym: CalendarKey) => {
@@ -42,7 +42,7 @@ export default function JourneyScreen({
   const nwColor = dashData.netWorth.tierColor === "jade" ? T.jade : dashData.netWorth.tierColor === "brass" ? T.brass : dashData.netWorth.tierColor === "coral" ? T.coral : T.mute;
 
   // ── Net worth arc ────────────────────────────────────────────────
-  const startDay = cycleStartDayOf(financials);
+  const startDay = paydayOf(financials);
   // TODO 152, PR B (M5): a month stored as missing (a gap) has no figure, so it's no point of this arc. PR B3a (N5; owner,
   // 2026-12-03): nor one marked incomplete. The base is the earliest complete month before this one, named when it isn't the
   // first tracked month; none while this month's own figure leaves something out (C1).
@@ -161,9 +161,9 @@ export default function JourneyScreen({
           )}
           {(hasNwArc || nwBase.incomplete) && (
             <>
-              {dashData.netWorthTrend.length >= 2 && startDay > 1 && (
+              {dashData.netWorthTrend.length >= 2 && paydayToday(startDay) > 1 && (
                 <p className="text-[10px] mt-4" style={{ color: T.mute }}>
-                  Calendar month-ends &mdash; net worth is a snapshot of a moment, so it is dated by the calendar, not by your {periodNoun(startDay)}.
+                  Calendar month-ends &mdash; net worth is a snapshot of a moment, so it is dated by the calendar, not by your {periodNoun(paydayToday(startDay))}.
                 </p>
               )}
               {dashData.netWorthTrend.length >= 2 && (
@@ -224,7 +224,7 @@ export default function JourneyScreen({
             </>
           ) : rateLatest !== null ? (
             <p className="text-xl leading-snug" style={SERIF}>
-              You&apos;re saving <span style={{ ...NUMS, color: T.jade }}>{rateLatest}%</span> of your income this {periodNoun(startDay)}. That&apos;s the number this story will track from here.
+              You&apos;re saving <span style={{ ...NUMS, color: T.jade }}>{rateLatest}%</span> of your income this {periodNoun(paydayToday(startDay))}. That&apos;s the number this story will track from here.
             </p>
           ) : (
             <p className="text-sm" style={{ color: T.mute }}>Log some income and spending to start tracking your saving habit here.</p>

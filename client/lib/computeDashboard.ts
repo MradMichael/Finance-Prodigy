@@ -1,7 +1,7 @@
 import { spentByBucket, spendingEffect, totalSpent } from "./spending";
 import type { LocalFinancials, BudgetRuleKey, StoredDebt, StoredTransaction, StoredRecurring, TrackedBalance, Currency, PeriodCloseAcknowledgement, CountedTransaction } from "./localData";
-import { goalProgress, goalAchievement, goalPercent, acknowledgementFor, historizedRecurringContribution, nextConfirmTarget, BUDGET_RULES, cycleStartDayOf, incomeForCycle, makeToUSDForMonth, makeToUSDOn, budgetPctForMonth, toUSD as toUSDShared, floorCustomSplit, derivedEfBalance, derivedDebtBalance, activeTransactions, countedTransactions, parseLocalDate, isRecurringActive, movesTrackedBalance, lbpRateOf, rateOn } from "./localData";
-import { currentCycleKey, calendarKeyForDate, transactionsInCycle, cycleProgress, cycleBounds, cycleKeyMinus, cycleKeyForISO, periodNoun, cycleLabel, type CycleKey, type CalendarKey, type CalendarHistory } from "./period";
+import { goalProgress, goalAchievement, goalPercent, acknowledgementFor, historizedRecurringContribution, nextConfirmTarget, BUDGET_RULES, paydayOf, incomeForCycle, makeToUSDForMonth, makeToUSDOn, budgetPctForMonth, toUSD as toUSDShared, floorCustomSplit, derivedEfBalance, derivedDebtBalance, activeTransactions, countedTransactions, parseLocalDate, isRecurringActive, movesTrackedBalance, lbpRateOf, rateOn } from "./localData";
+import { paydayToday, currentCycleKey, calendarKeyForDate, transactionsInCycle, cycleProgress, cycleBounds, cycleKeyMinus, cycleKeyForISO, periodNoun, cycleLabel, type CycleKey, type CalendarKey, type CalendarHistory } from "./period";
 import { simulateDebtPayoff, type DebtInput } from "./debtEngine";
 import { calendarDayOf, dayStart } from "./calendarDay";
 import { rateAge } from "./rateAge";
@@ -251,7 +251,7 @@ function expectedFromRelevantTx(
  */
 export function salaryCreditUSD(tb: Pick<TrackedBalance, "id" | "startingDate">, data: LocalFinancials, throughDay: string): number {
   if (!data.salaryIntoBalanceId || data.salaryIntoBalanceId !== tb.id) return 0;
-  const startDay = cycleStartDayOf(data);
+  const startDay = paydayOf(data);
   let key = cycleKeyForISO(tb.startingDate, startDay);
   let totalUSD = 0;
   for (let i = 0; i < 1200; i++) {
@@ -409,7 +409,7 @@ export function trackedBalanceNowOf(tb: TrackedBalance, data: LocalFinancials): 
 export function periodTotals(
   data: LocalFinancials, ym: CycleKey, recurAsOf: Date,
 ): { income: number; needs: number; wants: number; savings: number } {
-  const startDay = cycleStartDayOf(data);
+  const startDay = paydayOf(data);
   const toUSDForMonth = makeToUSDForMonth(data);
   // R4 (session 56): the period's rows from the index (lib/period.ts), then the live ones: the same rows, in the same order.
   const tx = countedTransactions(transactionsInCycle(data.transactions ?? [], ym, startDay)); // TODO 152, PR B: a missing amount is left out
@@ -557,13 +557,13 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   const now = new Date();
   // The user's payday, or 1 when unset. Read once; every period call below
   // takes it explicitly (Phase 2a made that a compile error to omit).
-  const startDay = cycleStartDayOf(data);
+  const startDay = paydayOf(data);
   // Hoisted here rather than defined beside budgetPace, which is where it
   // used to live: the encouragement strings ~300 lines below also need it,
   // and a noun that only exists in the bottom third of this function is a
   // standing invitation to write "month" in the top two thirds -- which is
   // exactly what happened (2.4.100).
-  const noun = periodNoun(startDay);
+  const noun = periodNoun(paydayToday(startDay));
 
   // ── Budget rule targets ──────────────────────────────────────────
   const ruleKey: BudgetRuleKey = data.budgetRule ?? "50-30-20";

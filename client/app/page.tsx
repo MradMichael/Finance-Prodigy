@@ -18,7 +18,7 @@ import Sidebar from "../components/shell/Sidebar";
 import BottomNav from "../components/shell/BottomNav";
 import TopBar from "../components/shell/TopBar";
 import { NAV, type Screen, type SyncStatus } from "../components/screens/shared";
-import { cycleStartDayOf, loadData, saveData, isEmptyFinancials, buildRecurringConfirmLog, nextConfirmTarget, autoPurgeExpired, syncAllowed, saveFailureKind, SAVE_FAILURE_REASON, lbpRateOf } from "../lib/localData";
+import { paydayOf, loadData, saveData, isEmptyFinancials, buildRecurringConfirmLog, nextConfirmTarget, autoPurgeExpired, syncAllowed, saveFailureKind, SAVE_FAILURE_REASON, lbpRateOf } from "../lib/localData";
 import type { LocalFinancials } from "../lib/localData";
 import { computeDashboard } from "../lib/computeDashboard";
 import {currentCycleKey, calendarKeyForDate, type CycleKey, type CycleHistory } from "../lib/period";
@@ -776,7 +776,7 @@ export default function Home() {
     // two key spaces are distinguished. Identical strings at startDay 1; the
     // TYPES differ, which is what stops a future edit from keying
     // netWorthHistory by cycle or the other three by calendar (2.4.87).
-    const cycleYm = currentCycleKey(now, cycleStartDayOf(financials));
+    const cycleYm = currentCycleKey(now, paydayOf(financials));
     const calendarYm = calendarKeyForDate(now);
 
     // Plan H 5b: the snapshot is each entry's only writer, so it stamps the

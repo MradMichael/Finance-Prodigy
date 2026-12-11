@@ -3,8 +3,9 @@
 // InputPanel split, S12 (session 55): My Finances' Log an entry section, moved here line for line, with the
 // functions that save an entry. The section's header stays in InputPanel, and so do the things other sections
 // share: the toast, the lira dialog, saving a card, and "Log again" (which fills this form from a row).
+import type { Payday } from "../../lib/period";
 import { useState, useEffect, useMemo, useRef } from "react";
-import type { LocalFinancials, Currency, PaymentMethod, StoredCard, StoredTransaction, BudgetRuleKey, cycleStartDayOf } from "../../lib/localData";
+import type { LocalFinancials, Currency, PaymentMethod, StoredCard, StoredTransaction, BudgetRuleKey } from "../../lib/localData";
 import { uid, todayISO, BUDGET_RULES, withRate, looksRecurring, buildQuickRecurring, quickRecurringStart, matchCategoryRule, roundMoney, moneyMaxFor, MONEY_MAX_USD, cardRef, edited, saveCard as storeCard, rateOn, lbpRateOf, buildNewDebt } from "../../lib/localData";
 import type { Session } from "../../lib/auth";
 import type { computeDashboard } from "../../lib/computeDashboard";
@@ -105,7 +106,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
   TX_BUCKETS: { value: TxBucket; label: string; icon: string; color: string }[];
   activeTx: StoredTransaction[];
   noun: ReturnType<typeof periodNoun>;
-  startDay: ReturnType<typeof cycleStartDayOf>;
+  startDay: Payday; // TODO 171: the payday log, or one day
   savOut: number;
   txTrip: string;
   looksLikeSalary: boolean;

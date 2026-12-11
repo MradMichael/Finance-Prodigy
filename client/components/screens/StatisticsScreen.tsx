@@ -1,24 +1,25 @@
 "use client";
 
 import type { LocalFinancials } from "../../lib/localData";
-import { nextOccurrence, dayAfter, isRecurringActive, cycleStartDayOf, makeToUSDLive, fmtDate } from "../../lib/localData";
+import { nextOccurrence, dayAfter, isRecurringActive, paydayOf, makeToUSDLive, fmtDate } from "../../lib/localData";
 import { periodTotals, type computeDashboard } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
 import { useScrollFocus } from "../useScrollFocus";
 import { SERIF, NUMS, money } from "./shared";
-import {currentCycleKey, cycleKeyMinus, cycleBounds, cycleLabel, ymKeyToCycleKey, periodNoun } from "../../lib/period";
+import { paydayToday,currentCycleKey, cycleKeyMinus, cycleBounds, cycleLabel, ymKeyToCycleKey, periodNoun } from "../../lib/period";
 import { calendarDayOf } from "../../lib/calendarDay";
 import { usualMonth, usualSentence, USUAL_TEXT } from "../../lib/usualMonth";
 import { isMissing } from "../../lib/amount";
 import { cyclesEntriesLeftOut } from "../../lib/missingEntries";
 import { NotCountedLine } from "../MissingLines";
+import type { Payday } from "../../lib/period";
 
 
 /**
  * Neither caller is a chart tick -- one is a flex row at 10px, the other a
  * table cell -- so both take the full range rather than the tick form.
  */
-function fmtYmKey(ymKey: number, startDay: number): string {
+function fmtYmKey(ymKey: number, startDay: Payday): string {
   return cycleLabel(ymKeyToCycleKey(ymKey), startDay);
 }
 
@@ -30,8 +31,8 @@ export default function StatisticsScreen({
 }) {
   const T = useTheme();
   const tableScrollRef = useScrollFocus(); // A11Y-05: the wide table scrolls sideways
-  const startDay = cycleStartDayOf(financials);
-  const noun = periodNoun(startDay);
+  const startDay = paydayOf(financials);
+  const noun = periodNoun(paydayToday(startDay));
   const toUSD = makeToUSDLive(financials);
   const now = new Date();
   const usual = usualMonth(financials, now); // F5 (session 60; approved session 61)
@@ -162,7 +163,7 @@ export default function StatisticsScreen({
               month -- the caption names neither, and the ranges go on their
               own line below where there is room for them. Absent entirely at
               startDay 1, where "this month" is already unambiguous. */}
-          {startDay > 1 && (
+          {paydayToday(startDay) > 1 && (
             <p className="text-[10px] mb-4" style={{ color: T.mute }}>{cycleLabel(thisYm, startDay)} vs {cycleLabel(lastYm, startDay)}</p>
           )}
           {!hasComparisonActivity ? (
