@@ -96,31 +96,68 @@ export function calendarKeyForISO(iso: string): CalendarKey {
 }
 
 /**
+ * TODO 171 (A, owner, 2026-12-11): the payday as a log. Each entry is the payday in force from the period keyed
+ * `fromKey` on, so a change applies from a period on and moves no period before it. Before the log, one number sliced
+ * every period, past and present, and changing it re-sliced them all (2.4.102).
+ */
+export type PaydayEntry = { fromKey: CycleKey; day: number };
+/** The payday every period function takes: one day for all periods (as before), or the log. */
+export type Payday = number | readonly PaydayEntry[];
+
+/** The day in force for a period: the log's latest entry from that period or before. Before its first entry, 1. */
+export function paydayFor(payday: Payday, key: string): number {
+  if (typeof payday === "number") return payday;
+  let best: PaydayEntry | null = null;
+  for (const e of payday) if (e.fromKey <= key && (!best || e.fromKey >= best.fromKey)) best = e;
+  return best ? best.day : 1;
+}
+
+/** One day for every period from 1970 on (a number, or a log of one entry from then): the old, fast path. */
+function oneDay(payday: Payday): number | null {
+  if (typeof payday === "number") return payday;
+  return payday.length === 1 && payday[0].fromKey <= "1970-01" ? payday[0].day : null;
+}
+
+const nextKey = (key: string): string => {
+  const [y, m] = key.split("-").map(Number);
+  return m === 12 ? `${y + 1}-01` : `${y}-${pad(m + 1)}`;
+};
+
+/** This period is a plain calendar month: it starts on the 1st, and so does the next. */
+function isCalendarMonth(key: string, payday: Payday): boolean {
+  return paydayFor(payday, key) <= 1 && paydayFor(payday, nextKey(key)) <= 1;
+}
+
+/**
  * The cycle a Date belongs to.
  *
  * At start day 1 this is the date's own calendar month. Above 1, a date
  * before the start day belongs to the cycle that began in the PREVIOUS
  * calendar month — the case that makes this a function rather than a slice.
  */
-export function cycleKeyForDate(d: Date, startDay: number): CycleKey {
+export function cycleKeyForDate(d: Date, payday: Payday): CycleKey {
   const y = d.getFullYear();
   const m = d.getMonth();
+  const own = `${y}-${pad(m + 1)}`;
+  // TODO 171: the day in force for the period keyed by the date's own month. A date before that period's start belongs
+  // to the period before, which ends exactly where this one starts (cycleBounds), whatever day it began on.
+  const startDay = oneDay(payday) ?? paydayFor(payday, own);
   if (startDay <= 1 || d.getDate() >= effectiveStartDay(y, m, startDay)) {
-    return `${y}-${pad(m + 1)}` as CycleKey;
+    return own as CycleKey;
   }
   const prev = new Date(y, m - 1, 1);
   return `${prev.getFullYear()}-${pad(prev.getMonth() + 1)}` as CycleKey;
 }
 
 /** The cycle an ISO `YYYY-MM-DD` string belongs to. */
-export function cycleKeyForISO(iso: string, startDay: number): CycleKey {
-  if (startDay <= 1) return iso.slice(0, 7) as CycleKey;
-  return cycleKeyForDate(parseISODateLocal(iso), startDay);
+export function cycleKeyForISO(iso: string, payday: Payday): CycleKey {
+  if (oneDay(payday) !== null && (oneDay(payday) as number) <= 1) return iso.slice(0, 7) as CycleKey;
+  return cycleKeyForDate(parseISODateLocal(iso), payday);
 }
 
 /** The cycle containing `now`. */
-export function currentCycleKey(now: Date, startDay: number): CycleKey {
-  return cycleKeyForDate(now, startDay);
+export function currentCycleKey(now: Date, payday: Payday): CycleKey {
+  return cycleKeyForDate(now, payday);
 }
 
 /**
@@ -140,14 +177,16 @@ function parseISODateLocal(iso: string): Date {
 }
 
 /** First and last instants of a cycle, as local dates. `end` is exclusive. */
-export function cycleBounds(key: CycleKey, startDay: number): { start: Date; end: Date } {
+export function cycleBounds(key: CycleKey, payday: Payday): { start: Date; end: Date } {
   const [y, m] = key.split("-").map(Number);
   const mi = m - 1;
-  const start = new Date(y, mi, effectiveStartDay(y, mi, startDay));
+  // TODO 171: each end is the next period's start, under the day in force for it, so periods never overlap or gap.
+  const single = oneDay(payday);
+  const start = new Date(y, mi, effectiveStartDay(y, mi, single ?? paydayFor(payday, key)));
   const nextMi = mi + 1;
   const nextY = y + Math.floor(nextMi / 12);
   const nextM = ((nextMi % 12) + 12) % 12;
-  const end = new Date(nextY, nextM, effectiveStartDay(nextY, nextM, startDay));
+  const end = new Date(nextY, nextM, effectiveStartDay(nextY, nextM, single ?? paydayFor(payday, `${nextY}-${pad(nextM + 1)}`)));
   return { start, end };
 }
 
@@ -161,8 +200,8 @@ export function cycleBounds(key: CycleKey, startDay: number): { start: Date; end
  * what lets isAfterBalanceBaseline's tier 3 decide the boundary day by
  * createdAt (2.4.65) instead of excluding it wholesale.
  */
-export function cycleCloseInstant(key: CycleKey, startDay: number): string {
-  return new Date(cycleBounds(key, startDay).end.getTime() - 1).toISOString();
+export function cycleCloseInstant(key: CycleKey, payday: Payday): string {
+  return new Date(cycleBounds(key, payday).end.getTime() - 1).toISOString();
 }
 /** `n` cycles before `key` (n = 1 is the immediately preceding cycle). */
 export function cycleKeyMinus(key: CycleKey, n: number): CycleKey {
@@ -172,9 +211,10 @@ export function cycleKeyMinus(key: CycleKey, n: number): CycleKey {
 }
 
 /** Whether an ISO-dated record falls inside a cycle. */
-export function isInCycle(iso: string, key: CycleKey, startDay: number): boolean {
-  if (startDay <= 1) return iso.startsWith(key);
-  return cycleKeyForISO(iso, startDay) === key;
+export function isInCycle(iso: string, key: CycleKey, payday: Payday): boolean {
+  const single = oneDay(payday);
+  if (single !== null && single <= 1) return iso.startsWith(key);
+  return cycleKeyForISO(iso, payday) === key;
 }
 
 /**
@@ -188,20 +228,22 @@ export function isInCycle(iso: string, key: CycleKey, startDay: number): boolean
  * Each row's key is `cycleKeyForISO`, which is what `isInCycle` compares: at start day 1 it is the first seven
  * characters, the same test as `startsWith` for a seven-character key. Read-only: the arrays are shared.
  */
-const cycleIndex = new WeakMap<object, Map<number, Map<string, readonly unknown[]>>>();
+const cycleIndex = new WeakMap<object, Map<number | string, Map<string, readonly unknown[]>>>();
 const NONE: readonly never[] = Object.freeze([]);
-export function transactionsInCycle<T extends { date: string }>(list: readonly T[], key: CycleKey, startDay: number): readonly T[] {
+export function transactionsInCycle<T extends { date: string }>(list: readonly T[], key: CycleKey, payday: Payday): readonly T[] {
   let byStartDay = cycleIndex.get(list);
   if (!byStartDay) cycleIndex.set(list, (byStartDay = new Map()));
-  let index = byStartDay.get(startDay) as Map<string, T[]> | undefined;
+  // TODO 171: one index per payday; a log of one entry from 1970 is its day, so it shares that day's index.
+  const which = oneDay(payday) ?? JSON.stringify(payday);
+  let index = byStartDay.get(which) as Map<string, T[]> | undefined;
   if (!index) {
     index = new Map();
     for (const t of list) {
-      const k = cycleKeyForISO(t.date, startDay);
+      const k = cycleKeyForISO(t.date, payday);
       const rows = index.get(k);
       if (rows) rows.push(t); else index.set(k, [t]);
     }
-    byStartDay.set(startDay, index);
+    byStartDay.set(which, index);
   }
   return index.get(key) ?? NONE;
 }
@@ -215,8 +257,8 @@ export function transactionsInCycle<T extends { date: string }>(list: readonly T
  * day-of-calendar-month says nothing about progress through a cycle that
  * began on the 27th. Phase 1 changes no output; Phase 2 relies on this.
  */
-export function cycleProgress(now: Date, startDay: number): { daysInto: number; daysInCycle: number } {
-  const { start, end } = cycleBounds(cycleKeyForDate(now, startDay), startDay);
+export function cycleProgress(now: Date, payday: Payday): { daysInto: number; daysInCycle: number } {
+  const { start, end } = cycleBounds(cycleKeyForDate(now, payday), payday);
   const DAY = 24 * 60 * 60 * 1000;
   const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const daysInCycle = Math.round((midnight(end) - midnight(start)) / DAY);
@@ -249,19 +291,19 @@ export function dayLabel(d: Date): string {
  * At startDay 1 this collapses to the plain month name, so nothing changes
  * for an account that has not set a payday.
  */
-export function cycleLabel(key: CycleKey, startDay: number): string {
+export function cycleLabel(key: CycleKey, payday: Payday): string {
   const [y, m] = key.split("-").map(Number);
-  if (startDay <= 1) return `${MON[m]} ${y}`;
-  const { start, end } = cycleBounds(key, startDay);
+  if (isCalendarMonth(key, payday)) return `${MON[m]} ${y}`;
+  const { start, end } = cycleBounds(key, payday);
   const last = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1);
   return `${start.getDate()} ${MON[start.getMonth() + 1]} – ${last.getDate()} ${MON[last.getMonth() + 1]}`;
 }
 
 /** The same range, with years -- for a report header where space allows. */
-export function cycleLabelLong(key: CycleKey, startDay: number): string {
+export function cycleLabelLong(key: CycleKey, payday: Payday): string {
   const [y, m] = key.split("-").map(Number);
-  if (startDay <= 1) return `${MON[m]} ${y}`;
-  const { start, end } = cycleBounds(key, startDay);
+  if (isCalendarMonth(key, payday)) return `${MON[m]} ${y}`;
+  const { start, end } = cycleBounds(key, payday);
   const last = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1);
   const sameYear = start.getFullYear() === last.getFullYear();
   const l = `${start.getDate()} ${MON[start.getMonth() + 1]}${sameYear ? "" : " " + start.getFullYear()}`;
@@ -298,10 +340,10 @@ export function ymKeyToCycleKey(ymKey: number): CycleKey {
  * At startDay 1 it collapses to the short month form these axes already
  * used, so no default account's chart changes.
  */
-export function cycleTickLabel(key: CycleKey, startDay: number): string {
+export function cycleTickLabel(key: CycleKey, payday: Payday): string {
   const [y, m] = key.split("-").map(Number);
-  if (startDay <= 1) return `${MON[m]} ’${String(y).slice(2)}`;
-  const { start } = cycleBounds(key, startDay);
+  if (isCalendarMonth(key, payday)) return `${MON[m]} ’${String(y).slice(2)}`;
+  const { start } = cycleBounds(key, payday);
   return `${start.getDate()} ${MON[start.getMonth() + 1]}`;
 }
 
