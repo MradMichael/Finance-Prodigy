@@ -3920,7 +3920,10 @@ export function applyGoalContribution(
     // TODO 152, PR B3b (G2): achieved by the one rule (goalAchievement), so never while a figure is missing (TODO 152) nor while
     // an entry feeding the goal is left out (B3a). A stamp already there is never cleared here.
     // TIME-02: the LOCAL day; toISOString() is the UTC one, a day early after local midnight east of UTC.
-    return !g.achievedAt && goalAchievement(bumped, after).achieved ? { ...bumped, achievedAt: todayISO() } : bumped;
+    // TODO 155, D2 (owner, 2026-12-10): only when this contribution is what makes it achieved; a goal already achieved
+    // before it keeps no date (the contribution's day isn't the day it was met).
+    const before = { ...DEFAULT_DATA, lbpRate, transactions } as LocalFinancials;
+    return !g.achievedAt && !goalAchievement(g, before).achieved && goalAchievement(bumped, after).achieved ? { ...bumped, achievedAt: todayISO() } : bumped;
   });
   return { goals: updatedGoals, transaction };
 }

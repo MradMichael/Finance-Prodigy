@@ -1,0 +1,6 @@
+=== 390 wide, run2. One throwaway account; seed-155's five goals.
+before: Car fund's row "Achieved from the start"; Laptop's row "$300.00/mo needed3 mo leftby 01/03/2027"
+Car fund renamed "Car savings": its row "Achieved from the start" (expected "Achieved from the start")
+Laptop's target lowered to 300 (what's saved): its row "Achieved on 10/12/2026" (expected "Achieved on 10/12/2026")
+the export: Car savings achievedAt null (expected none); Laptop achievedAt "2026-12-10" (expected today)
+console: []
