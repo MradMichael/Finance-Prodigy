@@ -85,18 +85,19 @@ describe("kept in the copy", () => {
 });
 
 describe("the schema version (the owner's rule, 2026-12-04)", () => {
-  it("is 12 (E3 took 11; the clearing at every open 12)", () => expect(CURRENT_SCHEMA_VERSION).toBe(12));
+  it("is 13 (E3 took 11; the clearing at every open 12; the payday log 13)", () => expect(CURRENT_SCHEMA_VERSION).toBe(13));
 
   it("a v10 copy becomes the current version with nothing else changed (its records keep no figures, and read in the plain form)", () => {
     const record: ClashRecord = { kind: "asset", name: "Car", later: true, key: "a1", at: "2026-12-01T10:00:00.000Z", id: "r1" };
     const v10 = { ...base, schemaVersion: 10, clashRecords: [record] } as LocalFinancials;
     const out = migrateFinancials(JSON.parse(JSON.stringify(v10)));
-    expect(out).toEqual({ ...JSON.parse(JSON.stringify(v10)), schemaVersion: 12 });
+    // TODO 171 (v13): the payday log's one entry, from 1970-01 with the payday as it is, is the only other change.
+    expect(out).toEqual({ ...JSON.parse(JSON.stringify(v10)), schemaVersion: 13, paydayLog: [{ fromKey: "1970-01", day: v10.cycleStartDay ?? 1 }] });
     expect(out.clashRecords!.map(clashSentence)).toEqual(['Both devices changed the asset "Car". Kept the later change.']);
   });
 
-  it("a v12 copy isn't from newer code; a v13 one is", () => {
-    expect(isFromNewerVersion({ ...base, schemaVersion: 12 })).toBe(false);
-    expect(isFromNewerVersion({ ...base, schemaVersion: 13 })).toBe(true);
+  it("a v13 copy isn't from newer code; a v14 one is", () => {
+    expect(isFromNewerVersion({ ...base, schemaVersion: 13 })).toBe(false);
+    expect(isFromNewerVersion({ ...base, schemaVersion: 14 })).toBe(true);
   });
 });

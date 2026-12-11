@@ -143,8 +143,8 @@ describe("schema v6", () => {
     } as unknown as LocalFinancials;
     const out = migrateFinancials(v5);
     // v7 (plan H 5a) and v8 (foreign cash, model 2) run after v6 now; the v6 step this test is about still ran.
-    expect(CURRENT_SCHEMA_VERSION).toBe(12); // plan J (session 22) took v9; DI-01 (session 30) v10; E3 (2026-12-05) took v11; and the clearing's v12 (2026-12-07)
-    expect(out.schemaVersion).toBe(12);
+    expect(CURRENT_SCHEMA_VERSION).toBe(13); // plan J (session 22) took v9; DI-01 (session 30) v10; E3 (2026-12-05) took v11; and the clearing's v12 (2026-12-07); the payday log's v13 (TODO 171, 2026-12-11)
+    expect(out.schemaVersion).toBe(13);
     expect(out.wishlist?.map((w) => w.updatedAt)).toEqual(["2026-10-01T09:00:00.000Z", "2026-10-04T12:00:00.000Z", "2026-10-05T08:00:00.000Z"]);
     expect(migrateFinancials(out)).toEqual(out); // idempotent
   });
