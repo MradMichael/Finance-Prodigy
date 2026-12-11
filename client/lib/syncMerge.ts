@@ -823,7 +823,7 @@ const KNOWN_FIELDS = {
   emergencyFundBalance: true, emergencyFundOpeningBalance: true, transactions: true, goals: true, debts: true,
   recurring: true, cards: true, assets: true, trackedBalances: true, netWorthHistory: true, incomeHistory: true,
   lbpRateHistory: true, budgetRuleHistory: true, lbpRateUpdatedAt: true, settingsUpdatedAt: true, cycleStartDay: true,
-  cycleStartDayChangedAt: true, budgetRule: true, budgetCustomNeeds: true, budgetSplitHealedAt: true,
+  cycleStartDayChangedAt: true, paydayLog: true, budgetRule: true, budgetCustomNeeds: true, budgetSplitHealedAt: true,
   budgetSplitHealedFrom: true, budgetCustomWants: true, customCategories: true, categoryRules: true, wishlist: true,
   recurringModelNoticeSeen: true, syncChoice: true, periodCloses: true, deletedKeys: true, resetAt: true,
   revivedKeys: true, clashRecords: true, transactionClashRecords: true, balanceClashRecords: true, correctionClashRecords: true, trips: true, foreignEntries: true,

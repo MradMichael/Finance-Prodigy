@@ -1,11 +1,11 @@
 "use client";
 
-import type { CycleKey, CycleHistory, CalendarHistory } from "./period";
+import type { CycleKey, CycleHistory, CalendarHistory, PaydayEntry, Payday } from "./period";
 import type { ClashRecord } from "./syncMerge";
 import {CYCLE_START_DAY, cycleKeyForISO, cycleLabel, cycleBounds, cycleKeyMinus, currentCycleKey, cycleCloseInstant } from "./period";
 import { stableStringify, tieBreak } from "./canonical";
 import { type CalendarDay, asCalendarDay, storedDay, calendarDayOf, todayCalendarDay, dayStart, occurrenceDay, addDays } from "./calendarDay";
-export type { CycleKey, CalendarKey, CycleHistory, CalendarHistory } from "./period";
+export type { CycleKey, CalendarKey, CycleHistory, CalendarHistory, PaydayEntry, Payday } from "./period";
 import type { StoredTrip } from "./trips";
 import { parseAmount, orZero, isMissing } from "./amount";
 import { debtBalanceMissing, goalMissing, goalSavedMissing } from "./missing";
@@ -1039,6 +1039,13 @@ export interface LocalFinancials {
    */
   cycleStartDayChangedAt?: string;
   /**
+   * TODO 171 (A, owner, 2026-12-11; schema 13): the payday as a log, each entry the day in force from the period keyed
+   * `fromKey` on, so a change applies from a period on and past periods keep their dates. The migration writes one entry
+   * from 1970-01 with cycleStartDay, so nothing re-slices; periods before the first entry read day 1. `cycleStartDay`
+   * stays the payday in force now. Merged with the payday setting (SETTING_FIELDS).
+   */
+  paydayLog?: PaydayEntry[];
+  /**
    * T2 (owner, session 33, DECISIONS_PENDING 13 (b)): the tracked balance the salary is paid into, by id.
    * Each payday after that balance's baseline day adds the cycle's Setup income to its expected figure
    * (salaryCreditUSD in computeDashboard.ts); no transaction is written and no income figure moves.
@@ -1329,7 +1336,7 @@ export function recordDeletion(
 // (2026-12-04): every change to how data is stored bumps this, even before the server reads it (TODO 154).
 // v12 (the owner's clearing, 2026-12-07): clash records older than CLASH_RECORD_DAYS are dropped at every open, not only
 // at a merge (loadData), which changes stored data.
-export const CURRENT_SCHEMA_VERSION = 12;
+export const CURRENT_SCHEMA_VERSION = 13;
 
 // The reference rate a new account starts with, and the fallback used
 // anywhere financials.lbpRate is momentarily absent. Single source of
@@ -1387,6 +1394,18 @@ export const LBP_RATE_STALE_DAYS = 14;
 export function cycleStartDayOf(d: { cycleStartDay?: number }): number {
   return d.cycleStartDay ?? CYCLE_START_DAY;
 }
+
+/**
+ * TODO 171 (A, owner, 2026-12-11): the payday every period function reads, the log when there is one. A copy from before
+ * the log (schema 12 or older, not yet migrated) is its one day, as it always was. `cycleStartDayOf` stays the payday in
+ * force now, for what says "your payday is the {day}".
+ */
+export function paydayOf(d: { cycleStartDay?: number; paydayLog?: readonly PaydayEntry[] }): Payday {
+  return d.paydayLog?.length ? d.paydayLog : cycleStartDayOf(d);
+}
+
+/** TODO 171: the migration's first entry applies from here, before any data the app can hold: so nothing re-slices. */
+export const PAYDAY_LOG_FROM_START = "1970-01" as CycleKey;
 
 export function moneyMaxFor(currency: Currency | undefined, lbpRate: number): number {
   return currency === "LBP" ? MONEY_MAX_USD * rateOrDefault(lbpRate) : MONEY_MAX_USD;
@@ -1719,7 +1738,15 @@ export const MIGRATIONS: { fromVersion: number; migrate: (d: LocalFinancials) =>
   { fromVersion: 10, migrate: (d) => ({ ...d, schemaVersion: 11 }) },
   // The clearing at every open: nothing to move; old records go at loadData, as the merge drops them.
   { fromVersion: 11, migrate: (d) => ({ ...d, schemaVersion: 12 }) },
+  // TODO 171 (A): the payday log, one entry from the start of the data with the payday as it is: nothing re-slices.
+  { fromVersion: 12, migrate: addPaydayLog },
 ];
+
+/** TODO 171, v12 -> v13: the payday log's first entry, from 1970-01 (before any data), with the payday as it is. A copy that has a log keeps it. */
+function addPaydayLog(d: LocalFinancials): LocalFinancials {
+  if (d.paydayLog?.length) return { ...d, schemaVersion: 13 };
+  return { ...d, schemaVersion: 13, paydayLog: [{ fromKey: PAYDAY_LOG_FROM_START, day: cycleStartDayOf(d) }] };
+}
 
 /** Reads the schema version off a raw, not-yet-migrated value -- treats a
  * missing/non-number version as 0, matching every real account in
