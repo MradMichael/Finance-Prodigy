@@ -46,8 +46,15 @@ export function setDeviceUnlockPluginForTests(p: UnlockPlugin | null): void { ov
 
 async function plugin(): Promise<UnlockPlugin> {
   if (override) return override;
-  const mod = await import("@capgo/capacitor-native-biometric");
-  return mod.NativeBiometric as unknown as UnlockPlugin;
+  // Not the plugin object itself as the promise's value: a Capacitor plugin is a proxy whose `then` is a native
+  // call, so awaiting it throws. A plain object that calls through to it.
+  const nb = (await import("@capgo/capacitor-native-biometric")).NativeBiometric as unknown as UnlockPlugin;
+  return {
+    isAvailable: (o) => nb.isAvailable(o),
+    setData: (o) => nb.setData(o),
+    getSecureData: (o) => nb.getSecureData(o),
+    deleteData: (o) => nb.deleteData(o),
+  };
 }
 
 interface Saved { v: 1; userId: string; email: string; name: string; dek: string; syncToken: string }
