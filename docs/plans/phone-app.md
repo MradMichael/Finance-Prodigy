@@ -27,7 +27,7 @@ owner checks it on a phone.
 | 5 | The encrypted data kept in the app's own storage too, so it survives the web view being cleared | Draft PR |
 | 6 | "Download my data" through the phone's share sheet | Draft PR |
 | 7 | An "update ESSA" screen when the app is older than the data | Draft PR |
-| 8 | First-open note that the app is its own copy unless backup is on, with import from an export file | Not started |
+| 8 | First-open note that the app is its own copy unless backup is on, with import from an export file | Draft PR |
 | 9 | A web page to ask for account deletion without the app (Google requires one) | Not started |
 
 ## Item 1: how the app build differs from the website
@@ -157,6 +157,23 @@ owner checks it on a phone.
   phone."
 - The link finds nothing until ESSA is on Google Play. The iPhone build will need the App Store's wording and link.
 - Not covered: with backup off nothing syncs, so a copy from a newer version imported from a file isn't caught here.
+- The website is unchanged.
+
+## Item 8: the first-open note, and import from a file
+
+- The app keeps its own copy of the data, apart from ESSA in a browser; with backup off nothing passes between them.
+  The first time an account opens in the app, the Overview shows "This app keeps its own copy"
+  (`components/AppFirstOpenNote.tsx`), worded by the backup choice (undecided counts as off, as `syncAllowed` does):
+  - off: "ESSA on this phone keeps its own copy of your data, apart from ESSA in your browser. To bring data over,
+    use Download my data in the browser, then Import from file on Profile here. Turning on backup keeps a copy on
+    ESSA's server."
+  - on: "ESSA on this phone keeps its own copy of your data. Backup is on, so your changes are copied to ESSA's
+    server and you can restore them on another device."
+  - "Open Profile" and "Got it" both dismiss it for that account on this phone (`essa_app_intro_seen_<id>`, kept in
+    the app's own storage by item 5, removed by Delete account). Wording for the owner to approve.
+- Import from a file is Profile's existing "Import from file" (`restoreFromExport`), unchanged. In the app the
+  file input opens Android's file picker through Capacitor's web view. UNVERIFIED on a phone: whether the picker
+  offers a .json file saved from the share sheet to Files or Drive (the input accepts `application/json,.json`).
 - The website is unchanged.
 
 ## §6.5 readiness

@@ -928,6 +928,8 @@ export async function deleteAccount(userId: string): Promise<{ serverCleanupOk: 
   // App plan item 4: and the phone's reminders, with their switch.
   localStorage.removeItem(`essa_phone_reminders_${userId}`);
   await clearPhoneReminders();
+  // App plan item 8: and its flag for the app's first-open note (components/AppFirstOpenNote.tsx).
+  localStorage.removeItem(`essa_app_intro_seen_${userId}`);
   // App plan item 5: and the copy in the app's own storage, before this resolves (lib/appStorage.ts).
   await appStorageSettled();
   // App plan item 6: and any file the share sheet was given, left in the app's cache.
