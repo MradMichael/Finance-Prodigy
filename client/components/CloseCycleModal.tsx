@@ -2,7 +2,7 @@
 
 import { useState, useRef } from "react";
 import { useDialogFocus } from "./useDialogFocus";
-import { toUSD, moneyMaxFor, type Currency, type TrackedBalance, type PeriodCloseAcknowledgement } from "../lib/localData";
+import { toUSD, moneyMaxFor, type Currency, type LocalFinancials, type TrackedBalance, type PeriodCloseAcknowledgement } from "../lib/localData";
 import { currencyMeta } from "../lib/currencyBook";
 import { useTheme } from "../contexts/ThemeContext";
 import { MoneyInput, Label, FocusInput } from "./form/Primitives";
@@ -75,7 +75,7 @@ export interface CloseRow {
  * schedule structurally impossible rather than merely discouraged.
  */
 export default function CloseCycleModal({
-  cycleLabel, rows, adjustmentRows, daysLate, rangeEnd, reopenable, lbpRateAtClose, toUSDAtClose, onCancel, onConfirm,
+  cycleLabel, rows, adjustmentRows, daysLate, rangeEnd, reopenable, lbpRateAtClose, toUSDAtClose, rates, onCancel, onConfirm,
 }: {
   cycleLabel: string;
   rows: CloseRow[];
@@ -105,6 +105,8 @@ export default function CloseCycleModal({
    * lbpRateAtClose).
    */
   toUSDAtClose?: (amount: number, currency: string | undefined) => number | null;
+  /** 9-N phase 6: the rates book, so a third currency's amount boxes take $100,000,000 in its own units (moneyMaxFor). */
+  rates?: LocalFinancials["rates"];
   /** Phase 5a. Empty when the owner has neither a fund nor an open debt. */
   adjustmentRows: AdjustmentRow[];
   onCancel: () => void;
@@ -193,8 +195,8 @@ export default function CloseCycleModal({
   // fund or a debt to state. The old `rows.length > 0` was the tracked-only
   // assumption in its last remaining place.
   // TODO 152, PR C (M9): no box past its limit, until it's left and cut.
-  const anyOver = rows.some((r) => overLimit(amounts[r.tb.id] ?? "", moneyMaxFor(r.tb.currency, lbpRateAtClose)) || (takesLira(r.tb) && overLimit(liraAmounts[r.tb.id] ?? "", moneyMaxFor("LBP", lbpRateAtClose))))
-    || adjustmentRows.some((r) => overLimit(adjAmounts[r.key] ?? "", moneyMaxFor(r.currency, lbpRateAtClose)));
+  const anyOver = rows.some((r) => overLimit(amounts[r.tb.id] ?? "", moneyMaxFor(r.tb.currency, lbpRateAtClose, rates)) || (takesLira(r.tb) && overLimit(liraAmounts[r.tb.id] ?? "", moneyMaxFor("LBP", lbpRateAtClose))))
+    || adjustmentRows.some((r) => overLimit(adjAmounts[r.key] ?? "", moneyMaxFor(r.currency, lbpRateAtClose, rates)));
   const canClose = (rows.length > 0 || adjustmentRows.length > 0) && everyAmountEntered && everyNoteFilled && !anyOver && !rows.some(unpriced);
 
   function confirm() {
@@ -268,7 +270,7 @@ export default function CloseCycleModal({
                     setAcked((p) => ({ ...p, [r.tb.id]: false }));
                   }}
                   placeholder="What you actually have"
-                  max={moneyMaxFor(r.tb.currency, lbpRateAtClose)}
+                  max={moneyMaxFor(r.tb.currency, lbpRateAtClose, rates)}
                 />
                 {takesLira(r.tb) && (
                   <div>
@@ -355,7 +357,7 @@ export default function CloseCycleModal({
                   value={adjAmounts[r.key] ?? ""}
                   onChange={(v) => setAdjAmounts((p) => ({ ...p, [r.key]: v }))}
                   placeholder={String(r.expected)}
-                  max={moneyMaxFor(r.currency, lbpRateAtClose)}
+                  max={moneyMaxFor(r.currency, lbpRateAtClose, rates)}
                 />
                 {r.leftOut && r.leftOut.length > 0 && (
                   <div className="space-y-1">
