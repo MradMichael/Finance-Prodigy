@@ -3017,9 +3017,14 @@ export function lbpRateOf(d: { lbpRate?: number | null }): number {
 }
 
 /** CODE-05 (plan J): an amount in USD at today's rate, for what a thing is worth now. Seven screens wrote their own. */
-export function makeToUSDLive(d: { lbpRate?: number | null }): (amount: number, currency?: string) => number {
+export function makeToUSDLive(d: { lbpRate?: number | null; rates?: LocalFinancials["rates"] }): (amount: number, currency?: string) => number {
   const rate = lbpRateOf(d);
-  return (amount, currency) => toUSD(amount, currency as Currency | undefined, rate);
+  // 9-N phase 2: another currency divides by its own live rate; with none it is left out (0), never priced at 89,500.
+  return (amount, currency) => {
+    if (!currency || currency === "USD" || currency === "LBP") return toUSD(amount, currency as Currency | undefined, rate);
+    const live = liveRateFor(d, currency);
+    return live === null ? 0 : amount / live;
+  };
 }
 
 /**
@@ -3036,6 +3041,64 @@ export function rateOn(d: LocalFinancials, day: string): number {
   return rateForMonth(d.lbpRateHistory, cycleKeyForISO(on, paydayOf(d)), lbpRateOf(d));
 }
 
+/*
+ * Phase 9-N, phase 2 (plan "ESSA beyond two currencies", owner: "Build phases 1 to 3"): one converter for any currency.
+ * A rate is units of that currency per 1 USD; every conversion goes through USD. USD is the base (rate 1). LBP reads its
+ * four legacy fields exactly as before (rateOn, lbpRateOf), so a USD/LBP account is byte-identical; rates.LBP is only
+ * their copy. Any other currency reads rates[code]: its dated log for money that moved, its live rate for a balance
+ * held now. A currency with no usable rate on a day (none logged yet, or 0, negative or not a number) gives null: the
+ * caller leaves it out, and missingRateCodes names it. It never falls back to DEFAULT_LBP_RATE.
+ */
+const usableRate = (r: unknown): number | null => (typeof r === "number" && r > 0 && Number.isFinite(r) ? r : null);
+
+/** 9-N: a currency's live rate (units per 1 USD), or null when it has none. */
+export function liveRateFor(d: { lbpRate?: number | null; rates?: LocalFinancials["rates"] }, code: string): number | null {
+  if (code === "USD") return 1;
+  if (code === "LBP") return lbpRateOf(d);
+  return usableRate(d.rates?.[code]?.live);
+}
+
+/** 9-N: the rate in effect on a local day, the latest dated entry on or before it, or null before the first one. LBP: rateOn. */
+export function rateOnFor(d: LocalFinancials, code: string, day: string): number | null {
+  if (code === "USD") return 1;
+  if (code === "LBP") return rateOn(d, day);
+  const on = day.slice(0, 10);
+  let best: { from: string; value: number } | null = null;
+  for (const e of d.rates?.[code]?.log ?? []) if (e.from <= on && (best === null || e.from > best.from)) best = e;
+  return best ? usableRate(best.value) : null;
+}
+
+/** 9-N: an amount in a currency, in USD at its day's rate; null when the currency has no rate that day. */
+export function toUSDOn(d: LocalFinancials, amount: number, code: string | undefined, day: string): number | null {
+  const c = code ?? "USD";
+  if (c === "USD") return amount;
+  const rate = rateOnFor(d, c, day);
+  return rate === null ? null : amount / rate;
+}
+
+/** 9-N: a dollar amount, in a currency at its day's rate; null when the currency has no rate that day. */
+export function fromUSDOn(d: LocalFinancials, usd: number, code: string | undefined, day: string): number | null {
+  const c = code ?? "USD";
+  if (c === "USD") return usd;
+  const rate = rateOnFor(d, c, day);
+  return rate === null ? null : usd * rate;
+}
+
+/** 9-N: an amount in one currency, in another, through USD at the day's rates; null when either has no rate. */
+export function convertOn(d: LocalFinancials, amount: number, from: string | undefined, to: string | undefined, day: string): number | null {
+  const a = from ?? "USD", b = to ?? "USD";
+  if (a === b) return amount;
+  const usd = toUSDOn(d, amount, a, day);
+  return usd === null ? null : fromUSDOn(d, usd, b, day);
+}
+
+/** 9-N: the currencies among `codes` with no rate on `day`, each once, in the order first met, to name where they're left out. */
+export function missingRateCodes(d: LocalFinancials, codes: readonly (string | undefined)[], day: string): string[] {
+  const out: string[] = [];
+  for (const c of codes) if (c && !out.includes(c) && rateOnFor(d, c, day) === null) out.push(c);
+  return out;
+}
+
 /** Plan J: an amount in USD at the rate in effect on its own day (`toUSD`'s guards, `rateOn`'s rate). */
 /** Session 24, item 3: an amount in one currency, in another, at the rate on its own day (plan J). */
 export function inCurrencyOn(d: LocalFinancials, amount: number, from: Currency | undefined, to: Currency | undefined, day: string): number {
@@ -3046,7 +3109,12 @@ export function inCurrencyOn(d: LocalFinancials, amount: number, from: Currency 
 }
 
 export function makeToUSDOn(d: LocalFinancials): (amount: number, currency: string | undefined, day: string) => number {
-  return (amount, currency, day) => (currency === "LBP" ? amount / rateOn(d, day) : amount);
+  // 9-N phase 2: LBP exactly as before; another currency at its own day's rate, left out (0) on a day it has none.
+  return (amount, currency, day) => {
+    if (currency === "LBP") return amount / rateOn(d, day);
+    if (!currency || currency === "USD") return amount;
+    return toUSDOn(d, amount, currency, day) ?? 0;
+  };
 }
 
 /**
@@ -3123,8 +3191,15 @@ export function rateForMonth(
  */
 export function makeToUSDForMonth(data: LocalFinancials): (amount: number, currency: string | undefined, ym: CycleKey) => number {
   const liveRate = lbpRateOf(data);
-  return (amount, currency, ym) =>
-    currency === "LBP" ? amount / rateForMonth(data.lbpRateHistory, ym, liveRate) : amount;
+  return (amount, currency, ym) => {
+    if (currency === "LBP") return amount / rateForMonth(data.lbpRateHistory, ym, liveRate);
+    if (!currency || currency === "USD") return amount;
+    // 9-N phase 2: another currency has no per-period history; its month's rate is the one in effect on the period's
+    // last day (for the period under way, the latest entry so far), which is what lbpRateHistory holds for LBP.
+    const end = cycleBounds(ym, paydayOf(data)).end;
+    const lastDay = isoLocalDay(new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1));
+    return toUSDOn(data, amount, currency, lastDay) ?? 0;
+  };
 }
 
 /**

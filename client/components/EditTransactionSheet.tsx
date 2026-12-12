@@ -7,7 +7,7 @@ import LbpMistypeDialog from "./LbpMistypeDialog";
 import type { LocalFinancials, StoredTransaction, StoredCard, Currency, PaymentMethod } from "../lib/localData";
 import {
   fmtDate, looksRecurring, buildQuickRecurring, quickRecurringStart, cycleMonthDivergence,
-  roundMoney, retagBucketAmount, moneyMaxFor, paydayOf, edited, saveCard as storeCard, cardRef, rateOn, lbpRateOf,
+  roundMoney, retagBucketAmount, moneyMaxFor, paydayOf, edited, saveCard as storeCard, cardRef, lbpRateOf, toUSDOn, fromUSDOn,
   isTransferLeg, categoryLabel } from "../lib/localData";
 import { borrowedForPick, BORROWED_TEXT } from "../lib/borrowedFor";
 import { useTheme } from "../contexts/ThemeContext";
@@ -115,7 +115,7 @@ export default function EditTransactionSheet({
   const link     = useTypedField(transaction.cycleDate, (v) => v);
   // CUR-05 (plan J): the safety-net portion at the entry's own day's rate, as it was entered; today's rate showed another figure.
   const efText = (usd: number | null | undefined) =>
-    usd == null ? usd : String(transaction.currency === "LBP" ? roundMoney(usd * rateOn(financials, transaction.date)) : usd);
+    usd == null ? usd : String(!transaction.currency || transaction.currency === "USD" ? usd : roundMoney(fromUSDOn(financials, usd, transaction.currency, transaction.date) ?? 0)); // 9-N phase 2
   const ef       = useTypedField(transaction.efAmount, efText);
   // DI-02: the correction reads as its help text says ("Positive increases the
   // debt"), the reverse of the stored sign (derivedDebtBalance subtracts
@@ -212,7 +212,7 @@ export default function EditTransactionSheet({
   // The portion in dollars from the figure shown, at the day's rate (CUR-05). Untouched, it's kept as the entry has it, unless
   // the date or the currency is written: then it's worked out again from the figure shown, as before.
   const efFrom = (text: string | null | undefined) =>
-    text == null ? text : roundMoney(currency === "LBP" ? (parseAmount(text) ?? 0) / rateOn(financials, date.shown) : (parseAmount(text) ?? 0));
+    text == null ? text : roundMoney(!currency || currency === "USD" ? (parseAmount(text) ?? 0) : (toUSDOn(financials, parseAmount(text) ?? 0, currency, date.shown) ?? 0)); // 9-N phase 2
   const efMoved = ef.touched && !sameValue(ef.typed, efText(transaction.efAmount));
   const { cardId: resolvedCardId, cardLabel: resolvedCardLabel } = cardRef(cards, payMethod, cardId);
   const loanableNext = keptBucket === "TRANSFER" && signedAmt !== null && signedAmt > 0 && !fxRole && !isLeg;

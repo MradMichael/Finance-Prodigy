@@ -127,7 +127,7 @@ describe("9-N phase 2: LBP reads exactly what it read before", () => {
   const d = data({
     cycleStartDay: 27,
     lbpRate: 89900,
-    lbpRateHistory: [{ ym: "2026-08", value: 89400 }],
+    lbpRateHistory: [{ ym: asCycleKey("2026-08"), value: 89400 }],
     lbpRateLog: [{ from: "2026-10-27", value: 89600 }, { from: "2026-12-05", value: 89900 }],
   });
   it("the day's rate is rateOn's, on every day, the per-period fallback before the log included", () => {
