@@ -128,7 +128,13 @@ export function withCurrencyBook(d: LocalFinancials): LocalFinancials {
   return { ...d, currencies: listed, rates: { ...(d.rates ?? {}), LBP: lbpRateBook(d) } };
 }
 
-/** 9-N phase 3 (stub, red first). */
-export function rateBoundsFor(_code: string): { min: number; max: number } {
-  return { min: 0, max: 0 };
+/**
+ * 9-N phase 3: the range a typed rate (units per 1 USD) is held to, per currency. LBP keeps its 100 to 10,000,000;
+ * USD is the base, fixed at 1; any other currency takes any positive rate from 0.0001 (a dinar is about 0.3) up to the
+ * same 10,000,000.
+ */
+export function rateBoundsFor(code: string): { min: number; max: number } {
+  if (code === "USD") return { min: 1, max: 1 };
+  if (code === "LBP") return { min: 100, max: 10_000_000 };
+  return { min: 0.0001, max: 10_000_000 };
 }
