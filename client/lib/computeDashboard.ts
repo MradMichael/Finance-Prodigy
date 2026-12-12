@@ -8,6 +8,7 @@ import { rateAge } from "./rateAge";
 import { currencyMeta } from "./currencyBook";
 export { computeSpendByCurrency } from "./spendByCurrency"; // 9-N phase 4b: its own file, so this one keeps one pass over the rows per period
 import { orZero, isMissing } from "./amount";
+import { netWorthBreakdown, type NetWorthItem } from "./netWorthBreakdown";
 import { achievedWhenFrom, type GoalAchievedWhen } from "./goalAchieved";
 import { debtBalanceMissing, debtTermsMissing, goalMissing, goalSavedMissing, holdingsNotCounted } from "./missing";
 import { entriesLeftOut, entryName, safetyNetName, shareWasSet, goalEntriesLeftOut, cyclesEntriesLeftOut, holdingsEntriesLeftOut, walletEntriesLeftOut } from "./missingEntries";
@@ -155,6 +156,8 @@ export interface DashboardPayload {
     tier: string | null;
     tierColor: "jade" | "brass" | "coral" | "mute";
     suggestions: string[];
+    /** Each item behind `assets` and `liabilities`; their `shown` figures add up exactly to those two totals. */
+    breakdown: { assets: NetWorthItem[]; liabilities: NetWorthItem[] };
   };
   /**
    * A prioritized, actionable subset of signals already computed above for
@@ -1044,6 +1047,7 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   // bank balances are in net worth, each at its current figure
   // (balanceChecks' nowNative, at today's rate). A pool below zero is owed,
   // so it counts under liabilities; the total is the same either way.
+  const nwBreakdown = netWorthBreakdown({ data, efBalance, debtBalance: (id) => debtBalances.get(id) ?? 0, tracked: balanceChecks });
   const trackedTodayUSD = balanceChecks.map((b) => toUSD(b.nowNative, b.currency));
   const nwAssets       = efBalance
     // Was toUSD(g.currentAmount, undefined) -- always a no-op conversion
@@ -1543,7 +1547,7 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
     budgetPace,
     budgetRollover,
     effectiveBudgetTargets: { needs: bucketTargetAmt.NEEDS, wants: bucketTargetAmt.WANTS, savings: bucketTargetAmt.SAVINGS },
-    netWorth: { assets: Math.round(nwAssets), liabilities: Math.round(nwLiabilities), total: Math.round(nwTotal), ...nwData },
+    netWorth: { assets: Math.round(nwAssets), liabilities: Math.round(nwLiabilities), total: Math.round(nwTotal), ...nwData, breakdown: { assets: nwBreakdown.assets, liabilities: nwBreakdown.liabilities } },
     anchor: now,
     budgetRule: ruleKey,
     budgetTargetPct,

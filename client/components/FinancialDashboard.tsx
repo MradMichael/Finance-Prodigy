@@ -19,6 +19,7 @@ import { useRouter } from "next/navigation";
 // R17 (session 55): the charts and their library load after the first paint (charts.lazy.tsx).
 import { CashFlowChart, NetWorthChart } from "./charts.lazy";
 import { money } from "./overview/format";
+import NetWorthHead from "./overview/NetWorthHead";
 import { useTheme } from "../contexts/ThemeContext";
 import { moneyEquals, type LocalFinancials, paydayOf } from "../lib/localData";
 import { getLastSyncTime, serverCopyExists } from "../lib/syncService";
@@ -690,7 +691,7 @@ export default function FinancialDashboard({
           const nwColor = netWorth.tierColor === "jade" ? T.jade : netWorth.tierColor === "brass" ? T.brass : netWorth.tierColor === "coral" ? T.coral : T.mute;
           return (
             <Panel title="Net worth">
-              <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
+              <NetWorthHead netWorth={netWorth}>
                 <div>
                   <p className="text-5xl font-medium" style={{ ...SERIF, ...NUMS, color: netWorth.total >= 0 ? T.jade : T.coral }}>
                     {netWorth.total >= 0 ? "+" : ""}{money(netWorth.total)}
@@ -705,17 +706,7 @@ export default function FinancialDashboard({
                     </span>
                   )}
                 </div>
-                <div className="flex gap-6 text-right">
-                  <div>
-                    <p className="text-[10px] uppercase tracking-widest mb-1" style={{ color: T.mute }}>Assets</p>
-                    <p className="text-xl font-medium tabular-nums" style={{ ...SERIF, color: T.jade }}>{money(netWorth.assets)}</p>
-                  </div>
-                  <div>
-                    <p className="text-[10px] uppercase tracking-widest mb-1" style={{ color: T.mute }}>Liabilities</p>
-                    <p className="text-xl font-medium tabular-nums" style={{ ...SERIF, color: netWorth.liabilities > 0 ? T.coral : T.mute }}>{money(netWorth.liabilities)}</p>
-                  </div>
-                </div>
-              </div>
+              </NetWorthHead>
 
               {netWorthTrend.length >= 2 && paydayToday(startDay) > 1 && (
                 <p className="text-[10px] mb-1" style={{ color: T.mute }}>
