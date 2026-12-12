@@ -22,7 +22,7 @@ owner checks it on a phone.
 |---|---|---|
 | 1 | The client built as plain files for the app (`npm run build:app`), calling the server directly, its content policy in the page; the server accepts the app's origins (`APP_ORIGINS`) | Draft PR |
 | 2 | Capacitor project for Android in the repo, built in the cloud (GitHub Actions); iPhone later | Draft PR |
-| 3 | Fingerprint or face unlock in place of the password on every cold start | Not started |
+| 3 | Fingerprint or face unlock in place of the password on every cold start | Draft PR |
 | 4 | Reminders on the phone: payday, bills due, the export reminder | Not started |
 | 5 | The encrypted data kept in the app's own storage too, so it survives the web view being cleared | Not started |
 | 6 | "Download my data" through the phone's share sheet | Not started |
@@ -63,6 +63,25 @@ owner checks it on a phone.
   No signing key and no store upload: a signed `.aab` for Play comes after he opens the Play account.
 - The launcher icon and splash are Capacitor's defaults until ESSA's are made (on the improvements list).
 - Commands need Node 24 (Capacitor's command line refuses older): `npm run build:app`, `npx cap sync android`.
+
+## Item 3: fingerprint or face unlock
+
+- App build only; the website keeps D1 (the password at every cold start).
+- After a password sign-in the app offers it once per account ("Not now" is remembered). Profile has a switch.
+  On the next start the sign-in page asks the phone at once; a cancel leaves the password form.
+- What's kept: the session's data key and backup token, saved by Android Keystore behind a key that needs a fresh
+  fingerprint or face check for every read (`BIOMETRY_CURRENT_SET`, no grace period), through
+  `@capgo/capacitor-native-biometric` 9 (MPL-2.0). A fingerprint added later invalidates it; the app then says so
+  and asks for the password. Page storage keeps only whose it is, never the key.
+- Switched off by: Sign out, Delete account, and every password change on this device (the saved backup token comes
+  from the password). Not by the forced sign-out of a session without its key, which is every cold start.
+- Wording for the owner to approve (`lib/deviceUnlock.ts` `DEVICE_UNLOCK`, `components/DeviceUnlockSetting.tsx`):
+  "Unlock with your fingerprint next time?", "ESSA will open with your fingerprint or face instead of your password.
+  Signing out switches it off.", "Turn on", "Not now", "Unlock with fingerprint or face", "Use password",
+  "Fingerprint unlock was switched off because this phone's fingerprints or face changed. Sign in with your password
+  to turn it on again.", Profile's "Fingerprint unlock" / "Open ESSA with your fingerprint or face instead of your
+  password." / On, Off, Turn on, Turn off.
+- UNVERIFIED until checked on a phone: the prompt itself, and the Keystore invalidation on a new fingerprint.
 
 ## §6.5 readiness
 
