@@ -37,6 +37,9 @@ import { downloadDataFile } from "../../lib/exportData";
 const THEME_SWATCHES: { key: ThemeKey; accent: string; bg: string }[] = (["ledger", "midnight", "obsidian", "aurora", "ember", "ivory"] as ThemeKey[])
   .map((key) => ({ key, accent: THEMES[key].jade, bg: THEMES[key].panel }));
 
+/** App plan item 6: the phone app's share sheet didn't open (lib/phoneShare.ts). */
+const SHARE_FAILED = "The phone couldn't open the share sheet. Try again.";
+
 /** TODO 153 (owner, 2026-12-09, F2): while backup is off, nothing uploads from this device, Merge included. */
 const MERGE_OFF = "Merge is off while backup is off. Turn backup on to merge with your backup.";
 /** TODO 153 (D2): Merge with no backup uploads this device's copy, and says so. */
@@ -332,8 +335,9 @@ export default function ProfilePage() {
       const data = await readLocal(session.userId);
       if (!data) { setDownloadMsg("✗ " + LOAD_FAILED); return; }
       // D3: the same file the Overview's export reminder downloads, through one function (deleted
-      // transactions left out), which also records the time for the reminder.
-      downloadDataFile(data, session.userId);
+      // transactions left out), which also records the time for the reminder. App plan item 6: in the phone app
+      // it opens the share sheet, and this waits for it to close.
+      if ((await downloadDataFile(data, session.userId)) === "failed") setDownloadMsg("✗ " + SHARE_FAILED);
     } finally {
       setDownloading(null);
     }

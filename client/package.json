@@ -18,8 +18,10 @@
   "dependencies": {
     "@capacitor/android": "^9.2.0",
     "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
     "@capacitor/local-notifications": "^9.0.0",
     "@capacitor/preferences": "^9.0.2",
+    "@capacitor/share": "^9.0.2",
     "@capgo/capacitor-native-biometric": "^9.0.0",
     "d3-geo": "3.1.1",
     "next": "^15.5.28",

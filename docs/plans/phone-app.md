@@ -25,7 +25,7 @@ owner checks it on a phone.
 | 3 | Fingerprint or face unlock in place of the password on every cold start | Draft PR |
 | 4 | Reminders on the phone: payday, bills due, the export reminder | Draft PR |
 | 5 | The encrypted data kept in the app's own storage too, so it survives the web view being cleared | Draft PR |
-| 6 | "Download my data" through the phone's share sheet | Not started |
+| 6 | "Download my data" through the phone's share sheet | Draft PR |
 | 7 | An "update ESSA" screen when the app is older than the data | Not started |
 | 8 | First-open note that the app is its own copy unless backup is on, with import from an export file | Not started |
 | 9 | A web page to ask for account deletion without the app (Google requires one) | Not started |
@@ -123,6 +123,24 @@ owner checks it on a phone.
   does, since the unlocked key is never kept.
 - UNVERIFIED until checked on a phone: Android clearing the web view's storage on its own; the test here clears it
   in a simulated web view (`lib/appStorage.test.ts`).
+
+## Item 6: the share sheet
+
+- The app's web view has no downloads, and Android's web view can't share files from the page. So in the app,
+  "Download my data" (Profile and the Overview's reminder) and the monthly report's Share write the file to the app
+  cache's `exports` folder (`@capacitor/filesystem` 9) and open the phone's share sheet for it (`@capacitor/share`
+  9), where the person picks Save to Files, Drive, mail and so on (`lib/phoneShare.ts`). Same file and file name as
+  the website's download.
+- The folder is emptied before each new file, and by Delete account, so at most one copy sits there. The cache isn't
+  backed up, and Android may clear it on its own.
+- `file_paths.xml` lets other apps open only that folder. Capacitor's template opened all shared storage and the
+  whole cache; ESSA has no camera input, the one other user of it.
+- The export reminder's time (D3) is recorded only once the file was shared, not when the sheet was closed.
+  Profile keeps "Preparing…" until the sheet closes and says "The phone couldn't open the share sheet. Try again."
+  when it failed (wording for the owner to approve).
+- The website is unchanged.
+- UNVERIFIED until checked on a phone: the sheet's targets, and whether Android reports a share to some apps as
+  closed.
 
 ## §6.5 readiness
 

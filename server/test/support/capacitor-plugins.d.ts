@@ -5,3 +5,5 @@ declare const plugin: Record<string, (...args: unknown[]) => Promise<unknown>>;
 export const NativeBiometric: typeof plugin;
 export const LocalNotifications: typeof plugin;
 export const Preferences: typeof plugin;
+export const Filesystem: typeof plugin;
+export const Share: typeof plugin;
