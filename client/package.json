@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build && node sw/build-sw.mjs",
+    "build:app": "node scripts/build-app.mjs",
     "start": "next start",
     "lint": "eslint app components lib --ext .js,.jsx,.ts,.tsx",
     "test": "vitest run",

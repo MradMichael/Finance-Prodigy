@@ -1,6 +1,7 @@
 "use client";
 
 import { clientBuild } from "./clientBuild";
+import { apiUrl } from "./appTarget";
 import type { LocalFinancials, StoredTransaction, SettingKey } from "./localData";
 import { isEmptyFinancials, isFromNewerVersion, migrateIfOlder, schemaVersionOf, CURRENT_SCHEMA_VERSION, BUDGET_RULES, DELETED_COLLECTIONS } from "./localData";
 import { mergeFinancials, stableStringify, unknownFieldsOf, MERGED_FIELDS, RULE_FIELDS, type MergeFinancialsResult, type MergeClash } from "./syncMerge";
@@ -67,13 +68,13 @@ let keepaliveBytesInFlight = 0; // this app's own keepalive uploads not yet answ
 function sendPush(body: string): Promise<Response> {
   const init = (): RequestInit => ({ method: "POST", headers: { "Content-Type": "application/json" }, body, signal: AbortSignal.timeout(SYNC_TIMEOUT_MS) });
   const size = new TextEncoder().encode(body).length;
-  if (keepaliveBytesInFlight + size > KEEPALIVE_MAX_BYTES) return fetch("/api/sync/push", init());
+  if (keepaliveBytesInFlight + size > KEEPALIVE_MAX_BYTES) return fetch(apiUrl("/api/sync/push"), init());
   keepaliveBytesInFlight += size;
-  const sent = fetch("/api/sync/push", { ...init(), keepalive: true });
+  const sent = fetch(apiUrl("/api/sync/push"), { ...init(), keepalive: true });
   const giveBack = () => { keepaliveBytesInFlight -= size; };
   sent.then(giveBack, giveBack);
   return sent.catch((err: unknown) => {
-    if (err instanceof TypeError) return fetch("/api/sync/push", init());
+    if (err instanceof TypeError) return fetch(apiUrl("/api/sync/push"), init());
     throw err;
   });
 }
@@ -384,7 +385,7 @@ export async function probeServerCopy(email: string): Promise<ServerCopyProbe> {
   const token = getSyncToken();
   if (!token) return { kind: "unreachable" };
   try {
-    const res = await fetch("/api/sync/pull", {
+    const res = await fetch(apiUrl("/api/sync/pull"), {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ email }),
@@ -417,7 +418,7 @@ export async function relinkSync(
   email: string, token: string, recoveryToken: string, oldRecoveryToken?: string,
 ): Promise<SyncResult> {
   try {
-    const res = await fetch("/api/sync/relink", {
+    const res = await fetch(apiUrl("/api/sync/relink"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, token, recoveryToken, ...(oldRecoveryToken ? { oldRecoveryToken } : {}) }),
@@ -457,7 +458,7 @@ export async function pullFromServer(
     // logs in ways a header isn't. The address travels in the body for the
     // same reason (2.4.165): Vercel's rewrite logs record a URL's search
     // params and Render's request logs record the whole URL.
-    const res = await fetch("/api/sync/pull", {
+    const res = await fetch(apiUrl("/api/sync/pull"), {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       // Session 34: ask for "no copy" as a 200, so the browser doesn't log a 404 as an error. An older server
@@ -1094,7 +1095,7 @@ export function markAutoPulled(userId: string): void {
  */
 export async function deleteFromServer(email: string, token: string): Promise<SyncResult> {
   try {
-    const res = await fetch("/api/sync", {
+    const res = await fetch(apiUrl("/api/sync"), {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, token }),
@@ -1130,7 +1131,7 @@ export async function checkEmailExists(email: string): Promise<boolean> {
  */
 export async function serverCopyExists(email: string): Promise<boolean | null> {
   try {
-    const res = await fetch("/api/auth/check-email", {
+    const res = await fetch(apiUrl("/api/auth/check-email"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email }),
