@@ -14,7 +14,7 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { fmtCur } from "../screens/shared";
 import FutureDateNote from "../form/FutureDateNote";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY, PaymentMethodPicker } from "../form/Primitives";
-import { looksLikeMistypedLbp } from "../../lib/entryGuards";
+import { looksLikeMistypedIn } from "../../lib/entryGuards";
 import { parseAmount, orZero, overLimit } from "../../lib/amount";
 
 /** Goals: its form's state. InputPanel calls this, so the state lives there and what is typed survives closing the section, as before the move. */
@@ -50,7 +50,7 @@ export default function GoalsSection({ financials, update, lbpRate, cards, saveC
   onEdit: (kind: "goal", id: string) => void;
   form: ReturnType<typeof useGoalsForm>;
   /** Item 3 (session 57): the panel's lira check, with a goal payment's words. */
-  setLbpConfirm: (v: { amount: number; proceed: () => void; forGoal?: boolean } | null) => void;
+  setLbpConfirm: (v: { amount: number; proceed: () => void; forGoal?: boolean; currency?: string } | null) => void;
 }) {
   const T = useTheme();
   const { gName, setGName, gEmoji, setGEmoji, gTarget, setGTarget, gCurrent, setGCurrent, gDate, setGDate, gCurrency, setGCurrency, contributeGoalId, setContributeGoalId, contributeGoalAmt, setContributeGoalAmt, contributeMethod, setContributeMethod, contributeCardId, setContributeCardId, contributeOtherNote, setContributeOtherNote, contributeDate, setContributeDate } = form;
@@ -76,7 +76,7 @@ export default function GoalsSection({ financials, update, lbpRate, cards, saveC
     if (!amt || amt <= 0) return;
     const goal = financials.goals.find((g) => g.id === goalId);
     if (!goal) return;
-    if (looksLikeMistypedLbp(amt, goal.currency)) { setLbpConfirm({ amount: amt, forGoal: true, proceed: () => commitContribution(goalId, amt) }); return; }
+    if (looksLikeMistypedIn(financials, amt, goal.currency)) { setLbpConfirm({ amount: amt, forGoal: true, currency: goal.currency, proceed: () => commitContribution(goalId, amt) }); return; } // 9-N phase 4b
     commitContribution(goalId, amt);
   }
 

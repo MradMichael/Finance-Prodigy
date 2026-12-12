@@ -5,7 +5,7 @@ import { useDialogFocus } from "./useDialogFocus";
 import { useDismiss } from "./useDismiss";
 import type { LocalFinancials, StoredDebt } from "../lib/localData";
 import { derivedDebtBalance, debtPaidSoFar, debtPayoff, buildDebtAdjustmentTx, roundMoney, moneyMaxFor, edited, lbpRateOf, fmtDate } from "../lib/localData";
-import { fmtCur } from "./screens/shared";
+import { fmtCur, currencySign } from "./screens/shared";
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, DateFieldDMY } from "./form/Primitives";
 import { useTypedField, elsewhere, elsewhereId, describedBy, ElsewhereLine, named } from "./form/typedField";
@@ -148,7 +148,7 @@ export default function EditDebtSheet({
           <div>
           <div className="grid grid-cols-3 gap-2">
             <div>
-              <Label htmlFor="edit-debt-balance">Balance ({debt.currency === "LBP" ? "L£" : "$"})</Label>
+              <Label htmlFor="edit-debt-balance">Balance ({currencySign(debt.currency)})</Label>
               <input
                 id="edit-debt-balance"
                 type="number" inputMode="decimal" min="0" step="1"
@@ -168,7 +168,7 @@ export default function EditDebtSheet({
             </div>
             <div>
               <Label htmlFor="edit-debt-min">Min/mo</Label>
-              <MoneyInput id="edit-debt-min" value={min.shown} onChange={min.set} placeholder="0" max={moneyMaxFor(cur, lbpRateOf(financials))} describedBy={describedBy(lines.min && elsewhereId("edit-debt-min"))} />
+              <MoneyInput id="edit-debt-min" value={min.shown} onChange={min.set} placeholder="0" max={moneyMaxFor(cur, lbpRateOf(financials), financials.rates)} describedBy={describedBy(lines.min && elsewhereId("edit-debt-min"))} />
             </div>
           </div>
           <ElsewhereLine id={elsewhereId("edit-debt-balance")} text={named("Balance", lines.balance)} />
@@ -203,7 +203,7 @@ export default function EditDebtSheet({
         </div>
 
         <div className="flex gap-2 mt-5">
-          <button onClick={save} disabled={overLimit(min.shown, moneyMaxFor(cur, lbpRateOf(financials))) /* TODO 152, PR C (M9) */ || openedUnfinished} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
+          <button onClick={save} disabled={overLimit(min.shown, moneyMaxFor(cur, lbpRateOf(financials), financials.rates)) /* TODO 152, PR C (M9) */ || openedUnfinished} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
           <button onClick={onClose} className="px-3 py-2 rounded-xl text-sm" style={{ color: T.mute }}>Cancel</button>
         </div>
       </div>

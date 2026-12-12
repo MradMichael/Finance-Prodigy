@@ -5,10 +5,11 @@
 import type { Payday } from "../../lib/period";
 import { useMemo, useState } from "react";
 import type { LocalFinancials, Currency, StoredRecurring, RecurringFrequency, makeToUSDLive } from "../../lib/localData";
-import { uid, todayISO, fmtDate, lbpRateOf, edited, recordDeletion, moneyMaxFor, FREQ_LABELS, FREQ_MONTHLY, nominalMonthlyEquivalent, isRecurringActive, nextConfirmTarget, isCycleConfirmed, recurringPaidSoFar, remainingInstallments, buildExtraPaymentTx } from "../../lib/localData";
+import { uid, todayISO, fmtDate, lbpRateOf, edited, recordDeletion, moneyMaxFor, FREQ_LABELS, FREQ_MONTHLY, nominalMonthlyEquivalent, isRecurringActive, nextConfirmTarget, isCycleConfirmed, recurringPaidSoFar, remainingInstallments, buildExtraPaymentTx, ledgerCodes } from "../../lib/localData";
 import { cycleKeyForISO, cycleLabel, type periodNoun } from "../../lib/period";
 import type { calendarDayOf } from "../../lib/calendarDay";
 import { useTheme } from "../../contexts/ThemeContext";
+import { fmtCur } from "../screens/shared";
 import { LOGGED_TEXT, loggedEntries } from "../../lib/alreadyLogged";
 import { useLoggedLink, LinkedNotice, FoundLine, foundLineId, choiceStyles, type LinkLogged } from "../LoggedLink";
 import CategoryOptions from "../form/CategoryOptions";
@@ -120,7 +121,8 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
                   const mo     = nominalMonthlyEquivalent(r, financials.transactions, financials, now);
                   const b      = BUCKETS.find((b) => b.value === r.bucket)!;
                   const cur    = r.currency ?? "USD";
-                  const sym    = cur === "LBP" ? "L£" : "$";
+                  // 9-N phase 4b: dollars and lira as before ("$" for every other currency, until now); another currency as fmtCur shows it.
+                  const amt    = (n: number) => cur === "LBP" || cur === "USD" ? `${cur === "LBP" ? "L£" : "$"}${n.toLocaleString("en-US")}` : fmtCur(n, cur);
                   const target = nextConfirmTarget(r, financials.transactions, financials, today);
                   // 2.4.112: "ended" is now asked of BOTH bounds, because
                   // isRecurringActive no longer guesses exhaustion from
@@ -167,7 +169,7 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
                               <wbr /><span className="ml-1.5 text-[9px] uppercase tracking-wider px-1 rounded" style={{ background: cur === "LBP" ? T.brass + "22" : T.jade + "15", color: cur === "LBP" ? T.brass : T.jade }}>{cur}</span>
                             </p>
                             <p className="text-[10px] mt-0.5 tabular-nums" style={{ color: T.mute }}>
-                              {isMissing(r.amount) ? AMOUNT_MISSING : `${sym}${r.amount.toLocaleString("en-US")}`} · {FREQ_LABELS[r.frequency]}
+                              {isMissing(r.amount) ? AMOUNT_MISSING : amt(r.amount)} · {FREQ_LABELS[r.frequency]}
                               <span style={{ color: ended ? T.mute : b.color }}> · {b.label}</span>
                             </p>
                             {isMissing(r.amount) && <MissingRowLine text={MISSING_EDIT} className="text-[10px] mt-0.5" />}
@@ -177,8 +179,8 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
                             {r.totalAmount ? (
                               <div className="mt-1.5">
                                 <div className="flex justify-between text-[9px] mb-0.5" style={{ color: T.mute }}>
-                                  <span>{sym}{(paid ?? 0).toLocaleString("en-US")} paid</span>
-                                  <span>{sym}{r.totalAmount.toLocaleString("en-US")} total</span>
+                                  <span>{amt(paid ?? 0)} paid</span>
+                                  <span>{amt(r.totalAmount)} total</span>
                                 </div>
                                 <div className="h-1 rounded-full overflow-hidden" style={{ background: T.line }}>
                                   <div className="h-full rounded-full transition-all" style={{ width: `${pct ?? 0}%`, background: ended ? T.mute : b.color }} />
@@ -199,7 +201,7 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
                           <div className="flex flex-col items-end gap-1 flex-shrink-0">
                             {!isMissing(r.amount) && ( // TODO 152: no monthly figure from a missing amount
                             <span className="text-xs font-semibold tabular-nums" style={{ color: ended ? T.mute : b.color }}>
-                              {sym}{Math.round(mo).toLocaleString("en-US")}<span className="font-normal" style={{ color: T.mute }}>/mo</span>
+                              {amt(Math.round(mo))}<span className="font-normal" style={{ color: T.mute }}>/mo</span>
                             </span>
                             )}
                             {/* AUDIT 2.4.175 (owner, session 65; session 58's form): the 70% fading moved from this group
@@ -281,12 +283,12 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
                                   value={extraRecAmt}
                                   onChange={setExtraRecAmt}
                                   placeholder="Extra amount"
-                                  max={moneyMaxFor(r.currency, lbpRate)}
+                                  max={moneyMaxFor(r.currency, lbpRate, financials.rates)}
                                 />
                               </div>
                               <button
                                 onClick={() => logExtraPayment(r)}
-                                disabled={overLimit(extraRecAmt, moneyMaxFor(r.currency, lbpRate))} // TODO 152, PR C (M9)
+                                disabled={overLimit(extraRecAmt, moneyMaxFor(r.currency, lbpRate, financials.rates))} // TODO 152, PR C (M9)
                                 className="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none"
                                 style={{ background: T.jade, color: T.ink }}
                               >
@@ -422,7 +424,7 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <Label htmlFor="new-rec-amount">Amount</Label>
-                  <MoneyInput id="new-rec-amount" value={rAmount} onChange={setRAmount} placeholder="0" max={moneyMaxFor(rCurrency, lbpRate)} />
+                  <MoneyInput id="new-rec-amount" value={rAmount} onChange={setRAmount} placeholder="0" max={moneyMaxFor(rCurrency, lbpRate, financials.rates)} />
                 </div>
                 <div>
                   <Label htmlFor="new-rec-freq">Frequency</Label>
@@ -442,7 +444,7 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
 
               <div>
                 <Label>Currency</Label>
-                <CurrencyToggle value={rCurrency} onChange={setRCurrency} />
+                <CurrencyToggle value={rCurrency} onChange={setRCurrency} codes={ledgerCodes(financials)} />
               </div>
 
               <div>
@@ -512,7 +514,7 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
                       value={rTotalAmount}
                       onChange={setRTotalAmount}
                       placeholder="Total amount e.g. 10,000"
-                      max={moneyMaxFor(rCurrency, lbpRate)}
+                      max={moneyMaxFor(rCurrency, lbpRate, financials.rates)}
                     />
                     {amount !== null && total !== null && (
                       <p className="text-[10px] mt-1 px-1 tabular-nums" style={{ color: T.mute }}>
@@ -528,11 +530,11 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
 
               {amount !== null && (
                 <p className="text-[10px] tabular-nums px-1" style={{ color: T.mute }}>
-                  ≈ <span style={{ color: T.jade }}>{rCurrency === "LBP" ? "L£" : "$"}{(amount * FREQ_MONTHLY[rFreq]).toFixed(2)}/month</span>
+                  ≈ <span style={{ color: T.jade }}>{rCurrency === "LBP" || rCurrency === "USD" ? `${rCurrency === "LBP" ? "L£" : "$"}${(amount * FREQ_MONTHLY[rFreq]).toFixed(2)}` : fmtCur(amount * FREQ_MONTHLY[rFreq], rCurrency)}/month</span>
                 </p>
               )}
 
-              <PrimaryBtn onClick={addRecurring} color={T.jade} disabled={!rName.trim() || amount === null || !rStart || overLimit(rAmount, moneyMaxFor(rCurrency, lbpRate)) || (rEndType === "amount" && overLimit(rTotalAmount, moneyMaxFor(rCurrency, lbpRate)))}>+ Add recurring</PrimaryBtn>
+              <PrimaryBtn onClick={addRecurring} color={T.jade} disabled={!rName.trim() || amount === null || !rStart || overLimit(rAmount, moneyMaxFor(rCurrency, lbpRate, financials.rates)) || (rEndType === "amount" && overLimit(rTotalAmount, moneyMaxFor(rCurrency, lbpRate, financials.rates)))}>+ Add recurring</PrimaryBtn>
             </div>
           </>
         );
