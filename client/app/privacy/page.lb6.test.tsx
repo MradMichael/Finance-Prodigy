@@ -58,3 +58,9 @@ describe("LB6: the unreachable analytics copies are gone", () => {
     );
   });
 });
+
+describe("LB6: the date at the top moves to the day the new wording went live", () => {
+  it("says Last updated: 12 December 2026", () => {
+    expect(text()).toContain("Last updated: 12 December 2026");
+  });
+});
