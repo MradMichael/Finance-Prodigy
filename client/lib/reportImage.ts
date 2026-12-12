@@ -4,6 +4,8 @@
 // ends with the approved footer. 1080 px wide; as tall as its lines.
 import { REPORT_TEXT, changeSentence, goalSentence, type MonthlyReport, type ReportSection } from "./monthlyReport";
 import { fmtCur } from "../components/screens/shared";
+import { isAppBuild } from "./appTarget";
+import { shareFileFromApp, type ShareResult } from "./phoneShare";
 
 export interface ImageLine { text: string; right?: string; kind: "title" | "period" | "heading" | "note" | "line" | "sentence" | "footer" }
 export interface ImageColors { background: string; text: string; mute: string; accent: string; line: string }
@@ -100,14 +102,30 @@ export function drawReport(r: MonthlyReport, colors: ImageColors): HTMLCanvasEle
 /** The file name the image is shared or saved under. */
 export const reportFileName = (r: MonthlyReport) => `essa-report-${r.key}.png`;
 
+type Share = (f: { name: string; base64?: string; title: string }) => Promise<ShareResult>;
+let shareOverride: Share | null = null;
+export function setReportShareForTests(s: Share | null): void { shareOverride = s; }
+
+async function toBase64(blob: Blob): Promise<string> {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
 /**
- * Draws the image and hands it to the phone's share sheet; where there is none (or it refuses files), downloads it.
- * "cancelled" when the person closed the share sheet. Nothing is sent to any server.
+ * Hands a drawn image to the phone's share sheet; where there is none (or it refuses files), downloads it.
+ * "cancelled" when the person closed the share sheet. Nothing is sent to any server. App plan item 6: in the phone
+ * app it goes through the app (lib/phoneShare.ts), since Android's web view neither shares files nor downloads; a
+ * failure there throws, so the screen keeps its button for another try.
  */
-export async function shareReport(r: MonthlyReport, colors: ImageColors): Promise<"shared" | "downloaded" | "cancelled"> {
-  const canvas = drawReport(r, colors);
-  const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("no image"))), "image/png"));
-  const file = new File([blob], reportFileName(r), { type: "image/png" });
+export async function deliverReportImage(blob: Blob, name: string): Promise<"shared" | "downloaded" | "cancelled"> {
+  if (isAppBuild()) {
+    const r = await (shareOverride ?? shareFileFromApp)({ name, base64: await toBase64(blob), title: "ESSA monthly report" });
+    if (r === "failed") throw new Error("The phone couldn't share the picture");
+    return r;
+  }
+  const file = new File([blob], name, { type: "image/png" });
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (typeof nav.share === "function" && (!nav.canShare || nav.canShare({ files: [file] }))) {
     try {
@@ -121,8 +139,15 @@ export async function shareReport(r: MonthlyReport, colors: ImageColors): Promis
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = reportFileName(r);
+  a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
   return "downloaded";
+}
+
+/** Draws the report's image and delivers it (deliverReportImage). */
+export async function shareReport(r: MonthlyReport, colors: ImageColors): Promise<"shared" | "downloaded" | "cancelled"> {
+  const canvas = drawReport(r, colors);
+  const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("no image"))), "image/png"));
+  return deliverReportImage(blob, reportFileName(r));
 }
