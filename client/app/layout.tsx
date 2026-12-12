@@ -5,6 +5,7 @@ import { THEME_SCRIPT } from "../lib/theme";
 import ErrorReporting from "../components/ErrorReporting";
 import UpdateNotice from "../components/UpdateNotice";
 import { appHead } from "../lib/appShell";
+import AppStorageGate from "../components/AppStorageGate";
 
 export const metadata: Metadata = {
   title: "ESSA: Earn Spend Save Achieve",
@@ -68,10 +69,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </div>
         </noscript>
         <ErrorReporting />
-        <ThemeProvider>
-          {children}
-          <UpdateNotice />
-        </ThemeProvider>
+        {/* App plan item 5: in the phone app, the screens wait until the keys the web view lost are back from the
+            app's own storage; on the website this is just its children. */}
+        <AppStorageGate>
+          <ThemeProvider>
+            {children}
+            <UpdateNotice />
+          </ThemeProvider>
+        </AppStorageGate>
       </body>
     </html>
   );
