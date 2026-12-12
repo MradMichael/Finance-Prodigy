@@ -31,7 +31,7 @@ jobs:
           node-version: 24          # the Capacitor 9 command line needs Node 24 or later
           cache: npm
           cache-dependency-path: client/package-lock.json
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21          # Capacitor 9's Android project builds with Java 21
