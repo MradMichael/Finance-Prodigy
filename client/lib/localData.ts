@@ -8,6 +8,7 @@ import { type CalendarDay, asCalendarDay, storedDay, calendarDayOf, todayCalenda
 export type { CycleKey, CalendarKey, CycleHistory, CalendarHistory, PaydayEntry, Payday } from "./period";
 import type { StoredTrip } from "./trips";
 import { parseAmount, orZero, isMissing } from "./amount";
+import { defaultCurrencies, withCurrencyBook, type CurrencyEntry, type RateBook } from "./currencyBook";
 import { debtBalanceMissing, goalMissing, goalSavedMissing } from "./missing";
 
 export type Currency = "USD" | "LBP";
@@ -1176,6 +1177,17 @@ export interface LocalFinancials {
   // Foreign cash, model 2 (merged in session 19, 15d791f): the sheets' entries that aren't ledger
   // rows (lib/foreignCash.ts), merged like trips.
   foreignEntries?: StoredForeignEntry[];
+  /**
+   * Phase 9-N, phase 1 (schema 15): every currency the account uses, USD and LBP as ledger currencies and each foreign
+   * cash code as a cash currency (lib/currencyBook.ts). Nothing reads it yet.
+   */
+  currencies?: CurrencyEntry[];
+  /**
+   * Phase 9-N, phase 1 (schema 15): each currency's rates, units per 1 USD. Holds only LBP for now, a copy of
+   * lbpRate, lbpRateUpdatedAt, lbpRateLog and lbpRateHistory, rebuilt from them at every migration (every load and
+   * every write), so the four fields stay the source of truth. Nothing reads it yet.
+   */
+  rates?: Record<string, RateBook>;
 }
 
 /** Keys a restore brought back, per collection, each with its restore generation. */
@@ -1346,7 +1358,8 @@ export function recordDeletion(
 // v12 (the owner's clearing, 2026-12-07): clash records older than CLASH_RECORD_DAYS are dropped at every open, not only
 // at a merge (loadData), which changes stored data.
 // v13 (TODO 171, A, PR 1, 2026-12-11): the payday log. v14 (TODO 171, A, PR 3, A2): the early salary (salaryArrivals).
-export const CURRENT_SCHEMA_VERSION = 14;
+// v15 (Phase 9-N, phase 1, 2026-12-12): the currency list and the rates map (lib/currencyBook.ts).
+export const CURRENT_SCHEMA_VERSION = 15;
 
 // The reference rate a new account starts with, and the fallback used
 // anywhere financials.lbpRate is momentarily absent. Single source of
@@ -1559,6 +1572,9 @@ export const DEFAULT_DATA: LocalFinancials = {
   // that existing test rather than by design -- worth the line.
   periodCloses: [],
   budgetRule: "50-30-20",
+  // Phase 9-N, phase 1: the same list and rates a migrated account gets.
+  currencies: defaultCurrencies(),
+  rates: { LBP: { live: DEFAULT_LBP_RATE, log: [], history: [] } },
 };
 
 /**
@@ -1864,6 +1880,8 @@ export const MIGRATIONS: { fromVersion: number; migrate: (d: LocalFinancials) =>
   // TODO 171 (A2): nothing to move. A copy from before has no early salary; the version says this copy can hold one, so
   // an older device takes the newer copy rather than writing over it.
   { fromVersion: 13, migrate: (d) => ({ ...d, schemaVersion: 14 }) },
+  // Phase 9-N, phase 1: adds the currency list and rates.LBP. It only adds; every other field is kept.
+  { fromVersion: 14, migrate: (d) => ({ ...withCurrencyBook(d), schemaVersion: 15 }) },
 ];
 
 /** TODO 171, v12 -> v13: the payday log's first entry, from 1970-01 (before any data), with the payday as it is. A copy that has a log keeps it. */
@@ -1949,6 +1967,9 @@ export function migrateFinancials(raw: unknown, migrations: typeof MIGRATIONS = 
   for (const step of migrations) {
     if (data.schemaVersion === step.fromVersion) data = step.migrate(data);
   }
+  // Phase 9-N, phase 1: rates.LBP is rebuilt from the LBP fields at every migration (every load and every write), so a
+  // rate edit is copied before the next save and the copy can't drift. A copy from newer code keeps its own.
+  if (rawVersion <= CURRENT_SCHEMA_VERSION) data = withCurrencyBook(data);
   return {
     // Travel slice 0: a copy from newer code keeps its own version. Stamped
     // with this one, newer code would take it for an older copy and run its

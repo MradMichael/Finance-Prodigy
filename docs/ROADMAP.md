@@ -501,6 +501,8 @@ Taken after a read-only app-readiness assessment (2026-11-04). The plan is websi
 
 ### Phase 9-N — N configurable currencies, USD-anchored (APPROVED, this is what gets built)
 
+**Status (2026-12-12):** the owner approved the revised plan "ESSA beyond two currencies" (a Claude Doc) and said "Build phases 1 to 3". Sub-phase 1 (data model + migration, schema 15) is built on draft branch `s72/9n-1-currency-list`, stacked on PR 62; not merged. The revised plan keeps the LBP rate fields as the source of truth for now: `rates.LBP` is a copy rebuilt from them at every load and write, and `currencies` lists USD, LBP and each foreign cash code, each with its decimals and symbol. Nothing reads either yet. Sub-phases 2 and 3 follow on their own branches.
+
 **Why this is neither small nor large.** `toUSD(amount, currency, lbpRate)` already takes `currency` as an explicit parameter at every one of its ~33 production call sites (confirmed by direct grep, 2026-09-01) — it's never a global/implicit lookup. That's the load-bearing fact: replacing the scalar `lbpRate: number` with a map (`rates: Record<string, number>`) and having `toUSD` index by the currency it's already given is a **uniform, mechanical change** at nearly all 33 sites, not a redesign per site — the same class of touch Phase 9-small's own 170-of-172 finding already established, just applied to a lookup instead of a rename. The architecture stays USD-anchored throughout: N independent USD-rates, never an N×N cross-rate matrix — that's what Phase 9-large's "any pair, no privileged base" framing would actually require, and this doesn't.
 
 **Real logic sites, not just naming (2 today, becomes N-aware, not N-times-larger):** the "amount < 500 in LBP looks like a mistyped USD entry" heuristic (`InputPanel.tsx:212`, `EditTransactionSheet.tsx:95`) is tuned to LBP's ~89,500/USD magnitude. For SAR (~3.75/USD) or EGP (~48/USD), that threshold is nonsense as written — a SAR entry of 500 is a completely ordinary, legitimate amount, not a likely mistype. **Owner's explicit requirement:** this becomes currency-relative (e.g., a threshold scaled by that currency's own rate, not a flat 500), not left as a single hardcoded constant with a new currency silently inheriting LBP's assumption.
@@ -597,7 +599,7 @@ Phase 5    Monthly report            — built (session 57): screen and shared i
 Phase 6    Spending intelligence     — built: your usual month (session 61); bills you log by hand (session 62); the owner's check pending
 Phase 7    PWA / offline             — partly built: offline shell, P1/P2/P3/P5 (f5b82bc); P4 not started
 Phase 8    Arabic / RTL              — not started; last, to avoid translating twice
-Phase 9    Generalized currency      — 9-N approved 2026-09-01, not built
+Phase 9    Generalized currency      — 9-N approved 2026-09-01; sub-phase 1 built on a draft branch 2026-12-12, not merged
 ```
 
 **Critical path to the cohort:** Phase 2's preconditions (Phase 2 section, below Phase 2.8). Everything after Phase 2 waits on evidence from real users.
