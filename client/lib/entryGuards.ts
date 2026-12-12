@@ -25,3 +25,8 @@ export function entryDescription(typed: string, bucket: string): string {
 export function looksLikeMistypedLbp(amount: number, currency: string): boolean {
   return currency === "LBP" && amount > 0 && amount < LBP_MISTYPE_THRESHOLD;
 }
+
+/** 9-N phase 3 (stub, red first). */
+export function looksLikeMistyped(_amount: number, _currency: string, _ratePerUSD: number | null): boolean {
+  return false;
+}

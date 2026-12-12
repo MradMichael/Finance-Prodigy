@@ -127,3 +127,8 @@ export function withCurrencyBook(d: LocalFinancials): LocalFinancials {
   for (const code of [...cash.keys()].sort()) add(entryFor(code, "cash", cash.get(code)!));
   return { ...d, currencies: listed, rates: { ...(d.rates ?? {}), LBP: lbpRateBook(d) } };
 }
+
+/** 9-N phase 3 (stub, red first). */
+export function rateBoundsFor(_code: string): { min: number; max: number } {
+  return { min: 0, max: 0 };
+}

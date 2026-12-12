@@ -1539,7 +1539,7 @@ export function closeEndInstant(close: Pick<PeriodClose, "rangeEnd" | "cycleKey"
   return new Date(new Date(y, m - 1, day).getTime() - 1).toISOString();
 }
 
-export function moneyMaxFor(currency: Currency | undefined, lbpRate: number): number {
+export function moneyMaxFor(currency: Currency | undefined, lbpRate: number, _rates?: LocalFinancials["rates"]): number {
   return currency === "LBP" ? MONEY_MAX_USD * rateOrDefault(lbpRate) : MONEY_MAX_USD;
 }
 
@@ -3090,6 +3090,16 @@ export function convertOn(d: LocalFinancials, amount: number, from: string | und
   if (a === b) return amount;
   const usd = toUSDOn(d, amount, a, day);
   return usd === null ? null : fromUSDOn(d, usd, b, day);
+}
+
+/** 9-N phase 3 (stub, red first). */
+export function toUSDAtClose(_d: LocalFinancials, _amount: number, _code: string | undefined, _closingKey: CycleKey, _lbpRateAtClose: number): number | null {
+  return null;
+}
+
+/** 9-N phase 3 (stub, red first). */
+export function statementBalanceIn(_d: LocalFinancials, _usd: number, _code: string | undefined, _day: string): number | null {
+  return null;
 }
 
 /** 9-N: the currencies among `codes` with no rate on `day`, each once, in the order first met, to name where they're left out. */
