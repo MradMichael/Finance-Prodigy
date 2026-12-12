@@ -21,7 +21,7 @@ owner checks it on a phone.
 | # | Item | Status |
 |---|---|---|
 | 1 | The client built as plain files for the app (`npm run build:app`), calling the server directly, its content policy in the page; the server accepts the app's origins (`APP_ORIGINS`) | Draft PR |
-| 2 | Capacitor project for Android in the repo, built in the cloud (GitHub Actions); iPhone later | Not started |
+| 2 | Capacitor project for Android in the repo, built in the cloud (GitHub Actions); iPhone later | Draft PR |
 | 3 | Fingerprint or face unlock in place of the password on every cold start | Not started |
 | 4 | Reminders on the phone: payday, bills due, the export reminder | Not started |
 | 5 | The encrypted data kept in the app's own storage too, so it survives the web view being cleared | Not started |
@@ -46,6 +46,23 @@ owner checks it on a phone.
   CORS. Unset, the server answers exactly as before.
 - **Known difference:** the app's calls reach the server directly, not through the site's route, so the rate limits
   count each phone by its own address (the server sees it directly), and nothing is vouched for by `ESSA_PROXY_KEY`.
+
+## Item 2: the Android project
+
+- `client/android` is what `npx cap add android` (Capacitor 9.2) makes, committed; the copied pages
+  (`app/src/main/assets/public`) and build output stay out of git. `client/capacitor.config.json`: app name ESSA,
+  pages from `out` (the app build), served from `https://localhost` (the origin `APP_ORIGINS` lists), no live
+  website, no plain-http content. Android 16 (API 37 here) as target, Android 8 (API 26) as the oldest.
+- **App id `com.mradmichael.essa`** is a proposal: the owner says yes or names another before anything goes to a
+  store, because a published app id can't change.
+- Android backup and phone-to-phone copies are off for the app's data (`allowBackup="false"`,
+  `res/xml/data_extraction_rules.xml`), because the privacy page names no such copy. A new phone gets its data by
+  signing in (sync) or importing an export.
+- `.github/workflows/android.yml` builds a debug APK on every pull request that touches `client/`, and by hand.
+  The server address comes from the repository variable `ESSA_API_BASE`, a placeholder until the owner sets it.
+  No signing key and no store upload: a signed `.aab` for Play comes after he opens the Play account.
+- The launcher icon and splash are Capacitor's defaults until ESSA's are made (on the improvements list).
+- Commands need Node 24 (Capacitor's command line refuses older): `npm run build:app`, `npx cap sync android`.
 
 ## §6.5 readiness
 
