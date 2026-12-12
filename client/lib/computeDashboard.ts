@@ -1047,17 +1047,11 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   // bank balances are in net worth, each at its current figure
   // (balanceChecks' nowNative, at today's rate). A pool below zero is owed,
   // so it counts under liabilities; the total is the same either way.
+  // Net worth breakdown (owner, 2026-12-12): the two totals are the sums of the items the card lists under them
+  // (netWorthBreakdown), so the list and the totals can't disagree. The items are the same figures as before.
   const nwBreakdown = netWorthBreakdown({ data, efBalance, debtBalance: (id) => debtBalances.get(id) ?? 0, tracked: balanceChecks });
-  const trackedTodayUSD = balanceChecks.map((b) => toUSD(b.nowNative, b.currency));
-  const nwAssets       = efBalance
-    // Was toUSD(g.currentAmount, undefined) -- always a no-op conversion
-    // (undefined reads as USD), harmless only because every goal has been
-    // USD until Phase 1.4 added a currency picker. Passing g.currency here
-    // is what the line next to it (a.currency, one line down) already did.
-    + data.goals.reduce((s, g) => s + toUSD(goalProgress(g, data), g.currency), 0)
-    + data.assets.reduce((s, a) => s + toUSD(orZero(a.value), a.currency), 0)
-    + trackedTodayUSD.reduce((s, v) => s + Math.max(0, v), 0);
-  const nwLiabilities = totalDebtBalance + trackedTodayUSD.reduce((s, v) => s + Math.max(0, -v), 0);
+  const nwAssets      = nwBreakdown.assetsUSD;
+  const nwLiabilities = nwBreakdown.liabilitiesUSD;
   const nwTotal       = nwAssets - nwLiabilities;
 
   type NWColor = "jade" | "brass" | "coral" | "mute";

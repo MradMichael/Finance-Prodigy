@@ -92,8 +92,11 @@ function figures(): Record<string, unknown> {
   const now = new Date(NOW);
   const dash = computeDashboard(data);
   const trip = data.trips![0];
+  // Net worth breakdown (owner, 2026-12-12): netWorth.breakdown is ADDED after the golden copy, so it is held out of the
+  // comparison; the card's totals it adds up to stay in it (and net-worth-breakdown.test.ts pins the list).
+  const { breakdown: _breakdown, ...netWorth } = dash.netWorth;
   return {
-    dashboard: dash,
+    dashboard: { ...dash, netWorth },
     monthly: reportPeriods(data, now).map((k) => buildMonthlyReport(data, k, now)),
     print: buildReportHtml("Golden", data, dash, { detailed: true }),
     usual: usualMonth(data, now),

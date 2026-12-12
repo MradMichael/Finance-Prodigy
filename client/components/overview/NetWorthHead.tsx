@@ -1,28 +1,104 @@
 "use client";
-// Net worth breakdown (owner, 2026-12-12): the top of the Net worth card, the total on the left and Assets and Liabilities
-// on the right. Tapping either one lists the items behind it, beneath this row.
-import type { ReactNode } from "react";
+// Net worth breakdown (owner, 2026-12-12: "Can you do the where does the asset comes from?"): the top of the Net worth card,
+// the total on the left and Assets and Liabilities on the right. Tapping either one lists the items behind it beneath
+// this row, each in its own currency with the rate used. The list's figures add up exactly to the figure tapped.
+import { useState, type ReactNode } from "react";
 import { useTheme } from "../../contexts/ThemeContext";
 import type { DashboardPayload } from "../../lib/computeDashboard";
+import type { Currency } from "../../lib/localData";
+import type { NetWorthItem } from "../../lib/netWorthBreakdown";
+import { fmtCur } from "../screens/shared";
 import { money } from "./format";
 
 const SERIF: React.CSSProperties = { fontFamily: "Georgia, 'Times New Roman', serif" };
+const NUMS: React.CSSProperties = { fontVariantNumeric: "tabular-nums" };
+const RATE = new Intl.NumberFormat("en-US", { maximumFractionDigits: 4 });
+
+type Side = "assets" | "liabilities";
+
+function kindLine(i: NetWorthItem, side: Side): string {
+  if (i.kind === "safetyNet") return "Banked";
+  if (i.kind === "goal") return "Goal, saved so far";
+  if (i.kind === "asset") return "Asset";
+  if (i.kind === "debt") return "Debt";
+  return side === "liabilities" ? "Tracked balance, below zero" : "Tracked balance";
+}
+
+/** In its own currency with the rate used, for anything not in dollars; nothing more for dollars. */
+function currencyLine(i: NetWorthItem): string | null {
+  if (i.currency === "USD") return null;
+  const own = fmtCur(i.native, i.currency as Currency);
+  if (i.noRate || i.rate === null) return `${own}, no rate set yet, so not counted`;
+  return `${own} at ${RATE.format(i.rate)} per $1`;
+}
+
+function ItemsList({ side, items, total }: { side: Side; items: NetWorthItem[]; total: number }) {
+  const T = useTheme();
+  const title = side === "assets" ? "What your assets are" : "What you owe";
+  return (
+    <div id={`net-worth-${side}`} className="mb-5 rounded-xl p-4" style={{ background: T.panelSoft, border: `1px solid ${T.line}` }}>
+      <p className="text-[10px] uppercase tracking-widest mb-3" style={{ color: T.mute }}>{title}</p>
+      {items.length === 0 ? (
+        <p className="text-sm" style={{ color: T.mute }}>Nothing here yet.</p>
+      ) : (
+        <ul aria-label={`Your ${side}`} className="space-y-3">
+          {items.map((i) => {
+            const cur = currencyLine(i);
+            return (
+              <li key={`${i.kind}-${i.id}`} className="flex items-start justify-between gap-3 text-sm">
+                <div className="min-w-0">
+                  <p style={{ color: T.text }}>{i.name}</p>
+                  <p className="text-xs" style={{ color: T.mute }}>{kindLine(i, side)}</p>
+                  {cur && <p className="text-xs" style={{ ...NUMS, color: T.mute }}>{cur}</p>}
+                </div>
+                <span style={{ ...NUMS, color: i.noRate ? T.mute : T.text, flexShrink: 0 }}>{money(i.shown)}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <div className="flex justify-between pt-3 mt-3 text-sm font-medium" style={{ ...NUMS, borderTop: `1px solid ${T.line}`, color: T.text }}>
+        <span>Total</span>
+        <span>{money(total)}</span>
+      </div>
+    </div>
+  );
+}
 
 export default function NetWorthHead({ netWorth, children }: { netWorth: DashboardPayload["netWorth"]; children: ReactNode }) {
   const T = useTheme();
+  const [open, setOpen] = useState<Side | null>(null);
+  const toggle = (side: Side) => setOpen((o) => (o === side ? null : side));
+  const figure = (side: Side, label: string, value: number, color: string) => (
+    <button
+      type="button"
+      className="text-right"
+      aria-expanded={open === side}
+      aria-controls={`net-worth-${side}`}
+      onClick={() => toggle(side)}
+    >
+      <span className="block text-[10px] uppercase tracking-widest mb-1" style={{ color: T.mute }}>
+        {label} <span aria-hidden="true">{open === side ? "▴" : "▾"}</span>
+      </span>
+      <span className="block text-xl font-medium tabular-nums" style={{ ...SERIF, color }}>{money(value)}</span>
+    </button>
+  );
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
-      {children}
-      <div className="flex gap-6 text-right">
-        <div>
-          <p className="text-[10px] uppercase tracking-widest mb-1" style={{ color: T.mute }}>Assets</p>
-          <p className="text-xl font-medium tabular-nums" style={{ ...SERIF, color: T.jade }}>{money(netWorth.assets)}</p>
-        </div>
-        <div>
-          <p className="text-[10px] uppercase tracking-widest mb-1" style={{ color: T.mute }}>Liabilities</p>
-          <p className="text-xl font-medium tabular-nums" style={{ ...SERIF, color: netWorth.liabilities > 0 ? T.coral : T.mute }}>{money(netWorth.liabilities)}</p>
+    <>
+      <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
+        {children}
+        <div className="flex gap-6 text-right">
+          {figure("assets", "Assets", netWorth.assets, T.jade)}
+          {figure("liabilities", "Liabilities", netWorth.liabilities, netWorth.liabilities > 0 ? T.coral : T.mute)}
         </div>
       </div>
-    </div>
+      {open && (
+        <ItemsList
+          side={open}
+          items={open === "assets" ? netWorth.breakdown.assets : netWorth.breakdown.liabilities}
+          total={open === "assets" ? netWorth.assets : netWorth.liabilities}
+        />
+      )}
+    </>
   );
 }
