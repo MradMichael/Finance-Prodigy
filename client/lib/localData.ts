@@ -164,6 +164,12 @@ export interface PeriodCloseAccount {
   currency: Currency;
   lbpRateAtClose: number;
   /**
+   * 9-N phase 6: for an account in a currency other than USD and LBP, the rate (units per 1 USD) this close
+   * converted `actual` at (rateAtCloseFor). Absent for USD and LBP accounts, whose rate is lbpRateAtClose, and on
+   * every record written before this field existed.
+   */
+  rateAtClose?: number;
+  /**
    * The anchor this close overwrote. A check-in is irreversible today --
    * reanchorTrackedBalance replaces startingBalance/startingDate/startingAt
    * with no copy kept -- and a close touches every account at once, so a
@@ -2458,7 +2464,7 @@ export function buildPeriodClose(input: {
     closedAt: closedAt.toISOString(),
     ...(emergencyFund ? { emergencyFund } : {}),
     ...(debts && debts.length ? { debts } : {}),
-    accounts: accounts.map(({ tb, actual, actualUSD, expectedAtClose, acknowledgement, anchoredAt }) => ({
+    accounts: accounts.map(({ tb, actual, actualUSD, expectedAtClose, acknowledgement, anchoredAt, rateAtClose }) => ({
       trackedBalanceId: tb.id,
       actual,
       actualUSD,
@@ -2471,6 +2477,8 @@ export function buildPeriodClose(input: {
       discrepancy: roundMoney(actualUSD - expectedAtClose),
       currency: tb.currency,
       lbpRateAtClose: lbpRate,
+      // 9-N phase 6: a third currency's own rate, beside the lira one; never for USD or LBP.
+      ...(rateAtClose != null && tb.currency !== "USD" && tb.currency !== "LBP" && tb.currency !== undefined ? { rateAtClose } : {}),
       priorState: {
         startingBalance: tb.startingBalance,
         startingDate: tb.startingDate,
@@ -3111,19 +3119,27 @@ export function convertOn(d: LocalFinancials, amount: number, from: string | und
  * (lbpRateAtClose, the closing period's: 2.4.134), exactly as toUSD gave; any other currency at its rate on the closing
  * period's last day, for the same reason (a late close states what was held at the period's end). null when that
  * currency had no rate then: the close can't count it. Each account in its own currency, with ratesAtClose kept
- * beside lbpRateAtClose, is phase 6.
+ * beside lbpRateAtClose, is phase 6 (rateAtCloseFor).
  */
-/** 9-N phase 6 stub (red). */
-export function rateAtCloseFor(_d: LocalFinancials, _code: string | undefined, _closingKey: CycleKey, _lbpRateAtClose: number): number | null {
-  return null;
-}
-
 export function toUSDAtClose(d: LocalFinancials, amount: number, code: string | undefined, closingKey: CycleKey, lbpRateAtClose: number): number | null {
   const c = code ?? "USD";
   if (c === "USD") return amount;
   if (c === "LBP") return toUSD(amount, "LBP", lbpRateAtClose);
+  const rate = rateAtCloseFor(d, c, closingKey, lbpRateAtClose);
+  return rate === null ? null : amount / rate;
+}
+
+/**
+ * 9-N phase 6: the rate (units per 1 USD) a close counts `code` at, the one toUSDAtClose divides by. USD 1; LBP the
+ * close's own lira rate; any other currency its rate on the closing period's last day, null when it had none. A close
+ * stores it beside lbpRateAtClose (rateAtClose), so the record names the rate its own arithmetic used.
+ */
+export function rateAtCloseFor(d: LocalFinancials, code: string | undefined, closingKey: CycleKey, lbpRateAtClose: number): number | null {
+  const c = code ?? "USD";
+  if (c === "USD") return 1;
+  if (c === "LBP") return lbpRateAtClose;
   const end = cycleBounds(closingKey, paydayOf(d)).end;
-  return toUSDOn(d, amount, c, isoLocalDay(new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1)));
+  return rateOnFor(d, c, isoLocalDay(new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1)));
 }
 
 /**

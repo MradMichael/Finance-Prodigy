@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { LocalFinancials, TrackedBalance, PaymentMethod, StoredCard, Currency, StoredDebt } from "../../lib/localData";
 import {
-  uid, todayISO, fmtDate, fmtLocalDay, withRate, reanchorTrackedBalance, moneyMaxFor, toUSDAtClose,
+  uid, todayISO, fmtDate, fmtLocalDay, withRate, reanchorTrackedBalance, moneyMaxFor, toUSDAtClose, rateAtCloseFor,
   buildPeriodClose, paydayOf, unclosedCycles, isCycleClosedBySpan,
   closeMovesBaselineBackwards, canReopen, reopenCycle, planReopen, activeCloseForCycle, rateForMonth,
   derivedEfBalance, derivedDebtBalance, planEfClose, planDebtClose, recordDeletion, closeHistoryFor, saveCard as storeCard, rateOn, isoLocalDay, lbpRateOf, ledgerCodes } from "../../lib/localData";
@@ -118,6 +118,7 @@ export default function BalanceCheckScreen({
       lbpRate: lbpRateAtClose,
       accounts: entries.map((e) => ({
         tb: e.tb, actual: e.actual, actualUSD: e.actualUSD, expectedAtClose: e.expectedAtClose,
+        rateAtClose: rateAtCloseFor(financials, e.tb.currency, key, lbpRateAtClose), // 9-N phase 6: kept for a third currency only
         // 2.4.144: the startingAt this close actually writes, so a later
         // reopen can tell an untouched account from one checked in since.
         ...(backwards(e.tb) ? {} : { anchoredAt: at }),
@@ -537,7 +538,7 @@ export default function BalanceCheckScreen({
                             onChange={(v) => setActualInputs((prev) => ({ ...prev, [tb.id]: v }))}
                             describedBy={walletLeftOut.length > 0 ? `wallet-left-out-${tb.id}` : undefined}
                             placeholder="What you have now"
-                            max={moneyMaxFor(tb.currency, lbpRate)}
+                            max={moneyMaxFor(tb.currency, lbpRate, financials.rates)}
                           />
                           {takesLira(tb) && (
                             <div className="mt-2">
@@ -554,7 +555,7 @@ export default function BalanceCheckScreen({
                         <button
                           onClick={() => updateActualBalance(tb.id)}
                           // TODO 152, PR C (M9): off while a box is past its limit, until it's left and cut.
-                          disabled={overLimit(actualInputs[tb.id] ?? "", moneyMaxFor(tb.currency, lbpRate)) || (takesLira(tb) && overLimit(liraInputs[tb.id] ?? "", moneyMaxFor("LBP", lbpRate)))}
+                          disabled={overLimit(actualInputs[tb.id] ?? "", moneyMaxFor(tb.currency, lbpRate, financials.rates)) || (takesLira(tb) && overLimit(liraInputs[tb.id] ?? "", moneyMaxFor("LBP", lbpRate)))}
                           className="px-3 py-1.5 rounded-xl text-xs font-semibold hover:opacity-90 flex-shrink-0 disabled:opacity-40 disabled:pointer-events-none"
                           style={{ background: T.jade, color: T.ink }}
                         >
@@ -710,6 +711,7 @@ export default function BalanceCheckScreen({
           rangeEnd={closingRangeEnd}
           reopenable={closingKey === currentKey}
           lbpRateAtClose={lbpRateAtClose}
+          rates={financials.rates}
           toUSDAtClose={(amount, currency) => toUSDAtClose(financials, amount, currency, closingKey, lbpRateAtClose)}
           adjustmentRows={adjustmentRows}
           onCancel={() => setClosing(null)}
