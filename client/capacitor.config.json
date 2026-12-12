@@ -1,0 +1,12 @@
+{
+  "appId": "com.mradmichael.essa",
+  "appName": "ESSA",
+  "webDir": "out",
+  "server": {
+    "androidScheme": "https",
+    "hostname": "localhost"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
