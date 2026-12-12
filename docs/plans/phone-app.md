@@ -26,7 +26,7 @@ owner checks it on a phone.
 | 4 | Reminders on the phone: payday, bills due, the export reminder | Draft PR |
 | 5 | The encrypted data kept in the app's own storage too, so it survives the web view being cleared | Draft PR |
 | 6 | "Download my data" through the phone's share sheet | Draft PR |
-| 7 | An "update ESSA" screen when the app is older than the data | Not started |
+| 7 | An "update ESSA" screen when the app is older than the data | Draft PR |
 | 8 | First-open note that the app is its own copy unless backup is on, with import from an export file | Not started |
 | 9 | A web page to ask for account deletion without the app (Google requires one) | Not started |
 
@@ -141,6 +141,23 @@ owner checks it on a phone.
 - The website is unchanged.
 - UNVERIFIED until checked on a phone: the sheet's targets, and whether Android reports a share to some apps as
   closed.
+
+## Item 7: the "Update ESSA" screen
+
+- ESSA already stops syncing when the backup was saved by a newer version (the schema floor) or the server refuses
+  this build (the build floor, TODO 154), and says "Reload ESSA to update it". A reload updates the website, not a
+  store app.
+- In the app build, the same stops open a screen, "Update ESSA", with the store's sentence and an "Open Google Play"
+  link to the app's page (`components/AppUpdateScreen.tsx`); "Not now" closes it for this visit and Home's notice
+  stays. Home's notice and Profile's results use the same sentences (`lib/appUpdate.ts`). Nothing else changes:
+  edits stay on the phone until the update.
+- Wording for the owner to approve: "Your backup was saved by a newer version of ESSA, so this phone has stopped
+  syncing. Update ESSA from Google Play. Until then, changes stay on this phone." and "This version of ESSA is out
+  of date, so this phone has stopped syncing. Update ESSA from Google Play. Until then, changes stay on this
+  phone."
+- The link finds nothing until ESSA is on Google Play. The iPhone build will need the App Store's wording and link.
+- Not covered: with backup off nothing syncs, so a copy from a newer version imported from a file isn't caught here.
+- The website is unchanged.
 
 ## §6.5 readiness
 
