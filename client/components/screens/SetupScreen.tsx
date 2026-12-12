@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { LocalFinancials } from "../../lib/localData";
-import { buildEfAdjustmentTx, roundMoney, cycleStartDayOf, settingsEdited } from "../../lib/localData";
+import { buildEfAdjustmentTx, roundMoney, cycleStartDayOf, settingsEdited, earlySalaryFor, notEarlyPatch, fmtDate } from "../../lib/localData";
 import type { computeDashboard } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF } from "./shared";
@@ -215,6 +215,26 @@ export default function SetupScreen({
             <p className="text-[11px] mt-1.5 px-1" style={{ color: T.mute }}>
               On payday, ESSA adds your salary to this balance. It isn&apos;t counted as extra income.
             </p>
+            {/* TODO 171, A, PR 3 (A2; wording drafted for the owner's word): the early salary that's counted, and its undo. */}
+            {(() => {
+              const early = financials.salaryIntoBalanceId ? earlySalaryFor(financials) : null;
+              if (!early) return null;
+              return (
+                <div className="mt-1.5 px-1 flex items-start justify-between gap-2">
+                  <p className="text-[11px]" style={{ color: T.mute }}>
+                    Your salary came early, on {fmtDate(early.day)}. ESSA added it to this balance that day. It counts as income from payday.
+                  </p>
+                  <button
+                    type="button"
+                    className="shrink-0 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg transition-all"
+                    style={{ border: `1px solid ${T.line}`, color: T.mute }}
+                    onClick={() => update(notEarlyPatch(financials, early.key))}
+                  >
+                    Not early
+                  </button>
+                </div>
+              );
+            })()}
             {incomeHistoryDisplay.length > 1 && (
               <div className="mt-3 rounded-xl px-3 py-2.5 space-y-1.5" style={{ background: T.ink, border: `1px solid ${T.line}` }}>
                 <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.mute }}>Income history</p>

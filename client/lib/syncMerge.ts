@@ -827,7 +827,7 @@ const KNOWN_FIELDS = {
   budgetSplitHealedFrom: true, budgetCustomWants: true, customCategories: true, categoryRules: true, wishlist: true,
   recurringModelNoticeSeen: true, syncChoice: true, periodCloses: true, deletedKeys: true, resetAt: true,
   revivedKeys: true, clashRecords: true, transactionClashRecords: true, balanceClashRecords: true, correctionClashRecords: true, trips: true, foreignEntries: true,
-  lbpRateLog: true, salaryIntoBalanceId: true, freedMoneyTo: true, billHintsSetAside: true,
+  lbpRateLog: true, salaryIntoBalanceId: true, salaryArrivals: true, freedMoneyTo: true, billHintsSetAside: true,
 } as const satisfies Record<keyof LocalFinancials, true>;
 
 /**
