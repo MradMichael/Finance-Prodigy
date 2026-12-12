@@ -1,8 +1,8 @@
 // App plan item 5: the encrypted data kept in the app's own storage too, so it survives the web view being cleared.
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   installAppStorageMirror, restoreAppStorage, appStorageSettled, setAppStoragePluginForTests, isMirroredKey,
-  type AppStoragePlugin,
+  afterAppStorage, APP_STORAGE_WAIT_MS, type AppStoragePlugin,
 } from "./appStorage";
 
 /** The app's own storage, in memory; `delayFor` makes chosen writes slow, to catch writes landing out of order. */
@@ -153,5 +153,67 @@ describe("on the website", () => {
     await restoreAppStorage();
     await appStorageSettled();
     expect(s.calls).toEqual([]);
+  });
+});
+
+// Review of 12 Dec (bug 3): Sign out removed the session from the page at once, but its removal from the app's storage
+// only queued. Closing the app before the queue drained let the next start put the session back. Sign out now waits
+// on this before it leaves; with nothing queued (always, on the website) it doesn't wait at all.
+describe("afterAppStorage", () => {
+  it("on the website, runs at once", () => {
+    delete process.env.NEXT_PUBLIC_ESSA_TARGET;
+    let ran = false;
+    afterAppStorage(() => { ran = true; });
+    expect(ran).toBe(true);
+  });
+
+  it("in the app with nothing queued, runs at once", async () => {
+    const s = fakeStore(); setAppStoragePluginForTests(s.plugin);
+    uninstall = installAppStorageMirror();
+    localStorage.setItem("essa_session_v1", "{session}");
+    await appStorageSettled();
+    let ran = false;
+    afterAppStorage(() => { ran = true; });
+    expect(ran).toBe(true);
+  });
+
+  it("runs only once a removal has reached the app's storage", async () => {
+    const s = fakeStore({ delayFor: (_k, v) => (v === null ? 40 : 0) }); setAppStoragePluginForTests(s.plugin);
+    uninstall = installAppStorageMirror();
+    localStorage.setItem("essa_session_v1", "{session}");
+    await appStorageSettled();
+    localStorage.removeItem("essa_session_v1");
+    const seen: boolean[] = [];
+    afterAppStorage(() => { seen.push(s.map.has("essa_session_v1")); });
+    expect(seen).toEqual([]);
+    await appStorageSettled();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(seen).toEqual([false]);
+  });
+
+  it("runs once, after at most APP_STORAGE_WAIT_MS, if the app's storage never answers", async () => {
+    let unstick: () => void = () => {};
+    const stuck: AppStoragePlugin = {
+      async get() { return { value: null }; },
+      async set() {},
+      remove: () => new Promise<void>((r) => { unstick = r; }),
+      async keys() { return { keys: [] }; },
+    };
+    setAppStoragePluginForTests(stuck);
+    uninstall = installAppStorageMirror();
+    vi.useFakeTimers();
+    try {
+      localStorage.setItem("essa_session_v1", "{session}");
+      localStorage.removeItem("essa_session_v1");
+      let runs = 0;
+      afterAppStorage(() => { runs++; });
+      await vi.advanceTimersByTimeAsync(APP_STORAGE_WAIT_MS - 1);
+      expect(runs).toBe(0);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(runs).toBe(1);
+      unstick();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(runs).toBe(1);
+    } finally { unstick(); vi.useRealTimers(); }
   });
 });
