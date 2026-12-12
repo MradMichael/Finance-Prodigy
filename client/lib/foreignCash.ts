@@ -57,11 +57,25 @@ export function buildLiraExchange(
   p: { date: string; paid: number; from: Pool; received: number; to: Pool },
   lbpRate: number,
 ): [StoredTransaction, StoredTransaction] {
+  return buildLedgerExchange({ ...p, paidCurrency: "USD", receivedCurrency: "LBP" }, lbpRate);
+}
+
+/**
+ * 9-N phase 5 (plan "ESSA beyond two currencies": "changing money into a ledger currency is a two-leg
+ * transfer, generalising CUR-06"): money changed between any two of the person's currencies. Out of the
+ * paying pool in the currency paid, into the receiving pool in the currency received, linked as CUR-06's
+ * legs are. Not spending; no sheet; no trip. Each leg is valued at its own day's rate like any row; the
+ * lira leg alone keeps lbpRateAtEntry (withRate). Dollars into lira gives CUR-06's two rows exactly.
+ */
+export function buildLedgerExchange(
+  p: { date: string; paid: number; paidCurrency: Currency; from: Pool; received: number; receivedCurrency: Currency; to: Pool },
+  lbpRate: number,
+): [StoredTransaction, StoredTransaction] {
   const now = new Date().toISOString();
   const linkedPaymentId = uid();
   const date = p.date || todayISO();
   const out: StoredTransaction = {
-    id: uid(), amount: -p.paid, currency: "USD", bucket: "TRANSFER", description: "Exchange to LBP", date, ...poolOf(p.from),
+    id: uid(), amount: -p.paid, currency: "USD", bucket: "TRANSFER", description: "Exchange to LBP" /* RED stub (9-N 5) */, date, ...poolOf(p.from),
     createdAt: now, updatedAt: now, linkedPaymentId, ...withRate("USD", lbpRate),
   };
   const inn: StoredTransaction = {
@@ -69,6 +83,21 @@ export function buildLiraExchange(
     createdAt: now, updatedAt: now, linkedPaymentId, ...withRate("LBP", lbpRate),
   };
   return [out, inn];
+}
+
+/**
+ * 9-N phase 5: what changing money into `code` is. "ledger" when it is one of the person's currencies
+ * (LBP always; USD only once a third currency exists, since dollars are then received from it), "cash"
+ * for any other valid code (a foreign cash exchange row and its sheet, unchanged), null when not a code.
+ */
+export function exchangeKind(ledger: string[], code: string): "ledger" | "cash" | null {
+  void ledger; if (code === "LBP") return "ledger"; // RED stub (9-N 5)
+  return isValidForeignCode(code) ? "cash" : null;
+}
+
+/** 9-N phase 5: the currencies a ledger exchange into `code` can be paid in. Lira: dollars only (CUR-06, unchanged). */
+export function exchangePaidCodes(ledger: string[], code: string): string[] {
+  void ledger; void code; return ["USD"]; // RED stub (9-N 5)
 }
 
 /** Euros changed back: one reimbursement-shaped row (a TRANSFER that gained what was received; category Travel), naming the euros given back. */
