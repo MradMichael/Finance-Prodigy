@@ -70,3 +70,24 @@ describe("the Android project", () => {
     }
   });
 });
+
+describe("the cloud build (.github/workflows/android.yml)", () => {
+  const wf = read("..", ".github", "workflows", "android.yml");
+
+  it("builds the bundled app first, then the Android project from it", () => {
+    const steps = ["npm run build:app", "npx cap sync android", "./gradlew assembleDebug"].map((s) => wf.indexOf(s));
+    expect(steps.every((i) => i > 0)).toBe(true);
+    expect([...steps].sort((a, b) => a - b)).toEqual(steps);
+  });
+
+  it("uses Node 24 (Capacitor's command line refuses older) and Java 21", () => {
+    expect(wf).toMatch(/node-version:\s*24/);
+    expect(wf).toMatch(/java-version:\s*21/);
+  });
+
+  it("only reads the repository and touches no signing key or store", () => {
+    expect(wf).toMatch(/permissions:\s*\n\s*contents:\s*read/);
+    expect(wf).not.toMatch(/secrets\./);
+    expect(wf).not.toMatch(/bundleRelease|upload-google-play|fastlane/i);
+  });
+});
