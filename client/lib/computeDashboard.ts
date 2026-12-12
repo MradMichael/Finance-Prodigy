@@ -529,7 +529,7 @@ export function toDebtInputs(debts: StoredDebt[], lbpRate: number, transactions:
  * figure (`actualBalance ?? startingBalance`), so spending since the check-in
  * didn't reduce "cash & assets".
  */
-export function computeHoldingsByCurrency(data: LocalFinancials, lbpRate: number): { usdAssets: number; lbpAssets: number; holdingsTotalUSD: number } {
+export function computeHoldingsByCurrency(data: LocalFinancials, lbpRate: number): { usdAssets: number; lbpAssets: number; others: { code: string; native: number; usd: number }[]; holdingsTotalUSD: number } {
   // TODO 152, PR B: a tracked balance with no starting figure is left out (its figure would be its spending alone).
   const trackedNative = (b: TrackedBalance) => (isMissing(b.startingBalance) ? 0 : trackedBalanceNowOf(b, data).native);
   const usdAssets = data.assets.filter((a) => a.currency === "USD").reduce((s, a) => s + orZero(a.value), 0)
@@ -539,7 +539,7 @@ export function computeHoldingsByCurrency(data: LocalFinancials, lbpRate: number
     + data.trackedBalances.filter((b) => b.currency === "LBP").reduce((s, b) => s + trackedNative(b), 0)
     + data.goals.filter((g) => g.currency === "LBP").reduce((s, g) => s + goalProgress(g, data), 0);
   const holdingsTotalUSD = toUSDShared(usdAssets, "USD", lbpRate) + toUSDShared(lbpAssets, "LBP", lbpRate);
-  return { usdAssets, lbpAssets, holdingsTotalUSD };
+  return { usdAssets, lbpAssets, others: [], holdingsTotalUSD };
 }
 
 export function computeDashboard(input: LocalFinancials): DashboardPayload {

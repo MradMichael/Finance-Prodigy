@@ -33,7 +33,10 @@ export interface RateLogEntry { from: string; value: number; at?: string }
 /** One currency's rates: the live rate, when it was last edited, the dated log and (LBP only) the older per-cycle history. */
 export interface RateBook {
   live: number;
+  /** When the rate was last checked: an edit or a "still right" confirm. Drives the staleness warning. */
   updatedAt?: string;
+  /** 9-N phase 4a: when the rate was last changed (never by a confirm). Orders a two-device clash on the live rate. */
+  editedAt?: string;
   log: RateLogEntry[];
   history?: CycleHistory;
 }
@@ -64,7 +67,7 @@ const KNOWN: Record<string, Meta> = {
   JPY: { name: "Japanese yen", symbol: "¥", decimals: 0 },
 };
 
-function isIsoCode(code: string): boolean {
+export function isIsoCode(code: string): boolean {
   if (KNOWN[code]) return true;
   try {
     const supported = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.("currency");
@@ -137,4 +140,10 @@ export function rateBoundsFor(code: string): { min: number; max: number } {
   if (code === "USD") return { min: 1, max: 1 };
   if (code === "LBP") return { min: 100, max: 10_000_000 };
   return { min: 0.0001, max: 10_000_000 };
+}
+
+/** 9-N phase 4a: two devices' currency lists and rate books, merged. (stub) */
+export function mergeCurrencyBook(local: LocalFinancials, server: LocalFinancials): Pick<LocalFinancials, "currencies" | "rates"> {
+  void server;
+  return { currencies: local.currencies, rates: local.rates };
 }

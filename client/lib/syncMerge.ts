@@ -37,6 +37,7 @@ import {
 import { stableStringify, tieBreak } from "./canonical";
 import { fingerprint, transactionFingerprint, settingValue, seenOf, SETTING_FIELDS, type SeenMap, type SeenKind } from "./syncSeen";
 import { closeLabelLong } from "./period";
+import { mergeCurrencyBook } from "./currencyBook";
 import type { ClosedEdit } from "./closedEditNotice";
 import type { ResetElsewhere } from "./resetNotice";
 import { settleConcurrentCorrections, type CorrectionClash } from "./concurrentCorrections";
@@ -946,6 +947,7 @@ export function mergeFinancials(localIn: LocalFinancials, serverIn: LocalFinanci
     ...(ruled ? ruled.data : {}),
     ...(cards ? { cards: cards.cards } : {}),
     ...mergeBillHintsSetAside(localIn, serverIn, seen),
+    ...mergeCurrencyBook(localIn, serverIn),
     clashRecords: clashRecords.length ? clashRecords : undefined,
     transactionClashRecords: transactionClashRecords.length ? transactionClashRecords : undefined,
     balanceClashRecords: balanceClashRecords.length ? balanceClashRecords : undefined,

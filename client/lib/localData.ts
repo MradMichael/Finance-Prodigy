@@ -3169,6 +3169,21 @@ export function recordRateEdit(d: LocalFinancials, value: number, now: Date = ne
   return { ...d, lbpRate: value, lbpRateUpdatedAt: at, lbpRateLog, ...settingsEdited(d, ["lbpRate"], at) };
 }
 
+/** 9-N phase 4a: which way round a typed rate is: units per 1 USD, or dollars per 1 unit. */
+export type RateWay = "perUSD" | "usdPer";
+/** 9-N phase 4a (stub). */
+export function ratePerUSDFrom(value: number, way: RateWay): number | null { void value; void way; return null; }
+/** 9-N phase 4a (stub). */
+export function ledgerCodes(d: LocalFinancials): string[] { void d; return ["USD", "LBP"]; }
+/** 9-N phase 4a (stub). */
+export function addCurrencyProblem(d: LocalFinancials, code: string, ratePerUSD: number | null): "code" | "listed" | "rate" | null { void d; void code; void ratePerUSD; return null; }
+/** 9-N phase 4a (stub). */
+export function addCurrency(d: LocalFinancials, code: string, ratePerUSD: number, now: Date = new Date()): LocalFinancials { void code; void ratePerUSD; void now; return d; }
+/** 9-N phase 4a (stub). */
+export function setCurrencyRate(d: LocalFinancials, code: string, ratePerUSD: number, now: Date = new Date()): LocalFinancials { void code; void ratePerUSD; void now; return d; }
+/** 9-N phase 4a (stub). */
+export function confirmCurrencyRate(d: LocalFinancials, code: string, now: Date = new Date()): LocalFinancials { void code; void now; return d; }
+
 /**
  * Rate staleness, phase 1 (owner-approved 2026-11-05): "the rate is still
  * correct". Stamps lbpRateUpdatedAt and nothing else -- the rate, the dated
