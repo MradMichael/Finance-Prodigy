@@ -80,9 +80,12 @@ export default function PrivacyPage() {
             September 2026: no decomposed copy is written any more.</strong> The copies were never shared externally and
             nothing in the app ever read them back.
             {/* LB6: replaces the session 42 caveat once LB6's cleanup has run on production. */}
-            {" "}We have since removed nearly all of them, including every copy that deleting an account couldn&apos;t
-            reach. The few that remain belong to accounts that still have their sync backup, and deleting the account
-            removes them along with it.
+            {" "}We have since removed nearly all of them from our live database, including every copy that deleting an
+            account couldn&apos;t reach. The few that remain belong to accounts that still have their sync backup, and
+            deleting the account removes them along with it.
+            {/* LB6 archive: Neon branch kept 30 days at the owner's choice (12 Dec 2026); delete it on 11 January 2027. */}
+            {" "}Just before that removal we kept a one-off archive of our database. Deleting your account doesn&apos;t
+            reach it; we keep it until 11 January 2027 and then delete it.
           </p>
           <p>
             Separately, Profile → Help improve ESSA is a toggle, <strong style={{ color: T.text }}>on by default but a real opt-out</strong>,
@@ -120,7 +123,8 @@ export default function PrivacyPage() {
             <strong style={{ color: T.text }}>If backup was ever on for your account</strong>, including automatically before 28 September 2026, deleting your account
             also removes that backup copy (and anything derived from it) from our server automatically, on a
             best-effort basis. If you&apos;re offline at the moment you delete, or the server is unreachable, that
-            part won&apos;t complete. Email us and we&apos;ll remove it by hand.
+            part won&apos;t complete. Email us and we&apos;ll remove it by hand. The one-off archive described under
+            Internal analytics isn&apos;t reached by this; it is deleted on 11 January 2027.
           </p>
           <p>
             When you delete an item, or reset all data, ESSA keeps a short record that it was deleted &mdash; its
