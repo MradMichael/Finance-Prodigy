@@ -12,7 +12,7 @@ A local-first personal finance tracker: 50/30/20 (or custom) budget tracking, a 
 
 **The Express + Postgres backend is optional and does one thing today, sync:**
 1. **Sync** (`/api/sync/push` / `/api/sync/pull`) — lets you carry your data to a second device. Push uploads a JSON blob keyed by email; pull downloads it. Protected by a token derived from your account password (see [Security model](#security-model)) — the server never sees your password. **The uploaded blob itself is not client-side-encrypted** the way `localStorage` is — it's stored as plain, readable data (protected by DB access controls + TLS in transit + the sync token instead), because it has to be restorable on a device that doesn't hold this device's key: a second device that joins by pulling your data generates its own independent key, and couldn't read a copy encrypted under the first one. See [`client/app/security/page.tsx`](client/app/security/page.tsx) for the full explanation.
-2. **Analytics warehouse: no longer written.** The star-schema tables (`dim_date`, `dim_category`, `fact_transaction`, etc. — see [`prisma/schema.prisma`](server/prisma/schema.prisma)) and the BI views are still in the schema, but a push doesn't fill them any more (2.4.132; the note in [`server/src/routes/sync.ts`](server/src/routes/sync.ts) says why: the decomposition ran after the push had already answered `ok`, sometimes failed without anyone seeing, and nothing reads the tables). Rows written before that stay until the account is deleted, which still purges them (`deleteAllDataForEmail` in `server/src/lib/normalizeSync.ts`).
+2. **Analytics warehouse: removed (LB6).** The old star-schema tables (`dim_date`, `dim_category`, `fact_transaction`, etc.) and their BI views stopped being filled in 2.4.132, because the decomposition ran after the push had already answered `ok`, sometimes failed without anyone seeing, and nothing read the tables. LB6 removed the code and the schema for them, and the migration `server/prisma/migrations/20261212180000_drop_analytics_warehouse` drops the tables. The backup copy (`user_sync`) is the only table the server keeps.
 
 If you never run the server, the app works fully offline — sign-up, sign-in, and all the screens work purely against `localStorage`.
 
@@ -51,17 +51,16 @@ Finance-Prodigy/
 │   │   └── ThemeContext.tsx           # The 6-theme system (light/dark-aware, per-account persisted)
 │   ├── public/                        # manifest.webmanifest, sw.js, icons — PWA/installable support
 │   └── next.config.js                 # Security headers; its /api rewrite is only the route's fallback
-├── server/                        # Express API — sync (the analytics warehouse is no longer written)
+├── server/                        # Express API — sync
 │   ├── prisma/
-│   │   ├── schema.prisma              # Postgres star schema (Neon or any Postgres host)
-│   │   ├── analytics_views.sql        # BI-facing views (vw_fact_ledger, vw_monthly_bucket, vw_category_variance)
-│   │   └── seed.ts                    # Master calendar, category tree, demo user
+│   │   ├── schema.prisma              # The backup table, user_sync (Neon or any Postgres host)
+│   │   └── migrations/                # Applied by hand with `prisma migrate deploy`
 │   ├── src/
 │   │   ├── index.ts                   # Bootstrap, CORS, helmet, rate limiting, error handling
 │   │   ├── routes/sync.ts             # push / pull / relink / delete
 │   │   ├── routes/auth.ts             # check-email (interim cross-device duplicate-email warning)
 │   │   ├── routes/events.ts           # Analytics event sink — allow-listed event names only
-│   │   └── lib/{normalizeSync,logger}.ts  # Account deletion's purge of old warehouse rows (the decomposition is no longer called) + structured JSON logging
+│   │   └── lib/logger.ts              # Structured JSON logging
 │   └── .env.example
 └── demo/
     └── momentum-planner.jsx           # Standalone interactive planner, no backend — a design reference, not part of the app
@@ -91,7 +90,6 @@ npm install
 cp .env.example .env        # fill in DATABASE_URL + DIRECT_URL — see below
 npx prisma migrate deploy   # applies the existing migrations
 npx prisma generate
-npx prisma db seed          # master calendar + category tree (safe to re-run)
 npm run dev                 # → http://localhost:4000
 ```
 
@@ -131,7 +129,7 @@ On Neon specifically: both URLs come from the same project's Connect panel — `
 
 **Verified against a real cloud database (Neon):**
 - `cd server && npm install && npm run build` (`prisma generate && tsc`) builds clean standalone.
-- `npx prisma migrate dev` + `npx prisma db seed` against a live Neon Postgres project, run twice — the seed is genuinely idempotent (second run: 0 rows inserted, all already existed).
+- `npx prisma migrate dev` against a live Neon Postgres project. (The seed it was run with then filled the analytics warehouse, which LB6 removed along with the seed.)
 - `npm run dev` against Neon's pooled connection, then real `/api/sync/push`, `/pull`, `/relink`, and `DELETE` round trips against it (verified with throwaway test records, cleaned up after).
 - `cd client && npm run build && API_URL=http://localhost:4000 npm start` — the **production** build (not `next dev`) serves correctly and `next.config.js`'s `/api/*` rewrite honors `API_URL` as documented.
 - CORS: the server always responds with the configured `CLIENT_ORIGIN` value in `Access-Control-Allow-Origin`, regardless of the request's actual `Origin` header — this is what makes a browser reject responses to any page that isn't running at `CLIENT_ORIGIN`, even though a non-browser client like `curl` won't visibly enforce that itself.
@@ -152,7 +150,7 @@ On Neon specifically: both URLs come from the same project's Connect panel — `
 - **Passwords** are hashed with PBKDF2-SHA256 (120,000 iterations, random per-account salt) before ever touching `localStorage`.
 - **Sync auth:** push/pull require a bearer token derived from your password (PBKDF2, independent of the encryption key). The server stores only a hash of it — never the token, never your password. The first push for an email registers the hash (trust-on-first-use); every push/pull after that must match.
 - **Password reset re-links sync automatically.** Resetting your password (`/recover`) changes the sync token, which used to leave the server stuck expecting the old one until the `user_sync` row was cleared by hand. A second, independent token derived from your recovery code (`POST /api/sync/relink`) now proves ownership across the reset instead — the old recovery code is exactly what `/recover` already required you to type in. This only works if the account had synced (pushed) at least once before the reset, since that's the only point a recovery token gets registered server-side in the first place; accounts that had never synced simply register fresh on their next push, same as a brand-new account.
-- **Deleting your account also purges the server-side copy.** `DELETE /api/sync` (called automatically from Profile → Delete account) removes the `user_sync` backup row and everything derived from it in the analytics warehouse, not just your local browser data.
+- **Deleting your account also purges the server-side copy.** `DELETE /api/sync` (called automatically from Profile → Delete account) removes the `user_sync` backup row, which is the only copy the server keeps (the old analytics warehouse is removed, LB6), not just your local browser data.
 - **API hardening:** every request body is validated with zod (malformed requests get a 422, not a crash); `/api/sync/*` and `/api/auth/*` are rate-limited; security headers are set via `helmet`; the admin diagnostics page redirects any signed-in user whose own account isn't marked `isAdmin` (and any signed-out visitor) rather than just being link-hidden.
 - **Cross-device signup collisions:** there's no real server-side user registry (see Roadmap below), so `GET /api/auth/check-email` is an interim, narrower check — it can only tell you "this email has synced before," which is enough to warn someone signing up with an email that already has data elsewhere before they invest in an account that'll conflict with it.
 
@@ -173,7 +171,7 @@ npm run test:watch    # watch mode
 npm run test:coverage # with coverage report
 ```
 
-Vitest, covering the money-math engines and security-critical code: `computeDashboard.ts` (health score, budget pace/rollover, debt plan, net worth, balance reconciliation — plus a timezone-isolated companion, `computeDashboard.tz.test.ts`, see below), `debtEngine.ts` (Snowball/Avalanche simulation, likewise split into a `.tz.test.ts` companion), `localData.ts`'s date-math helpers, `printReport.ts` and `statementImport/neoBankAudiParser.ts` (PDF report generation and bank-statement parsing), `crypto.ts`/`auth.ts`/`syncService.ts` (envelope encryption, password hashing, sign-up/in/recovery flows, push/pull), and — via `@testing-library/react` — real component-level tests (`app/admin/page.test.tsx`, `components/screens/StatisticsScreen.test.tsx`) for logic that can't be expressed as a pure function. A `.tz.test.ts` file exists specifically where a test needs `process.env.TZ` changed to reproduce a bug at all: V8/Node caches the resolved timezone per-process and doesn't reliably re-read the env var afterward, so those cases are isolated into their own file (Vitest's default per-file worker) rather than risk corrupting every other date-dependent test in a shared one. No tests on the server side — see [`server/src/lib/normalizeSync.ts`](server/src/lib/normalizeSync.ts)'s fire-and-forget, DB-coupled nature for why that's been the case so far; revisiting whether its pure transform functions specifically are worth testing is an open question, not settled here.
+Vitest, covering the money-math engines and security-critical code: `computeDashboard.ts` (health score, budget pace/rollover, debt plan, net worth, balance reconciliation — plus a timezone-isolated companion, `computeDashboard.tz.test.ts`, see below), `debtEngine.ts` (Snowball/Avalanche simulation, likewise split into a `.tz.test.ts` companion), `localData.ts`'s date-math helpers, `printReport.ts` and `statementImport/neoBankAudiParser.ts` (PDF report generation and bank-statement parsing), `crypto.ts`/`auth.ts`/`syncService.ts` (envelope encryption, password hashing, sign-up/in/recovery flows, push/pull), and — via `@testing-library/react` — real component-level tests (`app/admin/page.test.tsx`, `components/screens/StatisticsScreen.test.tsx`) for logic that can't be expressed as a pure function. A `.tz.test.ts` file exists specifically where a test needs `process.env.TZ` changed to reproduce a bug at all: V8/Node caches the resolved timezone per-process and doesn't reliably re-read the env var afterward, so those cases are isolated into their own file (Vitest's default per-file worker) rather than risk corrupting every other date-dependent test in a shared one. The server has its own Vitest suite (`cd server && npm test`), run in CI.
 
 `tsc --noEmit` and `npm run build` remain the other correctness checks.
 
