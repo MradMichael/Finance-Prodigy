@@ -35,12 +35,32 @@ export function isMirroredKey(key: string): boolean { return key.startsWith("ess
 
 // One queue, so the app's storage gets the writes in the order the page made them.
 let queue: Promise<void> = Promise.resolve();
+let pending = 0;
 function enqueue(step: (p: AppStoragePlugin) => Promise<void>): void {
-  queue = queue.then(async () => { try { await step(await plugin()); } catch { /* the page's copy still holds it */ } });
+  pending++;
+  queue = queue.then(async () => {
+    try { await step(await plugin()); } catch { /* the page's copy still holds it */ } finally { pending--; }
+  });
 }
 
 /** Resolves once every write so far has reached the app's storage (or failed). Delete account waits on it. */
 export function appStorageSettled(): Promise<void> { return queue; }
+
+/** The longest Sign out waits on the app's storage, so a storage that never answers can't keep anyone signed in. */
+export const APP_STORAGE_WAIT_MS = 3000;
+
+/**
+ * Review of 12 Dec: runs `then` once every write so far has reached the app's storage, so that closing the app straight
+ * after can't leave the old value there for the next start to put back (Sign out waits on this). With nothing queued,
+ * which is always so on the website, it runs at once. Never waits more than APP_STORAGE_WAIT_MS; runs exactly once.
+ */
+export function afterAppStorage(then: () => void): void {
+  if (pending === 0) { then(); return; }
+  let done = false;
+  const once = () => { if (done) return; done = true; clearTimeout(timer); then(); };
+  const timer = setTimeout(once, APP_STORAGE_WAIT_MS);
+  void queue.then(once);
+}
 
 let restoring = false;
 
