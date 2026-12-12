@@ -852,6 +852,24 @@ function mergeBillHintsSetAside(local: LocalFinancials, server: LocalFinancials,
   return { billHintsSetAside: tidy([...(l ?? []), ...(s ?? [])]) };
 }
 
+/**
+ * Plan D: the planned categories (`plannedCategories`), one record under the fingerprint rule, as "Not a bill" above:
+ * a side whose list still has the fingerprint this device last synced didn't change it, so the other side's is taken
+ * (an unmarking after a sync holds); when both changed it, or there is no record of the last sync, the union. Absent
+ * from both copies, it stays absent.
+ */
+function mergePlannedCategories(local: LocalFinancials, server: LocalFinancials, seen?: SeenMap | null): Pick<LocalFinancials, "plannedCategories"> {
+  const l = local.plannedCategories, s = server.plannedCategories;
+  if (l === undefined && s === undefined) return {};
+  const tidy = (xs: readonly string[] | undefined) => [...new Set(xs ?? [])].sort();
+  const base = seen?.kinds.plannedCategories?.list;
+  if (base !== undefined) {
+    if (fingerprint(tidy(l)) === base) return { plannedCategories: tidy(s) };
+    if (fingerprint(tidy(s)) === base) return { plannedCategories: tidy(l) };
+  }
+  return { plannedCategories: tidy([...(l ?? []), ...(s ?? [])]) };
+}
+
 /** The top-level fields of a copy that this code doesn't know (travel slice 0). */
 export function unknownFieldsOf(d: LocalFinancials): Record<string, unknown> {
   return Object.fromEntries(Object.entries(d).filter(([k]) => !(k in KNOWN_FIELDS)));
@@ -947,6 +965,7 @@ export function mergeFinancials(localIn: LocalFinancials, serverIn: LocalFinanci
     ...(ruled ? ruled.data : {}),
     ...(cards ? { cards: cards.cards } : {}),
     ...mergeBillHintsSetAside(localIn, serverIn, seen),
+    ...mergePlannedCategories(localIn, serverIn, seen),
     ...mergeCurrencyBook(localIn, serverIn),
     clashRecords: clashRecords.length ? clashRecords : undefined,
     transactionClashRecords: transactionClashRecords.length ? transactionClashRecords : undefined,

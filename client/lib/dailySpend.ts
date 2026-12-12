@@ -1,6 +1,27 @@
-// Plan D (approved by the owner, 2026-12-11): the daily spend page. STUB: red tests first.
-import type { LocalFinancials } from "./localData";
-import type { CycleKey } from "./period";
+// Plan D (approved by the owner, 2026-12-11: "as recommended, 'the month' is the budget period; changing the planned
+// categories re-splits the bars but never the totals"). The page he asked for: the whole period and what he spends
+// each day in US dollars, to see the trend, with payments like university fees kept apart. Derived on every call;
+// the only thing stored is which categories are planned (lib/plannedCategories.ts). The money rule:
+// - spending is the shared rule (`spendingEffect`): Needs and Wants, a change-back netted in its own category.
+//   Savings, income, transfers and debt payments (a row with a debt) are not spending here. Live rows only;
+// - each row at its own day's rate (plan J). A row in a currency with no rate that day is left out and named,
+//   never priced at a guess;
+// - a row in a planned category goes in `planned`, every other one in `dayToDay`. Each day is rounded to the cent
+//   per figure and the total is their sum, so day-to-day + planned = total, every day and for the period;
+// - the 7-day average is of the bars as shown (day-to-day, or both with planned payments included), over the 7 days
+//   ending that day, reaching into the period before; never before the account's first entry (fewer days then);
+//   none for a day still to come;
+// - the pace line: this period's salary x (Needs % + Wants %), its budget for spending, spread evenly over its days;
+//   beside it, the running total of all spending. No salary, no pace;
+// - "the month" is the budget period by the payday log (TODO 171), and each row keeps its day's rate, so a later
+//   payday or rate change moves no past period.
+import {
+  paydayOf, rateOn, toUSDOn, categoryLabel, isCounted, incomeForCycle, budgetPctForMonth, floorCustomSplit, BUDGET_RULES,
+  type CountedTransaction, type LocalFinancials, type StoredTransaction,
+} from "./localData";
+import { cycleBounds, cycleLabel, currentCycleKey, paydayToday, periodNoun, type CycleKey } from "./period";
+import { spendingEffect, categoryKey } from "./spending";
+import { plannedSet } from "./plannedCategories";
 
 export interface PlannedItem { iso: string; label: string; category: string; amount: number }
 export interface DayRow {
@@ -8,8 +29,11 @@ export interface DayRow {
   dayToDay: number;
   planned: number;
   total: number;
+  /** The 7-day average of the bars as shown; null for a day still to come. */
   average7: number | null;
+  /** The running total of all spending to this day; null for a day still to come. */
   cumulative: number | null;
+  /** The budget's pace to this day; null for a day still to come, or with no salary. */
   pace: number | null;
   future: boolean;
   plannedItems: PlannedItem[];
@@ -24,14 +48,145 @@ export interface DailySpend {
   dayToDay: number;
   planned: number;
   total: number;
+  /** This period's budget for spending (salary x (Needs + Wants)); null with no salary. */
   budget: number | null;
   plannedItems: PlannedItem[];
   leftOut: LeftOutRow[];
   notCounted: number;
 }
 
-export const DAILY_TEXT = {} as Record<string, never>;
+/** Every sentence the page shows. Drafted, waiting for the owner. */
+export const DAILY_TEXT = {
+  heading: "Day by day",
+  lead: (noun: string) => `What you spent each day this ${noun}, in US dollars.`,
+  earlier: (noun: string) => `Earlier ${noun}`,
+  later: (noun: string) => `Later ${noun}`,
+  totalLine: (dayToDay: string, planned: string, total: string) => `Day-to-day ${dayToDay} + planned ${planned} = ${total}`,
+  includePlanned: "Show planned payments in the bars",
+  average: "7-day average",
+  paceNow: (pace: string, spent: string) => `By today your budget's pace is ${pace}. You've spent ${spent}.`,
+  pacePast: (noun: string, budget: string, spent: string) => `Your budget for this ${noun} was ${budget}. You spent ${spent}.`,
+  noPace: "Add your salary in Setup to see your budget's pace.",
+  paceChart: "Spending so far against your budget's pace",
+  plannedHeading: "Planned payments",
+  plannedNone: (noun: string) => `No planned payments this ${noun}.`,
+  everyDay: "Every day",
+  colDay: "Day",
+  colDayToDay: "Day-to-day",
+  colPlanned: "Planned",
+  colTotal: "Total",
+  choose: "Which categories are planned payments?",
+  chooseLead: "Big payments you plan for, like rent or university fees, are kept apart so they don't hide the trend. Totals stay the same.",
+  notCounted: "Savings, income, transfers and debt payments aren't counted here.",
+  leftOut: (list: string) => `Left out, with no rate on its day: ${list}.`,
+} as const;
 
-export function dailySpend(_data: LocalFinancials, _key: CycleKey, _now: Date, _opts: { includePlanned?: boolean } = {}): DailySpend {
-  throw new Error("not built");
+const DAY_MS = 24 * 60 * 60 * 1000;
+const pad = (x: number) => String(x).padStart(2, "0");
+const isoOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const toMoney = (c: number) => c / 100;
+const live = (t: StoredTransaction): t is CountedTransaction => t.deletedAt == null && t.purgedAt == null && isCounted(t);
+
+/** A row's dollars at its own day's rate; null when its currency has no rate that day. */
+function usdOf(data: LocalFinancials, t: CountedTransaction, iso: string): number | null {
+  if (t.currency === "LBP") return t.amount / rateOn(data, iso);
+  return toUSDOn(data, t.amount, t.currency, iso);
+}
+
+function budgetOf(data: LocalFinancials, key: CycleKey): number | null {
+  const income = incomeForCycle(data.incomeHistory, key, data.income);
+  if (!(income > 0)) return null;
+  const ruleKey = data.budgetRule ?? "50-30-20";
+  const rule = BUDGET_RULES[ruleKey];
+  const now = ruleKey === "custom"
+    ? floorCustomSplit(data.budgetCustomNeeds ?? 50, data.budgetCustomWants ?? 30)
+    : { needs: rule.needs, wants: rule.wants, savings: rule.savings };
+  const pct = budgetPctForMonth(data.budgetRuleHistory, key, now);
+  return Math.round(income * (pct.needs + pct.wants)) / 100;
+}
+
+export function dailySpend(data: LocalFinancials, key: CycleKey, now: Date, opts: { includePlanned?: boolean } = {}): DailySpend {
+  const payday = paydayOf(data);
+  const { start, end } = cycleBounds(key, payday);
+  const daysInPeriod = Math.round((new Date(end.getFullYear(), end.getMonth(), end.getDate()).getTime() - start.getTime()) / DAY_MS);
+  const isos = Array.from({ length: daysInPeriod }, (_, i) => isoOf(addDays(start, i)));
+  const firstISO = isos[0], endISO = isoOf(end), windowISO = isoOf(addDays(start, -6));
+  const todayISO = isoOf(now);
+  const planned = plannedSet(data);
+
+  // Per day, in cents before rounding: day-to-day and planned.
+  const dtd = new Map<string, number>(), pl = new Map<string, number>();
+  const items = new Map<string, PlannedItem[]>();
+  const leftOut: LeftOutRow[] = [];
+  let notCounted = 0;
+  let firstEntry: string | null = null;
+  for (const t of data.transactions ?? []) {
+    const iso = t.date.slice(0, 10);
+    if (t.deletedAt != null || t.purgedAt != null) continue;
+    if (firstEntry === null || iso < firstEntry) firstEntry = iso;
+    if (iso < windowISO || iso >= endISO) continue;
+    if (!live(t)) { if (iso >= firstISO) notCounted++; continue; }
+    if (t.debtId) continue;
+    const e = spendingEffect(t);
+    if (e == null || e.bucket === "SAVINGS") continue;
+    const usd = usdOf(data, t, iso);
+    if (usd === null) {
+      if (iso >= firstISO) leftOut.push({ description: t.description, currency: t.currency ?? "USD", iso });
+      continue;
+    }
+    const value = usd * e.sign * 100;
+    const cat = categoryKey(t.category);
+    const target = planned.has(cat) ? pl : dtd;
+    target.set(iso, (target.get(iso) ?? 0) + value);
+    if (planned.has(cat) && iso >= firstISO) {
+      const list = items.get(iso) ?? [];
+      const category = categoryLabel(cat, data.customCategories);
+      list.push({ iso, label: (t.description ?? "").trim() || category, category, amount: toMoney(Math.round(value)) });
+      items.set(iso, list);
+    }
+  }
+
+  const centsOn = (iso: string) => {
+    const d = Math.round(dtd.get(iso) ?? 0), p = Math.round(pl.get(iso) ?? 0);
+    return { d, p, bar: opts.includePlanned ? d + p : d };
+  };
+  const budget = budgetOf(data, key);
+  let running = 0, sumD = 0, sumP = 0;
+  const days: DayRow[] = isos.map((iso, i) => {
+    const { d, p } = centsOn(iso);
+    sumD += d; sumP += p; running += d + p;
+    const future = iso > todayISO;
+    let average7: number | null = null;
+    if (!future && firstEntry !== null && firstEntry <= iso) {
+      let sum = 0, count = 0;
+      for (let k = 6; k >= 0; k--) {
+        const back = isoOf(addDays(start, i - k));
+        if (back < firstEntry) continue;
+        sum += centsOn(back).bar; count++;
+      }
+      average7 = Math.round(sum / count) / 100;
+    }
+    return {
+      iso, future,
+      dayToDay: toMoney(d), planned: toMoney(p), total: toMoney(d + p),
+      average7,
+      cumulative: future ? null : toMoney(running),
+      pace: future || budget === null ? null : Math.round((budget * 100 * (i + 1)) / daysInPeriod) / 100,
+      plannedItems: items.get(iso) ?? [],
+    };
+  });
+
+  return {
+    key,
+    label: cycleLabel(key, payday),
+    noun: periodNoun(paydayToday(payday, now)),
+    current: key === currentCycleKey(now, payday),
+    days,
+    dayToDay: toMoney(sumD), planned: toMoney(sumP), total: toMoney(sumD + sumP),
+    budget,
+    plannedItems: days.flatMap((x) => x.plannedItems),
+    leftOut,
+    notCounted,
+  };
 }

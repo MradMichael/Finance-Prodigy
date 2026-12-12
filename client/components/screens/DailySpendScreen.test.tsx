@@ -37,7 +37,7 @@ describe("the daily spend screen", () => {
     show();
     expect(screen.getByRole("heading", { level: 1, name: "Day by day" })).toBeTruthy();
     expect(screen.getByText("Nov 2026")).toBeTruthy();
-    expect(document.body.textContent).toContain("Day-to-day $40 + planned $500 = $540");
+    expect(document.body.textContent).toContain("Day-to-day $40.00 + planned $500.00 = $540.00");
   });
 
   it("lists every day of the period, each figure readable without the chart", () => {
@@ -79,7 +79,7 @@ describe("the daily spend screen", () => {
     expect((screen.getByRole("button", { name: "Later month" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Earlier month" }));
     expect(screen.getByText("Oct 2026")).toBeTruthy();
-    expect(document.body.textContent).toContain("Day-to-day $14 + planned $0 = $14");
+    expect(document.body.textContent).toContain("Day-to-day $14.00 + planned $0.00 = $14.00");
     expect((screen.getByRole("button", { name: "Later month" }) as HTMLButtonElement).disabled).toBe(false);
   });
 

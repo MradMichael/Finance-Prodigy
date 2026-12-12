@@ -77,8 +77,8 @@ describe("DI-01: the stored flag migrated away (v9 -> v10)", () => {
   const out = migrateFinancials(JSON.parse(JSON.stringify(v9)));
 
   it("v9 is carried through to the current version, now 15 (DI-01 took 10; E3 11; the currency list 15)", () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(15); // E3 (2026-12-05) took v11, the clearing at every open v12 (2026-12-07); the payday log's v13 (TODO 171, 2026-12-11); the early salary's v14 (TODO 171, A2); the currency list's v15 (9-N phase 1)
-    expect(out.schemaVersion).toBe(15); // 9-N phase 1 took v15 (the currency list)
+    expect(CURRENT_SCHEMA_VERSION).toBe(16); // E3 (2026-12-05) took v11, the clearing at every open v12 (2026-12-07); the payday log's v13 (TODO 171, 2026-12-11); the early salary's v14 (TODO 171, A2); the currency list's v15 (9-N phase 1); plan D's v16 (the planned categories)
+    expect(out.schemaVersion).toBe(16); // 9-N phase 1 took v15 (the currency list); plan D's v16 (the planned categories)
   });
 
   it("no debt keeps paidOffAt", () => {

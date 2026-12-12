@@ -2,12 +2,13 @@
 // how data is stored bumps it). The step from 15 only raises the version; nothing is moved or added.
 import { describe, it, expect } from "vitest";
 import { CURRENT_SCHEMA_VERSION, DEFAULT_DATA, migrateFinancials, isFromNewerVersion, type LocalFinancials } from "./localData";
+import { withCurrencyBook } from "./currencyBook";
 
 describe("schema 16 (plan D)", () => {
   it("is 16", () => expect(CURRENT_SCHEMA_VERSION).toBe(16));
   it("15 to 16 only raises the version", () => {
     const v15 = { ...DEFAULT_DATA, schemaVersion: 15, income: 1200, billHintsSetAside: ["gym|USD"] } as LocalFinancials;
-    expect(migrateFinancials(v15)).toEqual({ ...v15, schemaVersion: 16 });
+    expect(migrateFinancials(v15)).toEqual({ ...withCurrencyBook(v15), schemaVersion: 16 }); // the currency list is rebuilt at every load, as before
   });
   it("a copy at 16 is not from a newer version; one at 17 is", () => {
     expect(isFromNewerVersion({ ...DEFAULT_DATA, schemaVersion: 16 })).toBe(false);

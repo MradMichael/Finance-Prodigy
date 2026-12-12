@@ -1371,7 +1371,8 @@ export function recordDeletion(
 // at a merge (loadData), which changes stored data.
 // v13 (TODO 171, A, PR 1, 2026-12-11): the payday log. v14 (TODO 171, A, PR 3, A2): the early salary (salaryArrivals).
 // v15 (Phase 9-N, phase 1, 2026-12-12): the currency list and the rates map (lib/currencyBook.ts).
-export const CURRENT_SCHEMA_VERSION = 15;
+// v16 (plan D, 2026-12-12): the planned categories (plannedCategories, lib/plannedCategories.ts).
+export const CURRENT_SCHEMA_VERSION = 16;
 
 // The reference rate a new account starts with, and the fallback used
 // anywhere financials.lbpRate is momentarily absent. Single source of
@@ -1898,6 +1899,9 @@ export const MIGRATIONS: { fromVersion: number; migrate: (d: LocalFinancials) =>
   { fromVersion: 13, migrate: (d) => ({ ...d, schemaVersion: 14 }) },
   // Phase 9-N, phase 1: adds the currency list and rates.LBP. It only adds; every other field is kept.
   { fromVersion: 14, migrate: (d) => ({ ...withCurrencyBook(d), schemaVersion: 15 }) },
+  // Plan D: nothing to move. A copy from before has no planned categories; the version says this copy can hold them, so
+  // an older device takes the newer copy rather than writing over it.
+  { fromVersion: 15, migrate: (d) => ({ ...d, schemaVersion: 16 }) },
 ];
 
 /** TODO 171, v12 -> v13: the payday log's first entry, from 1970-01 (before any data), with the payday as it is. A copy that has a log keeps it. */

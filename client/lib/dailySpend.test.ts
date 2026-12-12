@@ -136,18 +136,24 @@ describe("the daily spend page, plan D", () => {
     expect(p.current).toBe(false);
     expect(p.days).toHaveLength(31);
     expect(p.total).toBe(14);
-    expect(p.days.every((d) => d.cumulative !== null && d.average7 !== null)).toBe(true);
+    expect(p.days.every((d) => d.cumulative !== null)).toBe(true);
+    expect(p.days.filter((d) => d.iso >= "2026-10-28").every((d) => d.average7 !== null)).toBe(true);
+    expect(day(p, "2026-10-27").average7).toBeNull(); // before the account's first entry
     expect(p.days[30].cumulative).toBe(14);
   });
 
   it("past periods don't move: a later payday or a later rate leaves them as they were", () => {
-    const later = data(ROWS, {
+    const rows = [...ROWS, tx({ category: "transport", amount: 895_000, currency: "LBP", date: "2026-10-15" })]; // $10 at 89,500
+    const before = dailySpend(data(rows), OCT, NOW);
+    const later = data(rows, {
       paydayLog: [{ fromKey: "1970-01", day: 1 }, { fromKey: "2026-12", day: 25 }],
-      lbpRateLog: [{ from: "2026-11-20", value: 100_000 }],
+      lbpRate: 100_000, // today's rate is the new one
+      lbpRateLog: [{ from: "2026-10-01", value: 89_500 }, { from: "2026-11-20", value: 100_000 }],
     } as Partial<LocalFinancials>);
-    const q = dailySpend(later, NOV, NOW);
-    expect(q.days.map((d) => d.iso)).toEqual(r.days.map((d) => d.iso));
-    expect(q.days.map((d) => d.total)).toEqual(r.days.map((d) => d.total));
+    const after = dailySpend(later, OCT, NOW);
+    expect(before.total).toBe(24);
+    expect(after.days.map((d) => d.iso)).toEqual(before.days.map((d) => d.iso));
+    expect(after.days.map((d) => d.total)).toEqual(before.days.map((d) => d.total));
   });
 
   it("follows the payday: a 25th payday's period runs 25th to 24th", () => {

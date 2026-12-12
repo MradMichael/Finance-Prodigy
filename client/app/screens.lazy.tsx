@@ -54,8 +54,9 @@ export const BalanceCheckScreen = lazyScreen(() => import("../components/screens
 export const WishlistScreen = lazyScreen(() => import("../components/screens/WishlistScreen"));
 export const StatisticsScreen = lazyScreen(() => import("../components/screens/StatisticsScreen"));
 export const MonthlyReportScreen = lazyScreen(() => import("../components/screens/MonthlyReportScreen"));
+export const DailySpendScreen = lazyScreen(() => import("../components/screens/DailySpendScreen"));
 
-const ALL = [InputPanel, TransactionsScreen, CategoriesScreen, GoalsScreen, DebtsScreen, BudgetScreen, SetupScreen, RecurringScreen, ProjectionsScreen, JourneyScreen, CurrencyScreen, TripsScreen, BalanceCheckScreen, WishlistScreen, StatisticsScreen, MonthlyReportScreen];
+const ALL = [InputPanel, TransactionsScreen, CategoriesScreen, GoalsScreen, DebtsScreen, BudgetScreen, SetupScreen, RecurringScreen, ProjectionsScreen, JourneyScreen, CurrencyScreen, TripsScreen, BalanceCheckScreen, WishlistScreen, StatisticsScreen, MonthlyReportScreen, DailySpendScreen];
 
 /**
  * Fetches every screen's code once; safe to call again (each loads once). Settles even if some can't load
