@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { signOut as endSession } from "../lib/auth";
+import { forgetDeviceUnlock } from "../lib/deviceUnlock";
 import type { LocalFinancials } from "../lib/localData";
 import { isBehind, backUpForSignOut, type BackUpOutcome } from "../lib/signOutBackup";
 import { isSyncRefused } from "../lib/syncRefused";
@@ -80,6 +81,7 @@ export function useSignOut(options: SignOutOptions): { signOut: () => void; dial
     left.current = true;
     next();
     endSession();
+    forgetDeviceUnlock(); // app plan item 3: Sign out means the password next time
     router.push("/sign-in");
   }
 

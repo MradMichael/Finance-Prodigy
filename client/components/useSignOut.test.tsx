@@ -14,6 +14,8 @@ const ROUTER = { push: vi.fn(), replace: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => ROUTER }));
 const signOut = vi.fn();
 vi.mock("../lib/auth", () => ({ signOut: () => signOut() }));
+const forgetUnlock = vi.fn();
+vi.mock("../lib/deviceUnlock", () => ({ forgetDeviceUnlock: () => forgetUnlock() }));
 const behind = vi.fn<(u: string, d: LocalFinancials) => Promise<boolean>>();
 const backUp = vi.fn<(u: string, e: string, d: LocalFinancials) => Promise<BackUpOutcome>>();
 let refused = false;
@@ -86,6 +88,13 @@ describe("nothing to back up: out at once, as before", () => {
     expect(dialog()).toBeNull();
     expect(backUp).not.toHaveBeenCalled();
     expect(behind.mock.calls).toEqual([["u1", DATA]]);
+  });
+  it("switches the phone app's fingerprint unlock off (app plan item 3), and only once signed out", async () => {
+    forgetUnlock.mockReset();
+    behind.mockResolvedValue(false);
+    await ask();
+    expectOut();
+    expect(forgetUnlock).toHaveBeenCalledTimes(1);
   });
   it.each([
     ["no session", { session: null }],

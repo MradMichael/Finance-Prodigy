@@ -1,7 +1,8 @@
 "use client";
 
 import { clearSyncRefused, isSyncRefused } from "./syncRefused";
-import { toB64 as b64, fromB64 as unb64, hasActiveKey, clearEncryptionKey, clearSyncToken, getActiveDek, sealWithDek, openWithDek } from "./crypto";
+import { forgetDeviceUnlockFor } from "./deviceUnlock";
+import { toB64 as b64, fromB64 as unb64, hasActiveKey, clearEncryptionKey, clearSyncToken, getActiveDek, sealWithDek, openWithDek, activateSessionKey, restoreSyncToken } from "./crypto";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ESSA — local auth layer (localStorage, no backend required)
@@ -428,6 +429,7 @@ async function staleDeviceCheck(user: StoredUser, password: string): Promise<{ o
 export async function updateDevicePassword(
   email: string, newPassword: string, previousPassword: string,
 ): Promise<{ ok: true; session: Session } | { ok: false; error: string }> {
+  forgetDeviceUnlockFor(email); // app plan item 3: the password changes, so the phone's saved backup token is stale
   const user = getUsers().find((u) => u.email === email.toLowerCase().trim());
   if (!user || !user.wrappedDekPassword || !user.pwHash.startsWith("pbkdf2:")) return { ok: false, error: "Incorrect password." };
   if (!(await verifyPassword(previousPassword, user.pwHash))) return { ok: false, error: PREVIOUS_PASSWORD_WRONG };
@@ -457,6 +459,7 @@ export async function updateDevicePassword(
 export async function restartDeviceFromServer(
   email: string, newPassword: string,
 ): Promise<{ ok: true; session: Session; recoveryCode?: string } | { ok: false; error: string }> {
+  forgetDeviceUnlockFor(email); // app plan item 3: the password changes, so the phone's saved backup token is stale
   const user = getUsers().find((u) => u.email === email.toLowerCase().trim());
   if (!user) return { ok: false, error: "Incorrect password." };
   const check = await serverAccepts(user.email, newPassword);
@@ -761,6 +764,7 @@ async function recoverFromSync(
 export async function recoverAccount(
   email: string, recoveryCode: string, newPassword: string,
 ): Promise<{ ok: true; session: Session; newRecoveryCode: string } | { ok: false; error: string }> {
+  forgetDeviceUnlockFor(email); // app plan item 3: the password changes, so the phone's saved backup token is stale
   if (newPassword.length < 10) return { ok: false, error: "Password must be at least 10 characters." };
   const user = getUsers().find((u) => u.email === email.toLowerCase().trim());
   if (!user) return recoverFromSync(email, recoveryCode, newPassword);
@@ -832,6 +836,23 @@ export function hasValidSession(): boolean {
   return getSession() !== null && hasActiveKey();
 }
 
+/**
+ * App plan item 3: brings back a session whose data key and backup token the phone kept behind its biometric lock
+ * (lib/deviceUnlock.ts). Only for an account still on this device; false otherwise, with nothing changed.
+ */
+export function restoreUnlockedSession(saved: { userId: string; email: string; dek: string; syncToken: string }): boolean {
+  const user = getUsers().find((u) => u.id === saved.userId && u.email === saved.email);
+  if (!user) return false;
+  let dek: Uint8Array;
+  try { dek = unb64(saved.dek); } catch { return false; }
+  if (dek.length !== 32) return false;
+  const session: Session = { userId: user.id, email: user.email, name: user.name };
+  localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  activateSessionKey(dek);
+  restoreSyncToken(saved.syncToken);
+  return true;
+}
+
 export function signOut(): void {
   localStorage.removeItem(SESSION_KEY);
   // TEST-01 / FB-1b: cleared before this returns. They used to be cleared in
@@ -882,6 +903,8 @@ export function updateProfile(userId: string, name: string): void {
 // than silently losing that information.
 export async function deleteAccount(userId: string): Promise<{ serverCleanupOk: boolean }> {
   const user = getUsers().find((u) => u.id === userId);
+  // App plan item 3: and the phone's saved key for it.
+  if (user) forgetDeviceUnlockFor(user.email);
   putUsers(getUsers().filter((u) => u.id !== userId));
   localStorage.removeItem(SESSION_KEY);
   localStorage.removeItem(`essa_data_${userId}`);
