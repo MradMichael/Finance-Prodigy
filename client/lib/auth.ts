@@ -1,6 +1,7 @@
 "use client";
 
 import { clearSyncRefused, isSyncRefused } from "./syncRefused";
+import { appStorageSettled } from "./appStorage";
 import { forgetDeviceUnlockFor } from "./deviceUnlock";
 import { clearPhoneReminders } from "./phoneReminders";
 import { toB64 as b64, fromB64 as unb64, hasActiveKey, clearEncryptionKey, clearSyncToken, getActiveDek, sealWithDek, openWithDek, activateSessionKey, restoreSyncToken } from "./crypto";
@@ -926,6 +927,8 @@ export async function deleteAccount(userId: string): Promise<{ serverCleanupOk: 
   // App plan item 4: and the phone's reminders, with their switch.
   localStorage.removeItem(`essa_phone_reminders_${userId}`);
   await clearPhoneReminders();
+  // App plan item 5: and the copy in the app's own storage, before this resolves (lib/appStorage.ts).
+  await appStorageSettled();
 
   if (!user) return { serverCleanupOk: true }; // nothing local to have synced in the first place
   try {

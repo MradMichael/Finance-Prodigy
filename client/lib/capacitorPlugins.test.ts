@@ -10,10 +10,20 @@ const hostile = (answers: Record<string, unknown>) => new Proxy({}, {
   },
 });
 vi.mock("@capacitor/local-notifications", () => ({ LocalNotifications: hostile({ requestPermissions: { display: "granted" }, getPending: { notifications: [] } }) }));
+const prefCalls = vi.hoisted(() => [] as string[]);
+vi.mock("@capacitor/preferences", () => ({
+  Preferences: new Proxy({}, {
+    get(_t, k) {
+      if (k === "then") throw new Error('"then()" is not implemented on web');
+      return async () => { prefCalls.push(String(k)); return k === "keys" ? { keys: [] } : {}; };
+    },
+  }),
+}));
 vi.mock("@capgo/capacitor-native-biometric", () => ({ NativeBiometric: hostile({ isAvailable: { isAvailable: true } }) }));
 
 import { setPhoneRemindersOn, clearPhoneReminders } from "./phoneReminders";
 import { canOfferDeviceUnlock } from "./deviceUnlock";
+import { restoreAppStorage, appStorageSettled, installAppStorageMirror } from "./appStorage";
 
 const saved = process.env.NEXT_PUBLIC_ESSA_TARGET;
 beforeEach(() => { localStorage.clear(); process.env.NEXT_PUBLIC_ESSA_TARGET = "app"; });
@@ -26,4 +36,17 @@ it("local notifications load without awaiting the plugin itself", async () => {
 
 it("the biometric plugin loads without awaiting the plugin itself", async () => {
   expect(await canOfferDeviceUnlock()).toBe(true);
+});
+
+it("the app's own storage loads without awaiting the plugin itself", async () => {
+  // A failure there is swallowed (the page's copy still holds everything), so look for the calls reaching it.
+  const undo = installAppStorageMirror();
+  try {
+    localStorage.setItem("essa_data_u1", "ciphertext");
+    await appStorageSettled();
+    await restoreAppStorage();
+    await appStorageSettled();
+  } finally { undo(); }
+  expect(prefCalls).toContain("set");
+  expect(prefCalls).toContain("keys");
 });
