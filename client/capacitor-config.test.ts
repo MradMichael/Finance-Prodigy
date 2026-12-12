@@ -79,6 +79,21 @@ describe("permissions the store app asks for", () => {
   });
 });
 
+describe("files other apps may open (item 6, the share sheet)", () => {
+  const paths = () => read("android", "app", "src", "main", "res", "xml", "file_paths.xml");
+  it("lets the share sheet open only the app cache's exports folder (lib/phoneShare.ts writes there)", () => {
+    expect(paths()).toMatch(/<cache-path\s+name="exports"\s+path="exports\/"\s*\/>/);
+    expect(read("lib", "phoneShare.ts")).toMatch(/const FOLDER = "exports";/);
+  });
+  it("opens nothing else: no shared storage, no whole cache, no app files", () => {
+    const entries = paths().match(/<[a-z-]+-path\b[^>]*>/g) ?? [];
+    expect(entries).toHaveLength(1);
+  });
+  it("names the provider the share plugin looks for (the app id + .fileprovider)", () => {
+    expect(read("android", "app", "src", "main", "AndroidManifest.xml")).toMatch(/android:authorities="\$\{applicationId\}\.fileprovider"/);
+  });
+});
+
 describe("the cloud build (.github/workflows/android.yml)", () => {
   const wf = read("..", ".github", "workflows", "android.yml");
 
