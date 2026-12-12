@@ -52,7 +52,7 @@ owner checks it on a phone.
 - `client/android` is what `npx cap add android` (Capacitor 9.2) makes, committed; the copied pages
   (`app/src/main/assets/public`) and build output stay out of git. `client/capacitor.config.json`: app name ESSA,
   pages from `out` (the app build), served from `https://localhost` (the origin `APP_ORIGINS` lists), no live
-  website, no plain-http content. Android 16 (API 37 here) as target, Android 8 (API 26) as the oldest.
+  website, no plain-http content. Target API 37 (Google Play needs 36 or later for new apps), oldest Android 8 (API 26).
 - **App id `com.mradmichael.essa`** is a proposal: the owner says yes or names another before anything goes to a
   store, because a published app id can't change.
 - Android backup and phone-to-phone copies are off for the app's data (`allowBackup="false"`,
