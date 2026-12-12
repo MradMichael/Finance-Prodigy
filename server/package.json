@@ -14,6 +14,7 @@
     "typecheck:tests": "tsc -p tsconfig.tests.json"
   },
   "prisma": {
+    "seed": "ts-node prisma/seed.ts",
     "schema": "prisma/schema.prisma"
   },
   "dependencies": {

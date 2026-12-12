@@ -11,7 +11,8 @@
  *
  * WHAT THIS CANNOT REPRODUCE (2.4.116), and so no test here claims to:
  * Serializable isolation and its conflicts (P2034) and the P2028 retry;
- * two concurrent requests racing on the unique email; database collation. `$transaction` here runs
+ * two concurrent requests racing on the unique email; real foreign keys
+ * between warehouse tables; database collation. `$transaction` here runs
  * the callback against the same store, one request at a time.
  */
 import { Prisma } from "@prisma/client";
@@ -42,15 +43,23 @@ export interface UserSyncRow {
 }
 export interface Write { op: string; table: string; key: string | number }
 
+const WAREHOUSE = ["factTransaction", "factMonthlySnapshot", "goal", "debt", "budget", "dimAccount"] as const;
+type WarehouseTable = (typeof WAREHOUSE)[number];
+
 class Store {
   userSync = new Map<string, UserSyncRow>();
+  users = new Map<string, { id: number; email: string }>();
+  warehouse: Record<WarehouseTable, { userId: number }[]> = {
+    factTransaction: [], factMonthlySnapshot: [], goal: [], debt: [], budget: [], dimAccount: [],
+  };
   writes: Write[] = [];
   private nextId = 1;
   /** TODO 154: requests held between their read and their write (holdNextRead). */
   holds = new Map<string, { arrived: () => void; gate: Promise<void> }>();
 
   reset() {
-    this.userSync.clear();
+    this.userSync.clear(); this.users.clear();
+    for (const t of WAREHOUSE) this.warehouse[t] = [];
     this.writes = []; this.nextId = 1; this.holds.clear();
   }
 
@@ -76,6 +85,18 @@ class Store {
     this.userSync.set(full.email, full);
     return full;
   }
+  /** Test setup: seed a warehouse user and N rows in each derived table. */
+  seedWarehouse(email: string, rowsPerTable = 2): number {
+    refuseProtected(email);
+    const id = this.nextId++;
+    this.users.set(email, { id, email });
+    for (const t of WAREHOUSE) for (let i = 0; i < rowsPerTable; i++) this.warehouse[t].push({ userId: id });
+    return id;
+  }
+  warehouseRowsFor(userId: number): number {
+    return WAREHOUSE.reduce((n, t) => n + this.warehouse[t].filter((r) => r.userId === userId).length, 0);
+  }
+
   notFound(): never {
     throw new Prisma.PrismaClientKnownRequestError("Record to delete does not exist.", { code: "P2025", clientVersion: "fake" });
   }
@@ -84,6 +105,13 @@ class Store {
     // The fake client's methods are closures handed out on their own; one name for the store they share.
     // eslint-disable-next-line @typescript-eslint/no-this-alias
     const s = this;
+    const deleteMany = (t: WarehouseTable) => async ({ where }: { where: { userId: number } }) => {
+      const before = s.warehouse[t].length;
+      s.warehouse[t] = s.warehouse[t].filter((r) => r.userId !== where.userId);
+      const count = before - s.warehouse[t].length;
+      s.writes.push({ op: "deleteMany", table: t, key: where.userId });
+      return { count };
+    };
     const tx = {
       userSync: {
         findUnique: async ({ where }: { where: { email: string } }) => {
@@ -141,6 +169,22 @@ class Store {
           return existing;
         },
       },
+      user: {
+        findUnique: async ({ where }: { where: { email: string } }) => s.users.get(where.email) ?? null,
+        delete: async ({ where }: { where: { id: number } }) => {
+          const found = [...s.users.values()].find((u) => u.id === where.id);
+          if (!found) s.notFound();
+          s.users.delete(found.email);
+          s.writes.push({ op: "delete", table: "user", key: where.id });
+          return found;
+        },
+      },
+      factTransaction: { deleteMany: deleteMany("factTransaction") },
+      factMonthlySnapshot: { deleteMany: deleteMany("factMonthlySnapshot") },
+      goal: { deleteMany: deleteMany("goal") },
+      debt: { deleteMany: deleteMany("debt") },
+      budget: { deleteMany: deleteMany("budget") },
+      dimAccount: { deleteMany: deleteMany("dimAccount") },
     };
     return {
       ...tx,
