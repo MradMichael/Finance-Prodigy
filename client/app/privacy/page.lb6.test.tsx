@@ -42,4 +42,3 @@ describe("LB6: the unreachable analytics copies are gone", () => {
     expect(text()).toContain("also removes that backup copy (and anything derived from it) from our server automatically");
   });
 });
-});
