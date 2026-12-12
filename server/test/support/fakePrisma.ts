@@ -24,8 +24,8 @@ import { Prisma } from "@prisma/client";
  * server/scripts/purge-example-invalid.mjs (PROTECTED_DOMAINS and
  * PROTECTED_LABELS) -- the owner's constraint, guarded in code there first.
  */
-const PROTECTED_DOMAINS = ["hotmail.com", "outlook.com", "gmail.com", "googlemail.com", "live.com", "msn.com"];
-const PROTECTED_LABELS = ["hotmail.", "outlook.", "gmail.", "googlemail.", "live.", "msn."];
+export const PROTECTED_DOMAINS = ["hotmail.com", "outlook.com", "gmail.com", "googlemail.com", "live.com", "msn.com"];
+export const PROTECTED_LABELS = ["hotmail.", "outlook.", "gmail.", "googlemail.", "live.", "msn."];
 function refuseProtected(email: string): void {
   const domain = String(email).toLowerCase().split("@").pop() ?? "";
   if (PROTECTED_DOMAINS.includes(domain) || PROTECTED_LABELS.some((l) => domain.startsWith(l))) {
