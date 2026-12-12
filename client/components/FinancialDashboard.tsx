@@ -273,7 +273,7 @@ export default function FinancialDashboard({
               Backup is off, so your data is only on this device. Download a copy every couple of weeks to keep one safe.
             </span>
             <button
-              onClick={() => { const s = getSession(); if (s) downloadDataFile(financials, s.userId); setExportDue(false); }}
+              onClick={() => { const s = getSession(); if (s) void downloadDataFile(financials, s.userId); setExportDue(false); }}
               className="text-xs font-semibold px-3 py-1.5 rounded-lg hover:opacity-90 transition-opacity"
               style={{ background: T.brass, color: T.ink }}
             >

@@ -19,10 +19,13 @@ vi.mock("@capacitor/preferences", () => ({
     },
   }),
 }));
+vi.mock("@capacitor/filesystem", () => ({ Filesystem: hostile({ writeFile: { uri: "file:///cache/exports/a.json" } }) }));
+vi.mock("@capacitor/share", () => ({ Share: hostile({ share: { activityType: "drive" } }) }));
 vi.mock("@capgo/capacitor-native-biometric", () => ({ NativeBiometric: hostile({ isAvailable: { isAvailable: true } }) }));
 
 import { setPhoneRemindersOn, clearPhoneReminders } from "./phoneReminders";
 import { canOfferDeviceUnlock } from "./deviceUnlock";
+import { shareFileFromApp } from "./phoneShare";
 import { restoreAppStorage, appStorageSettled, installAppStorageMirror } from "./appStorage";
 
 const saved = process.env.NEXT_PUBLIC_ESSA_TARGET;
@@ -49,4 +52,8 @@ it("the app's own storage loads without awaiting the plugin itself", async () =>
   } finally { undo(); }
   expect(prefCalls).toContain("set");
   expect(prefCalls).toContain("keys");
+});
+
+it("the file and share plugins load without awaiting the plugins themselves", async () => {
+  expect(await shareFileFromApp({ name: "a.json", text: "{}", title: "t" })).toBe("shared");
 });

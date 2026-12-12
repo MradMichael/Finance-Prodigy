@@ -2,6 +2,7 @@
 
 import { clearSyncRefused, isSyncRefused } from "./syncRefused";
 import { appStorageSettled } from "./appStorage";
+import { clearSharedFiles } from "./phoneShare";
 import { forgetDeviceUnlockFor } from "./deviceUnlock";
 import { clearPhoneReminders } from "./phoneReminders";
 import { toB64 as b64, fromB64 as unb64, hasActiveKey, clearEncryptionKey, clearSyncToken, getActiveDek, sealWithDek, openWithDek, activateSessionKey, restoreSyncToken } from "./crypto";
@@ -929,6 +930,8 @@ export async function deleteAccount(userId: string): Promise<{ serverCleanupOk: 
   await clearPhoneReminders();
   // App plan item 5: and the copy in the app's own storage, before this resolves (lib/appStorage.ts).
   await appStorageSettled();
+  // App plan item 6: and any file the share sheet was given, left in the app's cache.
+  await clearSharedFiles();
 
   if (!user) return { serverCleanupOk: true }; // nothing local to have synced in the first place
   try {

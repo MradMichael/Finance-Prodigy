@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- App plan item 6: the share sheet may open only the one file "Download my data" or the report picture writes to
+     the app cache's exports folder (lib/phoneShare.ts). Capacitor's template opened all shared storage and the
+     whole cache. -->
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <external-path name="my_images" path="." />
-    <cache-path name="my_cache_images" path="." />
+    <cache-path name="exports" path="exports/" />
 </paths>

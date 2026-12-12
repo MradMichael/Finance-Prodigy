@@ -1,8 +1,9 @@
-// App plan item 5: Delete account finishes only once the app's own storage has lost the account's data too, so
+// App plan items 5 and 6: Delete account finishes only once the app's own storage has lost the account's data too, so
 // closing the app straight after can't leave a copy there for the next start to put back (lib/appStorage.ts).
 import { it, expect, beforeEach, afterEach } from "vitest";
 import { installAppStorageMirror, setAppStoragePluginForTests, type AppStoragePlugin } from "./appStorage";
 import { deleteAccount } from "./auth";
+import { setSharePluginsForTests } from "./phoneShare";
 
 const kept = new Map<string, string>();
 const slow: AppStoragePlugin = {
@@ -29,4 +30,14 @@ it("Delete account waits for the app's storage to drop the account's records", a
   await deleteAccount("u1");
   expect(kept.has("essa_data_u1")).toBe(false);
   expect(JSON.parse(kept.get("essa_users_v1") ?? "[]")).toEqual([]);
+});
+
+it("Delete account removes a file left in the app's cache by the share sheet (item 6)", async () => {
+  const removed: string[] = [];
+  setSharePluginsForTests({
+    writeFile: async () => ({ uri: "" }), share: async () => ({}),
+    rmdir: async (o) => { removed.push(o.path); },
+  });
+  try { await deleteAccount("u1"); } finally { setSharePluginsForTests(null); }
+  expect(removed).toEqual(["exports"]);
 });
