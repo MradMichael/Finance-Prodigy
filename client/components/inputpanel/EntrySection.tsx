@@ -6,7 +6,7 @@
 import type { Payday } from "../../lib/period";
 import { useState, useEffect, useMemo, useRef } from "react";
 import type { LocalFinancials, Currency, PaymentMethod, StoredCard, StoredTransaction, BudgetRuleKey } from "../../lib/localData";
-import { uid, todayISO, BUDGET_RULES, withRate, looksRecurring, buildQuickRecurring, quickRecurringStart, matchCategoryRule, roundMoney, moneyMaxFor, MONEY_MAX_USD, cardRef, edited, saveCard as storeCard, toUSDOn, lbpRateOf, buildNewDebt, earlySalaryPatch, fmtDate } from "../../lib/localData";
+import { uid, todayISO, BUDGET_RULES, withRate, looksRecurring, buildQuickRecurring, quickRecurringStart, matchCategoryRule, roundMoney, moneyMaxFor, MONEY_MAX_USD, cardRef, edited, saveCard as storeCard, toUSDOn, lbpRateOf, ledgerCodes, liveRateFor, buildNewDebt, earlySalaryPatch, fmtDate } from "../../lib/localData";
 import type { Session } from "../../lib/auth";
 import type { computeDashboard } from "../../lib/computeDashboard";
 import type { periodNoun } from "../../lib/period";
@@ -16,7 +16,7 @@ import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY
 import { fmtCur } from "../screens/shared";
 import CategoryOptions from "../form/CategoryOptions";
 import RateAgeChip from "../RateAgeChip";
-import { looksLikeMistypedLbp, entryDescription } from "../../lib/entryGuards";
+import { looksLikeMistypedLbp, looksLikeMistypedIn, entryDescription } from "../../lib/entryGuards";
 import { looksBorrowedOrPaidBack } from "../../lib/notIncome";
 import { borrowedForPick, NEW_DEBT } from "../../lib/borrowedFor";
 import type { LbpAbout } from "../LbpMistypeDialog";
@@ -28,11 +28,12 @@ import { NotCountedLine } from "../MissingLines";
  * was logged with on this device. A preference kept in this browser only: never in the account's data,
  * never synced. Anything unreadable, or a card that's gone, falls back to the form's defaults.
  */
-function rememberedEntry(userId: string | undefined, cards: StoredCard[]): { currency: Currency; paymentMethod: PaymentMethod; cardId: string | null } | null {
+function rememberedEntry(userId: string | undefined, cards: StoredCard[], codes: readonly string[]): { currency: Currency; paymentMethod: PaymentMethod; cardId: string | null } | null {
   if (!userId) return null;
   try {
     const v = JSON.parse(localStorage.getItem(`essa_entry_last_${userId}`) ?? "null");
-    if (!v || (v.currency !== "USD" && v.currency !== "LBP") || !["cash", "card", "other"].includes(v.paymentMethod)) return null;
+    // 9-N phase 4b: any of the account's currencies (it was USD or LBP only); one no longer listed falls back.
+    if (!v || typeof v.currency !== "string" || !codes.includes(v.currency) || !["cash", "card", "other"].includes(v.paymentMethod)) return null;
     const cardOk = v.paymentMethod === "card" && typeof v.cardId === "string" && cards.some((c) => c.id === v.cardId);
     return { currency: v.currency, paymentMethod: v.paymentMethod === "card" && !cardOk ? "cash" : v.paymentMethod, cardId: cardOk ? v.cardId : null };
   } catch { return null; }
@@ -48,7 +49,7 @@ function rememberEntry(userId: string | undefined, e: { currency: Currency; paym
 /** Log an entry: its form's state. InputPanel calls this, so the state lives there and what is typed survives closing the section, as before the move. */
 export function useEntryForm(session: Session | undefined, financials: LocalFinancials) {
   // Transaction form
-  const [remembered] = useState(() => rememberedEntry(session?.userId, financials.cards ?? []));
+  const [remembered] = useState(() => rememberedEntry(session?.userId, financials.cards ?? [], ledgerCodes(financials)));
   const [txAmt,    setTxAmt]    = useState("");
   // null: no type picked. Only after an Income or a Transfer was saved (TODO 140, owner, session 69's follow-ups): the next
   // entry waits until one is tapped. Never stored.
@@ -102,7 +103,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
   cards: StoredCard[];
   saveCard: (type: StoredCard["type"], last4: string) => StoredCard | null;
   showToast: (msg: string) => void;
-  setLbpConfirm: (v: { amount: number; proceed: () => void; about?: LbpAbout } | null) => void;
+  setLbpConfirm: (v: { amount: number; proceed: () => void; about?: LbpAbout; currency?: string } | null) => void;
   TX_BUCKETS: { value: TxBucket; label: string; icon: string; color: string }[];
   activeTx: StoredTransaction[];
   noun: ReturnType<typeof periodNoun>;
@@ -145,8 +146,8 @@ export default function EntrySection({ financials, dashData, session, update, lb
   function addTransaction() {
     const amt = parseAmount(txAmt);
     if (!amt || amt <= 0 || !txBucket) return;
-    if (looksLikeMistypedLbp(amt, txCurrency)) {
-      setLbpConfirm({ amount: amt, about: lbpAbout, proceed: commitTransaction });
+    if (looksLikeMistypedIn(financials, amt, txCurrency)) { // 9-N phase 4b: against the entry's own currency's rate
+      setLbpConfirm({ amount: amt, about: lbpAbout, currency: txCurrency, proceed: commitTransaction });
       return;
     }
     commitTransaction();
@@ -286,7 +287,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
               value={txAmt}
               onChange={setTxAmt}
               placeholder="0"
-              max={moneyMaxFor(txCurrency, lbpRate)}
+              max={moneyMaxFor(txCurrency, lbpRate, financials.rates)}
             />
           </div>
           <div>
@@ -543,7 +544,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
                 {/* Blank = full transaction amount -- only needed to type
                     something here for a PARTIAL EF contribution. */}
                 {txAddToEF && (
-                  <MoneyInput value={txEfAmt} onChange={setTxEfAmt} placeholder={`Full amount (${txAmt || "0"})`} max={moneyMaxFor(txCurrency, lbpRate)} />
+                  <MoneyInput value={txEfAmt} onChange={setTxEfAmt} placeholder={`Full amount (${txAmt || "0"})`} max={moneyMaxFor(txCurrency, lbpRate, financials.rates)} />
                 )}
               </>
             ) : (
@@ -586,7 +587,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
               represent only PART of this payment coming from EF (2.4.27's
               exact case: $300 of a $325 payment). */}
           {txFromEF && (
-            <MoneyInput value={txEfAmt} onChange={setTxEfAmt} placeholder={`Full amount (${txAmt || "0"})`} max={moneyMaxFor(txCurrency, lbpRate)} />
+            <MoneyInput value={txEfAmt} onChange={setTxEfAmt} placeholder={`Full amount (${txAmt || "0"})`} max={moneyMaxFor(txCurrency, lbpRate, financials.rates)} />
           )}
         </>
       )}
@@ -618,8 +619,12 @@ export default function EntrySection({ financials, dashData, session, update, lb
       {!txSplitMode && (
         <div>
           <Label>Currency</Label>
-          <CurrencyToggle value={txCurrency} onChange={setTxCurrency} />
+          <CurrencyToggle value={txCurrency} onChange={setTxCurrency} codes={ledgerCodes(financials)} />
           {txCurrency === "LBP" && <RateAgeChip updatedAt={financials.lbpRateUpdatedAt} rate={lbpRate} />}
+          {/* 9-N phase 4b: a third currency's rate, when it is getting old, as the lira one. */}
+          {txCurrency !== "LBP" && txCurrency !== "USD" && liveRateFor(financials, txCurrency) !== null && (
+            <RateAgeChip updatedAt={financials.rates?.[txCurrency]?.updatedAt} rate={liveRateFor(financials, txCurrency)!} currency={txCurrency} />
+          )}
         </div>
       )}
 
@@ -747,8 +752,8 @@ export default function EntrySection({ financials, dashData, session, update, lb
         color={T.jade}
         disabled={!txBucket || (txSplitMode ? !((parseAmount(txSplitUSD) ?? 0) > 0 && (parseAmount(txSplitLBP) ?? 0) > 0) : !((parseAmount(txAmt) ?? 0) > 0))
           // TODO 152, PR C (M9): off while a box is past its limit, until it's left and cut.
-          || (txSplitMode ? overLimit(txSplitUSD, MONEY_MAX_USD) || overLimit(txSplitLBP, moneyMaxFor("LBP", lbpRate)) : overLimit(txAmt, moneyMaxFor(txCurrency, lbpRate)))
-          || ((txAddToEF || txFromEF) && overLimit(txEfAmt, moneyMaxFor(txCurrency, lbpRate)))}
+          || (txSplitMode ? overLimit(txSplitUSD, MONEY_MAX_USD) || overLimit(txSplitLBP, moneyMaxFor("LBP", lbpRate)) : overLimit(txAmt, moneyMaxFor(txCurrency, lbpRate, financials.rates)))
+          || ((txAddToEF || txFromEF) && overLimit(txEfAmt, moneyMaxFor(txCurrency, lbpRate, financials.rates)))}
       >
         + Add entry
       </PrimaryBtn>

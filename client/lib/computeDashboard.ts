@@ -1,11 +1,12 @@
 import { spentByBucket, spendingEffect, totalSpent } from "./spending";
 import type { LocalFinancials, BudgetRuleKey, StoredDebt, StoredTransaction, StoredRecurring, TrackedBalance, Currency, PeriodCloseAcknowledgement, CountedTransaction } from "./localData";
 import { goalProgress, goalAchievement, goalPercent, acknowledgementFor, historizedRecurringContribution, nextConfirmTarget, BUDGET_RULES, paydayOf, salaryDayFor, incomeForCycle, makeToUSDForMonth, makeToUSDOn, makeToUSDLive, fromUSDOn, liveRateFor, budgetPctForMonth, toUSD as toUSDShared, floorCustomSplit, derivedEfBalance, derivedDebtBalance, activeTransactions, countedTransactions, parseLocalDate, isRecurringActive, movesTrackedBalance, lbpRateOf, rateOn } from "./localData";
-import { paydayToday, currentCycleKey, isInCycle, calendarKeyForDate, transactionsInCycle, cycleProgress, cycleBounds, cycleKeyMinus, cycleKeyForISO, periodNoun, cycleLabel, type CycleKey, type CalendarKey, type CalendarHistory, type Payday } from "./period";
+import { paydayToday, currentCycleKey, calendarKeyForDate, transactionsInCycle, cycleProgress, cycleBounds, cycleKeyMinus, cycleKeyForISO, periodNoun, cycleLabel, type CycleKey, type CalendarKey, type CalendarHistory } from "./period";
 import { simulateDebtPayoff, type DebtInput } from "./debtEngine";
 import { calendarDayOf, dayStart } from "./calendarDay";
 import { rateAge } from "./rateAge";
 import { currencyMeta } from "./currencyBook";
+export { computeSpendByCurrency } from "./spendByCurrency"; // 9-N phase 4b: its own file, so this one keeps one pass over the rows per period
 import { orZero, isMissing } from "./amount";
 import { achievedWhenFrom, type GoalAchievedWhen } from "./goalAchieved";
 import { debtBalanceMissing, debtTermsMissing, goalMissing, goalSavedMissing, holdingsNotCounted } from "./missing";
@@ -553,14 +554,6 @@ export function computeHoldingsByCurrency(data: LocalFinancials, lbpRate: number
   return { usdAssets, lbpAssets, others, holdingsTotalUSD };
 }
 
-/**
- * 9-N phase 4b: "Spend by currency" on the Currency screen. This cycle's spending (the shared rule: lib/spending.ts) and
- * active recurring items, each currency in its own units, as the screen counted dollars and lira. Each other currency
- * spent in, in the order first met, also in dollars at today's rate; one with no rate is left out, as holdings leave it.
- */
-export function computeSpendByCurrency(data: LocalFinancials, ym: CycleKey, now: Date, startDay: Payday): { usd: number; lbp: number; others: { code: string; native: number; usd: number }[] } {
-  void data; void ym; void now; void startDay; void isInCycle; return { usd: 0, lbp: 0, others: [] }; // RED stub (9-N 4b)
-}
 
 export function computeDashboard(input: LocalFinancials): DashboardPayload {
   // Normalize arrays so partial objects from sync/patch never crash.

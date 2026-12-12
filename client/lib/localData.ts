@@ -3061,7 +3061,8 @@ const usableRate = (r: unknown): number | null => (typeof r === "number" && r > 
  * Asked by "looks like your salary" (T1). USD and LBP give exactly the old amount and amount ÷ lbpRate.
  */
 export function entryAmountUSDToday(d: { lbpRate?: number | null; rates?: LocalFinancials["rates"] }, amount: number, currency: string): number | null {
-  return currency === "LBP" ? amount / lbpRateOf(d) : amount; // RED stub (9-N 4b): replaced in the next commit
+  const live = liveRateFor(d, currency);
+  return live === null ? null : amount / live;
 }
 
 /** 9-N: a currency's live rate (units per 1 USD), or null when it has none. */

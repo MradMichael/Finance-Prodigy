@@ -18,13 +18,14 @@ import { fmtCur } from "./screens/shared";
  * Says "last checked", not "this entry uses": a backdated entry is priced at
  * its own day's rate (rateOn), which need not be today's.
  */
-export default function RateAgeChip({ updatedAt, rate }: { updatedAt?: string; rate: number }) {
+// 9-N phase 4b: `currency` (LBP when not given) for a third currency's rate, "Rate 0.92 EUR per $1" (wording DRAFT).
+export default function RateAgeChip({ updatedAt, rate, currency = "LBP" }: { updatedAt?: string; rate: number; currency?: string }) {
   const T = useTheme();
   const age = rateAge(updatedAt);
   if (!age || age.level === "fresh") return null;
   return (
     <p data-level={age.level} className="text-[11px] mt-1.5 px-1 font-medium" style={{ color: age.level === "stale" ? T.coral : T.brass }}>
-      Rate {fmtCur(rate, "LBP")} per $1, last checked {age.ageDays} days ago.
+      Rate {currency === "LBP" ? fmtCur(rate, "LBP") : `${rate.toLocaleString("en-US", { maximumFractionDigits: 6 })} ${currency}`} per $1, last checked {age.ageDays} days ago.
     </p>
   );
 }

@@ -28,7 +28,7 @@ export function logAgainEntry(t: StoredTransaction, cards: StoredCard[]): LogAga
   const paymentMethod: PaymentMethod = method === "card" && !card.cardId ? "cash" : method;
   return {
     amount: String(Math.round(t.amount * 100) / 100), // bare, as the amount box holds it: it adds the separators itself
-    currency: t.currency === "LBP" ? "LBP" : "USD",
+    currency: t.currency ?? "USD", // 9-N phase 4b: any currency the row is in (it was USD for all but LBP)
     bucket: t.bucket,
     category: t.category ?? "",
     description: t.description,

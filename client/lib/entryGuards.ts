@@ -1,4 +1,4 @@
-import { type LocalFinancials } from "./localData";
+import { liveRateFor, type LocalFinancials } from "./localData";
 
 // Checks run on an amount before it is stored (session 42, owner-approved).
 
@@ -51,5 +51,5 @@ export function looksLikeMistyped(amount: number, currency: string, ratePerUSD: 
  * path asks now. LBP exactly as looksLikeMistypedLbp; USD and a currency under 1,000 per dollar never.
  */
 export function looksLikeMistypedIn(d: Pick<LocalFinancials, "lbpRate" | "rates">, amount: number, currency: string): boolean {
-  void d; return looksLikeMistypedLbp(amount, currency); // RED stub (9-N 4b)
+  return looksLikeMistyped(amount, currency, currency === "LBP" ? null : liveRateFor(d, currency));
 }
