@@ -8,7 +8,7 @@ import { type CalendarDay, asCalendarDay, storedDay, calendarDayOf, todayCalenda
 export type { CycleKey, CalendarKey, CycleHistory, CalendarHistory, PaydayEntry, Payday } from "./period";
 import type { StoredTrip } from "./trips";
 import { parseAmount, orZero, isMissing } from "./amount";
-import { defaultCurrencies, withCurrencyBook, type CurrencyEntry, type RateBook } from "./currencyBook";
+import { defaultCurrencies, withCurrencyBook, currencyMeta, type CurrencyEntry, type RateBook } from "./currencyBook";
 import { debtBalanceMissing, goalMissing, goalSavedMissing } from "./missing";
 
 export type Currency = "USD" | "LBP";
@@ -1541,8 +1541,12 @@ export function closeEndInstant(close: Pick<PeriodClose, "rangeEnd" | "cycleKey"
   return new Date(new Date(y, m - 1, day).getTime() - 1).toISOString();
 }
 
-export function moneyMaxFor(currency: Currency | undefined, lbpRate: number): number {
-  return currency === "LBP" ? MONEY_MAX_USD * rateOrDefault(lbpRate) : MONEY_MAX_USD;
+export function moneyMaxFor(currency: string | undefined, lbpRate: number, rates?: LocalFinancials["rates"]): number {
+  // 9-N phase 3: $100,000,000 in the currency's own units, at its live rate. USD and LBP exactly as before; a
+  // currency with no rate (or `rates` not passed) keeps the dollar figure, never LBP's.
+  if (currency === "LBP") return MONEY_MAX_USD * rateOrDefault(lbpRate);
+  if (!currency || currency === "USD") return MONEY_MAX_USD;
+  return MONEY_MAX_USD * (liveRateFor({ rates }, currency) ?? 1);
 }
 
 export const DEFAULT_DATA: LocalFinancials = {
@@ -3094,6 +3098,36 @@ export function convertOn(d: LocalFinancials, amount: number, from: string | und
   return usd === null ? null : fromUSDOn(d, usd, b, day);
 }
 
+/**
+ * 9-N phase 3: what an account counted at a period close is worth in USD. USD as is; LBP at the close's own lira rate
+ * (lbpRateAtClose, the closing period's: 2.4.134), exactly as toUSD gave; any other currency at its rate on the closing
+ * period's last day, for the same reason (a late close states what was held at the period's end). null when that
+ * currency had no rate then: the close can't count it. Each account in its own currency, with ratesAtClose kept
+ * beside lbpRateAtClose, is phase 6.
+ */
+export function toUSDAtClose(d: LocalFinancials, amount: number, code: string | undefined, closingKey: CycleKey, lbpRateAtClose: number): number | null {
+  const c = code ?? "USD";
+  if (c === "USD") return amount;
+  if (c === "LBP") return toUSD(amount, "LBP", lbpRateAtClose);
+  const end = cycleBounds(closingKey, paydayOf(d)).end;
+  return toUSDOn(d, amount, c, isoLocalDay(new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1)));
+}
+
+/**
+ * 9-N phase 3: a statement's dollar closing balance in a tracked balance's own currency, at the statement day's rate.
+ * USD as is; LBP in whole lira at rateOn, exactly as ImportStatement did (CUR-02); any other currency to its own
+ * decimals. null when that currency had no rate that day: the balance isn't re-anchored.
+ */
+export function statementBalanceIn(d: LocalFinancials, usd: number, code: string | undefined, day: string): number | null {
+  const c = code ?? "USD";
+  if (c === "USD") return usd;
+  if (c === "LBP") return Math.round(usd * rateOn(d, day));
+  const v = fromUSDOn(d, usd, c, day);
+  if (v === null) return null;
+  const f = 10 ** currencyMeta(c).decimals;
+  return Math.round(v * f) / f;
+}
+
 /** 9-N: the currencies among `codes` with no rate on `day`, each once, in the order first met, to name where they're left out. */
 export function missingRateCodes(d: LocalFinancials, codes: readonly (string | undefined)[], day: string): string[] {
   const out: string[] = [];
@@ -3103,11 +3137,10 @@ export function missingRateCodes(d: LocalFinancials, codes: readonly (string | u
 
 /** Plan J: an amount in USD at the rate in effect on its own day (`toUSD`'s guards, `rateOn`'s rate). */
 /** Session 24, item 3: an amount in one currency, in another, at the rate on its own day (plan J). */
-export function inCurrencyOn(d: LocalFinancials, amount: number, from: Currency | undefined, to: Currency | undefined, day: string): number {
-  const a = from ?? "USD", b = to ?? "USD";
-  if (a === b) return amount;
-  const rate = rateOn(d, day);
-  return a === "LBP" ? amount / rate : amount * rate;
+export function inCurrencyOn(d: LocalFinancials, amount: number, from: string | undefined, to: string | undefined, day: string): number {
+  // 9-N phase 3: any pair through USD at the day's rates (convertOn). USD and LBP give exactly the old amount / rate
+  // and amount * rate. A pair with a currency that has no rate that day is left out (0), never priced at 89,500.
+  return convertOn(d, amount, from, to, day) ?? 0;
 }
 
 export function makeToUSDOn(d: LocalFinancials): (amount: number, currency: string | undefined, day: string) => number {
@@ -4179,9 +4212,14 @@ export function applyGoalContribution(
 export function contributionToGoal(t: CountedTransaction, g: StoredGoal, d: LocalFinancials): number {
   if (t.goalAmount != null) return t.goalAmount;
   if (t.currency === g.currency) return t.amount;
-  // Plan J: its stored rate as before, else the rate on its own day (it was its cycle's).
-  const rate = t.lbpRateAtEntry ?? rateOn(d, t.date);
-  return g.currency === "LBP" ? t.amount * rate : t.amount / rate;
+  // Plan J: an LBP leg at the row's stored rate as before, else the rate on its own day (it was its cycle's). 9-N
+  // phase 3: through USD, so any other leg reads its own currency's rate on the row's day; USD and LBP give exactly
+  // the old t.amount / rate and t.amount * rate. A leg with no rate that day counts 0.
+  const lbp = t.lbpRateAtEntry ?? rateOn(d, t.date);
+  const usd = t.currency === "LBP" ? t.amount / lbp : toUSDOn(d, t.amount, t.currency, t.date);
+  if (usd === null) return 0;
+  if (g.currency === "LBP") return usd * lbp;
+  return fromUSDOn(d, usd, g.currency, t.date) ?? 0;
 }
 
 /**
