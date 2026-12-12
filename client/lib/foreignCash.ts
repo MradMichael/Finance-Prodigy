@@ -75,12 +75,12 @@ export function buildLedgerExchange(
   const linkedPaymentId = uid();
   const date = p.date || todayISO();
   const out: StoredTransaction = {
-    id: uid(), amount: -p.paid, currency: "USD", bucket: "TRANSFER", description: "Exchange to LBP" /* RED stub (9-N 5) */, date, ...poolOf(p.from),
-    createdAt: now, updatedAt: now, linkedPaymentId, ...withRate("USD", lbpRate),
+    id: uid(), amount: -p.paid, currency: p.paidCurrency, bucket: "TRANSFER", description: `Exchange to ${p.receivedCurrency}`, date, ...poolOf(p.from),
+    createdAt: now, updatedAt: now, linkedPaymentId, ...withRate(p.paidCurrency, lbpRate),
   };
   const inn: StoredTransaction = {
-    id: uid(), amount: p.received, currency: "LBP", bucket: "TRANSFER", description: "Exchange from USD", date, ...poolOf(p.to),
-    createdAt: now, updatedAt: now, linkedPaymentId, ...withRate("LBP", lbpRate),
+    id: uid(), amount: p.received, currency: p.receivedCurrency, bucket: "TRANSFER", description: `Exchange from ${p.paidCurrency}`, date, ...poolOf(p.to),
+    createdAt: now, updatedAt: now, linkedPaymentId, ...withRate(p.receivedCurrency, lbpRate),
   };
   return [out, inn];
 }
@@ -91,13 +91,13 @@ export function buildLedgerExchange(
  * for any other valid code (a foreign cash exchange row and its sheet, unchanged), null when not a code.
  */
 export function exchangeKind(ledger: string[], code: string): "ledger" | "cash" | null {
-  void ledger; if (code === "LBP") return "ledger"; // RED stub (9-N 5)
+  if (code === "LBP" || (ledger.includes(code) && (code !== "USD" || ledger.length > 2))) return "ledger";
   return isValidForeignCode(code) ? "cash" : null;
 }
 
 /** 9-N phase 5: the currencies a ledger exchange into `code` can be paid in. Lira: dollars only (CUR-06, unchanged). */
 export function exchangePaidCodes(ledger: string[], code: string): string[] {
-  void ledger; void code; return ["USD"]; // RED stub (9-N 5)
+  return code === "LBP" ? ["USD"] : ledger.filter((c) => c !== code);
 }
 
 /** Euros changed back: one reimbursement-shaped row (a TRANSFER that gained what was received; category Travel), naming the euros given back. */
