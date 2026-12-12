@@ -37,11 +37,12 @@ export interface SeenMap { v: 1; kinds: Partial<Record<SeenKind, Record<string, 
 
 /** The fields each setting consists of; one setting is one key. */
 export const SETTING_FIELDS: Record<SettingKey, readonly (keyof LocalFinancials)[]> = {
-  income: ["income", "salaryIntoBalanceId", "salaryArrivals"], // T2 (session 33): where the salary is paid, merged and stamped with it; A2: the early salary too
+  income: ["income", "salaryIntoBalanceId"], // T2 (session 33): where the salary is paid, merged and stamped with it
   lbpRate: ["lbpRate", "lbpRateUpdatedAt"],
   budget: ["budgetRule", "budgetCustomNeeds", "budgetCustomWants", "budgetSplitHealedAt", "budgetSplitHealedFrom", "freedMoneyTo"], // P3-B (held)
   payday: ["cycleStartDay", "cycleStartDayChangedAt", "paydayLog"], // TODO 171: the log travels with the payday
   efTarget: ["emergencyFundTargetMonths"],
+  earlySalary: ["salaryArrivals"], // A2; review of 12 Dec: apart from the income, so neither overwrites the other
 };
 
 /**
