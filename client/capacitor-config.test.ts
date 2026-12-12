@@ -71,6 +71,14 @@ describe("the Android project", () => {
   });
 });
 
+describe("permissions the store app asks for", () => {
+  it("doesn't take the exact-alarm permission local notifications declares (Play keeps it for alarm and calendar apps; a 9 AM reminder needn't be exact)", () => {
+    const manifest = read("android", "app", "src", "main", "AndroidManifest.xml");
+    expect(manifest).toMatch(/xmlns:tools="http:\/\/schemas.android.com\/tools"/);
+    expect(manifest).toMatch(/<uses-permission\s+android:name="android.permission.SCHEDULE_EXACT_ALARM"\s+tools:node="remove"\s*\/>/);
+  });
+});
+
 describe("the cloud build (.github/workflows/android.yml)", () => {
   const wf = read("..", ".github", "workflows", "android.yml");
 
