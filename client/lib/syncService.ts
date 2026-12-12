@@ -1090,7 +1090,7 @@ export function markAutoPulled(userId: string): void {
  * the analytics warehouse) from the server. Called fire-and-forget from
  * auth.ts's deleteAccount — local deletion is immediate either way; this is
  * best-effort cleanup so a deleted account doesn't leave a backup behind
- * indefinitely (see the Privacy Policy's known-gap note).
+ * indefinitely (see the Privacy Policy's Deleting your data section).
  */
 export async function deleteFromServer(email: string, token: string): Promise<SyncResult> {
   try {
