@@ -23,7 +23,7 @@ owner checks it on a phone.
 | 1 | The client built as plain files for the app (`npm run build:app`), calling the server directly, its content policy in the page; the server accepts the app's origins (`APP_ORIGINS`) | Draft PR |
 | 2 | Capacitor project for Android in the repo, built in the cloud (GitHub Actions); iPhone later | Draft PR |
 | 3 | Fingerprint or face unlock in place of the password on every cold start | Draft PR |
-| 4 | Reminders on the phone: payday, bills due, the export reminder | Not started |
+| 4 | Reminders on the phone: payday, bills due, the export reminder | Draft PR |
 | 5 | The encrypted data kept in the app's own storage too, so it survives the web view being cleared | Not started |
 | 6 | "Download my data" through the phone's share sheet | Not started |
 | 7 | An "update ESSA" screen when the app is older than the data | Not started |
@@ -82,6 +82,28 @@ owner checks it on a phone.
   to turn it on again.", Profile's "Fingerprint unlock" / "Open ESSA with your fingerprint or face instead of your
   password." / On, Off, Turn on, Turn off.
 - UNVERIFIED until checked on a phone: the prompt itself, and the Keystore invalidation on a new fingerprint.
+
+## Item 4: reminders on the phone
+
+- The phone schedules them itself (`@capacitor/local-notifications` 9); nothing goes through a server, and they
+  fire with ESSA closed. Off until the person turns them on in Profile ("Reminders on this phone"), which asks
+  Android's permission to show notifications.
+- Three kinds, each at 9 AM local time (`lib/phoneReminders.ts`): a bill on its next due day; payday, the next
+  period's first day, only when a payday is set; the export reminder (D3) with backup off, 14 days after the later
+  of the last download and its clock. None for a bill already overdue (Home's banner asks about those).
+- Names, never amounts, since notifications show on the lock screen. The next 35 days, rebuilt by Home a moment
+  after the data changes (`components/usePhoneReminders.ts`), so the following cycle's reminder is set the next
+  time ESSA is opened.
+- Removed by Sign out, Delete account and the switch turned off; not by the forced sign-out at a cold start.
+- The plugin's exact-alarm permission is removed (`tools:node="remove"`): Play keeps it for alarm and calendar apps,
+  and a 9 AM reminder can be a few minutes late.
+- Wording for the owner to approve: "{name} is due today" / "Open ESSA to mark it paid."; "Payday" / "A new period
+  starts in ESSA today."; "Download a copy of your ESSA data" / "Backup is off, so this phone holds the only copy.
+  Profile has Download my data."; Profile's "Reminders on this phone", its line "Bills on the day they're due,
+  payday, and a reminder to download your data when backup is off. They show names, never amounts.", and "The
+  phone didn't allow notifications. You can allow them for ESSA in the phone's settings, then turn this on."
+- Based on main's payday logic; PRs 61 and 62 (early salary, payday change) don't change the payday date used here.
+- UNVERIFIED until checked on a phone: delivery while the phone sleeps, and after a restart of the phone.
 
 ## §6.5 readiness
 

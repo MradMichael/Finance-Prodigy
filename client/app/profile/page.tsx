@@ -24,6 +24,7 @@ import { LOAD_FAILED, LOAD_FAILED_NEXT } from "../../lib/loadFailure";
 import { isAnalyticsOptedIn, setAnalyticsOptIn } from "../../lib/analytics";
 import { useTheme, useThemeControl } from "../../contexts/ThemeContext";
 import DeviceUnlockSetting from "../../components/DeviceUnlockSetting";
+import PhoneRemindersSetting from "../../components/PhoneRemindersSetting";
 import StorageKeep from "../../components/StorageKeep";
 import VersionCheck from "../../components/VersionCheck";
 import { THEMES, type ThemeKey } from "../../lib/theme";
@@ -626,6 +627,8 @@ export default function ProfilePage() {
 
         {/* App plan item 3: the phone app's fingerprint unlock (renders nothing on the website). */}
         {session && <DeviceUnlockSetting userId={session.userId} />}
+        {/* App plan item 4: reminders on the phone (renders nothing on the website). */}
+        {session && <PhoneRemindersSetting userId={session.userId} />}
 
         {/* Sign out */}
         <div

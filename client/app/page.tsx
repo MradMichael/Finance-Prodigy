@@ -9,6 +9,7 @@ import Link from "next/link";
 import { LOAD_FAILED, LOAD_FAILED_NEXT } from "../lib/loadFailure";
 import FinancialDashboard from "../components/FinancialDashboard";
 import DueReminder from "../components/DueReminder";
+import { usePhoneReminders } from "../components/usePhoneReminders";
 // R3 (owner, session 33): every screen but the Overview loads on first use (screens.lazy.tsx).
 import {
   InputPanel, TransactionsScreen, CategoriesScreen, GoalsScreen, DebtsScreen, BudgetScreen, SetupScreen, RecurringScreen,
@@ -931,6 +932,8 @@ export default function Home() {
   // backup is turned on), and whenever ESSA comes back into view. runFetch
   // holds the gate and the once-a-minute limit.
   const backupOn = !!financials && syncAllowed(financials);
+  // App plan item 4: the phone app's reminders follow the data (nothing on the website, nothing until turned on).
+  usePhoneReminders(loaded ? session?.userId ?? null : null, loaded ? financials : null, backupOn);
   useEffect(() => {
     if (loaded && backupOn) void runFetch();
   }, [loaded, backupOn, runFetch]);

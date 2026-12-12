@@ -601,7 +601,7 @@ Phase 3    Recurring end dates       — built: installments, the step change, P
 Phase 4    Goal feasibility          — ✅ complete 2026-09-01
 Phase 5    Monthly report            — built (session 57): screen and shared image; PDF not built; the owner's phone check pending
 Phase 6    Spending intelligence     — built: your usual month (session 61); bills you log by hand (session 62); the owner's check pending
-Phase 7    PWA / offline             — partly built: offline shell, P1/P2/P3/P5 (f5b82bc); P4 not started; store app (Capacitor) items 1-3 draft PRs, docs/plans/phone-app.md
+Phase 7    PWA / offline             — partly built: offline shell, P1/P2/P3/P5 (f5b82bc); P4 not started; store app (Capacitor) items 1-4 draft PRs, docs/plans/phone-app.md
 Phase 8    Arabic / RTL              — not started; last, to avoid translating twice
 Phase 9    Generalized currency      — 9-N approved 2026-09-01, not built
 ```

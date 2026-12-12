@@ -9,13 +9,20 @@ const hostile = (answers: Record<string, unknown>) => new Proxy({}, {
     return async () => answers[String(k)] ?? {};
   },
 });
+vi.mock("@capacitor/local-notifications", () => ({ LocalNotifications: hostile({ requestPermissions: { display: "granted" }, getPending: { notifications: [] } }) }));
 vi.mock("@capgo/capacitor-native-biometric", () => ({ NativeBiometric: hostile({ isAvailable: { isAvailable: true } }) }));
 
+import { setPhoneRemindersOn, clearPhoneReminders } from "./phoneReminders";
 import { canOfferDeviceUnlock } from "./deviceUnlock";
 
 const saved = process.env.NEXT_PUBLIC_ESSA_TARGET;
 beforeEach(() => { localStorage.clear(); process.env.NEXT_PUBLIC_ESSA_TARGET = "app"; });
 afterEach(() => { if (saved === undefined) delete process.env.NEXT_PUBLIC_ESSA_TARGET; else process.env.NEXT_PUBLIC_ESSA_TARGET = saved; });
+
+it("local notifications load without awaiting the plugin itself", async () => {
+  expect(await setPhoneRemindersOn("u1", true)).toBe(true);
+  await expect(clearPhoneReminders()).resolves.toBeUndefined();
+});
 
 it("the biometric plugin loads without awaiting the plugin itself", async () => {
   expect(await canOfferDeviceUnlock()).toBe(true);
