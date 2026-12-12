@@ -5,6 +5,7 @@ import { useDialogFocus } from "./useDialogFocus";
 import { useDismiss } from "./useDismiss";
 import type { LocalFinancials, StoredGoal } from "../lib/localData";
 import { moneyMaxFor, goalProgress, goalAchievement, goalRowsLeftOut, buildGoalCorrectionTx, roundMoney, edited, lbpRateOf, todayISO } from "../lib/localData";
+import { currencySign } from "./screens/shared";
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, DateFieldDMY } from "./form/Primitives";
 import { useTypedField, elsewhere, elsewhereId, describedBy, ElsewhereLine, named } from "./form/typedField";
@@ -35,8 +36,8 @@ export default function EditGoalSheet({
   useDialogFocus(sheetRef, true, onClose); // A11Y-02: a named modal dialog, focus in and back; U8 (session 32): Escape closes it
   const dismiss = useDismiss(sheetRef, onClose); // TODO 146: a tap outside, and Back
   const update = (patch: Partial<LocalFinancials>) => onChange({ ...financials, ...patch });
-  const max = moneyMaxFor(goal.currency, lbpRateOf(financials));
-  const sign = goal.currency === "LBP" ? "L£" : "$";
+  const max = moneyMaxFor(goal.currency, lbpRateOf(financials), financials.rates);
+  const sign = currencySign(goal.currency);
 
   // TODO 152: a missing figure shows empty, never "null" or 0.
   const savedMissing = goal.openingAmount == null && goal.currentAmount === null;

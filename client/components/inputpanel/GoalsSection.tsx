@@ -7,7 +7,8 @@ import type { LocalFinancials, Currency, PaymentMethod, StoredCard } from "../..
 import { MISSING_EDIT, goalMissing, goalSavedMissing } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
 import { goalEntriesLeftOut } from "../../lib/missingEntries";
-import { buildNewGoal, goalProgress, goalAchievement, goalPercent, todayISO, fmtDate, lbpRateOf, edited, recordDeletion, moneyMaxFor, cardRef, applyGoalContribution } from "../../lib/localData";
+import { buildNewGoal, goalProgress, goalAchievement, goalPercent, todayISO, fmtDate, lbpRateOf, edited, recordDeletion, moneyMaxFor, cardRef, applyGoalContribution, ledgerCodes } from "../../lib/localData";
+import { currencySign } from "../screens/shared";
 import { achievedWhenFrom, ACHIEVED_FROM_START } from "../../lib/goalAchieved";
 import { useTheme } from "../../contexts/ThemeContext";
 import { fmtCur } from "../screens/shared";
@@ -227,11 +228,11 @@ export default function GoalsSection({ financials, update, lbpRate, cards, saveC
                 </p>
                 <div className="flex gap-2">
                   <div className="flex-1">
-                    <MoneyInput value={contributeGoalAmt} onChange={setContributeGoalAmt} placeholder="Amount" max={moneyMaxFor(g.currency, lbpRate)} />
+                    <MoneyInput value={contributeGoalAmt} onChange={setContributeGoalAmt} placeholder="Amount" max={moneyMaxFor(g.currency, lbpRate, financials.rates)} />
                   </div>
                   <button
                     onClick={() => contributeToGoal(g.id)}
-                    disabled={overLimit(contributeGoalAmt, moneyMaxFor(g.currency, lbpRate))} // TODO 152, PR C (M9)
+                    disabled={overLimit(contributeGoalAmt, moneyMaxFor(g.currency, lbpRate, financials.rates))} // TODO 152, PR C (M9)
                     className="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none"
                     style={{ background: T.jade, color: T.ink }}
                   >Save</button>
@@ -278,12 +279,12 @@ export default function GoalsSection({ financials, update, lbpRate, cards, saveC
         </div>
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <Label htmlFor="new-goal-target">Target ({gCurrency === "LBP" ? "L£" : "$"})</Label>
-            <MoneyInput id="new-goal-target" value={gTarget} onChange={setGTarget} placeholder="5,000" max={moneyMaxFor(gCurrency, lbpRate)} />
+            <Label htmlFor="new-goal-target">Target ({currencySign(gCurrency)})</Label>
+            <MoneyInput id="new-goal-target" value={gTarget} onChange={setGTarget} placeholder="5,000" max={moneyMaxFor(gCurrency, lbpRate, financials.rates)} />
           </div>
           <div>
-            <Label htmlFor="new-goal-saved">Saved ({gCurrency === "LBP" ? "L£" : "$"})</Label>
-            <MoneyInput id="new-goal-saved" value={gCurrent} onChange={setGCurrent} placeholder="0" max={moneyMaxFor(gCurrency, lbpRate)} />
+            <Label htmlFor="new-goal-saved">Saved ({currencySign(gCurrency)})</Label>
+            <MoneyInput id="new-goal-saved" value={gCurrent} onChange={setGCurrent} placeholder="0" max={moneyMaxFor(gCurrency, lbpRate, financials.rates)} />
           </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -293,10 +294,10 @@ export default function GoalsSection({ financials, update, lbpRate, cards, saveC
           </div>
           <div>
             <Label>Currency</Label>
-            <CurrencyToggle value={gCurrency} onChange={setGCurrency} />
+            <CurrencyToggle value={gCurrency} onChange={setGCurrency} codes={ledgerCodes(financials)} />
           </div>
         </div>
-        <PrimaryBtn onClick={addGoal} color={T.brass} disabled={!gName.trim() || target === null || !gDate || overLimit(gTarget, moneyMaxFor(gCurrency, lbpRate)) || overLimit(gCurrent, moneyMaxFor(gCurrency, lbpRate))}>+ Add goal</PrimaryBtn>
+        <PrimaryBtn onClick={addGoal} color={T.brass} disabled={!gName.trim() || target === null || !gDate || overLimit(gTarget, moneyMaxFor(gCurrency, lbpRate, financials.rates)) || overLimit(gCurrent, moneyMaxFor(gCurrency, lbpRate, financials.rates))}>+ Add goal</PrimaryBtn>
       </div>
     </>
   );

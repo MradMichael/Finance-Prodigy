@@ -11,6 +11,7 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money, fmtCur } from "./shared";
 import Donut from "../charts/Donut";
 import ForeignCashPanel from "../ForeignCashPanel";
+import OtherCurrenciesPanel from "../OtherCurrenciesPanel";
 import { paydayToday,currentCycleKey, isInCycle, periodNoun, cycleLabel, type CycleKey } from "../../lib/period";
 import { parseAmount, limitLine, cutLine } from "../../lib/amount";
 import { LimitLine } from "../form/Primitives";
@@ -136,7 +137,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
 
   // See computeHoldingsByCurrency's own doc comment for why debts are
   // deliberately excluded from this bucket while goals are included.
-  const { usdAssets, lbpAssets, holdingsTotalUSD } = computeHoldingsByCurrency(financials, lbpRate);
+  const { usdAssets, lbpAssets, others, holdingsTotalUSD } = computeHoldingsByCurrency(financials, lbpRate);
   // TODO 152, PR B (M4); PR B3a: and the entries left out of the goals' saved figures and the balances' expected ones.
   const holdingsLeftOut = [...holdingsNotCounted(financials), ...holdingsEntriesLeftOut(financials)];
 
@@ -145,6 +146,8 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
   const stressLossUSD = lbpAtCurrent - lbpAtStress;
 
   const colors = { usd: T.jade, lbp: T.brass };
+  // 9-N phase 4a: each other currency held, in turn.
+  const otherColors = [T.sky, T.coral, T.mute];
   // Every figure on this page is shown in its own native currency AND its
   // equivalent in the other one -- the whole point of a currency-exposure
   // page is comparing the two, not just converting everything to USD and
@@ -196,6 +199,9 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
           </p>
           <RateStaleness updatedAt={financials.lbpRateUpdatedAt} rate={lbpRate} onConfirm={confirmLbpRate} justConfirmed={justConfirmed} />
         </div>
+
+        {/* 9-N phase 4a: currencies beyond USD and LBP, for savings */}
+        <OtherCurrenciesPanel financials={financials} onChange={onChange} />
 
         {/* Foreign cash (model 2): the sheets */}
         <ForeignCashPanel financials={financials} onChange={onChange} />
@@ -258,6 +264,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
                 segments={[
                   { value: toUSD(usdAssets, "USD"), color: colors.usd, label: "USD" },
                   { value: toUSD(lbpAssets, "LBP"), color: colors.lbp, label: "LBP" },
+                  ...others.map((o, i) => ({ value: o.usd, color: otherColors[i % otherColors.length], label: o.code })),
                 ]}
                 trackColor={T.line} labelColor={T.text} sublabelColor={T.mute}
                 centerLabel={money(holdingsTotalUSD)} centerSublabel="tracked"
@@ -285,6 +292,19 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
                     <span className="text-[10px]" style={{ color: T.mute }}>≈ {money(toUSD(lbpAssets, "LBP"))}</span>
                   </span>
                 </div>
+                {others.map((o, i) => (
+                  <div key={o.code} className="flex items-center justify-between text-sm">
+                    <span className="flex items-center gap-2" style={{ color: T.text }}>
+                      <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: otherColors[i % otherColors.length] }} /> {o.code}
+                    </span>
+                    <span className="text-right">
+                      <span style={{ color: T.text }}>{fmtCur(o.native, o.code)}</span>
+                      <span style={{ color: T.mute }}> · {Math.round((o.usd / holdingsTotalUSD) * 100)}%</span>
+                      <br />
+                      <span className="text-[10px]" style={{ color: T.mute }}>≈ {money(o.usd)}</span>
+                    </span>
+                  </div>
+                ))}
               </div>
             </div>
           )}

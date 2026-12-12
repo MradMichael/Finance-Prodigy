@@ -8,10 +8,11 @@ import { type CalendarDay, asCalendarDay, storedDay, calendarDayOf, todayCalenda
 export type { CycleKey, CalendarKey, CycleHistory, CalendarHistory, PaydayEntry, Payday } from "./period";
 import type { StoredTrip } from "./trips";
 import { parseAmount, orZero, isMissing } from "./amount";
-import { defaultCurrencies, withCurrencyBook, currencyMeta, type CurrencyEntry, type RateBook } from "./currencyBook";
+import { defaultCurrencies, withCurrencyBook, currencyMeta, isIsoCode, rateBoundsFor, CURRENCY_FROM_START, type CurrencyEntry, type RateBook } from "./currencyBook";
 import { debtBalanceMissing, goalMissing, goalSavedMissing } from "./missing";
 
-export type Currency = "USD" | "LBP";
+// 9-N phase 4a: any ledger currency code; "USD" and "LBP" stay named so a typo in either is still caught.
+export type Currency = "USD" | "LBP" | (string & {});
 export type PaymentMethod = "cash" | "card" | "other";
 
 /**
@@ -3169,6 +3170,77 @@ export function recordRateEdit(d: LocalFinancials, value: number, now: Date = ne
   const inEffect = covered || cycleStart >= from ? [] : [{ from: cycleStart, value: rateOn(d, isoLocalDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))), at }];
   const lbpRateLog = [...inEffect, ...(d.lbpRateLog ?? []).filter((e) => e.from !== from), { from, value, at }].sort((a, b) => a.from.localeCompare(b.from));
   return { ...d, lbpRate: value, lbpRateUpdatedAt: at, lbpRateLog, ...settingsEdited(d, ["lbpRate"], at) };
+}
+
+/*
+ * 9-N phase 4a (plan "ESSA beyond two currencies", owner: "Start phase 4"): adding a currency for savings. A rate is
+ * always stored as units per 1 USD; the form takes it either way round (0.92 euros per dollar, or 1.087 dollars per
+ * euro) and shows both. A new currency's first rate is logged from CURRENCY_FROM_START, so it covers every day before
+ * it too (a balance dated last month is priced at the rate you gave, not left out); later edits log from their own day,
+ * so money that moved before keeps its day's rate. LBP keeps its own fields and edits (recordRateEdit, confirmRate);
+ * rates.LBP stays their copy. Custom codes are phase 7: only an ISO code is taken here.
+ */
+/** 9-N phase 4a: which way round a typed rate is: units per 1 USD, or dollars per 1 unit. */
+export type RateWay = "perUSD" | "usdPer";
+
+/** 9-N phase 4a: a typed rate as units per 1 USD, or null when it is zero, negative or not a number. */
+export function ratePerUSDFrom(value: number, way: RateWay): number | null {
+  if (!(typeof value === "number" && value > 0 && Number.isFinite(value))) return null;
+  return way === "perUSD" ? value : 1 / value;
+}
+
+const normCode = (code: string) => code.trim().toUpperCase();
+
+/** 9-N phase 4a: the currencies rows can be kept in: USD, LBP, then each added one in the order added. */
+export function ledgerCodes(d: Pick<LocalFinancials, "currencies">): string[] {
+  const added = (d.currencies ?? []).filter((c) => c.role === "ledger" && c.code !== "USD" && c.code !== "LBP").map((c) => c.code);
+  return ["USD", "LBP", ...added];
+}
+
+/** 9-N phase 4a: why a currency can't be added: not an ISO code, already a ledger currency, or a rate outside its range. */
+export function addCurrencyProblem(d: Pick<LocalFinancials, "currencies">, code: string, ratePerUSD: number | null): "code" | "listed" | "rate" | null {
+  const c = normCode(code);
+  if (!/^[A-Z]{3}$/.test(c) || !isIsoCode(c)) return "code";
+  if (ledgerCodes(d).includes(c)) return "listed";
+  const { min, max } = rateBoundsFor(c);
+  if (ratePerUSD === null || !(ratePerUSD >= min && ratePerUSD <= max)) return "rate";
+  return null;
+}
+
+/** 9-N phase 4a: adds a ledger currency with its first rate. A code on a foreign cash sheet becomes a ledger one and keeps its first day. Refused: unchanged. */
+export function addCurrency(d: LocalFinancials, code: string, ratePerUSD: number, now: Date = new Date()): LocalFinancials {
+  if (addCurrencyProblem(d, code, ratePerUSD) !== null) return d;
+  const c = normCode(code);
+  const at = now.toISOString();
+  const listed = d.currencies ?? defaultCurrencies();
+  const currencies = listed.some((e) => e.code === c)
+    ? listed.map((e) => (e.code === c ? { ...e, role: "ledger" as const } : e))
+    : [...listed, { code: c, kind: "iso" as const, role: "ledger" as const, ...currencyMeta(c), addedAt: isoLocalDay(now) }];
+  const book: RateBook = { live: ratePerUSD, updatedAt: at, editedAt: at, log: [{ from: CURRENCY_FROM_START, value: ratePerUSD, at }] };
+  return { ...d, currencies, rates: { ...(d.rates ?? {}), [c]: book } };
+}
+
+/** 9-N phase 4a: a rate edit: the live rate, both stamps, and a log entry from the edit's day (a second edit that day replaces it). LBP: recordRateEdit. */
+export function setCurrencyRate(d: LocalFinancials, code: string, ratePerUSD: number, now: Date = new Date()): LocalFinancials {
+  const c = normCode(code);
+  if (c === "USD") return d;
+  if (c === "LBP") return recordRateEdit(d, ratePerUSD, now);
+  const book = d.rates?.[c];
+  const { min, max } = rateBoundsFor(c);
+  if (!book || !(ratePerUSD >= min && ratePerUSD <= max)) return d;
+  const at = now.toISOString();
+  const from = isoLocalDay(now);
+  const log = [...book.log.filter((e) => e.from !== from), { from, value: ratePerUSD, at }].sort((a, b) => a.from.localeCompare(b.from));
+  return { ...d, rates: { ...d.rates, [c]: { ...book, live: ratePerUSD, updatedAt: at, editedAt: at, log } } };
+}
+
+/** 9-N phase 4a: "the rate is still right": the check time moves, nothing else (as confirmRate for LBP). */
+export function confirmCurrencyRate(d: LocalFinancials, code: string, now: Date = new Date()): LocalFinancials {
+  const c = normCode(code);
+  if (c === "LBP") return confirmRate(d, now);
+  const book = d.rates?.[c];
+  if (!book) return d;
+  return { ...d, rates: { ...d.rates, [c]: { ...book, updatedAt: now.toISOString() } } };
 }
 
 /**

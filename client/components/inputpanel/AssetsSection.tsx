@@ -4,7 +4,8 @@
 // header (title and count) stays in InputPanel; a closed section doesn't build this at all.
 import { useState } from "react";
 import type { LocalFinancials, Currency } from "../../lib/localData";
-import { uid, withRate, lbpRateOf, edited, recordDeletion, moneyMaxFor } from "../../lib/localData";
+import { uid, withRate, lbpRateOf, edited, recordDeletion, moneyMaxFor, ledgerCodes } from "../../lib/localData";
+import { currencySign } from "../screens/shared";
 import { useTheme } from "../../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle } from "../form/Primitives";
 import { parseAmount, isMissing, overLimit } from "../../lib/amount";
@@ -64,7 +65,7 @@ export default function AssetsSection({ financials, update, lbpRate, form, onEdi
                 {/* TODO 152, PR B (M2): the line for a row with Edit (TODO 145 added it; before, "remove it and add it again"). */}
                 {isMissing(a.value) ? <MissingRowLine text={MISSING_EDIT} /> : (
                 <p className="text-xs tabular-nums" style={{ color: T.jade }}>
-                  {`${a.currency === "LBP" ? "L£" : "$"}${a.value.toLocaleString("en-US")}`}
+                  {`${currencySign(a.currency)}${a.value.toLocaleString("en-US")}`}
                 </p>
                 )}
               </div>
@@ -105,14 +106,14 @@ export default function AssetsSection({ financials, update, lbpRate, form, onEdi
         <div className="grid grid-cols-2 gap-2">
           <div>
             <Label htmlFor="new-asset-value">Value</Label>
-            <MoneyInput id="new-asset-value" value={aValue} onChange={setAValue} placeholder="0" max={moneyMaxFor(aCurrency, lbpRate)} />
+            <MoneyInput id="new-asset-value" value={aValue} onChange={setAValue} placeholder="0" max={moneyMaxFor(aCurrency, lbpRate, financials.rates)} />
           </div>
           <div>
             <Label>Currency</Label>
-            <CurrencyToggle value={aCurrency} onChange={setACurrency} />
+            <CurrencyToggle value={aCurrency} onChange={setACurrency} codes={ledgerCodes(financials)} />
           </div>
         </div>
-        <PrimaryBtn onClick={addAsset} color={T.jade} disabled={!aName.trim() || value === null || overLimit(aValue, moneyMaxFor(aCurrency, lbpRate))}>+ Add asset</PrimaryBtn>
+        <PrimaryBtn onClick={addAsset} color={T.jade} disabled={!aName.trim() || value === null || overLimit(aValue, moneyMaxFor(aCurrency, lbpRate, financials.rates))}>+ Add asset</PrimaryBtn>
       </div>
     </>
   );
