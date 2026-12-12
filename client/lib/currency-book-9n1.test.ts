@@ -89,7 +89,7 @@ describe("9-N phase 1: the migration only adds", () => {
         tx({ id: "e2", date: "2026-07-02", fx: { code: "EUR", amount: 50, kind: "exchange" }, deletedAt: "2026-07-03T09:00:00.000Z" }),
         tx({ id: "t3", date: "2026-06-01" }),
       ],
-      foreignEntries: [{ id: "f1", kind: "in", code: "GBP", amount: 20, date: "2026-09-05", description: "gift" }],
+      foreignEntries: [{ id: "f1", kind: "in", code: "GBP", amount: 20, date: "2026-09-05", description: "gift", createdAt: "2026-09-05T09:00:00.000Z", updatedAt: "2026-09-05T09:00:00.000Z" }],
     }));
     expect(out.currencies?.map((c) => [c.code, c.role, c.addedAt])).toEqual([
       ["USD", "ledger", CURRENCY_FROM_START],
@@ -108,7 +108,8 @@ describe("9-N phase 1: the migration only adds", () => {
   it("a new account starts with the same list and rates as a migrated one", () => {
     expect(DEFAULT_DATA.currencies).toEqual([usd, lbp]);
     expect(DEFAULT_DATA.rates).toEqual({ LBP: { live: 89500, log: [], history: [] } });
-    expect(migrateFinancials(undefined)).toEqual(DEFAULT_DATA);
+    // PR 60's payday log is filled in at the first migration (localData.test.ts pins the same); nothing else differs.
+    expect(migrateFinancials(undefined)).toEqual({ ...DEFAULT_DATA, paydayLog: [{ fromKey: "1970-01", day: 1 }] });
   });
 });
 
@@ -128,7 +129,7 @@ describe("9-N phase 1: rates.LBP can't drift from the LBP fields", () => {
   });
 
   it("migrating twice is the same as once, through a save and a load", () => {
-    const once = migrateFinancials(v14({ foreignEntries: [{ id: "f1", kind: "in", code: "GBP", amount: 20, date: "2026-09-05", description: "gift" }] }));
+    const once = migrateFinancials(v14({ foreignEntries: [{ id: "f1", kind: "in", code: "GBP", amount: 20, date: "2026-09-05", description: "gift", createdAt: "2026-09-05T09:00:00.000Z", updatedAt: "2026-09-05T09:00:00.000Z" }] }));
     const twice = migrateFinancials(JSON.parse(JSON.stringify(once)));
     expect(twice).toEqual(once);
   });
@@ -137,7 +138,7 @@ describe("9-N phase 1: rates.LBP can't drift from the LBP fields", () => {
 describe("9-N phase 1: the currency list", () => {
   it("an entry already listed is kept as it is, and not listed twice", () => {
     const eurLedger = { code: "EUR", kind: "iso" as const, role: "ledger" as const, name: "Euro", symbol: "€", decimals: 2, addedAt: "2026-12-20" };
-    const d = { ...v14({ foreignEntries: [{ id: "f1", kind: "in", code: "EUR", amount: 20, date: "2026-09-05", description: "gift" }] }), currencies: [usd, lbp, eurLedger] } as LocalFinancials;
+    const d = { ...v14({ foreignEntries: [{ id: "f1", kind: "in", code: "EUR", amount: 20, date: "2026-09-05", description: "gift", createdAt: "2026-09-05T09:00:00.000Z", updatedAt: "2026-09-05T09:00:00.000Z" }] }), currencies: [usd, lbp, eurLedger] } as LocalFinancials;
     expect(withCurrencyBook(d).currencies).toEqual([usd, lbp, eurLedger]);
   });
 

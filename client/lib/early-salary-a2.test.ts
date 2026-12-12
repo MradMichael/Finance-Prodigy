@@ -154,11 +154,11 @@ describe("A2: storage and sync", () => {
     expect(settingValue(early("2026-12-22"), "income")).toMatchObject({ salaryArrivals: [{ key: DEC, day: "2026-12-22" }] });
   });
 
-  it("schema 14: a copy at 13 moves to 14 with nothing changed", () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(14);
+  it("schema 14: a copy at 13 moves on (to 15, the currency list) with nothing of A2's changed", () => {
+    expect(CURRENT_SCHEMA_VERSION).toBe(15); // 9-N phase 1 took v15 (the currency list)
     const v13 = { ...data(), schemaVersion: 13 };
     const out = migrateFinancials(v13);
-    expect(out.schemaVersion).toBe(14);
+    expect(out.schemaVersion).toBe(15); // 9-N phase 1 took v15 (the currency list)
     expect(out.paydayLog).toEqual(v13.paydayLog);
     expect(out.salaryArrivals).toBeUndefined();
   });

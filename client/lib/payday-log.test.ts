@@ -53,7 +53,7 @@ describe("the migration (schema 12 to 13)", () => {
   it("writes one entry, applying from the start of the data, with the payday as it is", () => {
     const after = migrateFinancials(history());
     expect(after.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
-    expect(CURRENT_SCHEMA_VERSION).toBe(14); // A2 took 14 after this migration; it moves nothing
+    expect(CURRENT_SCHEMA_VERSION).toBe(15); // A2 took 14 after this migration; it moves nothing; the currency list's v15 (9-N phase 1)
     expect(after.paydayLog).toEqual([{ fromKey: PAYDAY_LOG_FROM_START, day: 27 }]);
     expect(PAYDAY_LOG_FROM_START).toBe("1970-01");
   });
@@ -63,10 +63,10 @@ describe("the migration (schema 12 to 13)", () => {
   });
   it("changes nothing else stored", () => {
     const before = history();
-    const { paydayLog, schemaVersion, ...rest } = migrateFinancials(before) as LocalFinancials & { paydayLog?: unknown };
-    const { schemaVersion: _v, ...restBefore } = before;
+    const { paydayLog, schemaVersion, currencies: _c, rates: _r, ...rest } = migrateFinancials(before) as LocalFinancials & { paydayLog?: unknown }; // 9-N phase 1's v15 adds only these two
+    const { schemaVersion: _v, currencies: _bc, rates: _br, ...restBefore } = before as LocalFinancials;
     expect(paydayLog).toBeDefined();
-    expect(schemaVersion).toBe(14); // through v13, then A2's v14 (nothing moved)
+    expect(schemaVersion).toBe(15); // through v13, then A2's v14 (nothing moved); the currency list's v15 (9-N phase 1)
     expect(rest).toEqual(restBefore);
   });
 });
