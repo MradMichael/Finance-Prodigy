@@ -79,9 +79,10 @@ export default function PrivacyPage() {
             features that could query trends across your own data. <strong style={{ color: T.text }}>That stopped in
             September 2026: no decomposed copy is written any more.</strong> The copies were never shared externally and
             nothing in the app ever read them back.
-            {/* LB6: replaces the session 42 caveat once the warehouse tables are dropped on production. */}
-            {" "}We have since deleted the warehouse and every copy that was in it, including the ones that deleting an
-            account couldn&apos;t reach. The sync backup is now the only copy of your data on our server.
+            {/* LB6: replaces the session 42 caveat once LB6's cleanup has run on production. */}
+            {" "}We have since removed nearly all of them, including every copy that deleting an account couldn&apos;t
+            reach. The few that remain belong to accounts that still have their sync backup, and deleting the account
+            removes them along with it.
           </p>
           <p>
             Separately, Profile → Help improve ESSA is a toggle, <strong style={{ color: T.text }}>on by default but a real opt-out</strong>,
@@ -117,7 +118,7 @@ export default function PrivacyPage() {
           </p>
           <p>
             <strong style={{ color: T.text }}>If backup was ever on for your account</strong>, including automatically before 28 September 2026, deleting your account
-            also removes that backup copy, the only copy we keep, from our server automatically, on a
+            also removes that backup copy (and anything derived from it) from our server automatically, on a
             best-effort basis. If you&apos;re offline at the moment you delete, or the server is unreachable, that
             part won&apos;t complete. Email us and we&apos;ll remove it by hand.
           </p>

@@ -1086,8 +1086,8 @@ export function markAutoPulled(userId: string): void {
 }
 
 /**
- * Removes this account's synced backup, the only copy the server keeps
- * (the analytics warehouse was dropped in LB6), from the server. Called fire-and-forget from
+ * Removes this account's synced backup (and everything derived from it in
+ * the analytics warehouse) from the server. Called fire-and-forget from
  * auth.ts's deleteAccount — local deletion is immediate either way; this is
  * best-effort cleanup so a deleted account doesn't leave a backup behind
  * indefinitely (see the Privacy Policy's Deleting your data section).
