@@ -1,0 +1,57 @@
+# ESSA as a store app (Capacitor): plan, decisions, status
+
+**Written:** 2026-12-12, at the start of the build.
+**Authority:** `docs/CLAUDE_CODE_BRIEF.md` (rules 1 to 19) and `docs/ROADMAP.md` (Phase 7) still govern. This file
+records one feature's plan, the owner's decisions and each item's status; it replaces neither.
+**Public repository:** live bugs are named here by label only (LB6), as in `app-readiness.md`.
+
+## Owner's decisions (2026-12-12)
+
+| # | Decision |
+|---|---|
+| E1 | **Route:** one Capacitor app with phone features, **Google Play first** (closed test), then the App Store. Owner, in answer to the publishing plan: "Google first, then Apple". This replaces `app-readiness.md`'s "Not planned: a native wrapper" and its Trusted Web Activity route (B0 to B3). |
+| E2 | **Build now, as draft PRs:** items 1 to 9 below. Owner: "Start building". Nothing is merged, bought or submitted, and no store account is opened. |
+| E3 | **LB6 stays a gate for the stores, not for the code.** The plan for its fix is written for the owner's yes before it's built. `app-readiness.md` D4 (LB3 and LB6 fixed before app-store work) still holds for anything submitted to a store. |
+
+## Items and status
+
+Each item is its own branch and pull request, each one a SAFE STOP. Rule 6: nothing here is complete until the
+owner checks it on a phone.
+
+| # | Item | Status |
+|---|---|---|
+| 1 | The client built as plain files for the app (`npm run build:app`), calling the server directly, its content policy in the page; the server accepts the app's origins (`APP_ORIGINS`) | Draft PR |
+| 2 | Capacitor project for Android in the repo, built in the cloud (GitHub Actions); iPhone later | Not started |
+| 3 | Fingerprint or face unlock in place of the password on every cold start | Not started |
+| 4 | Reminders on the phone: payday, bills due, the export reminder | Not started |
+| 5 | The encrypted data kept in the app's own storage too, so it survives the web view being cleared | Not started |
+| 6 | "Download my data" through the phone's share sheet | Not started |
+| 7 | An "update ESSA" screen when the app is older than the data | Not started |
+| 8 | First-open note that the app is its own copy unless backup is on, with import from an export file | Not started |
+| 9 | A web page to ask for account deletion without the app (Google requires one) | Not started |
+
+## Item 1: how the app build differs from the website
+
+- `NEXT_PUBLIC_ESSA_TARGET=app` (set by `scripts/build-app.mjs`) and `NEXT_PUBLIC_ESSA_API_BASE` (the server's bare
+  https origin, required; the build refuses to start without it).
+- Next's static export into `client/out`, one folder per page. The `/api` proxy route is left out (the app folder's
+  only `.ts` route file), and so are the rewrite and the response headers, which an export can't serve.
+- Every call to the server goes through `lib/appTarget.ts` `apiUrl()`: relative `/api` on the website, the server's
+  own address in the app. Error reports go by fetch in the app, not by beacon.
+- The content policy is the website's, as a `<meta>` tag (`lib/appShell.ts`, `securityHeaders.js` `appPolicy`),
+  with the server added to `connect-src` and without what a meta tag can't carry (`frame-ancestors`, the report
+  directives). Next puts its own script tags above the meta tag in the built head.
+- No service worker in the app.
+- Server: `APP_ORIGINS` (comma-separated, bare `https://` or `capacitor://` origins only) adds the app's origins to
+  CORS. Unset, the server answers exactly as before.
+- **Known difference:** the app's calls reach the server directly, not through the site's route, so the rate limits
+  count each phone by its own address (the server sees it directly), and nothing is vouched for by `ESSA_PROXY_KEY`.
+
+## §6.5 readiness
+
+1. **What reverses it.** Each item is a revert of its merge. The website build is unchanged by item 1 (the website's
+   tests run as before); `APP_ORIGINS` unset returns the server to its old answers.
+2. **Inherited claims.** Store rules and fees come from the publishing plan (12 Dec 2026) and are re-checked before
+   anything is submitted. Android web view behaviour (storage clearing, keepalive uploads across origins) is
+   UNVERIFIED until checked on a phone.
+3. **Units.** No money math in items 1, 2, 6, 7 and 9.
