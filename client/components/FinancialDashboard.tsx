@@ -33,6 +33,7 @@ import { MISSING_EDIT } from "../lib/missing";
 import { fmtCur, type Screen } from "./screens/shared";
 import { useLoggedLink, LinkedNotice, FoundLine, foundLineId, choiceStyles, type LinkLogged } from "./LoggedLink";
 import { LOGGED_TEXT, type LoggedEntry } from "../lib/alreadyLogged";
+import AppFirstOpenNote from "./AppFirstOpenNote";
 import {currentCycleKey, cycleKeyForISO, cycleLabel, cycleBounds, periodNoun, asCycleKey, type CycleKey } from "../lib/period";
 const SERIF: React.CSSProperties = { fontFamily: "Georgia, 'Times New Roman', serif" };
 const NUMS: React.CSSProperties = { fontVariantNumeric: "tabular-nums" };
@@ -141,6 +142,9 @@ export default function FinancialDashboard({
 }) {
   const T = useTheme();
   const router = useRouter();
+  // App plan item 8: whose first-open note. Read in an effect, like the other session reads here.
+  const [sessionUserId, setSessionUserId] = useState<string | null>(null);
+  useEffect(() => { setSessionUserId(getSession()?.userId ?? null); }, []);
   const logged = useLoggedLink(onLink, onUnlink);
 
   // Recovery (the recovery-code flow on a lost/wiped device) only has
@@ -255,6 +259,11 @@ export default function FinancialDashboard({
             set"), so a user who sets income first doesn't lose the nudge to
             log a transaction — it used to be gated on income === 0 alone and
             vanished the instant step 1 was done, even if step 2 wasn't. */}
+        {/* App plan item 8: in the phone app, a first-open note on what the app's own copy means. */}
+        {sessionUserId && (
+          <AppFirstOpenNote userId={sessionUserId} backupOn={financials?.syncChoice?.enabled === true} onOpenProfile={() => router.push("/profile")} />
+        )}
+
         {onNavigate && !(month.income > 0 && data.hasLoggedTransactions) && (
           <OnboardingChecklist hasIncome={month.income > 0} hasTransactions={data.hasLoggedTransactions} onNavigate={onNavigate} />
         )}
