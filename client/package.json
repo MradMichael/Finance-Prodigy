@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build && node sw/build-sw.mjs",
+    "build:app": "node scripts/build-app.mjs",
     "start": "next start",
     "lint": "eslint app components lib --ext .js,.jsx,.ts,.tsx",
     "test": "vitest run",
@@ -15,6 +16,13 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/local-notifications": "^9.0.0",
+    "@capacitor/preferences": "^9.0.2",
+    "@capacitor/share": "^9.0.2",
+    "@capgo/capacitor-native-biometric": "^9.0.0",
     "d3-geo": "3.1.1",
     "next": "^15.5.28",
     "pdfjs-dist": "^4.10.38",
@@ -24,6 +32,7 @@
     "topojson-client": "3.1.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.6",

@@ -22,6 +22,7 @@ import cspReport from "./routes/cspReport";
 import clientErrors from "./routes/clientErrors";
 import { logger } from "./lib/logger";
 import { limiterKey } from "./lib/clientKey";
+import { allowedOrigins } from "./lib/allowedOrigins";
 
 export function createApp(): express.Express {
   const app = express();
@@ -45,7 +46,11 @@ export function createApp(): express.Express {
   // different origin from this server (different port in dev, different
   // domain once deployed), so that's the one default this API needs to opt out of.
   app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
-  app.use(cors({ origin: process.env.CLIENT_ORIGIN ?? "http://localhost:3000" }));
+  // App plan item 1 (2026-12-12): the website's origin, plus the phone app's when APP_ORIGINS lists them
+  // (lib/allowedOrigins.ts). With APP_ORIGINS unset the one origin is passed as before, as a string, so the
+  // website's answers are unchanged byte for byte; a list makes cors() answer each caller with its own origin.
+  const origins = allowedOrigins();
+  app.use(cors({ origin: origins.length === 1 ? origins[0] : origins }));
 
   // Content-policy violation reports (FB-1c, SEC-03). The route parses its
   // own two content types (application/csp-report, application/reports+json),

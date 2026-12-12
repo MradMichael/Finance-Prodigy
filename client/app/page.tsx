@@ -9,6 +9,7 @@ import Link from "next/link";
 import { LOAD_FAILED, LOAD_FAILED_NEXT } from "../lib/loadFailure";
 import FinancialDashboard from "../components/FinancialDashboard";
 import DueReminder from "../components/DueReminder";
+import { usePhoneReminders } from "../components/usePhoneReminders";
 // R3 (owner, session 33): every screen but the Overview loads on first use (screens.lazy.tsx).
 import {
   InputPanel, TransactionsScreen, CategoriesScreen, GoalsScreen, DebtsScreen, BudgetScreen, SetupScreen, RecurringScreen,
@@ -27,6 +28,9 @@ import { useSignOut } from "../components/useSignOut";
 import { isBehind } from "../lib/signOutBackup";
 import type { Session } from "../lib/auth";
 import { whenLeaving } from "../lib/leavingUpload";
+import { syncStopText } from "../lib/appUpdate";
+import { isAppBuild } from "../lib/appTarget";
+import AppUpdateScreen from "../components/AppUpdateScreen";
 import { pushToServer, pullFromServer, hasAutoPulled, markAutoPulled, mergeAndPush, recordMergeStored, recordRestoreStored, fetchAndMerge, buildMergeNoticeText, checkEmailExists, applyBackupChoice, getLastSyncTime, NEWER_BACKUP_MESSAGE, OUTDATED_BUILD_MESSAGE, type BackupChoice } from "../lib/syncService";
 import { saveSeen, loadSeen } from "../lib/syncSeen";
 import { takeUnseenClashes } from "../lib/clashNotice";
@@ -931,6 +935,8 @@ export default function Home() {
   // backup is turned on), and whenever ESSA comes back into view. runFetch
   // holds the gate and the once-a-minute limit.
   const backupOn = !!financials && syncAllowed(financials);
+  // App plan item 4: the phone app's reminders follow the data (nothing on the website, nothing until turned on).
+  usePhoneReminders(loaded ? session?.userId ?? null : null, loaded ? financials : null, backupOn);
   useEffect(() => {
     if (loaded && backupOn) void runFetch();
   }, [loaded, backupOn, runFetch]);
@@ -1152,9 +1158,12 @@ export default function Home() {
         <div ref={mainScrollRef} style={{ flex: 1, overflowY: "auto" }}>
           {newerBackup && (
             <div role="alert" className="mx-4 mt-4 md:mx-10 rounded-2xl px-4 py-3.5" style={{ background: T.panel, border: `1px solid ${T.brass}60` }}>
-              <p className="text-sm" style={{ color: T.text }}>{outdatedBuild ? OUTDATED_BUILD_MESSAGE : NEWER_BACKUP_MESSAGE}</p>
+              <p className="text-sm" style={{ color: T.text }}>{outdatedBuild ? syncStopText("outdated", OUTDATED_BUILD_MESSAGE) : syncStopText("newer", NEWER_BACKUP_MESSAGE)}</p>
             </div>
           )}
+          {/* App plan item 7: in the phone app a reload can't update ESSA, so the stop also opens a screen that links to
+              Google Play (components/AppUpdateScreen.tsx). */}
+          {newerBackup && isAppBuild() && <AppUpdateScreen kind={outdatedBuild ? "outdated" : "newer"} />}
           {/* The due-date reminder (owner's request, 2026-08-20; built in session 31): not behind the
               one-time recurring-model notice or the backup choice prompt. */}
           <DueReminder
