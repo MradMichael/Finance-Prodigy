@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { LocalFinancials } from "../../lib/localData";
-import { settingsEdited, BUDGET_RULES, goalProgress, moneyEquals, capacityFreedFrom, committedMonthlyUSD, isRecurringActive, toUSD as toUSDShared, cycleStartDayOf, lbpRateOf } from "../../lib/localData";
+import { settingsEdited, BUDGET_RULES, goalProgress, moneyEquals, capacityFreedFrom, committedMonthlyUSD, isRecurringActive, toUSD as toUSDShared, paydayOf, lbpRateOf } from "../../lib/localData";
 import { dateFmt, toDebtInputs, type computeDashboard } from "../../lib/computeDashboard";
 import { NotCountedLine } from "../MissingLines";
 import { simulateDebtPayoff, addMonths, type DebtInput } from "../../lib/debtEngine";
@@ -10,7 +10,7 @@ import { projectCompletion } from "../../lib/projections";
 import { allocateGoalCapacity, allocateGoalCapacityScheduled, fastestGoalCompletion, capacityByMonth, type GoalCapacityInput, type GoalAllocationReport, type GoalFastestReport, type GoalFeasibilityStatus, type RecurringCapacityInput } from "../../lib/goalFeasibility";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, NUMS, money } from "./shared";
-import { periodNoun } from "../../lib/period";
+import { periodNoun, paydayToday } from "../../lib/period";
 import { calendarDayOf } from "../../lib/calendarDay";
 import { orZero, cutLine } from "../../lib/amount";
 import { LimitLine } from "../form/Primitives";
@@ -76,7 +76,7 @@ export default function ProjectionsScreen({
   onChange?: (d: LocalFinancials) => void;
 }) {
   const T = useTheme();
-  const noun = periodNoun(cycleStartDayOf(financials));
+  const noun = periodNoun(paydayToday(paydayOf(financials))); // TODO 171, PR 2: the day in force now
   const { emergencyFund, debt, goals, budgetTargets, budgetTargetPct, budgetRule, month, anchor } = dashData;
 
   const hasIncome = month.income > 0;

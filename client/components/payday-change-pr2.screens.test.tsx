@@ -13,6 +13,7 @@ import SetupScreen from "./screens/SetupScreen";
 import FinancialDashboard from "./FinancialDashboard";
 import { computeDashboard } from "../lib/computeDashboard";
 import { DEFAULT_DATA, PAYDAY_LOG_FROM_START, type LocalFinancials } from "../lib/localData";
+import { asCycleKey } from "../lib/period";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ROUTER }));
 const ROUTER = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn(), back: vi.fn(), forward: vi.fn() };
@@ -36,20 +37,20 @@ describe("PR 2: Setup's payday change", () => {
     const onChange = renderSetup(base());
     fireEvent.change(field(), { target: { value: "1" } });
     const box = screen.getByText(/Move payday to the 1st\?/).parentElement!;
-    expect(box.textContent).toMatch(/from 1 Jan 2027/);
+    expect(box.textContent).toMatch(/from 01\/01\/2027/);
     expect(box.textContent).toMatch(/27 Dec – 31 Dec/);
     expect(box.textContent).toMatch(/Past cycles keep their dates/);
     expect(box.textContent).not.toMatch(/re-slices/);
     fireEvent.click(screen.getByRole("button", { name: "Move payday" }));
     const saved = onChange.mock.calls.at(-1)![0] as LocalFinancials;
-    expect(saved.paydayLog).toEqual([...log27, { fromKey: "2027-01", day: 1 }]);
+    expect(saved.paydayLog).toEqual([...log27, { fromKey: asCycleKey("2027-01"), day: 1 }]);
     expect(saved.cycleStartDay).toBe(1);
   });
 
   it("while a change waits, Setup says so and names the range in force now", () => {
     at(new Date(2026, 11, 12, 12));
-    renderSetup(base({ cycleStartDay: 1, paydayLog: [...log27, { fromKey: "2027-01", day: 1 }] }));
-    expect(screen.getByText(/Your payday moves to the 1st on 1 Jan 2027\. Until then it.s the 27th\./)).toBeTruthy();
+    renderSetup(base({ cycleStartDay: 1, paydayLog: [...log27, { fromKey: asCycleKey("2027-01"), day: 1 }] }));
+    expect(screen.getByText(/Your payday moves to the 1st on 01\/01\/2027\. Until then it.s the 27th\./)).toBeTruthy();
     expect(screen.getByText(/27 Nov – 26 Dec/)).toBeTruthy();
   });
 
@@ -61,7 +62,7 @@ describe("PR 2: Setup's payday change", () => {
 });
 
 describe("PR 2: the Overview note", () => {
-  const changed = () => base({ cycleStartDay: 27, paydayLog: [{ fromKey: PAYDAY_LOG_FROM_START, day: 1 }, { fromKey: "2026-12", day: 27 }] });
+  const changed = () => base({ cycleStartDay: 27, paydayLog: [{ fromKey: PAYDAY_LOG_FROM_START, day: 1 }, { fromKey: asCycleKey("2026-12"), day: 27 }] });
   const renderDash = (d: LocalFinancials) => render(<FinancialDashboard data={computeDashboard(d)} financials={d} />);
   const note = () => screen.queryByText(/Your budget cycle now runs/i);
 

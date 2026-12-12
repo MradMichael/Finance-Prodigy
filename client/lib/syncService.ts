@@ -4,7 +4,7 @@ import { clientBuild } from "./clientBuild";
 import type { LocalFinancials, StoredTransaction, SettingKey } from "./localData";
 import { isEmptyFinancials, isFromNewerVersion, migrateIfOlder, schemaVersionOf, CURRENT_SCHEMA_VERSION, BUDGET_RULES, DELETED_COLLECTIONS } from "./localData";
 import { mergeFinancials, stableStringify, unknownFieldsOf, MERGED_FIELDS, RULE_FIELDS, type MergeFinancialsResult, type MergeClash } from "./syncMerge";
-import { cycleLabelLong, dayLabel } from "./period";
+import { rangeLabelLong, dayLabel } from "./period";
 import { getSyncToken } from "./crypto";
 import { getRecoveryTokenForSync, getSession } from "./auth";
 import { canSendWhenLeaving } from "./leavingUpload";
@@ -698,11 +698,11 @@ function describeMerge(result: MergeFinancialsResult): { conflictDetails: MergeC
   });
   const replacedCloses: ReplacedCloseNotice[] = [
     ...result.supersededFromLocal.map((r) => ({
-      cycleLabel: cycleLabelLong(r.standing.cycleKey, r.standing.startDayAtClose),
+      cycleLabel: rangeLabelLong(r.standing.rangeStart, r.standing.rangeEnd), // TODO 171, PR 2: its stored dates
       standingClosedAt: r.standing.closedAt,
     })),
     ...result.closesUndoneElsewhere.map((r) => ({
-      cycleLabel: cycleLabelLong(r.standing.cycleKey, r.standing.startDayAtClose),
+      cycleLabel: rangeLabelLong(r.standing.rangeStart, r.standing.rangeEnd), // TODO 171, PR 2: its stored dates
       standingClosedAt: r.standing.closedAt,
       undoneClosedAt: r.superseded.closedAt,
     })),

@@ -204,10 +204,13 @@ export default function FinancialDashboard({
   const startDay = paydayOf(financials ?? { });
   const currentYm = currentCycleKey(new Date(), startDay);
   const noun = periodNoun(paydayToday(startDay));
-  const showPaydayBanner = !paydayBannerDismissed
-    && paydayToday(startDay) > 1
-    && !!financials?.cycleStartDayChangedAt
-    && cycleKeyForISO(financials.cycleStartDayChangedAt, startDay) === currentYm;
+  // TODO 171, PR 2: a change applies from a later period, so the note is for the first period under the new day: the
+  // log's entry from this period. A copy with no log (a change made before it) still reads the stamp.
+  const log = financials?.paydayLog;
+  const firstUnderChange = log?.length
+    ? log.some((e) => e.fromKey === currentYm && log.some((o) => o.fromKey < e.fromKey))
+    : !!financials?.cycleStartDayChangedAt && cycleKeyForISO(financials.cycleStartDayChangedAt, startDay) === currentYm;
+  const showPaydayBanner = !paydayBannerDismissed && paydayToday(startDay) > 1 && firstUnderChange;
   const pastMonths = financials
     ? Array.from(new Set((financials.transactions ?? []).filter((t) => t.deletedAt == null).map((t) => cycleKeyForISO(t.date, startDay))))
         .filter((ym) => ym !== currentYm)
@@ -320,7 +323,7 @@ export default function FinancialDashboard({
             <div className="flex-1">
               <p className="text-sm font-medium" style={{ color: T.text }}>Your budget {periodNoun(paydayToday(startDay))} now runs {periodLabel}</p>
               <p className="text-xs mt-1" style={{ color: T.mute }}>
-                Every figure here is measured over that range instead of the calendar month, history included, so some numbers will have moved. Net worth is the exception &mdash; it stays dated by the calendar. You can change payday back in Setup.
+                Your payday moved, so figures for this {noun} are measured over that range. Past {noun}s keep their dates, and their figures stay as they were. Net worth stays dated by the calendar.
               </p>
             </div>
             <button

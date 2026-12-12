@@ -42,14 +42,14 @@ function everyPastDay(d: LocalFinancials): string[] {
 describe("PR 2: a new payday applies from the next period", () => {
   it("a later day applies from next month's period: this period ends early, on the day before it", () => {
     const after = apply(data(), 15, new Date(2026, 11, 1, 12)); // 1 Dec: the 15th of December is still ahead
-    expect(after.paydayLog).toEqual([{ fromKey: PAYDAY_LOG_FROM_START, day: 27 }, { fromKey: "2026-12", day: 15 }]);
+    expect(after.paydayLog).toEqual([{ fromKey: PAYDAY_LOG_FROM_START, day: 27 }, { fromKey: k("2026-12"), day: 15 }]);
     expect(bounds(after, "2026-11")).toEqual(["2026-11-27", "2026-12-14"]);
     expect(bounds(after, "2026-12")).toEqual(["2026-12-15", "2027-01-14"]);
   });
 
   it("a day already past this month applies from the period after: this one keeps its end, the next is short", () => {
     const after = apply(data(), 1); // 12 Dec: the 1st of December has passed, so the 1st of January
-    expect(after.paydayLog).toEqual([{ fromKey: PAYDAY_LOG_FROM_START, day: 27 }, { fromKey: "2027-01", day: 1 }]);
+    expect(after.paydayLog).toEqual([{ fromKey: PAYDAY_LOG_FROM_START, day: 27 }, { fromKey: k("2027-01"), day: 1 }]);
     expect(bounds(after, "2026-11")).toEqual(["2026-11-27", "2026-12-26"]);
     expect(bounds(after, "2026-12")).toEqual(["2026-12-27", "2026-12-31"]);
     expect(bounds(after, "2027-01")).toEqual(["2027-01-01", "2027-01-31"]);
@@ -63,7 +63,7 @@ describe("PR 2: a new payday applies from the next period", () => {
   });
 
   it("today's own day is never the new start: a change on the 12th to the 12th starts next month", () => {
-    expect(apply(data(), 12).paydayLog).toEqual([...log27, { fromKey: "2027-01", day: 12 }]);
+    expect(apply(data(), 12).paydayLog).toEqual([...log27, { fromKey: k("2027-01"), day: 12 }]);
   });
 
   it("the owner's key check: every past period's dates and every past day's period are unchanged", () => {
@@ -78,7 +78,7 @@ describe("PR 2: a new payday applies from the next period", () => {
   it("an account with no log gets two entries on its first change: the day it had, from 1970, and the new day", () => {
     const noLog = data({ paydayLog: undefined });
     const after = apply(noLog, 15, new Date(2026, 11, 1, 12));
-    expect(after.paydayLog).toEqual([{ fromKey: PAYDAY_LOG_FROM_START, day: 27 }, { fromKey: "2026-12", day: 15 }]);
+    expect(after.paydayLog).toEqual([{ fromKey: PAYDAY_LOG_FROM_START, day: 27 }, { fromKey: k("2026-12"), day: 15 }]);
     for (const key of PAST) expect(bounds(after, key)).toEqual(bounds(noLog, key));
     expect(everyPastDay(after)).toEqual(everyPastDay(noLog));
   });
@@ -86,17 +86,17 @@ describe("PR 2: a new payday applies from the next period", () => {
   it("a new account (no log, no payday set) keeps calendar months until the change applies", () => {
     const fresh = { ...DEFAULT_DATA, transactions: [] } as LocalFinancials;
     const after = apply(fresh, 27); // 12 Dec, in December's calendar month: the 27th of January is the next new start
-    expect(after.paydayLog).toEqual([{ fromKey: PAYDAY_LOG_FROM_START, day: 1 }, { fromKey: "2027-01", day: 27 }]);
+    expect(after.paydayLog).toEqual([{ fromKey: PAYDAY_LOG_FROM_START, day: 1 }, { fromKey: k("2027-01"), day: 27 }]);
     expect(bounds(after, "2026-11")).toEqual(["2026-11-01", "2026-11-30"]);
     expect(bounds(after, "2026-12")).toEqual(["2026-12-01", "2027-01-26"]);
     expect(bounds(after, "2027-01")).toEqual(["2027-01-27", "2027-02-26"]);
   });
 
   it("a second change before the first applies replaces it, and earlier changes stay", () => {
-    const earlier = data({ paydayLog: [...log27, { fromKey: "2026-03", day: 25 }, { fromKey: "2026-06", day: 27 }] });
+    const earlier = data({ paydayLog: [...log27, { fromKey: k("2026-03"), day: 25 }, { fromKey: k("2026-06"), day: 27 }] });
     const once = apply(earlier, 15, new Date(2026, 11, 1, 12));
     const twice = apply(once, 20, new Date(2026, 11, 2, 12));
-    expect(twice.paydayLog).toEqual([...log27, { fromKey: "2026-03", day: 25 }, { fromKey: "2026-06", day: 27 }, { fromKey: "2026-12", day: 20 }]);
+    expect(twice.paydayLog).toEqual([...log27, { fromKey: k("2026-03"), day: 25 }, { fromKey: k("2026-06"), day: 27 }, { fromKey: k("2026-12"), day: 20 }]);
   });
 
   it("changing back to the day in force removes the pending change", () => {
