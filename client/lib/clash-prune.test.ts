@@ -78,9 +78,9 @@ describe("at every open (loadData)", () => {
 });
 
 describe("the schema version (the owner's checklist)", () => {
-  it("is 12", () => expect(CURRENT_SCHEMA_VERSION).toBe(12));
-  it("a v11 copy becomes v12 with nothing else changed", () => {
+  it("is 13 (the payday log, TODO 171)", () => expect(CURRENT_SCHEMA_VERSION).toBe(13));
+  it("a v11 copy becomes the current version with nothing else changed (v12; v13 adds only the payday log, TODO 171)", () => {
     const v11 = JSON.parse(JSON.stringify({ ...copy(), schemaVersion: 11 }));
-    expect(migrateFinancials(v11)).toEqual({ ...v11, schemaVersion: 12 });
+    expect(migrateFinancials(v11)).toEqual({ ...v11, schemaVersion: 13, paydayLog: [{ fromKey: "1970-01", day: v11.cycleStartDay ?? 1 }] });
   });
 });

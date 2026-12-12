@@ -3,13 +3,13 @@
 import { categoryKey, spentByCategory } from "../../lib/spending";
 import { useState } from "react";
 import type { LocalFinancials, CategoryRule } from "../../lib/localData";
-import { CATEGORIES, allCategories, categoryLabel, categoryIcon, matchCategoryRule, historizedRecurringContribution, uid, moneyEquals, activeTransactions, cycleStartDayOf, recordDeletion, edited, makeToUSDOn, makeToUSDLive } from "../../lib/localData";
+import { CATEGORIES, allCategories, categoryLabel, categoryIcon, matchCategoryRule, historizedRecurringContribution, uid, moneyEquals, activeTransactions, paydayOf, recordDeletion, edited, makeToUSDOn, makeToUSDLive } from "../../lib/localData";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money } from "./shared";
 import { Label, FocusInput, PrimaryBtn } from "../form/Primitives";
 import { useTypedField, elsewhere, elsewhereId, describedBy, ElsewhereLine, ELSEWHERE_CLEARED, named } from "../form/typedField";
 import Donut from "../charts/Donut";
-import {currentCycleKey, isInCycle, periodNoun } from "../../lib/period";
+import { paydayToday,currentCycleKey, isInCycle, periodNoun } from "../../lib/period";
 import CategoryOptions from "../form/CategoryOptions";
 import { NotCountedLine } from "../MissingLines";
 import { leftOutAmong } from "../../lib/missingEntries";
@@ -42,7 +42,7 @@ export default function CategoriesScreen({
   onChange: (f: LocalFinancials) => void;
 }) {
   const T = useTheme();
-  const startDay = cycleStartDayOf(financials);
+  const startDay = paydayOf(financials);
   const [newIcon, setNewIcon] = useState("🏷️");
   const [newName, setNewName] = useState("");
   // T9 (owner, session 33, DECISIONS_PENDING 21 (a); "Usually" approved): a custom category's usual type.
@@ -190,7 +190,7 @@ export default function CategoriesScreen({
   // (summing a recurring item across all of history is a different, fuzzier
   // question than "what did this month cost").
   const currentYm = currentCycleKey(new Date(), startDay);
-  const noun = periodNoun(startDay);
+  const noun = periodNoun(paydayToday(startDay));
   // Phase 2.6.3b: excludes soft-deleted transactions from the category
   // breakdown, same as every other total.
   const activeTx = activeTransactions(financials.transactions);

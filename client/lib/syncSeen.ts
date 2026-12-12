@@ -40,7 +40,7 @@ export const SETTING_FIELDS: Record<SettingKey, readonly (keyof LocalFinancials)
   income: ["income", "salaryIntoBalanceId"], // T2 (session 33): where the salary is paid, merged and stamped with it
   lbpRate: ["lbpRate", "lbpRateUpdatedAt"],
   budget: ["budgetRule", "budgetCustomNeeds", "budgetCustomWants", "budgetSplitHealedAt", "budgetSplitHealedFrom", "freedMoneyTo"], // P3-B (held)
-  payday: ["cycleStartDay", "cycleStartDayChangedAt"],
+  payday: ["cycleStartDay", "cycleStartDayChangedAt", "paydayLog"], // TODO 171: the log travels with the payday
   efTarget: ["emergencyFundTargetMonths"],
 };
 

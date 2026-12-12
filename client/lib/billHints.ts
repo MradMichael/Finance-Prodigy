@@ -15,7 +15,7 @@
 //   caught); no recurring item with that name; not set aside;
 // - monthly only; at most BILL_MAX_HINTS, the most recent first.
 // `linkedPaymentId` is not read: its contract says no derivation may (a split monthly bill is one hint per leg).
-import { cycleStartDayOf, buildQuickRecurring, quickRecurringStart, edited, todayISO, isCounted, type CountedTransaction, type Currency, type LocalFinancials, type StoredRecurring, type StoredTransaction } from "./localData";
+import { paydayOf, buildQuickRecurring, quickRecurringStart, edited, todayISO, isCounted, type CountedTransaction, type Currency, type LocalFinancials, type StoredRecurring, type StoredTransaction } from "./localData";
 import { cycleBounds, cycleKeyForISO, cycleKeyMinus } from "./period";
 
 export const BILL_GAP_MIN_DAYS = 20;
@@ -59,7 +59,7 @@ const isoOfLocal = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).p
 const tracked = (t: StoredTransaction) => !!(t.recurringId || t.extraForRecurringId || t.debtId || t.goalId || t.fx);
 
 export function billHints(data: LocalFinancials, today: string = todayISO()): BillHint[] {
-  const startDay = cycleStartDayOf(data);
+  const startDay = paydayOf(data);
   const from = isoOfLocal(cycleBounds(cycleKeyMinus(cycleKeyForISO(today, startDay), WINDOW_PERIODS), startDay).start);
   const declared = new Set((data.recurring ?? []).map((r) => norm(r.name)));
   const aside = new Set(data.billHintsSetAside ?? []);

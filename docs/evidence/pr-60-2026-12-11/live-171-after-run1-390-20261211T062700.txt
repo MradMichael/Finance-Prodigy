@@ -1,0 +1,9 @@
+=== 390 wide, run1, the NEW build on the same profile: signed in; the copy migrated as it loaded.
+the export: schemaVersion 13; paydayLog [{"fromKey":"1970-01","day":27}]; cycleStartDay 27; 71 entries; 15 income-history periods
+figures read: Home (2246 characters), Budget (708 characters), Statistics (1269 characters), Journey (933 characters)
+the two exports differ in: ["schemaVersion","paydayLog"] (expected only schemaVersion and paydayLog)
+Home: the same before and after: true
+Budget: the same before and after: true
+Statistics: the same before and after: true
+Journey: the same before and after: true
+console: []

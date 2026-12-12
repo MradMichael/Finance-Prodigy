@@ -89,7 +89,7 @@ export default function SetupScreen({
   // number has been typed". Holding it as a number meant clearing the field
   // snapped it to 1 and the next keystroke appended to that, so typing "27"
   // into a cleared field produced 127. Caught by this field's own tests.
-  const startDay = cycleStartDayOf(financials);
+  const startDay = cycleStartDayOf(financials); // TODO 171: the payday field, the day in force now (PR 2 changes it)
   const [startDayDraft, setStartDayDraft] = useState<string | null>(null);
   const parsedDraft = startDayDraft == null || startDayDraft.trim() === ""
     ? null
