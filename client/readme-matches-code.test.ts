@@ -28,7 +28,7 @@ describe("the README matches the code", () => {
     const calls = sync.split("\n").filter((l) => /normalizeToTables\(/.test(l) && !/^\s*(\/\/|\*)/.test(l));
     expect(calls).toEqual([]); // premise: the push handler doesn't call it (2.4.132)
     expect(flat(README)).not.toMatch(/every push also|fires-and-forgets|on every push/);
-    expect(flat(README)).toMatch(/Analytics warehouse: removed \(LB6\)/); // LB6: the code and tables are gone
+    expect(flat(README)).toMatch(/no longer written/);
   });
 
   // SEC-04 / R1 (owner, session 56): ESSA_PROXY_KEY was documented in both .env.example files but not in the
