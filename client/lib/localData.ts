@@ -1079,6 +1079,13 @@ export interface LocalFinancials {
    * merchant names in plain text); merged by the fingerprint rule as one record (syncMerge).
    */
   billHintsSetAside?: string[];
+  /**
+   * Plan D (approved by the owner, 2026-12-11; lib/plannedCategories.ts): the categories the person marks as planned
+   * payments (rent, university fees), by key. The daily spend page keeps them apart from day-to-day spending. Its own
+   * list because a built-in category can't carry a flag. Kept in the data, so synced; merged by the fingerprint rule
+   * as one record, like billHintsSetAside (syncMerge). An empty list is an undo, not "never chosen". Schema 16.
+   */
+  plannedCategories?: string[];
   budgetRule?: BudgetRuleKey;
   budgetCustomNeeds?: number;
   // 2.4.106: set when BudgetScreen's heal effect floors an out-of-range

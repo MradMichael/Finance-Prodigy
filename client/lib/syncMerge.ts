@@ -828,7 +828,7 @@ const KNOWN_FIELDS = {
   budgetSplitHealedFrom: true, budgetCustomWants: true, customCategories: true, categoryRules: true, wishlist: true,
   recurringModelNoticeSeen: true, syncChoice: true, periodCloses: true, deletedKeys: true, resetAt: true,
   revivedKeys: true, clashRecords: true, transactionClashRecords: true, balanceClashRecords: true, correctionClashRecords: true, trips: true, foreignEntries: true,
-  lbpRateLog: true, salaryIntoBalanceId: true, salaryArrivals: true, freedMoneyTo: true, billHintsSetAside: true,
+  lbpRateLog: true, salaryIntoBalanceId: true, salaryArrivals: true, freedMoneyTo: true, billHintsSetAside: true, plannedCategories: true,
   // Phase 9-N, phase 1: this device's copy for now (rates.LBP is rebuilt from the merged LBP fields at the next
   // migration; the list is rebuilt from the merged rows). Phase 4 adds their own merge before a currency can be added.
   currencies: true, rates: true,
