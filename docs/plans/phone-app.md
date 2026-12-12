@@ -24,7 +24,7 @@ owner checks it on a phone.
 | 2 | Capacitor project for Android in the repo, built in the cloud (GitHub Actions); iPhone later | Draft PR |
 | 3 | Fingerprint or face unlock in place of the password on every cold start | Draft PR |
 | 4 | Reminders on the phone: payday, bills due, the export reminder | Draft PR |
-| 5 | The encrypted data kept in the app's own storage too, so it survives the web view being cleared | Not started |
+| 5 | The encrypted data kept in the app's own storage too, so it survives the web view being cleared | Draft PR |
 | 6 | "Download my data" through the phone's share sheet | Not started |
 | 7 | An "update ESSA" screen when the app is older than the data | Not started |
 | 8 | First-open note that the app is its own copy unless backup is on, with import from an export file | Not started |
@@ -104,6 +104,25 @@ owner checks it on a phone.
   phone didn't allow notifications. You can allow them for ESSA in the phone's settings, then turn this on."
 - Based on main's payday logic; PRs 61 and 62 (early salary, payday change) don't change the payday date used here.
 - UNVERIFIED until checked on a phone: delivery while the phone sleeps, and after a restart of the phone.
+
+## Item 5: the data kept in the app's own storage
+
+- In the app build every write of an ESSA key (`essa_...`) to the page's storage (localStorage) is also made to the
+  app's own storage (`@capacitor/preferences` 9: Android's private app files, which `data_extraction_rules.xml`
+  already keeps out of cloud backup and device transfer), one at a time in the order made (`lib/appStorage.ts`).
+- On every start, before any screen reads the page's storage, `components/AppStorageGate.tsx` puts back each key
+  the web view lost. Where both hold a key, the page's copy wins and is copied over; the first start after this
+  update copies everything the page holds.
+- Copied as it is: records stay encrypted. Session storage, where the unlocked key and sync token live (D1), is
+  never copied, so a cleared web view still asks for the password or the fingerprint. The quota probe isn't kept.
+- Removals and Clear go through too. Delete account resolves only once the app's storage has dropped the account,
+  so closing the app straight after can't leave a copy for the next start to bring back.
+- If the app's storage fails, the page's storage carries on as before and the app still opens.
+- Known gap: a removal that hasn't reached the app's storage when Android kills the app (a fraction of a second)
+  comes back on the next start. Sign out is the case that matters; it then opens to the password, as a cold start
+  does, since the unlocked key is never kept.
+- UNVERIFIED until checked on a phone: Android clearing the web view's storage on its own; the test here clears it
+  in a simulated web view (`lib/appStorage.test.ts`).
 
 ## §6.5 readiness
 
