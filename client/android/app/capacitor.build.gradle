@@ -9,6 +9,7 @@ android {
 
 dependencies {
     implementation project(':capacitor-local-notifications')
+    implementation project(':capacitor-preferences')
     implementation project(':capgo-capacitor-native-biometric')
 
 }

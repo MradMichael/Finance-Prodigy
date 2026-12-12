@@ -10,10 +10,11 @@
     "declaration": false,
     "rootDir": "..",
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
-    // Store app items 3 and 4: the phone app's plugins, which the server job doesn't install (see the stub).
+    // Store app items 3 to 5: the phone app's plugins, which the server job doesn't install (see the stub).
     "paths": {
       "@capgo/capacitor-native-biometric": ["./test/support/capacitor-plugins.d.ts"],
-      "@capacitor/local-notifications": ["./test/support/capacitor-plugins.d.ts"]
+      "@capacitor/local-notifications": ["./test/support/capacitor-plugins.d.ts"],
+      "@capacitor/preferences": ["./test/support/capacitor-plugins.d.ts"]
     }
   },
   "include": ["test/sync-every-kind.test.ts", "test/support/twoDevices.ts"]
