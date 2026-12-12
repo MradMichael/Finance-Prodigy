@@ -1053,6 +1053,13 @@ export interface LocalFinancials {
    */
   salaryIntoBalanceId?: string;
   /**
+   * TODO 171, A, PR 3 (A2; owner, 2026-12-11; schema 14): a salary that came before its payday, per period: `key` is
+   * the period it starts (its income stays that period's), `day` the local day it came. Counted only 1 to
+   * SALARY_EARLY_MAX_DAYS days before that period's first day (salaryDayFor); it moves the day "Salary paid into"
+   * credits it, and nothing else. Synced as its own setting, "earlySalary" (SETTING_FIELDS; review of 12 Dec).
+   */
+  salaryArrivals?: SalaryArrival[];
+  /**
    * Approved in session 34 (owner, session 33, P3-B): where the plan puts money freed when a bounded obligation ends.
    * Absent or "goals": to the goals stage, from the month it frees up; "none": kept out (the plan as before).
    * Synced with the budget setting (SETTING_FIELDS).
@@ -1209,7 +1216,9 @@ export interface DeletedKeys {
 }
 
 /** The settings the fingerprint rule merges (plan H 5b), each as one key: the budget split is its rule and custom figures together. */
-export const SETTING_KEYS = ["income", "lbpRate", "budget", "payday", "efTarget"] as const;
+// Review of 12 Dec: "earlySalary" (A2's salaryArrivals) is its own setting, so recording an early salary on one device
+// and changing the income on another don't overwrite each other.
+export const SETTING_KEYS = ["income", "lbpRate", "budget", "payday", "efTarget", "earlySalary"] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
 /**
@@ -1336,7 +1345,8 @@ export function recordDeletion(
 // (2026-12-04): every change to how data is stored bumps this, even before the server reads it (TODO 154).
 // v12 (the owner's clearing, 2026-12-07): clash records older than CLASH_RECORD_DAYS are dropped at every open, not only
 // at a merge (loadData), which changes stored data.
-export const CURRENT_SCHEMA_VERSION = 13;
+// v13 (TODO 171, A, PR 1, 2026-12-11): the payday log. v14 (TODO 171, A, PR 3, A2): the early salary (salaryArrivals).
+export const CURRENT_SCHEMA_VERSION = 14;
 
 // The reference rate a new account starts with, and the fallback used
 // anywhere financials.lbpRate is momentarily absent. Single source of
@@ -1402,6 +1412,66 @@ export function cycleStartDayOf(d: { cycleStartDay?: number }): number {
  */
 export function paydayOf(d: { cycleStartDay?: number; paydayLog?: readonly PaydayEntry[] }): Payday {
   return d.paydayLog?.length ? d.paydayLog : cycleStartDayOf(d);
+}
+
+/** TODO 171, A2: a salary that came early, for the period `key` it starts, on local day `day` (YYYY-MM-DD). */
+export type SalaryArrival = { key: CycleKey; day: string };
+
+/** A2 (owner, 2026-12-11): "a salary up to 7 days early counts in the period it starts". */
+export const SALARY_EARLY_MAX_DAYS = 7;
+
+/** A2: a YYYY-MM-DD day moved by n calendar days (addDays: no clock change can skip or repeat one). */
+const shiftLocalDay = (day: string, n: number): string => addDays(asCalendarDay(day), n);
+
+/**
+ * A2: the day period `key`'s salary reaches the balance it's paid into: the day it came early, when that's 1 to
+ * SALARY_EARLY_MAX_DAYS days before the period's first day; otherwise the period's first day (payday), as before.
+ */
+export function salaryDayFor(d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog" | "salaryArrivals">, key: CycleKey): string {
+  const payday = isoLocalDay(cycleBounds(key, paydayOf(d)).start);
+  const came = d.salaryArrivals?.find((a) => a.key === key)?.day;
+  if (!came || came >= payday || came < shiftLocalDay(payday, -SALARY_EARLY_MAX_DAYS)) return payday;
+  return came;
+}
+
+/** A2: the period that starts next after `day`, and its first day. */
+function comingPeriod(d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog">, day: string): { key: CycleKey; payday: string } {
+  const key = cycleKeyMinus(cycleKeyForISO(day, paydayOf(d)), -1);
+  return { key, payday: isoLocalDay(cycleBounds(key, paydayOf(d)).start) };
+}
+
+/**
+ * A2: "My salary came early" on local day `day`: the patch recording it for the period it starts, stamped as its own
+ * setting (earlySalary); null when `day` isn't 1 to SALARY_EARLY_MAX_DAYS days before the next payday. A second day for
+ * the same period replaces the first.
+ */
+export function earlySalaryPatch(d: LocalFinancials, day: string, at: string = new Date().toISOString()): Pick<LocalFinancials, "salaryArrivals" | "settingsUpdatedAt"> | null {
+  const { key, payday } = comingPeriod(d, day);
+  if (day >= payday || day < shiftLocalDay(payday, -SALARY_EARLY_MAX_DAYS)) return null;
+  const others = (d.salaryArrivals ?? []).filter((a) => a.key !== key);
+  return { salaryArrivals: [...others, { key, day }], ...settingsEdited(d, ["earlySalary"], at) };
+}
+
+/** A2: "Not early": the period `key`'s early salary taken off, stamped as its own setting (earlySalary). */
+export function notEarlyPatch(d: LocalFinancials, key: CycleKey, at: string = new Date().toISOString()): Pick<LocalFinancials, "salaryArrivals" | "settingsUpdatedAt"> {
+  return { salaryArrivals: (d.salaryArrivals ?? []).filter((a) => a.key !== key), ...settingsEdited(d, ["earlySalary"], at) };
+}
+
+/**
+ * A2: the early salary to show (and undo) now: the coming period's, or the current period's during its first
+ * SALARY_EARLY_MAX_DAYS days. Only one that salaryDayFor counts.
+ */
+export function earlySalaryFor(d: LocalFinancials, now: Date = new Date()): SalaryArrival | null {
+  const today = isoLocalDay(now);
+  const current = cycleKeyForISO(today, paydayOf(d));
+  const counted = (key: CycleKey) => {
+    const a = d.salaryArrivals?.find((x) => x.key === key);
+    return a && salaryDayFor(d, key) === a.day ? a : null;
+  };
+  const next = counted(comingPeriod(d, today).key);
+  if (next) return next;
+  const start = isoLocalDay(cycleBounds(current, paydayOf(d)).start);
+  return today < shiftLocalDay(start, SALARY_EARLY_MAX_DAYS) ? counted(current) : null;
 }
 
 /** TODO 171: the migration's first entry applies from here, before any data the app can hold: so nothing re-slices. */
@@ -1740,6 +1810,9 @@ export const MIGRATIONS: { fromVersion: number; migrate: (d: LocalFinancials) =>
   { fromVersion: 11, migrate: (d) => ({ ...d, schemaVersion: 12 }) },
   // TODO 171 (A): the payday log, one entry from the start of the data with the payday as it is: nothing re-slices.
   { fromVersion: 12, migrate: addPaydayLog },
+  // TODO 171 (A2): nothing to move. A copy from before has no early salary; the version says this copy can hold one, so
+  // an older device takes the newer copy rather than writing over it.
+  { fromVersion: 13, migrate: (d) => ({ ...d, schemaVersion: 14 }) },
 ];
 
 /** TODO 171, v12 -> v13: the payday log's first entry, from 1970-01 (before any data), with the payday as it is. A copy that has a log keeps it. */

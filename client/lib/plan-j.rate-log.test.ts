@@ -102,11 +102,11 @@ describe("the log is written at the edit", () => {
 });
 
 describe("J2: schema v9", () => {
-  it("plan J took v9; the current version is 13 (DI-01 took 10 in session 30, E3 11 on 2026-12-05, the clearing 12 on 2026-12-07, the payday log 13 on 2026-12-11)", () => expect(CURRENT_SCHEMA_VERSION).toBe(13));
+  it("plan J took v9; the current version is 14 (DI-01 took 10 in session 30, E3 11 on 2026-12-05, the clearing 12 on 2026-12-07, the payday log 13 on 2026-12-11, the early salary 14)", () => expect(CURRENT_SCHEMA_VERSION).toBe(14));
   it("a v8 copy gains the log from its cycle history, each entry from its cycle's first day; the history is kept", () => {
     const v8 = { ...DEFAULT_DATA, schemaVersion: 8, cycleStartDay: 27, lbpRate: 89_500, lbpRateHistory: [{ ym: "2026-08", value: 89_500 }, { ym: "2026-09", value: 90_000 }] };
     const m = migrateFinancials(v8);
-    expect(m.schemaVersion).toBe(13); // on through DI-01's v10 (session 30) and E3's v11 and the clearing's v12 (2026-12-07); the payday log's v13 (TODO 171, 2026-12-11)
+    expect(m.schemaVersion).toBe(14); // on through DI-01's v10 (session 30) and E3's v11 and the clearing's v12 (2026-12-07); the payday log's v13 (TODO 171, 2026-12-11); the early salary's v14 (TODO 171, A2)
     expect(m.lbpRateLog).toEqual([{ from: "2026-08-27", value: 89_500 }, { from: "2026-09-27", value: 90_000 }]);
     expect(m.lbpRateHistory).toEqual(v8.lbpRateHistory);
   });

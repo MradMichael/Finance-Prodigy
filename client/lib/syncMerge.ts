@@ -650,6 +650,7 @@ function settingShown(d: LocalFinancials, key: SettingKey): unknown {
     case "lbpRate": return d.lbpRate;
     case "payday": return d.cycleStartDay ?? 1;
     case "efTarget": return d.emergencyFundTargetMonths;
+    case "earlySalary": return (d.salaryArrivals ?? []).map((a) => a.day).sort();
     case "budget": return d.budgetRule === "custom"
       ? { rule: "custom", needs: d.budgetCustomNeeds, wants: d.budgetCustomWants }
       : { rule: d.budgetRule ?? "50-30-20" };
@@ -827,7 +828,7 @@ const KNOWN_FIELDS = {
   budgetSplitHealedFrom: true, budgetCustomWants: true, customCategories: true, categoryRules: true, wishlist: true,
   recurringModelNoticeSeen: true, syncChoice: true, periodCloses: true, deletedKeys: true, resetAt: true,
   revivedKeys: true, clashRecords: true, transactionClashRecords: true, balanceClashRecords: true, correctionClashRecords: true, trips: true, foreignEntries: true,
-  lbpRateLog: true, salaryIntoBalanceId: true, freedMoneyTo: true, billHintsSetAside: true,
+  lbpRateLog: true, salaryIntoBalanceId: true, salaryArrivals: true, freedMoneyTo: true, billHintsSetAside: true,
 } as const satisfies Record<keyof LocalFinancials, true>;
 
 /**
