@@ -6,12 +6,12 @@ import {
   uid, todayISO, fmtDate, fmtLocalDay, withRate, reanchorTrackedBalance, moneyMaxFor, toUSDAtClose,
   buildPeriodClose, paydayOf, unclosedCycles, isCycleClosedBySpan,
   closeMovesBaselineBackwards, canReopen, reopenCycle, planReopen, activeCloseForCycle, rateForMonth,
-  derivedEfBalance, derivedDebtBalance, planEfClose, planDebtClose, recordDeletion, closeHistoryFor, saveCard as storeCard, rateOn, isoLocalDay, lbpRateOf } from "../../lib/localData";
+  derivedEfBalance, derivedDebtBalance, planEfClose, planDebtClose, recordDeletion, closeHistoryFor, saveCard as storeCard, rateOn, isoLocalDay, lbpRateOf, ledgerCodes } from "../../lib/localData";
 import { balanceCheckReconciliation, trackedBalanceExpectedAsOf, trackedBalanceLeftOutAsOf, type computeDashboard } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
 import CloseCycleModal, { type CloseRow, type AdjustmentRow } from "../CloseCycleModal";
 import { currentCycleKey, cycleCloseInstant, cycleBounds, cycleLabel as fmtCycle, cycleLabelLong, type CycleKey } from "../../lib/period";
-import { SERIF, NUMS, money, fmtCur } from "./shared";
+import { SERIF, NUMS, money, fmtCur, currencySign } from "./shared";
 import {
   Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY, CardPicker,
 } from "../form/Primitives";
@@ -511,7 +511,7 @@ export default function BalanceCheckScreen({
                     <div className="pt-2 space-y-1.5" style={{ borderTop: `1px solid ${T.line}` }}>
                       {tb.actualBalance != null && (
                         <p className="text-[10px]" style={{ color: T.mute }}>
-                          Last checked: <span style={{ color: T.text }}>{tb.currency === "LBP" ? "L£" : "$"}{tb.actualBalance.toLocaleString("en-US")}</span>
+                          Last checked: <span style={{ color: T.text }}>{currencySign(tb.currency)}{tb.actualBalance.toLocaleString("en-US")}</span>
                           {tb.actualBalanceDate && ` on ${fmtDate(tb.actualBalanceDate)}`}
                         </p>
                       )}
@@ -520,7 +520,7 @@ export default function BalanceCheckScreen({
                       {check && (
                         <p className="text-[10px]" style={{ color: T.mute }}>
                           {/* DI-06 (session 30): the one current figure, also counted in net worth and holdings. */}
-                          Expected now: <span style={{ color: T.text }}>{fmtCur(check.nowNative, tb.currency === "LBP" ? "LBP" : "USD")}</span>
+                          Expected now: <span style={{ color: T.text }}>{fmtCur(check.nowNative, tb.currency ?? "USD")}</span>
                         </p>
                       )}
                       {/* TODO 152, PR B3a: what Expected now leaves out, and E3's sentence: a figure typed in Update is checked against it. */}
@@ -651,18 +651,18 @@ export default function BalanceCheckScreen({
           <div className="grid grid-cols-2 gap-2">
             <div>
               <Label htmlFor="new-tb-balance">Starting balance</Label>
-              <MoneyInput id="new-tb-balance" value={tbStartBal} onChange={setTbStartBal} placeholder="0" max={moneyMaxFor(tbCurrency, lbpRate)} />
+              <MoneyInput id="new-tb-balance" value={tbStartBal} onChange={setTbStartBal} placeholder="0" max={moneyMaxFor(tbCurrency, lbpRate, financials.rates)} />
             </div>
             <div>
               <Label>Currency</Label>
-              <CurrencyToggle value={tbCurrency} onChange={setTbCurrency} />
+              <CurrencyToggle value={tbCurrency} onChange={setTbCurrency} codes={ledgerCodes(financials)} />
             </div>
           </div>
           <div>
             <Label htmlFor="new-tb-date">As of date</Label>
             <DateFieldDMY id="new-tb-date" value={tbStartDate} onChange={setTbStartDate} />
           </div>
-          <PrimaryBtn onClick={addTrackedBalance} color={T.jade} disabled={!tbName.trim() || startingBalance === null || (tbMethod === "card" && !tbCardId) || overLimit(tbStartBal, moneyMaxFor(tbCurrency, lbpRate))}>+ Track this balance</PrimaryBtn>
+          <PrimaryBtn onClick={addTrackedBalance} color={T.jade} disabled={!tbName.trim() || startingBalance === null || (tbMethod === "card" && !tbCardId) || overLimit(tbStartBal, moneyMaxFor(tbCurrency, lbpRate, financials.rates))}>+ Track this balance</PrimaryBtn>
         </div>
 
         {/* Phase 3: the unclosed-cycle list. QUIET BY CONSTRUCTION -- no

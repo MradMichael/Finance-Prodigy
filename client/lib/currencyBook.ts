@@ -142,8 +142,61 @@ export function rateBoundsFor(code: string): { min: number; max: number } {
   return { min: 0.0001, max: 10_000_000 };
 }
 
-/** 9-N phase 4a: two devices' currency lists and rate books, merged. (stub) */
+/** A stamp as a number for ordering; no stamp sorts first. */
+const instantOf = (iso: string | undefined) => (iso ? Date.parse(iso) || 0 : 0);
+const laterStamp = (a: string | undefined, b: string | undefined) => (instantOf(a) >= instantOf(b) ? a : b);
+
+/**
+ * 9-N phase 4a: two devices' currency lists and rate books, merged (plan, Sync: "each currency's live rate gets its own
+ * edit stamp, and log entries merge by currency and day"). The same answer whichever device merges, so both end with
+ * one copy.
+ *
+ * - Currencies: every code either side lists. Listed on both: a ledger currency if either side has it as one, from the
+ *   earlier first day; name, symbol and decimals from the table. Nothing is removed (a currency can't be, once used).
+ * - Rates, per code (LBP excepted: the migration rebuilds it from the four LBP fields, which merge as settings): on one
+ *   side only, kept. On both: the live rate of the later edit (`editedAt`), so a "still right" confirm never beats a
+ *   real change; a tie to the larger rate. The check time (`updatedAt`) is the later of the two. The log by day: a day
+ *   one side logged is kept, a day both logged goes to the later `at` (a tie to the larger value).
+ */
 export function mergeCurrencyBook(local: LocalFinancials, server: LocalFinancials): Pick<LocalFinancials, "currencies" | "rates"> {
-  void server;
-  return { currencies: local.currencies, rates: local.rates };
+  const out: Pick<LocalFinancials, "currencies" | "rates"> = {};
+  if (local.currencies || server.currencies) {
+    const byCode = new Map<string, CurrencyEntry>();
+    for (const e of [...(local.currencies ?? []), ...(server.currencies ?? [])]) {
+      const was = byCode.get(e.code);
+      if (!was) { byCode.set(e.code, { ...e }); continue; }
+      byCode.set(e.code, {
+        ...was,
+        role: was.role === "ledger" || e.role === "ledger" ? "ledger" : "cash",
+        addedAt: e.addedAt < was.addedAt ? e.addedAt : was.addedAt,
+      });
+    }
+    out.currencies = [...byCode.values()];
+  }
+  if (local.rates || server.rates) {
+    const l = local.rates ?? {}, s = server.rates ?? {};
+    const rates: Record<string, RateBook> = { ...s, ...l };
+    for (const code of Object.keys(rates)) {
+      if (code === "LBP") continue;
+      const a = l[code], b = s[code];
+      if (!a || !b) continue;
+      const ea = instantOf(a.editedAt ?? a.updatedAt), eb = instantOf(b.editedAt ?? b.updatedAt);
+      const win = ea !== eb ? (ea > eb ? a : b) : (a.live >= b.live ? a : b);
+      const days = new Map<string, RateLogEntry>();
+      for (const e of [...a.log, ...b.log]) {
+        const was = days.get(e.from);
+        if (!was) { days.set(e.from, { ...e }); continue; }
+        const ta = instantOf(was.at), tb = instantOf(e.at);
+        if (tb > ta || (tb === ta && e.value > was.value)) days.set(e.from, { ...e });
+      }
+      const book: RateBook = { live: win.live, log: [...days.values()].sort((x, y) => x.from.localeCompare(y.from)) };
+      const updatedAt = laterStamp(a.updatedAt, b.updatedAt);
+      if (updatedAt) book.updatedAt = updatedAt;
+      if (win.editedAt) book.editedAt = win.editedAt;
+      if (win.history) book.history = win.history;
+      rates[code] = book;
+    }
+    out.rates = rates;
+  }
+  return out;
 }

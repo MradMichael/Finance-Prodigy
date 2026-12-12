@@ -5,6 +5,7 @@ import { flushSync } from "react-dom";
 import type { Currency, PaymentMethod, StoredCard } from "../../lib/localData";
 import { useTheme } from "../../contexts/ThemeContext";
 import { settleAmount, overLimit, limitLine, cutLine } from "../../lib/amount";
+import { currencyMeta } from "../../lib/currencyBook";
 
 export function Label({ children, htmlFor }: { children: React.ReactNode; htmlFor?: string }) {
   const T = useTheme();
@@ -244,11 +245,13 @@ export function Section({
   );
 }
 
-export function CurrencyToggle({ value, onChange }: { value: Currency; onChange: (c: Currency) => void }) {
+// 9-N phase 4a: `codes`, the ledger currencies to offer (ledgerCodes); USD and LBP when not given, labelled as always.
+export function CurrencyToggle({ value, onChange, codes }: { value: Currency; onChange: (c: Currency) => void; codes?: readonly string[] }) {
   const T = useTheme();
+  const list = (codes && codes.length ? codes : ["USD", "LBP"]) as Currency[];
   return (
-    <div className="flex rounded-lg overflow-hidden" style={{ border: `1px solid ${T.line}` }}>
-      {(["USD", "LBP"] as Currency[]).map((c) => (
+    <div className="flex flex-wrap rounded-lg overflow-hidden" style={{ border: `1px solid ${T.line}` }}>
+      {list.map((c, i) => (
         <button
           key={c}
           onClick={() => onChange(c)}
@@ -257,10 +260,10 @@ export function CurrencyToggle({ value, onChange }: { value: Currency; onChange:
           style={{
             background: value === c ? T.jade + "25" : T.panelSoft,
             color: value === c ? T.jade : T.mute,
-            borderRight: c === "USD" ? `1px solid ${T.line}` : undefined,
+            borderRight: i < list.length - 1 ? `1px solid ${T.line}` : undefined,
           }}
         >
-          {c === "USD" ? "$ USD" : "L£ LBP"}
+          {c === "USD" ? "$ USD" : c === "LBP" ? "L£ LBP" : `${currencyMeta(c).symbol} ${c}`}
         </button>
       ))}
     </div>

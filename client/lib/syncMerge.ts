@@ -31,7 +31,7 @@ import {
   mergeTransactions, undoCloseEffects, periodCloseKey, DELETED_COLLECTIONS,
   deletedKeySet, itemKeysByCollection, restoreGeneration, SETTING_KEYS, type SettingKey,
   type LocalFinancials, type PeriodClose, type TrackedBalance, type DeletedKeys, type Tombstone, type RevivedKeys, type MergeTransactionsResult,
-  type StoredCard, type StoredTransaction,
+  type StoredCard, type StoredTransaction, type Currency,
 } from "./localData";
 
 import { stableStringify, tieBreak } from "./canonical";
@@ -461,14 +461,14 @@ export type MergeClash =
   | { kind: "goal" | "debt" | "recurring" | "wishlist" | "trip" | "foreignEntry" | "category" | "rule" | "trackedBalance"; name: string; later: boolean }
   // TODO 145's E3 (owner-decided 2026-12-01; schema v11): an asset's value lives only in the asset, so when the two values
   // differ (both figures) the record keeps them and the asset's currency, and the notice says them. Older records have none.
-  | { kind: "asset"; name: string; later: boolean; kept?: number; other?: number; currency?: "USD" | "LBP" }
+  | { kind: "asset"; name: string; later: boolean; kept?: number; other?: number; currency?: Currency }
   | { kind: "setting"; setting: SettingKey; kept: unknown; other: unknown }
   // Item 7 (owner, session 8): a transaction both devices changed, as a clash
   // record only, so the overridden device is told in the approved transaction
   // sentences; the merging device names it from the merge's own conflicts.
   // `how`: "newer" (the kept copy's edit time is later, or only it has one),
   // "tie" (the same time), "versions" (neither has one).
-  | { kind: "transaction"; name: string; kept: number | null; other: number | null; how: "newer" | "tie" | "versions"; keptCurrency?: "USD" | "LBP"; otherCurrency?: "USD" | "LBP" }
+  | { kind: "transaction"; name: string; kept: number | null; other: number | null; how: "newer" | "tie" | "versions"; keptCurrency?: Currency; otherCurrency?: Currency }
   // Phase 2.8.5d: two devices' corrections to one account (lib/concurrentCorrections.ts).
   | Omit<CorrectionClash, "id">;
 
