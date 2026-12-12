@@ -16,6 +16,8 @@ const signOut = vi.fn();
 vi.mock("../lib/auth", () => ({ signOut: () => signOut() }));
 const forgetUnlock = vi.fn();
 vi.mock("../lib/deviceUnlock", () => ({ forgetDeviceUnlock: () => forgetUnlock() }));
+const clearReminders = vi.fn(async () => {});
+vi.mock("../lib/phoneReminders", () => ({ clearPhoneReminders: () => clearReminders() }));
 const behind = vi.fn<(u: string, d: LocalFinancials) => Promise<boolean>>();
 const backUp = vi.fn<(u: string, e: string, d: LocalFinancials) => Promise<BackUpOutcome>>();
 let refused = false;
@@ -95,6 +97,13 @@ describe("nothing to back up: out at once, as before", () => {
     await ask();
     expectOut();
     expect(forgetUnlock).toHaveBeenCalledTimes(1);
+  });
+  it("removes the phone app's scheduled reminders (app plan item 4): their names stay off a signed-out phone", async () => {
+    clearReminders.mockClear();
+    behind.mockResolvedValue(false);
+    await ask();
+    expectOut();
+    expect(clearReminders).toHaveBeenCalledTimes(1);
   });
   it.each([
     ["no session", { session: null }],
