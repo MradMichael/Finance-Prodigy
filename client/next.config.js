@@ -1,4 +1,12 @@
-const { securityHeaders } = require("./securityHeaders");
+const { securityHeaders, isBareHttpsOrigin } = require("./securityHeaders");
+
+// App plan item 1 (owner, 2026-12-12): NEXT_PUBLIC_ESSA_TARGET=app builds the client as plain files for the phone
+// app (`npm run build:app`). Those pages call ESSA's server directly (lib/appTarget.ts), so the build refuses to
+// start without its address. The website build (no target) is unchanged.
+const APP_BUILD = process.env.NEXT_PUBLIC_ESSA_TARGET === "app";
+if (APP_BUILD && !isBareHttpsOrigin(process.env.NEXT_PUBLIC_ESSA_API_BASE)) {
+  throw new Error("The app build needs NEXT_PUBLIC_ESSA_API_BASE set to the server's bare https origin, e.g. https://your-api.onrender.com");
+}
 
 // TODO 154 (owner, 2026-12-07): the build, baked into the page and sent with every push (lib/clientBuild.ts). The
 // commit is Vercel's (VERCEL_GIT_COMMIT_SHA, as the service worker's version line takes it), 7 hex, or "" locally.
@@ -36,4 +44,19 @@ const nextConfig = {
   },
 };
 
-module.exports = nextConfig;
+// App plan item 1: what the app build changes. A static export can't serve a route, a rewrite or a response
+// header, so the /api proxy route is left out (it's the app folder's only .ts route file; every page and layout
+// is .tsx, next-config.app.test.ts checks that), and so are the rewrite and the headers: the app calls the server
+// directly and carries its content policy in the page (lib/appShell.ts). trailingSlash writes each page as
+// <page>/index.html, which the app's own file server finds on a cold open of any page.
+const appConfig = APP_BUILD
+  ? (({ rewrites: _r, headers: _h, ...rest }) => ({
+      ...rest,
+      output: "export",
+      trailingSlash: true,
+      pageExtensions: ["tsx", "jsx"],
+      images: { unoptimized: true },
+    }))(nextConfig)
+  : nextConfig;
+
+module.exports = appConfig;

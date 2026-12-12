@@ -4,6 +4,7 @@ import { ThemeProvider } from "../contexts/ThemeContext";
 import { THEME_SCRIPT } from "../lib/theme";
 import ErrorReporting from "../components/ErrorReporting";
 import UpdateNotice from "../components/UpdateNotice";
+import { appHead } from "../lib/appShell";
 
 export const metadata: Metadata = {
   title: "ESSA: Earn Spend Save Achieve",
@@ -36,12 +37,18 @@ export const viewport: Viewport = {
 const SW_INIT = `if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function(){}); }); }`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  // App plan item 1 (2026-12-12): in the phone app's build the content policy goes in the page (no server sends a
+  // header there), and no service worker registers (lib/appShell.ts). Next puts its own script tags ahead of this
+  // one in the built head; the policy still governs everything the page does once it's read, every call to the
+  // server among it.
+  const head = appHead();
   return (
     <html lang="en">
       <head>
+        {head.csp !== null && <meta httpEquiv="Content-Security-Policy" content={head.csp} />}
         {/* Spectral is self-hosted (globals.css, PRIV-01): no request to any other site. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-        <script dangerouslySetInnerHTML={{ __html: SW_INIT }} />
+        {head.registerServiceWorker && <script dangerouslySetInnerHTML={{ __html: SW_INIT }} />}
       </head>
       <body>
         {/* Every screen in this app is a Client Component -- with JS disabled,
