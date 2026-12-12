@@ -11,7 +11,7 @@ import {
   DEFAULT_DATA, PAYDAY_LOG_FROM_START, paydayOf, cycleStartDayOf, changePaydayPatch, pendingPayday, closeEndInstant,
   isoLocalDay, type LocalFinancials, type PeriodClose,
 } from "./localData";
-import { asCycleKey, cycleBounds, cycleKeyForISO, currentCycleKey, cycleKeyMinus, paydayToday, rangeLabelLong, type CycleKey } from "./period";
+import { asCycleKey, cycleBounds, cycleKeyForISO, currentCycleKey, cycleKeyMinus, paydayToday, rangeLabelLong, closeLabelLong, type CycleKey } from "./period";
 
 const NOW = new Date(2026, 11, 12, 12, 0); // 12 December 2026, local noon: inside the period 27 Nov - 26 Dec
 beforeEach(() => { vi.useFakeTimers({ now: NOW, toFake: ["Date"] }); });
@@ -148,5 +148,12 @@ describe("PR 2: closes keep their own dates", () => {
     expect(rangeLabelLong("2026-12-27", "2026-12-31")).toBe("27 Dec – 31 Dec 2026");
     expect(rangeLabelLong("2026-12-27", "2027-01-26")).toBe("27 Dec 2026 – 26 Jan 2027");
     expect(rangeLabelLong("2026-11-01", "2026-11-30")).toBe("Nov 2026");
+    expect(closeLabelLong(close)).toBe("27 Dec – 31 Dec 2026");
+  });
+
+  it("a record whose range isn't plain days is read from its key and day, as before, and doesn't throw", () => {
+    const odd = { ...close, cycleKey: "2026-10", rangeStart: "2026-10-27T00:00:00.000Z", rangeEnd: "2026-11-27T00:00:00.000Z" } as unknown as PeriodClose;
+    expect(closeLabelLong(odd)).toBe("27 Oct – 26 Nov 2026");
+    expect(new Date(closeEndInstant(odd)).getTime()).toBe(new Date(2026, 10, 27).getTime() - 1);
   });
 });

@@ -2,7 +2,7 @@
 
 import type { CycleKey, CycleHistory, CalendarHistory, PaydayEntry, Payday } from "./period";
 import type { ClashRecord } from "./syncMerge";
-import {CYCLE_START_DAY, paydayFor, cycleKeyForISO, cycleLabel, cycleBounds, cycleKeyMinus, currentCycleKey } from "./period";
+import {CYCLE_START_DAY, paydayFor, cycleKeyForISO, cycleLabel, cycleBounds, cycleKeyMinus, currentCycleKey, cycleCloseInstant } from "./period";
 import { stableStringify, tieBreak } from "./canonical";
 import { type CalendarDay, asCalendarDay, storedDay, calendarDayOf, todayCalendarDay, dayStart, occurrenceDay, addDays } from "./calendarDay";
 export type { CycleKey, CalendarKey, CycleHistory, CalendarHistory, PaydayEntry, Payday } from "./period";
@@ -1517,9 +1517,11 @@ export function pendingPayday(
 /**
  * PR 2: the last instant of a close's own stored range (its rangeEnd's last moment, local), the instant a close pins a
  * balance to. Read from the record, not again from its key and day: a period that ended early or late under a payday
- * change keeps its real end. For any other close it's the instant cycleCloseInstant gave.
+ * change keeps its real end. For any other close it's the instant cycleCloseInstant gave, which is also the fallback
+ * for a record whose rangeEnd isn't a plain day (never written so; it must not throw in an undo during sync).
  */
-export function closeEndInstant(close: Pick<PeriodClose, "rangeEnd">): string {
+export function closeEndInstant(close: Pick<PeriodClose, "rangeEnd" | "cycleKey" | "startDayAtClose">): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(close.rangeEnd ?? "")) return cycleCloseInstant(close.cycleKey, close.startDayAtClose);
   const [y, m, day] = addDays(asCalendarDay(close.rangeEnd), 1).split("-").map(Number);
   return new Date(new Date(y, m - 1, day).getTime() - 1).toISOString();
 }

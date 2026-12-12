@@ -327,6 +327,12 @@ export function rangeLabelLong(startDay: string, lastDay: string): string {
   return `${l} – ${ld} ${MON[lm]} ${ly}`;
 }
 
+/** PR 2: a close named by its stored range; a record whose range isn't plain days is named from its key and day, as before. */
+export function closeLabelLong(c: { cycleKey: CycleKey; rangeStart: string; rangeEnd: string; startDayAtClose: number }): string {
+  const day = /^\d{4}-\d{2}-\d{2}$/;
+  return day.test(c.rangeStart ?? "") && day.test(c.rangeEnd ?? "") ? rangeLabelLong(c.rangeStart, c.rangeEnd) : cycleLabelLong(c.cycleKey, c.startDayAtClose);
+}
+
 /**
  * A numeric `YYYYMM` (e.g. 202608) back to a CycleKey.
  *
