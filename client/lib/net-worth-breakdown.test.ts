@@ -124,7 +124,7 @@ describe("shownWholeDollars", () => {
   });
   it("gives the extra dollar to the biggest share of cents", () => {
     expect(shownWholeDollars([10.3, 20.6])).toEqual([10, 21]);
-    expect(shownWholeDollars([10.6, 20.6])).toEqual([11, 20]);
+    expect(shownWholeDollars([10.5, 20.5])).toEqual([11, 20]); // a tie: the first item
   });
   it("leaves whole figures as they are", () => {
     expect(shownWholeDollars([1000, 720, 0])).toEqual([1000, 720, 0]);
