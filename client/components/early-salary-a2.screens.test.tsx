@@ -46,7 +46,7 @@ describe("A2: the entry form", () => {
     const saved = onChange.mock.calls.at(-1)![0] as LocalFinancials;
     expect(saved.salaryArrivals).toEqual([{ key: DEC, day: "2026-12-24" }]);
     expect(saved.transactions ?? []).toHaveLength(0);
-    expect(saved.settingsUpdatedAt?.income).toBeTruthy();
+    expect(saved.settingsUpdatedAt?.earlySalary).toBeTruthy();
   });
 
   it("isn't offered for a small Income entry", () => {

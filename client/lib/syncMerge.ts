@@ -650,6 +650,7 @@ function settingShown(d: LocalFinancials, key: SettingKey): unknown {
     case "lbpRate": return d.lbpRate;
     case "payday": return d.cycleStartDay ?? 1;
     case "efTarget": return d.emergencyFundTargetMonths;
+    case "earlySalary": return (d.salaryArrivals ?? []).map((a) => a.day).sort();
     case "budget": return d.budgetRule === "custom"
       ? { rule: "custom", needs: d.budgetCustomNeeds, wants: d.budgetCustomWants }
       : { rule: d.budgetRule ?? "50-30-20" };

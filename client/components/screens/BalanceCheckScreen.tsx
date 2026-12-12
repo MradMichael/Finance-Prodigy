@@ -10,7 +10,7 @@ import {
 import { balanceCheckReconciliation, trackedBalanceExpectedAsOf, trackedBalanceLeftOutAsOf, type computeDashboard } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
 import CloseCycleModal, { type CloseRow, type AdjustmentRow } from "../CloseCycleModal";
-import { currentCycleKey, cycleCloseInstant, cycleBounds, cycleLabel as fmtCycle, cycleLabelLong, type CycleKey } from "../../lib/period";
+import { currentCycleKey, cycleCloseInstant, cycleBounds, cycleLabel as fmtCycle, closeLabelLong, type CycleKey } from "../../lib/period";
 import { SERIF, NUMS, money, fmtCur } from "./shared";
 import {
   Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY, CardPicker,
@@ -568,8 +568,9 @@ export default function BalanceCheckScreen({
                         place they stay findable once acknowledgementFor stops
                         applying them. Read-only by design: no control below
                         edits or removes a close. Each cycle is labelled by
-                        the payday it was closed under (startDayAtClose), not
-                        today's, so a later payday change can't re-date it. */}
+                        its own stored dates (closeLabelLong; review of 12 Dec),
+                        so a later payday change can't re-date it, and a period
+                        a change ended early or late shows the days it ran. */}
                     <details className="pt-2" style={{ borderTop: `1px solid ${T.line}` }}>
                       <summary className="text-[10px] cursor-pointer" style={{ color: T.mute }}>
                         Close history ({history.length})
@@ -581,7 +582,7 @@ export default function BalanceCheckScreen({
                           {history.map(({ close, account, status, statusAt }) => (
                             <li key={`${close.cycleKey}|${close.closedAt}`} className="rounded-lg px-3 py-2 space-y-1" style={{ border: `1px solid ${T.line}` }}>
                               <p className="text-xs font-medium" style={{ color: T.text }} data-cycle>
-                                {cycleLabelLong(close.cycleKey, close.startDayAtClose)}
+                                {closeLabelLong(close)}
                               </p>
                               <p className="text-[10px]" style={{ color: T.mute }}>
                                 Closed on {instantDay(close.closedAt)} &middot;{" "}
