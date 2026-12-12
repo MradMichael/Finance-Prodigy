@@ -1,7 +1,7 @@
 "use client";
 
 import type { LocalFinancials } from "../../lib/localData";
-import { fmtDate, toUSD as toUSDShared, derivedDebtBalance, lbpRateOf, debtPayoff } from "../../lib/localData";
+import { fmtDate, makeToUSDLive, derivedDebtBalance, debtPayoff } from "../../lib/localData";
 import type { computeDashboard } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, NUMS, money, fmtCur } from "./shared";
@@ -11,7 +11,6 @@ import { MissingRowLine, NotCountedLine } from "../MissingLines";
 
 export default function DebtsScreen({ financials, dashData, onEdit, onPay }: { financials: LocalFinancials; dashData: ReturnType<typeof computeDashboard>; onEdit: (id: string) => void; onPay: (id: string) => void }) {
   const T = useTheme();
-  const lbpRate = lbpRateOf(financials);
   // Phase 2.6.3a: each debt's balance is derived once here (openingBalance
   // minus every linked, non-deleted transaction), not read from the stored
   // `balance` field -- same computation computeDashboard.ts does for the
@@ -28,8 +27,9 @@ export default function DebtsScreen({ financials, dashData, onEdit, onPay }: { f
   // Summed across debts that may carry different currencies -- USD is the
   // only sensible display for a combined figure (same reasoning as every
   // other cross-record aggregation in Phase 1.4).
-  const totalBal  = activeDebts.reduce((s, d) => s + toUSDShared(debtBalances.get(d.id) ?? 0, d.currency, lbpRate), 0);
-  const totalMin  = activeDebts.reduce((s, d) => s + toUSDShared(orZero(d.minPayment), d.currency, lbpRate), 0);
+  const toUSDLive = makeToUSDLive(financials); // 9-N phase 2: each debt's own currency, at today's rate
+  const totalBal  = activeDebts.reduce((s, d) => s + toUSDLive(debtBalances.get(d.id) ?? 0, d.currency), 0);
+  const totalMin  = activeDebts.reduce((s, d) => s + toUSDLive(orZero(d.minPayment), d.currency), 0);
   const plan      = dashData.debt.plan;
   // TODO 152, PR B: a debt whose balance is missing is in no total and never paid off, so the screen never says debt-free
   // while one is there; the line under the total names it, and the one under the debt-free date names what the plan leaves out.

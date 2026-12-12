@@ -6,7 +6,7 @@
 import type { Payday } from "../../lib/period";
 import { useState, useEffect, useMemo, useRef } from "react";
 import type { LocalFinancials, Currency, PaymentMethod, StoredCard, StoredTransaction, BudgetRuleKey } from "../../lib/localData";
-import { uid, todayISO, BUDGET_RULES, withRate, looksRecurring, buildQuickRecurring, quickRecurringStart, matchCategoryRule, roundMoney, moneyMaxFor, MONEY_MAX_USD, cardRef, edited, saveCard as storeCard, rateOn, lbpRateOf, buildNewDebt, earlySalaryPatch, fmtDate } from "../../lib/localData";
+import { uid, todayISO, BUDGET_RULES, withRate, looksRecurring, buildQuickRecurring, quickRecurringStart, matchCategoryRule, roundMoney, moneyMaxFor, MONEY_MAX_USD, cardRef, edited, saveCard as storeCard, toUSDOn, lbpRateOf, buildNewDebt, earlySalaryPatch, fmtDate } from "../../lib/localData";
 import type { Session } from "../../lib/auth";
 import type { computeDashboard } from "../../lib/computeDashboard";
 import type { periodNoun } from "../../lib/period";
@@ -188,7 +188,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
     // transaction's own currency like txAmt itself, converted the same way.
     const efAmtRaw = parseAmount(txEfAmt) ?? amt;
     // Plan J: a backdated entry's draw at its own day's rate, as every figure prices it.
-    const efAmtUSD = txCurrency === "LBP" ? efAmtRaw / rateOn(financials, txDate) : efAmtRaw;
+    const efAmtUSD = toUSDOn(financials, efAmtRaw, txCurrency, txDate) ?? 0; // 9-N phase 2: any currency, at its day's rate
     // Step C (session 69): money borrowed (loanPick, above). "A new debt" is the entry's amount, currency and date,
     // interest and minimum 0, named by the description or "Loan".
     const newDebt = loanPick === NEW_DEBT ? buildNewDebt({ name: txDesc.trim() || "Loan", balance: amt, apr: 0, minPayment: 0, currency: txCurrency, openedDate: txDate }, lbpRateOf(financials)) : null;
