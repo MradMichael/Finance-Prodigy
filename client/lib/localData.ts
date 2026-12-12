@@ -1064,7 +1064,7 @@ export interface LocalFinancials {
    * TODO 171, A, PR 3 (A2; owner, 2026-12-11; schema 14): a salary that came before its payday, per period: `key` is
    * the period it starts (its income stays that period's), `day` the local day it came. Counted only 1 to
    * SALARY_EARLY_MAX_DAYS days before that period's first day (salaryDayFor); it moves the day "Salary paid into"
-   * credits it, and nothing else. Synced as part of the income setting (SETTING_FIELDS).
+   * credits it, and nothing else. Synced as its own setting, "earlySalary" (SETTING_FIELDS; review of 12 Dec).
    */
   salaryArrivals?: SalaryArrival[];
   /**
@@ -1242,7 +1242,9 @@ export interface DeletedKeys {
 }
 
 /** The settings the fingerprint rule merges (plan H 5b), each as one key: the budget split is its rule and custom figures together. */
-export const SETTING_KEYS = ["income", "lbpRate", "budget", "payday", "efTarget"] as const;
+// Review of 12 Dec: "earlySalary" (A2's salaryArrivals) is its own setting, so recording an early salary on one device
+// and changing the income on another don't overwrite each other.
+export const SETTING_KEYS = ["income", "lbpRate", "budget", "payday", "efTarget", "earlySalary"] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
 /**
@@ -1467,20 +1469,20 @@ function comingPeriod(d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog">, d
 }
 
 /**
- * A2: "My salary came early" on local day `day`: the patch recording it for the period it starts, stamped with the
- * income setting; null when `day` isn't 1 to SALARY_EARLY_MAX_DAYS days before the next payday. A second day for
+ * A2: "My salary came early" on local day `day`: the patch recording it for the period it starts, stamped as its own
+ * setting (earlySalary); null when `day` isn't 1 to SALARY_EARLY_MAX_DAYS days before the next payday. A second day for
  * the same period replaces the first.
  */
 export function earlySalaryPatch(d: LocalFinancials, day: string, at: string = new Date().toISOString()): Pick<LocalFinancials, "salaryArrivals" | "settingsUpdatedAt"> | null {
   const { key, payday } = comingPeriod(d, day);
   if (day >= payday || day < shiftLocalDay(payday, -SALARY_EARLY_MAX_DAYS)) return null;
   const others = (d.salaryArrivals ?? []).filter((a) => a.key !== key);
-  return { salaryArrivals: [...others, { key, day }], ...settingsEdited(d, ["income"], at) };
+  return { salaryArrivals: [...others, { key, day }], ...settingsEdited(d, ["earlySalary"], at) };
 }
 
-/** A2: "Not early": the period `key`'s early salary taken off, stamped with the income setting. */
+/** A2: "Not early": the period `key`'s early salary taken off, stamped as its own setting (earlySalary). */
 export function notEarlyPatch(d: LocalFinancials, key: CycleKey, at: string = new Date().toISOString()): Pick<LocalFinancials, "salaryArrivals" | "settingsUpdatedAt"> {
-  return { salaryArrivals: (d.salaryArrivals ?? []).filter((a) => a.key !== key), ...settingsEdited(d, ["income"], at) };
+  return { salaryArrivals: (d.salaryArrivals ?? []).filter((a) => a.key !== key), ...settingsEdited(d, ["earlySalary"], at) };
 }
 
 /**

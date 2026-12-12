@@ -107,11 +107,12 @@ describe("A2: the income stays in the period it starts", () => {
 });
 
 describe("A2: saying it came early", () => {
-  it("records the day for the period it starts, stamped with the income setting", () => {
+  it("records the day for the period it starts, stamped as its own setting (review of 12 Dec: not the income's)", () => {
     const at = new Date(2026, 11, 22, 10).toISOString();
     const patch = earlySalaryPatch(data(), "2026-12-22", at)!;
     expect(patch.salaryArrivals).toEqual([{ key: DEC, day: "2026-12-22" }]);
-    expect(patch.settingsUpdatedAt?.income).toBe(at);
+    expect(patch.settingsUpdatedAt?.earlySalary).toBe(at);
+    expect(patch.settingsUpdatedAt?.income).toBeUndefined();
   });
 
   it("a second day replaces the first for that period; other periods' stay", () => {
@@ -139,7 +140,7 @@ describe("A2: saying it came early", () => {
     expect(earlySalaryFor(data(), NOW)).toBeNull();
     const off = notEarlyPatch(d, DEC);
     expect(off.salaryArrivals).toEqual([]);
-    expect(off.settingsUpdatedAt?.income).toBeTruthy();
+    expect(off.settingsUpdatedAt?.earlySalary).toBeTruthy();
   });
 
   it("after payday, the period it started is current, and it's still read back for an undo", () => {
@@ -149,9 +150,9 @@ describe("A2: saying it came early", () => {
 });
 
 describe("A2: storage and sync", () => {
-  it("syncs with the income setting", () => {
-    expect(SETTING_FIELDS.income).toContain("salaryArrivals");
-    expect(settingValue(early("2026-12-22"), "income")).toMatchObject({ salaryArrivals: [{ key: DEC, day: "2026-12-22" }] });
+  it("syncs as its own setting (review of 12 Dec: with the income, the two overwrote each other)", () => {
+    expect(SETTING_FIELDS.earlySalary).toEqual(["salaryArrivals"]);
+    expect(settingValue(early("2026-12-22"), "earlySalary")).toEqual({ salaryArrivals: [{ key: DEC, day: "2026-12-22" }] });
   });
 
   it("schema 14: a copy at 13 moves on (to 15, the currency list) with nothing of A2's changed", () => {
