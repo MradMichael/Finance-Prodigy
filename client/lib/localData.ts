@@ -2443,7 +2443,7 @@ export function buildPeriodClose(input: {
    * owns the one the dialog renders from. Required rather than optional so
    * tsc refuses a caller that forgets.
    */
-  accounts: { tb: TrackedBalance; actual: number; actualUSD: number; expectedAtClose: number; acknowledgement?: PeriodCloseAcknowledgement; anchoredAt?: string }[];
+  accounts: { tb: TrackedBalance; actual: number; actualUSD: number; expectedAtClose: number; acknowledgement?: PeriodCloseAcknowledgement; anchoredAt?: string; rateAtClose?: number | null }[];
   /** Phase 5a. Already planned by planEfClose/planDebtClose -- this only files them. */
   emergencyFund?: PeriodCloseEmergencyFund;
   debts?: PeriodCloseDebt[];
@@ -3113,6 +3113,11 @@ export function convertOn(d: LocalFinancials, amount: number, from: string | und
  * currency had no rate then: the close can't count it. Each account in its own currency, with ratesAtClose kept
  * beside lbpRateAtClose, is phase 6.
  */
+/** 9-N phase 6 stub (red). */
+export function rateAtCloseFor(_d: LocalFinancials, _code: string | undefined, _closingKey: CycleKey, _lbpRateAtClose: number): number | null {
+  return null;
+}
+
 export function toUSDAtClose(d: LocalFinancials, amount: number, code: string | undefined, closingKey: CycleKey, lbpRateAtClose: number): number | null {
   const c = code ?? "USD";
   if (c === "USD") return amount;

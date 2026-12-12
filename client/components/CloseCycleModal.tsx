@@ -2,7 +2,7 @@
 
 import { useState, useRef } from "react";
 import { useDialogFocus } from "./useDialogFocus";
-import { toUSD, moneyMaxFor, type Currency, type TrackedBalance, type PeriodCloseAcknowledgement } from "../lib/localData";
+import { toUSD, moneyMaxFor, type Currency, type LocalFinancials, type TrackedBalance, type PeriodCloseAcknowledgement } from "../lib/localData";
 import { currencyMeta } from "../lib/currencyBook";
 import { useTheme } from "../contexts/ThemeContext";
 import { MoneyInput, Label, FocusInput } from "./form/Primitives";
@@ -75,7 +75,7 @@ export interface CloseRow {
  * schedule structurally impossible rather than merely discouraged.
  */
 export default function CloseCycleModal({
-  cycleLabel, rows, adjustmentRows, daysLate, rangeEnd, reopenable, lbpRateAtClose, toUSDAtClose, onCancel, onConfirm,
+  cycleLabel, rows, adjustmentRows, daysLate, rangeEnd, reopenable, lbpRateAtClose, toUSDAtClose, rates, onCancel, onConfirm,
 }: {
   cycleLabel: string;
   rows: CloseRow[];
@@ -105,6 +105,8 @@ export default function CloseCycleModal({
    * lbpRateAtClose).
    */
   toUSDAtClose?: (amount: number, currency: string | undefined) => number | null;
+  /** 9-N phase 6 stub (red). */
+  rates?: LocalFinancials["rates"];
   /** Phase 5a. Empty when the owner has neither a fund nor an open debt. */
   adjustmentRows: AdjustmentRow[];
   onCancel: () => void;
@@ -115,6 +117,7 @@ export default function CloseCycleModal({
   ) => void;
 }) {
   const T = useTheme();
+  void rates; // 9-N phase 6 stub (red)
   const dialogRef = useRef<HTMLDivElement>(null);
   useDialogFocus(dialogRef, true, onCancel); // A11Y-02: a named modal dialog, focus in and back; U8 (session 32): Escape cancels it
   const [amounts, setAmounts] = useState<Record<string, string>>({});
