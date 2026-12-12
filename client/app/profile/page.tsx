@@ -31,11 +31,16 @@ import { THEMES, type ThemeKey } from "../../lib/theme";
 import Field from "../../components/form/Field";
 import { DateFieldDMY } from "../../components/form/Primitives";
 import { downloadDataFile } from "../../lib/exportData";
+import { syncStopText } from "../../lib/appUpdate";
 
 // Each theme's own accent and panel, from lib/theme.ts (they were copied here by hand, and drift when
 // a theme changes: A11Y-01, session 22).
 const THEME_SWATCHES: { key: ThemeKey; accent: string; bg: string }[] = (["ledger", "midnight", "obsidian", "aurora", "ember", "ivory"] as ThemeKey[])
   .map((key) => ({ key, accent: THEMES[key].jade, bg: THEMES[key].panel }));
+
+/** App plan item 7: in the phone app the sync stops say to update ESSA from Google Play (a reload can't update it). */
+const newerText = () => syncStopText("newer", NEWER_BACKUP_MESSAGE);
+const outdatedText = () => syncStopText("outdated", OUTDATED_BUILD_MESSAGE);
 
 /** App plan item 6: the phone app's share sheet didn't open (lib/phoneShare.ts). */
 const SHARE_FAILED = "The phone couldn't open the share sheet. Try again.";
@@ -184,8 +189,8 @@ export default function ProfilePage() {
       if (result?.ok) { setLastSync(result.syncedAt ?? null); setSyncMsg("✓ Backup is on. Your data has been copied to the server."); }
       else if (result?.declined) setSyncMsg(result.error ?? "");
       // TODO 154: a floor's refusal is a stop, said in its own words, not "the first upload failed: unknown error".
-      else if (result?.newerVersion) setSyncMsg(NEWER_BACKUP_MESSAGE);
-      else if (result?.outdatedBuild) setSyncMsg(OUTDATED_BUILD_MESSAGE);
+      else if (result?.newerVersion) setSyncMsg(newerText());
+      else if (result?.outdatedBuild) setSyncMsg(outdatedText());
       else setSyncMsg("Backup is on, but the first upload failed: " + (result?.error ?? "unknown error") + " It will retry after your next change.");
     } else if (choice === "off-delete") {
       setSyncMsg(result?.ok
@@ -257,7 +262,7 @@ export default function ProfilePage() {
       setSyncMsg(r.notRecorded ? MERGED_NO_BACKUP + " " + PUSH_NOT_RECORDED : MERGED_NO_BACKUP);
       return;
     }
-    setSyncMsg(r.newerVersion ? NEWER_BACKUP_MESSAGE : r.outdatedBuild ? OUTDATED_BUILD_MESSAGE : "✗ " + r.error);
+    setSyncMsg(r.newerVersion ? newerText() : r.outdatedBuild ? outdatedText() : "✗ " + r.error);
   }
 
   // Phase 2.7 sub-phase 3 -- the primary action for a known conflict:
@@ -277,7 +282,7 @@ export default function ProfilePage() {
     if (!result.ok) {
       setSyncing(false);
       // Travel slice 0: a backup from newer code; nothing merged (the owner's message, session 15).
-      setSyncMsg(result.newerVersion ? NEWER_BACKUP_MESSAGE : result.outdatedBuild ? OUTDATED_BUILD_MESSAGE : "✗ " + result.error);
+      setSyncMsg(result.newerVersion ? newerText() : result.outdatedBuild ? outdatedText() : "✗ " + result.error);
       return;
     }
     try {
@@ -364,7 +369,7 @@ export default function ProfilePage() {
     const local = await readLocal(session.userId);
     if (!local) { say("✗ " + LOAD_FAILED); return; }
     const merged = await mergeCopyIntoLocal(local, copy);
-    if (merged.newerVersion) { say(NEWER_BACKUP_MESSAGE); return; }
+    if (merged.newerVersion) { say(newerText()); return; }
     try {
       await saveData(merged.mergedData, session.userId);
     } catch (err) {
