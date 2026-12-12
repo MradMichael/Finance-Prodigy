@@ -1,7 +1,8 @@
-// LB6 (caveat approved in session 42; replaced once the warehouse is dropped).
+// LB6 (caveat approved in session 42; replaced once LB6's cleanup has run).
 // The old caveat said some older analytics copies were left behind and had to
-// be removed by email. LB6 PR 1 drops the warehouse, so after it runs the
-// backup copy is the only copy on the server. This page change ships only
+// be removed by email. LB6 PR 1 removes every copy except those of
+// protected-domain accounts (the owner chose to keep them for now); those all
+// still have their backup, so deleting the account still removes them. This page change ships only
 // after that migration has run on production; until then the old caveat is
 // the true one. Pins the new wording, and that the old caveat is gone.
 import { describe, it, expect, vi, afterEach } from "vitest";
@@ -19,7 +20,7 @@ const text = () => {
   return (document.body.textContent ?? "").replace(/\s+/g, " ");
 };
 
-describe("LB6: the analytics copies are gone", () => {
+describe("LB6: the unreachable analytics copies are gone", () => {
   it("no longer says older copies are still on the database or left behind", () => {
     const t = text();
     expect(t).not.toContain("Copies made before it stopped are still on our database.");
@@ -28,15 +29,17 @@ describe("LB6: the analytics copies are gone", () => {
     expect(t).not.toContain("apart from the exception under Internal analytics");
   });
 
-  it("says the warehouse and every copy in it were deleted, and the backup is the only copy", () => {
+  it("says nearly all copies were removed, including the unreachable ones, and the rest go with the account", () => {
     const t = text();
+    expect(t).toContain("We have since removed nearly all of them, including every copy that deleting an account couldn't reach.");
     expect(t).toContain(
-      "We have since deleted the warehouse and every copy that was in it, including the ones that deleting an account couldn't reach.",
+      "The few that remain belong to accounts that still have their sync backup, and deleting the account removes them along with it.",
     );
-    expect(t).toContain("The sync backup is now the only copy of your data on our server.");
+    expect(t).not.toContain("deleted the warehouse and every copy");
   });
 
-  it("the deletion section promises removal of the only copy, with no exception", () => {
-    expect(text()).toContain("also removes that backup copy, the only copy we keep, from our server automatically");
+  it("the deletion section promises removal of the backup and what came from it, with no exception", () => {
+    expect(text()).toContain("also removes that backup copy (and anything derived from it) from our server automatically");
   });
+});
 });
