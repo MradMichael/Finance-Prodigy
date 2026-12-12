@@ -28,7 +28,7 @@ owner checks it on a phone.
 | 6 | "Download my data" through the phone's share sheet | Draft PR |
 | 7 | An "update ESSA" screen when the app is older than the data | Draft PR |
 | 8 | First-open note that the app is its own copy unless backup is on, with import from an export file | Draft PR |
-| 9 | A web page to ask for account deletion without the app (Google requires one) | Not started |
+| 9 | A web page to ask for account deletion without the app (Google requires one) | Draft PR |
 
 ## Item 1: how the app build differs from the website
 
@@ -175,6 +175,19 @@ owner checks it on a phone.
   file input opens Android's file picker through Capacitor's web view. UNVERIFIED on a phone: whether the picker
   offers a .json file saved from the share sheet to Files or Drive (the input accepts `application/json,.json`).
 - The website is unchanged.
+
+## Item 9: the account deletion page
+
+- Google Play asks for a web address where someone can ask to delete their account and data without the app. That
+  is `/delete-account` on the website (`app/delete-account/page.tsx`, wording in `lib/deleteAccountText.ts`): in
+  ESSA (Profile, Danger zone, Delete account), on the website by signing in when backup was on, or by email to the
+  Privacy Policy's contact when neither works; then what deleting removes and what stays. It needs no sign-in.
+- Consistent with the Privacy Policy's "Deleting your data", and it points there for the older copies (LB6) that only
+  a hand deletion removes. Wording for the owner to approve, including the promise to reply when a hand deletion is
+  done.
+- For the owner: Google's form also asks whether any data is kept after deletion and for how long. The database
+  host's own restore history may hold a deleted copy for its retention window; that answer is the owner's to give.
+- Nothing links to the page yet; the Play listing will. A link from the Privacy Policy is on the improvements list.
 
 ## §6.5 readiness
 
