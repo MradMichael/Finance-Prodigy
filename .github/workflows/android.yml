@@ -1,0 +1,49 @@
+name: Android
+
+# App plan item 2 (owner, 2026-12-12): every change to the client builds the Android app in the cloud, so nobody
+# needs Android Studio to check it. The result is a debug APK, kept for 14 days as a download on the run's page.
+# It is unsigned for the store: a Play upload (an .aab signed with the owner's key) is a later step, and only he
+# makes the Play account it needs.
+on:
+  pull_request:
+    paths:
+      - "client/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    env:
+      # The address the app talks to. A repository variable once the owner sets it; until then a placeholder that
+      # can't reach anything, so the build still proves itself (build-app.mjs refuses to build without one).
+      NEXT_PUBLIC_ESSA_API_BASE: ${{ vars.ESSA_API_BASE || 'https://api.example.invalid' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24          # the Capacitor 9 command line needs Node 24 or later
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21          # Capacitor 9's Android project builds with Java 21
+      - run: npm ci
+      - run: npm run build:app
+      - run: npx cap sync android
+      - name: Build the debug APK
+        working-directory: client/android
+        run: ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v5
+        with:
+          name: essa-debug-apk
+          path: client/android/app/build/outputs/apk/debug/*.apk
+          retention-days: 14
+          if-no-files-found: error
