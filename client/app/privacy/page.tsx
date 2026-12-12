@@ -77,13 +77,15 @@ export default function PrivacyPage() {
             Pushing to sync <strong style={{ color: T.text }}>used to</strong> also write a decomposed copy
             (categorized transactions, dates, accounts) into an internal analytics warehouse, intended for future
             features that could query trends across your own data. <strong style={{ color: T.text }}>That stopped in
-            September 2026: no decomposed copy is written any more.</strong> Copies made before it stopped are still on
-            our database. They were never shared externally, nothing in the app ever read them back, and deleting
-            your account normally removes them along with the sync backup itself.
-            {/* LB6 (session 42): owner-approved caveat, until 2.4.132 steps 2-3. */}
-            {" "}One known exception: for some accounts whose backup copy was already gone, some of these older
-            copies were left behind, and deleting the account in the app can&apos;t reach them. Until we&apos;ve
-            removed them, email us and we&apos;ll delete them by hand.
+            September 2026: no decomposed copy is written any more.</strong> The copies were never shared externally and
+            nothing in the app ever read them back.
+            {/* LB6: replaces the session 42 caveat once LB6's cleanup has run on production. */}
+            {" "}We have since removed nearly all of them from our live database, including every copy that deleting an
+            account couldn&apos;t reach. The few that remain belong to accounts that still have their sync backup, and
+            deleting the account removes them along with it.
+            {/* LB6 archive: Neon branch kept 30 days at the owner's choice (12 Dec 2026); delete it on 11 January 2027. */}
+            {" "}Just before that removal we kept a one-off archive of our database. Deleting your account doesn&apos;t
+            reach it; we keep it until 11 January 2027 and then delete it.
           </p>
           <p>
             Separately, Profile → Help improve ESSA is a toggle, <strong style={{ color: T.text }}>on by default but a real opt-out</strong>,
@@ -119,9 +121,10 @@ export default function PrivacyPage() {
           </p>
           <p>
             <strong style={{ color: T.text }}>If backup was ever on for your account</strong>, including automatically before 28 September 2026, deleting your account
-            also removes that backup copy (and anything derived from it, apart from the exception under Internal analytics) from our server automatically, on a
+            also removes that backup copy (and anything derived from it) from our server automatically, on a
             best-effort basis. If you&apos;re offline at the moment you delete, or the server is unreachable, that
-            part won&apos;t complete. Email us and we&apos;ll remove it by hand.
+            part won&apos;t complete. Email us and we&apos;ll remove it by hand. The one-off archive described under
+            Internal analytics isn&apos;t reached by this; it is deleted on 11 January 2027.
           </p>
           <p>
             When you delete an item, or reset all data, ESSA keeps a short record that it was deleted &mdash; its
