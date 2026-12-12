@@ -19,6 +19,7 @@ export { default as BalanceCheckScreen } from "../components/screens/BalanceChec
 export { default as WishlistScreen } from "../components/screens/WishlistScreen";
 export { default as StatisticsScreen } from "../components/screens/StatisticsScreen";
 export { default as MonthlyReportScreen } from "../components/screens/MonthlyReportScreen";
+export { default as DailySpendScreen } from "../components/screens/DailySpendScreen";
 
 export function preloadScreens(): Promise<void> {
   return Promise.resolve();
