@@ -4,7 +4,7 @@ import { useState, useRef } from "react";
 import { useDialogFocus } from "./useDialogFocus";
 import { useDismiss } from "./useDismiss";
 import type { LocalFinancials, StoredDebt, PaymentMethod, StoredCard } from "../lib/localData";
-import { buildDebtPaymentTx, derivedDebtBalance, derivedEfBalance, roundMoney, moneyMaxFor, todayISO, toUSD as toUSDShared, saveCard as storeCard, cardRef, rateOn, lbpRateOf } from "../lib/localData";
+import { buildDebtPaymentTx, derivedDebtBalance, derivedEfBalance, roundMoney, moneyMaxFor, todayISO, toUSDOn, saveCard as storeCard, cardRef, lbpRateOf } from "../lib/localData";
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, MoneyInput, DateFieldDMY, PaymentMethodPicker } from "./form/Primitives";
 import { fmtCur } from "./screens/shared";
@@ -74,7 +74,7 @@ export default function PayDebtSheet({
     const efAmtRaw = fromEF ? parseAmount(efAmt) ?? amount : null;
     // 2.4.72: was an inline `efAmtRaw / lbpRate`; toUSDShared guards a 0/negative/NaN rate.
     // Plan J: at the payment's own day's rate (rateOn, guarded too).
-    const efAmountUSD = efAmtRaw != null ? roundMoney(-toUSDShared(efAmtRaw, debt.currency, rateOn(financials, date || todayISO()))) : undefined;
+    const efAmountUSD = efAmtRaw != null ? roundMoney(-(toUSDOn(financials, efAmtRaw, debt.currency, date || todayISO()) ?? 0)) : undefined;
     const tx = buildDebtPaymentTx(debt, amount, bucket, lbpRate, {
       category: category || undefined,
       efAmount: efAmountUSD,

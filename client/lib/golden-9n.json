@@ -1,0 +1,2447 @@
+{
+ "UTC": {
+  "dashboard": {
+   "user": {
+    "name": "Golden",
+    "currency": "USD",
+    "payoffStrategy": "AVALANCHE"
+   },
+   "period": {
+    "year": 2026,
+    "month": 11
+   },
+   "periodLabel": "27 Nov – 26 Dec",
+   "hasLoggedTransactions": true,
+   "health": {
+    "score": 40,
+    "grade": "Gaining ground",
+    "measured": true,
+    "components": [
+     {
+      "key": "savings",
+      "label": "Savings rate",
+      "score": 0,
+      "weight": 25,
+      "detail": "0.0% of income saved (target 20% of income)"
+     },
+     {
+      "key": "needs",
+      "label": "Needs discipline",
+      "score": 100,
+      "weight": 20,
+      "detail": "Essentials take 0% of income (target ≤50%)"
+     },
+     {
+      "key": "ef",
+      "label": "Safety net",
+      "score": 6,
+      "weight": 25,
+      "detail": "Safety net 6% funded"
+     },
+     {
+      "key": "debt",
+      "label": "Debt pressure",
+      "score": 93,
+      "weight": 20,
+      "detail": "Debt payments are 2% of income"
+     },
+     {
+      "key": "goals",
+      "label": "Goal momentum",
+      "score": 0,
+      "weight": 10,
+      "detail": "Paced against your total Savings, shared across 2 active goals"
+     }
+    ]
+   },
+   "encouragements": [
+    "Safety net at 6%. Even a partial buffer changes how you handle surprises."
+   ],
+   "streaks": [],
+   "month": {
+    "income": 4800,
+    "needsSpend": 0,
+    "wantsSpend": 172.475069637883,
+    "savingsContrib": 0,
+    "totalSpend": 172.475069637883,
+    "netCashFlow": 4627.524930362117,
+    "savingsRatePct": 0
+   },
+   "emergencyFund": {
+    "targetMonths": 6,
+    "targetAmount": 14400,
+    "balance": 800,
+    "coverageMonths": 0.3,
+    "pctFunded": 6,
+    "remaining": 13600
+   },
+   "notCounted": {
+    "netWorth": [],
+    "debts": [],
+    "debtPlan": [],
+    "plan": [],
+    "goals": [],
+    "recurring": [],
+    "holdings": [],
+    "debtEntries": {},
+    "safetyNet": [],
+    "netWorthEntries": [],
+    "walletEntries": {},
+    "month": [],
+    "sixMonths": []
+   },
+   "netWorthBase": {
+    "latest": null,
+    "earliest": null,
+    "incomplete": false
+   },
+   "debt": {
+    "totalBalance": 888.8876529477197,
+    "count": 2,
+    "plan": {
+     "feasible": true,
+     "months": 1,
+     "debtFreeDateDisplay": "12/01/2027",
+     "totalInterest": 11.73,
+     "monthlyCommitment": 1478
+    },
+    "comparison": {
+     "snowball": {
+      "feasible": true,
+      "months": 1,
+      "totalInterest": 11.73,
+      "debtFreeDateDisplay": "12/01/2027"
+     },
+     "avalanche": {
+      "feasible": true,
+      "months": 1,
+      "totalInterest": 11.73,
+      "debtFreeDateDisplay": "12/01/2027"
+     },
+     "avalancheSavesVsSnowball": 0
+    }
+   },
+   "goals": [
+    {
+     "id": 1,
+     "storedId": "g1",
+     "name": "Laptop",
+     "emoji": "💻",
+     "type": "SAVINGS",
+     "targetAmount": 1500,
+     "currentAmount": 300,
+     "currency": "USD",
+     "paused": false,
+     "missing": false,
+     "achieved": false,
+     "achievedOn": null,
+     "achievedWhen": null,
+     "leftOut": [],
+     "projection": {
+      "pctComplete": 20,
+      "monthsRemaining": 6,
+      "requiredMonthly": 200,
+      "paceRatio": 0,
+      "onTrack": false,
+      "targetDateDisplay": "01/06/2027"
+     }
+    },
+    {
+     "id": 2,
+     "storedId": "g2",
+     "name": "Lira jar",
+     "emoji": "🫙",
+     "type": "SAVINGS",
+     "targetAmount": 89500000,
+     "currentAmount": 8950000,
+     "currency": "LBP",
+     "paused": false,
+     "missing": false,
+     "achieved": false,
+     "achievedOn": null,
+     "achievedWhen": null,
+     "leftOut": [],
+     "projection": {
+      "pctComplete": 10,
+      "monthsRemaining": 3,
+      "requiredMonthly": 26850000,
+      "paceRatio": 0,
+      "onTrack": false,
+      "targetDateDisplay": "01/03/2027"
+     }
+    }
+   ],
+   "sixMonthTrend": [
+    {
+     "ymKey": 202606,
+     "income": 0,
+     "spend": 0,
+     "savingsContrib": 0
+    },
+    {
+     "ymKey": 202607,
+     "income": 0,
+     "spend": 0,
+     "savingsContrib": 0
+    },
+    {
+     "ymKey": 202608,
+     "income": 2400,
+     "spend": 74.2,
+     "savingsContrib": 0
+    },
+    {
+     "ymKey": 202609,
+     "income": 2400,
+     "spend": 120,
+     "savingsContrib": 0
+    },
+    {
+     "ymKey": 202610,
+     "income": 2400,
+     "spend": 360,
+     "savingsContrib": 300
+    },
+    {
+     "ymKey": 202611,
+     "income": 4800,
+     "spend": 172.475069637883,
+     "savingsContrib": 0
+    }
+   ],
+   "netWorthTrend": [
+    {
+     "ym": "2026-12",
+     "value": 10497
+    }
+   ],
+   "upcomingRenewals": [
+    {
+     "id": "r1",
+     "name": "Gym",
+     "emoji": "🏋",
+     "amount": 30,
+     "currency": "USD",
+     "dueDate": "2026-08-01",
+     "dueInDays": -133,
+     "overdueCount": 5
+    },
+    {
+     "id": "r2",
+     "name": "Generator",
+     "emoji": "⚡",
+     "amount": 4500000,
+     "currency": "LBP",
+     "dueDate": "2026-08-01",
+     "dueInDays": -133,
+     "overdueCount": 5
+    }
+   ],
+   "balanceChecks": [
+    {
+     "id": "tb1",
+     "name": "Wallet LBP",
+     "currency": "LBP",
+     "expected": 1848.08,
+     "nowNative": 165403481,
+     "actual": null,
+     "actualDate": null,
+     "discrepancy": null,
+     "changeSinceCheck": 0,
+     "acknowledged": null
+    },
+    {
+     "id": "tb2",
+     "name": "Wallet USD",
+     "currency": "USD",
+     "expected": 2147.52,
+     "nowNative": 2147.52,
+     "actual": null,
+     "actualDate": null,
+     "discrepancy": null,
+     "changeSinceCheck": 0,
+     "acknowledged": null
+    }
+   ],
+   "alerts": [
+    {
+     "id": "ef-underfunded",
+     "severity": "critical",
+     "message": "Safety net is only 6% funded",
+     "screen": "setup"
+    },
+    {
+     "id": "renewal-r1",
+     "severity": "critical",
+     "message": "Gym is 5 payments overdue",
+     "screen": "overview"
+    },
+    {
+     "id": "renewal-r2",
+     "severity": "critical",
+     "message": "Generator is 5 payments overdue",
+     "screen": "overview"
+    }
+   ],
+   "budgetPace": [
+    {
+     "bucket": "NEEDS",
+     "label": "Needs",
+     "pctOfMonthElapsed": 53,
+     "pctOfBudgetUsed": 0,
+     "projectedPct": 0,
+     "status": "ok",
+     "message": "Needs spending is on pace (0% used, 53% of the cycle elapsed)."
+    },
+    {
+     "bucket": "WANTS",
+     "label": "Wants",
+     "pctOfMonthElapsed": 53,
+     "pctOfBudgetUsed": 5,
+     "projectedPct": 9,
+     "status": "ok",
+     "message": "Wants spending is on pace (5% used, 53% of the cycle elapsed)."
+    },
+    {
+     "bucket": "SAVINGS",
+     "label": "Savings",
+     "pctOfMonthElapsed": 53,
+     "pctOfBudgetUsed": 0,
+     "projectedPct": 0,
+     "status": "watch",
+     "message": "On pace for 0% of this cycle's savings target."
+    }
+   ],
+   "budgetRollover": {
+    "needs": 3375.8,
+    "wants": 2130,
+    "savings": 1140
+   },
+   "effectiveBudgetTargets": {
+    "needs": 5775.8,
+    "wants": 3570,
+    "savings": 2100
+   },
+   "netWorth": {
+    "assets": 11386,
+    "liabilities": 889,
+    "total": 10497,
+    "max": 6,
+    "tier": "Foundation builder",
+    "tierColor": "jade",
+    "suggestions": [
+     "You're past breaking even. Keep the momentum going.",
+     "Compound growth starts to matter here. Even modest returns make a difference at this size.",
+     "Consider diversifying: savings, goals, and if applicable, low-risk investments."
+    ]
+   },
+   "anchor": "2026-12-12T10:00:00.000Z",
+   "budgetRule": "50-30-20",
+   "budgetTargetPct": {
+    "needs": 50,
+    "wants": 30,
+    "savings": 20
+   },
+   "budgetTargets": {
+    "needs": 2400,
+    "wants": 1440,
+    "savings": 960
+   }
+  },
+  "monthly": [
+   {
+    "key": "2026-11",
+    "previous": "2026-10",
+    "noun": "cycle",
+    "label": "27 Nov – 26 Dec",
+    "longLabel": "27 Nov – 26 Dec 2026",
+    "previousLabel": "27 Oct – 26 Nov",
+    "empty": false,
+    "first": false,
+    "moneyIn": {
+     "total": 4800,
+     "lines": [
+      {
+       "label": "Income",
+       "usd": 2400
+      },
+      {
+       "label": "salary",
+       "usd": 2400
+      }
+     ]
+    },
+    "paidBackAndBorrowed": {
+     "lines": []
+    },
+    "bills": {
+     "total": 0,
+     "lines": []
+    },
+    "whereItWent": {
+     "total": 172.48,
+     "lines": [
+      {
+       "label": "Travel",
+       "usd": 123.73
+      },
+      {
+       "label": "Shopping",
+       "usd": 30
+      },
+      {
+       "label": "Dining out",
+       "usd": 18.75
+      }
+     ]
+    },
+    "saved": {
+     "lines": [
+      {
+       "label": "Savings",
+       "usd": 0
+      },
+      {
+       "label": "Safety net",
+       "usd": 0
+      },
+      {
+       "label": "Goals",
+       "usd": 0
+      }
+     ]
+    },
+    "goals": [
+     {
+      "name": "Laptop",
+      "currency": "USD",
+      "saved": 300,
+      "target": 1500,
+      "percent": 20,
+      "added": 0,
+      "leftOut": []
+     },
+     {
+      "name": "Lira jar",
+      "currency": "LBP",
+      "saved": 8950000,
+      "target": 89500000,
+      "percent": 10,
+      "added": 0,
+      "leftOut": []
+     }
+    ],
+    "changes": [
+     {
+      "name": "Money in",
+      "percent": 100,
+      "amount": 2400,
+      "up": true
+     },
+     {
+      "name": "Savings",
+      "percent": 100,
+      "amount": 300,
+      "up": false
+     },
+     {
+      "name": "Groceries",
+      "percent": 100,
+      "amount": 50,
+      "up": false
+     }
+    ],
+    "leftOut": []
+   },
+   {
+    "key": "2026-10",
+    "previous": "2026-09",
+    "noun": "cycle",
+    "label": "27 Oct – 26 Nov",
+    "longLabel": "27 Oct – 26 Nov 2026",
+    "previousLabel": "27 Sep – 26 Oct",
+    "empty": false,
+    "first": false,
+    "moneyIn": {
+     "total": 2400,
+     "lines": [
+      {
+       "label": "Income",
+       "usd": 2400
+      }
+     ]
+    },
+    "paidBackAndBorrowed": {
+     "lines": []
+    },
+    "bills": {
+     "total": 0,
+     "lines": []
+    },
+    "whereItWent": {
+     "total": 60,
+     "lines": [
+      {
+       "label": "Groceries",
+       "usd": 50
+      },
+      {
+       "label": "Dining out",
+       "usd": 10
+      }
+     ]
+    },
+    "saved": {
+     "lines": [
+      {
+       "label": "Savings",
+       "usd": 300
+      },
+      {
+       "label": "Safety net",
+       "usd": 0
+      },
+      {
+       "label": "Goals",
+       "usd": 0
+      }
+     ]
+    },
+    "goals": [
+     {
+      "name": "Laptop",
+      "currency": "USD",
+      "saved": 300,
+      "target": 1500,
+      "percent": 20,
+      "added": 0,
+      "leftOut": []
+     },
+     {
+      "name": "Lira jar",
+      "currency": "LBP",
+      "saved": 8950000,
+      "target": 89500000,
+      "percent": 10,
+      "added": 0,
+      "leftOut": []
+     }
+    ],
+    "changes": [
+     {
+      "name": "Utilities",
+      "percent": 100,
+      "amount": 120,
+      "up": false
+     }
+    ],
+    "leftOut": []
+   },
+   {
+    "key": "2026-09",
+    "previous": "2026-08",
+    "noun": "cycle",
+    "label": "27 Sep – 26 Oct",
+    "longLabel": "27 Sep – 26 Oct 2026",
+    "previousLabel": "27 Aug – 26 Sep",
+    "empty": false,
+    "first": false,
+    "moneyIn": {
+     "total": 2400,
+     "lines": [
+      {
+       "label": "Income",
+       "usd": 2400
+      }
+     ]
+    },
+    "paidBackAndBorrowed": {
+     "lines": []
+    },
+    "bills": {
+     "total": 0,
+     "lines": []
+    },
+    "whereItWent": {
+     "total": 120,
+     "lines": [
+      {
+       "label": "Utilities",
+       "usd": 120
+      }
+     ]
+    },
+    "saved": {
+     "lines": [
+      {
+       "label": "Savings",
+       "usd": 0
+      },
+      {
+       "label": "Safety net",
+       "usd": 0
+      },
+      {
+       "label": "Goals",
+       "usd": 0
+      }
+     ]
+    },
+    "goals": [
+     {
+      "name": "Laptop",
+      "currency": "USD",
+      "saved": 300,
+      "target": 1500,
+      "percent": 20,
+      "added": 0,
+      "leftOut": []
+     },
+     {
+      "name": "Lira jar",
+      "currency": "LBP",
+      "saved": 8950000,
+      "target": 89500000,
+      "percent": 10,
+      "added": 0,
+      "leftOut": []
+     }
+    ],
+    "changes": [
+     {
+      "name": "Groceries",
+      "percent": 100,
+      "amount": 54.2,
+      "up": false
+     }
+    ],
+    "leftOut": []
+   },
+   {
+    "key": "2026-08",
+    "previous": "2026-07",
+    "noun": "cycle",
+    "label": "27 Aug – 26 Sep",
+    "longLabel": "27 Aug – 26 Sep 2026",
+    "previousLabel": "27 Jul – 26 Aug",
+    "empty": false,
+    "first": true,
+    "moneyIn": {
+     "total": 2400,
+     "lines": [
+      {
+       "label": "Income",
+       "usd": 2400
+      }
+     ]
+    },
+    "paidBackAndBorrowed": {
+     "lines": []
+    },
+    "bills": {
+     "total": 0,
+     "lines": []
+    },
+    "whereItWent": {
+     "total": 74.2,
+     "lines": [
+      {
+       "label": "Groceries",
+       "usd": 54.2
+      },
+      {
+       "label": "Dining out",
+       "usd": 20
+      }
+     ]
+    },
+    "saved": {
+     "lines": [
+      {
+       "label": "Savings",
+       "usd": 0
+      },
+      {
+       "label": "Safety net",
+       "usd": 0
+      },
+      {
+       "label": "Goals",
+       "usd": 0
+      }
+     ]
+    },
+    "goals": [
+     {
+      "name": "Laptop",
+      "currency": "USD",
+      "saved": 300,
+      "target": 1500,
+      "percent": 20,
+      "added": 0,
+      "leftOut": []
+     },
+     {
+      "name": "Lira jar",
+      "currency": "LBP",
+      "saved": 8950000,
+      "target": 89500000,
+      "percent": 10,
+      "added": 0,
+      "leftOut": []
+     }
+    ],
+    "changes": [],
+    "leftOut": []
+   }
+  ],
+  "print": "<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"utf-8\" />\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\" />\n<title>ESSA Financial Report — Golden</title>\n<style>\n  @page { margin: 24mm 18mm; }\n  body { font-family: Georgia, 'Times New Roman', serif; color: #1a2420; margin: 0; padding: 32px; font-size: 13px; }\n  h1 { font-size: 24px; margin: 0 0 2px; }\n  h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.08em; color: #5a6b64; margin: 28px 0 8px; border-bottom: 1px solid #d8ddda; padding-bottom: 4px; }\n  .sub { color: #5a6b64; font-size: 12px; margin: 0 0 24px; }\n  .grid { display: flex; gap: 16px; }\n  .card { flex: 1; border: 1px solid #d8ddda; border-radius: 8px; padding: 12px 14px; }\n  .card .label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: #5a6b64; }\n  .card .value { font-size: 20px; margin-top: 2px; }\n  table { width: 100%; border-collapse: collapse; margin-top: 6px; }\n  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e6e9e7; font-size: 12px; }\n  th { color: #5a6b64; font-weight: normal; text-transform: uppercase; font-size: 10px; letter-spacing: 0.05em; }\n  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }\n  .footer { margin-top: 32px; font-size: 10px; color: #8a958f; }\n  .tag { font-size: 9px; text-transform: uppercase; letter-spacing: 0.05em; color: #8a958f; border: 1px solid #d8ddda; border-radius: 3px; padding: 1px 4px; margin-left: 4px; }\n  @media print { body { padding: 0; } }\n</style>\n</head>\n<body>\n  <h1>ESSA Financial Report</h1>\n  <p class=\"sub\">Golden · Generated 12/12/2026</p>\n\n  <h2>Financial health</h2>\n  <div class=\"grid\">\n    <div class=\"card\"><div class=\"label\">Score</div><div class=\"value\">40 / 100 &middot; Gaining ground</div></div>\n    <div class=\"card\"><div class=\"label\">Net worth</div><div class=\"value\">$10,497 &middot; Foundation builder</div></div>\n  </div>\n\n  <h2>This cycle &middot; 27 Nov – 26 Dec 2026</h2>\n  <div class=\"grid\">\n    <div class=\"card\"><div class=\"label\">Income</div><div class=\"value\">$4,800</div></div>\n    <div class=\"card\"><div class=\"label\">Spent</div><div class=\"value\">$172</div></div>\n    <div class=\"card\"><div class=\"label\">Saved</div><div class=\"value\">$4,628 &middot; 0.0%</div></div>\n  </div>\n\n  <h2>Budget &middot; 50 / 30 / 20</h2>\n  <table>\n    <tr><th>Bucket</th><th class=\"num\">Target %</th><th class=\"num\">Target $</th><th class=\"num\">Spent</th></tr>\n    <tr><td>Needs</td><td class=\"num\">50%</td><td class=\"num\">$2,400</td><td class=\"num\">$0</td></tr>\n    <tr><td>Wants</td><td class=\"num\">30%</td><td class=\"num\">$1,440</td><td class=\"num\">$172</td></tr>\n    <tr><td>Savings</td><td class=\"num\">20%</td><td class=\"num\">$960</td><td class=\"num\">$0</td></tr>\n  </table>\n\n  <h2>Safety net</h2>\n  <div class=\"grid\">\n    <div class=\"card\"><div class=\"label\">Balance</div><div class=\"value\">$800 / $14,400</div></div>\n    <div class=\"card\"><div class=\"label\">Funded</div><div class=\"value\">6%</div></div>\n    <div class=\"card\"><div class=\"label\">Coverage</div><div class=\"value\">0.3 mo of needs</div></div>\n  </div>\n\n  \n  <h2>Debts &middot; $889 owed &middot; debt-free 12/01/2027</h2>\n  <table>\n    <tr><th>Name</th><th class=\"num\">Balance</th><th class=\"num\">APR</th><th class=\"num\">Min payment</th></tr>\n    \n    <tr>\n      <td>Loan from Rami</td>\n      <td class=\"num\">$249</td>\n      <td class=\"num\">0%</td>\n      <td class=\"num\">$50/mo</td>\n    </tr>\n    <tr>\n      <td>Card</td>\n      <td class=\"num\">$640</td>\n      <td class=\"num\">22%</td>\n      <td class=\"num\">$40/mo</td>\n    </tr>\n  </table>\n\n  \n  <h2>Recurring payments &middot; $80/mo</h2>\n  <table>\n    <tr><th>Name</th><th>Bucket</th><th>Category</th><th>Frequency</th><th class=\"num\">Amount</th></tr>\n    \n    <tr>\n      <td>🏋 Gym <span class=\"tag\">overdue ×5</span></td>\n      <td>Wants</td>\n      <td>fitness</td>\n      <td>Monthly</td>\n      <td class=\"num\">$30</td>\n    </tr>\n    <tr>\n      <td>⚡ Generator <span class=\"tag\">overdue ×5</span></td>\n      <td>Needs</td>\n      <td>Utilities</td>\n      <td>Monthly</td>\n      <td class=\"num\">$50</td>\n    </tr>\n  </table>\n\n  \n  <h2>Goals</h2>\n  <table>\n    <tr><th>Goal</th><th class=\"num\">Saved</th><th class=\"num\">Target</th><th class=\"num\">Progress</th><th class=\"num\">By</th></tr>\n    \n    <tr>\n      <td>💻 Laptop</td>\n      <td class=\"num\">$300</td>\n      <td class=\"num\">$1,500</td>\n      <td class=\"num\">20%</td>\n      <td class=\"num\">01/06/2027</td>\n    </tr>\n    <tr>\n      <td>🫙 Lira jar</td>\n      <td class=\"num\">$100</td>\n      <td class=\"num\">$996</td>\n      <td class=\"num\">10%</td>\n      <td class=\"num\">01/03/2027</td>\n    </tr>\n  </table>\n\n  \n  <h2>Transaction ledger &middot; all time &middot; 11 entries &middot; $727</h2>\n  <table>\n    <tr><th>Date</th><th>Description</th><th>Bucket</th><th>Category</th><th class=\"num\">Amount</th></tr>\n    \n    <tr>\n      <td>08/12/2026</td>\n      <td>dining u4</td>\n      <td>Wants</td>\n      <td>Dining out</td>\n      <td class=\"num\">$19</td>\n    </tr>\n    <tr>\n      <td>06/12/2026</td>\n      <td>shopping l4</td>\n      <td>Wants</td>\n      <td>Shopping</td>\n      <td class=\"num\">$30</td>\n    </tr>\n    <tr>\n      <td>01/12/2026</td>\n      <td>travel t1</td>\n      <td>Wants</td>\n      <td>Travel</td>\n      <td class=\"num\">$15</td>\n    </tr>\n    <tr>\n      <td>30/11/2026</td>\n      <td>travel x1</td>\n      <td>Wants</td>\n      <td>Travel</td>\n      <td class=\"num\">$109</td>\n    </tr>\n    <tr>\n      <td>27/11/2026</td>\n      <td>salary i1</td>\n      <td>Income</td>\n      <td>salary</td>\n      <td class=\"num\">$2,400</td>\n    </tr>\n    <tr>\n      <td>20/11/2026</td>\n      <td>savings u3</td>\n      <td>Savings</td>\n      <td>savings</td>\n      <td class=\"num\">$300</td>\n    </tr>\n    <tr>\n      <td>16/11/2026</td>\n      <td>dining l3</td>\n      <td>Wants</td>\n      <td>Dining out</td>\n      <td class=\"num\">$10</td>\n    </tr>\n    <tr>\n      <td>28/10/2026</td>\n      <td>groceries l2</td>\n      <td>Needs</td>\n      <td>Groceries</td>\n      <td class=\"num\">$50</td>\n    </tr>\n    <tr>\n      <td>02/10/2026</td>\n      <td>utilities u2</td>\n      <td>Needs</td>\n      <td>Utilities</td>\n      <td class=\"num\">$120</td>\n    </tr>\n    <tr>\n      <td>10/09/2026</td>\n      <td>dining l1</td>\n      <td>Wants</td>\n      <td>Dining out</td>\n      <td class=\"num\">$20</td>\n    </tr>\n    <tr>\n      <td>03/09/2026</td>\n      <td>groceries u1</td>\n      <td>Needs</td>\n      <td>Groceries</td>\n      <td class=\"num\">$54</td>\n    </tr>\n  </table>\n\n  <p class=\"footer\">Generated locally in your browser by ESSA. This data never left your device to produce this report.</p>\n</body>\n</html>",
+  "usual": {
+   "ready": true,
+   "noun": "cycle",
+   "nounPlural": "cycles",
+   "rows": [
+    {
+     "key": "utilities",
+     "label": "Utilities",
+     "soFar": 0,
+     "usual": 40
+    },
+    {
+     "key": "groceries",
+     "label": "Groceries",
+     "soFar": 0,
+     "usual": 34.73
+    },
+    {
+     "key": "dining",
+     "label": "Dining out",
+     "soFar": 18.75,
+     "usual": 10
+    },
+    {
+     "key": "travel",
+     "label": "Travel",
+     "soFar": 123.73,
+     "usual": 0
+    },
+    {
+     "key": "shopping",
+     "label": "Shopping",
+     "soFar": 30,
+     "usual": 0
+    }
+   ],
+   "observations": []
+  },
+  "tracked": [
+   {
+    "native": 165403481,
+    "usdToday": 1839.860745272525
+   },
+   {
+    "native": 2147.52,
+    "usdToday": 2147.52
+   }
+  ],
+  "trip": {
+   "actual": {
+    "totalUSD": 123.73,
+    "byCategoryUSD": {
+     "travel": 123.73
+    },
+    "rows": [
+     {
+      "id": "t1",
+      "amount": 1348500,
+      "currency": "LBP",
+      "bucket": "WANTS",
+      "category": "travel",
+      "description": "travel t1",
+      "date": "2026-12-01",
+      "createdAt": "2026-12-01T09:00:00.000Z",
+      "paymentMethod": "cash",
+      "type": "EXPENSE",
+      "lbpRateAtEntry": 89500,
+      "tripId": "trip1"
+     },
+     {
+      "id": "x1",
+      "amount": 108.7,
+      "currency": "USD",
+      "bucket": "WANTS",
+      "category": "travel",
+      "description": "travel x1",
+      "date": "2026-11-30",
+      "createdAt": "2026-11-30T09:00:00.000Z",
+      "paymentMethod": "cash",
+      "type": "EXPENSE",
+      "tripId": "trip1",
+      "fx": {
+       "code": "EUR",
+       "amount": 100,
+       "kind": "exchange"
+      }
+     }
+    ]
+   },
+   "view": {
+    "rows": [
+     {
+      "key": "travel",
+      "countedUSD": 15.03,
+      "fromCash": [],
+      "comparedUSD": 15.03
+     },
+     {
+      "key": "dining",
+      "countedUSD": 0,
+      "fromCash": [
+       {
+        "code": "EUR",
+        "amount": 40,
+        "approxUSD": 43.48
+       }
+      ],
+      "comparedUSD": 43.48
+     }
+    ],
+    "exchangesUSD": 108.7,
+    "totalUSD": 123.73
+   },
+   "exchanges": {
+    "EUR": 1.087
+   }
+  }
+ },
+ "Asia/Beirut": {
+  "dashboard": {
+   "user": {
+    "name": "Golden",
+    "currency": "USD",
+    "payoffStrategy": "AVALANCHE"
+   },
+   "period": {
+    "year": 2026,
+    "month": 11
+   },
+   "periodLabel": "27 Nov – 26 Dec",
+   "hasLoggedTransactions": true,
+   "health": {
+    "score": 40,
+    "grade": "Gaining ground",
+    "measured": true,
+    "components": [
+     {
+      "key": "savings",
+      "label": "Savings rate",
+      "score": 0,
+      "weight": 25,
+      "detail": "0.0% of income saved (target 20% of income)"
+     },
+     {
+      "key": "needs",
+      "label": "Needs discipline",
+      "score": 100,
+      "weight": 20,
+      "detail": "Essentials take 0% of income (target ≤50%)"
+     },
+     {
+      "key": "ef",
+      "label": "Safety net",
+      "score": 6,
+      "weight": 25,
+      "detail": "Safety net 6% funded"
+     },
+     {
+      "key": "debt",
+      "label": "Debt pressure",
+      "score": 93,
+      "weight": 20,
+      "detail": "Debt payments are 2% of income"
+     },
+     {
+      "key": "goals",
+      "label": "Goal momentum",
+      "score": 0,
+      "weight": 10,
+      "detail": "Paced against your total Savings, shared across 2 active goals"
+     }
+    ]
+   },
+   "encouragements": [
+    "Safety net at 6%. Even a partial buffer changes how you handle surprises."
+   ],
+   "streaks": [],
+   "month": {
+    "income": 4800,
+    "needsSpend": 0,
+    "wantsSpend": 172.475069637883,
+    "savingsContrib": 0,
+    "totalSpend": 172.475069637883,
+    "netCashFlow": 4627.524930362117,
+    "savingsRatePct": 0
+   },
+   "emergencyFund": {
+    "targetMonths": 6,
+    "targetAmount": 14400,
+    "balance": 800,
+    "coverageMonths": 0.3,
+    "pctFunded": 6,
+    "remaining": 13600
+   },
+   "notCounted": {
+    "netWorth": [],
+    "debts": [],
+    "debtPlan": [],
+    "plan": [],
+    "goals": [],
+    "recurring": [],
+    "holdings": [],
+    "debtEntries": {},
+    "safetyNet": [],
+    "netWorthEntries": [],
+    "walletEntries": {},
+    "month": [],
+    "sixMonths": []
+   },
+   "netWorthBase": {
+    "latest": null,
+    "earliest": null,
+    "incomplete": false
+   },
+   "debt": {
+    "totalBalance": 888.8876529477197,
+    "count": 2,
+    "plan": {
+     "feasible": true,
+     "months": 1,
+     "debtFreeDateDisplay": "12/01/2027",
+     "totalInterest": 11.73,
+     "monthlyCommitment": 1478
+    },
+    "comparison": {
+     "snowball": {
+      "feasible": true,
+      "months": 1,
+      "totalInterest": 11.73,
+      "debtFreeDateDisplay": "12/01/2027"
+     },
+     "avalanche": {
+      "feasible": true,
+      "months": 1,
+      "totalInterest": 11.73,
+      "debtFreeDateDisplay": "12/01/2027"
+     },
+     "avalancheSavesVsSnowball": 0
+    }
+   },
+   "goals": [
+    {
+     "id": 1,
+     "storedId": "g1",
+     "name": "Laptop",
+     "emoji": "💻",
+     "type": "SAVINGS",
+     "targetAmount": 1500,
+     "currentAmount": 300,
+     "currency": "USD",
+     "paused": false,
+     "missing": false,
+     "achieved": false,
+     "achievedOn": null,
+     "achievedWhen": null,
+     "leftOut": [],
+     "projection": {
+      "pctComplete": 20,
+      "monthsRemaining": 6,
+      "requiredMonthly": 200,
+      "paceRatio": 0,
+      "onTrack": false,
+      "targetDateDisplay": "01/06/2027"
+     }
+    },
+    {
+     "id": 2,
+     "storedId": "g2",
+     "name": "Lira jar",
+     "emoji": "🫙",
+     "type": "SAVINGS",
+     "targetAmount": 89500000,
+     "currentAmount": 8950000,
+     "currency": "LBP",
+     "paused": false,
+     "missing": false,
+     "achieved": false,
+     "achievedOn": null,
+     "achievedWhen": null,
+     "leftOut": [],
+     "projection": {
+      "pctComplete": 10,
+      "monthsRemaining": 3,
+      "requiredMonthly": 26850000,
+      "paceRatio": 0,
+      "onTrack": false,
+      "targetDateDisplay": "01/03/2027"
+     }
+    }
+   ],
+   "sixMonthTrend": [
+    {
+     "ymKey": 202606,
+     "income": 0,
+     "spend": 0,
+     "savingsContrib": 0
+    },
+    {
+     "ymKey": 202607,
+     "income": 0,
+     "spend": 0,
+     "savingsContrib": 0
+    },
+    {
+     "ymKey": 202608,
+     "income": 2400,
+     "spend": 74.2,
+     "savingsContrib": 0
+    },
+    {
+     "ymKey": 202609,
+     "income": 2400,
+     "spend": 120,
+     "savingsContrib": 0
+    },
+    {
+     "ymKey": 202610,
+     "income": 2400,
+     "spend": 360,
+     "savingsContrib": 300
+    },
+    {
+     "ymKey": 202611,
+     "income": 4800,
+     "spend": 172.475069637883,
+     "savingsContrib": 0
+    }
+   ],
+   "netWorthTrend": [
+    {
+     "ym": "2026-12",
+     "value": 10497
+    }
+   ],
+   "upcomingRenewals": [
+    {
+     "id": "r1",
+     "name": "Gym",
+     "emoji": "🏋",
+     "amount": 30,
+     "currency": "USD",
+     "dueDate": "2026-08-01",
+     "dueInDays": -133,
+     "overdueCount": 5
+    },
+    {
+     "id": "r2",
+     "name": "Generator",
+     "emoji": "⚡",
+     "amount": 4500000,
+     "currency": "LBP",
+     "dueDate": "2026-08-01",
+     "dueInDays": -133,
+     "overdueCount": 5
+    }
+   ],
+   "balanceChecks": [
+    {
+     "id": "tb1",
+     "name": "Wallet LBP",
+     "currency": "LBP",
+     "expected": 1848.08,
+     "nowNative": 165403481,
+     "actual": null,
+     "actualDate": null,
+     "discrepancy": null,
+     "changeSinceCheck": 0,
+     "acknowledged": null
+    },
+    {
+     "id": "tb2",
+     "name": "Wallet USD",
+     "currency": "USD",
+     "expected": 2147.52,
+     "nowNative": 2147.52,
+     "actual": null,
+     "actualDate": null,
+     "discrepancy": null,
+     "changeSinceCheck": 0,
+     "acknowledged": null
+    }
+   ],
+   "alerts": [
+    {
+     "id": "ef-underfunded",
+     "severity": "critical",
+     "message": "Safety net is only 6% funded",
+     "screen": "setup"
+    },
+    {
+     "id": "renewal-r1",
+     "severity": "critical",
+     "message": "Gym is 5 payments overdue",
+     "screen": "overview"
+    },
+    {
+     "id": "renewal-r2",
+     "severity": "critical",
+     "message": "Generator is 5 payments overdue",
+     "screen": "overview"
+    }
+   ],
+   "budgetPace": [
+    {
+     "bucket": "NEEDS",
+     "label": "Needs",
+     "pctOfMonthElapsed": 53,
+     "pctOfBudgetUsed": 0,
+     "projectedPct": 0,
+     "status": "ok",
+     "message": "Needs spending is on pace (0% used, 53% of the cycle elapsed)."
+    },
+    {
+     "bucket": "WANTS",
+     "label": "Wants",
+     "pctOfMonthElapsed": 53,
+     "pctOfBudgetUsed": 5,
+     "projectedPct": 9,
+     "status": "ok",
+     "message": "Wants spending is on pace (5% used, 53% of the cycle elapsed)."
+    },
+    {
+     "bucket": "SAVINGS",
+     "label": "Savings",
+     "pctOfMonthElapsed": 53,
+     "pctOfBudgetUsed": 0,
+     "projectedPct": 0,
+     "status": "watch",
+     "message": "On pace for 0% of this cycle's savings target."
+    }
+   ],
+   "budgetRollover": {
+    "needs": 3375.8,
+    "wants": 2130,
+    "savings": 1140
+   },
+   "effectiveBudgetTargets": {
+    "needs": 5775.8,
+    "wants": 3570,
+    "savings": 2100
+   },
+   "netWorth": {
+    "assets": 11386,
+    "liabilities": 889,
+    "total": 10497,
+    "max": 6,
+    "tier": "Foundation builder",
+    "tierColor": "jade",
+    "suggestions": [
+     "You're past breaking even. Keep the momentum going.",
+     "Compound growth starts to matter here. Even modest returns make a difference at this size.",
+     "Consider diversifying: savings, goals, and if applicable, low-risk investments."
+    ]
+   },
+   "anchor": "2026-12-12T10:00:00.000Z",
+   "budgetRule": "50-30-20",
+   "budgetTargetPct": {
+    "needs": 50,
+    "wants": 30,
+    "savings": 20
+   },
+   "budgetTargets": {
+    "needs": 2400,
+    "wants": 1440,
+    "savings": 960
+   }
+  },
+  "monthly": [
+   {
+    "key": "2026-11",
+    "previous": "2026-10",
+    "noun": "cycle",
+    "label": "27 Nov – 26 Dec",
+    "longLabel": "27 Nov – 26 Dec 2026",
+    "previousLabel": "27 Oct – 26 Nov",
+    "empty": false,
+    "first": false,
+    "moneyIn": {
+     "total": 4800,
+     "lines": [
+      {
+       "label": "Income",
+       "usd": 2400
+      },
+      {
+       "label": "salary",
+       "usd": 2400
+      }
+     ]
+    },
+    "paidBackAndBorrowed": {
+     "lines": []
+    },
+    "bills": {
+     "total": 0,
+     "lines": []
+    },
+    "whereItWent": {
+     "total": 172.48,
+     "lines": [
+      {
+       "label": "Travel",
+       "usd": 123.73
+      },
+      {
+       "label": "Shopping",
+       "usd": 30
+      },
+      {
+       "label": "Dining out",
+       "usd": 18.75
+      }
+     ]
+    },
+    "saved": {
+     "lines": [
+      {
+       "label": "Savings",
+       "usd": 0
+      },
+      {
+       "label": "Safety net",
+       "usd": 0
+      },
+      {
+       "label": "Goals",
+       "usd": 0
+      }
+     ]
+    },
+    "goals": [
+     {
+      "name": "Laptop",
+      "currency": "USD",
+      "saved": 300,
+      "target": 1500,
+      "percent": 20,
+      "added": 0,
+      "leftOut": []
+     },
+     {
+      "name": "Lira jar",
+      "currency": "LBP",
+      "saved": 8950000,
+      "target": 89500000,
+      "percent": 10,
+      "added": 0,
+      "leftOut": []
+     }
+    ],
+    "changes": [
+     {
+      "name": "Money in",
+      "percent": 100,
+      "amount": 2400,
+      "up": true
+     },
+     {
+      "name": "Savings",
+      "percent": 100,
+      "amount": 300,
+      "up": false
+     },
+     {
+      "name": "Groceries",
+      "percent": 100,
+      "amount": 50,
+      "up": false
+     }
+    ],
+    "leftOut": []
+   },
+   {
+    "key": "2026-10",
+    "previous": "2026-09",
+    "noun": "cycle",
+    "label": "27 Oct – 26 Nov",
+    "longLabel": "27 Oct – 26 Nov 2026",
+    "previousLabel": "27 Sep – 26 Oct",
+    "empty": false,
+    "first": false,
+    "moneyIn": {
+     "total": 2400,
+     "lines": [
+      {
+       "label": "Income",
+       "usd": 2400
+      }
+     ]
+    },
+    "paidBackAndBorrowed": {
+     "lines": []
+    },
+    "bills": {
+     "total": 0,
+     "lines": []
+    },
+    "whereItWent": {
+     "total": 60,
+     "lines": [
+      {
+       "label": "Groceries",
+       "usd": 50
+      },
+      {
+       "label": "Dining out",
+       "usd": 10
+      }
+     ]
+    },
+    "saved": {
+     "lines": [
+      {
+       "label": "Savings",
+       "usd": 300
+      },
+      {
+       "label": "Safety net",
+       "usd": 0
+      },
+      {
+       "label": "Goals",
+       "usd": 0
+      }
+     ]
+    },
+    "goals": [
+     {
+      "name": "Laptop",
+      "currency": "USD",
+      "saved": 300,
+      "target": 1500,
+      "percent": 20,
+      "added": 0,
+      "leftOut": []
+     },
+     {
+      "name": "Lira jar",
+      "currency": "LBP",
+      "saved": 8950000,
+      "target": 89500000,
+      "percent": 10,
+      "added": 0,
+      "leftOut": []
+     }
+    ],
+    "changes": [
+     {
+      "name": "Utilities",
+      "percent": 100,
+      "amount": 120,
+      "up": false
+     }
+    ],
+    "leftOut": []
+   },
+   {
+    "key": "2026-09",
+    "previous": "2026-08",
+    "noun": "cycle",
+    "label": "27 Sep – 26 Oct",
+    "longLabel": "27 Sep – 26 Oct 2026",
+    "previousLabel": "27 Aug – 26 Sep",
+    "empty": false,
+    "first": false,
+    "moneyIn": {
+     "total": 2400,
+     "lines": [
+      {
+       "label": "Income",
+       "usd": 2400
+      }
+     ]
+    },
+    "paidBackAndBorrowed": {
+     "lines": []
+    },
+    "bills": {
+     "total": 0,
+     "lines": []
+    },
+    "whereItWent": {
+     "total": 120,
+     "lines": [
+      {
+       "label": "Utilities",
+       "usd": 120
+      }
+     ]
+    },
+    "saved": {
+     "lines": [
+      {
+       "label": "Savings",
+       "usd": 0
+      },
+      {
+       "label": "Safety net",
+       "usd": 0
+      },
+      {
+       "label": "Goals",
+       "usd": 0
+      }
+     ]
+    },
+    "goals": [
+     {
+      "name": "Laptop",
+      "currency": "USD",
+      "saved": 300,
+      "target": 1500,
+      "percent": 20,
+      "added": 0,
+      "leftOut": []
+     },
+     {
+      "name": "Lira jar",
+      "currency": "LBP",
+      "saved": 8950000,
+      "target": 89500000,
+      "percent": 10,
+      "added": 0,
+      "leftOut": []
+     }
+    ],
+    "changes": [
+     {
+      "name": "Groceries",
+      "percent": 100,
+      "amount": 54.2,
+      "up": false
+     }
+    ],
+    "leftOut": []
+   },
+   {
+    "key": "2026-08",
+    "previous": "2026-07",
+    "noun": "cycle",
+    "label": "27 Aug – 26 Sep",
+    "longLabel": "27 Aug – 26 Sep 2026",
+    "previousLabel": "27 Jul – 26 Aug",
+    "empty": false,
+    "first": true,
+    "moneyIn": {
+     "total": 2400,
+     "lines": [
+      {
+       "label": "Income",
+       "usd": 2400
+      }
+     ]
+    },
+    "paidBackAndBorrowed": {
+     "lines": []
+    },
+    "bills": {
+     "total": 0,
+     "lines": []
+    },
+    "whereItWent": {
+     "total": 74.2,
+     "lines": [
+      {
+       "label": "Groceries",
+       "usd": 54.2
+      },
+      {
+       "label": "Dining out",
+       "usd": 20
+      }
+     ]
+    },
+    "saved": {
+     "lines": [
+      {
+       "label": "Savings",
+       "usd": 0
+      },
+      {
+       "label": "Safety net",
+       "usd": 0
+      },
+      {
+       "label": "Goals",
+       "usd": 0
+      }
+     ]
+    },
+    "goals": [
+     {
+      "name": "Laptop",
+      "currency": "USD",
+      "saved": 300,
+      "target": 1500,
+      "percent": 20,
+      "added": 0,
+      "leftOut": []
+     },
+     {
+      "name": "Lira jar",
+      "currency": "LBP",
+      "saved": 8950000,
+      "target": 89500000,
+      "percent": 10,
+      "added": 0,
+      "leftOut": []
+     }
+    ],
+    "changes": [],
+    "leftOut": []
+   }
+  ],
+  "print": "<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"utf-8\" />\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\" />\n<title>ESSA Financial Report — Golden</title>\n<style>\n  @page { margin: 24mm 18mm; }\n  body { font-family: Georgia, 'Times New Roman', serif; color: #1a2420; margin: 0; padding: 32px; font-size: 13px; }\n  h1 { font-size: 24px; margin: 0 0 2px; }\n  h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.08em; color: #5a6b64; margin: 28px 0 8px; border-bottom: 1px solid #d8ddda; padding-bottom: 4px; }\n  .sub { color: #5a6b64; font-size: 12px; margin: 0 0 24px; }\n  .grid { display: flex; gap: 16px; }\n  .card { flex: 1; border: 1px solid #d8ddda; border-radius: 8px; padding: 12px 14px; }\n  .card .label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: #5a6b64; }\n  .card .value { font-size: 20px; margin-top: 2px; }\n  table { width: 100%; border-collapse: collapse; margin-top: 6px; }\n  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e6e9e7; font-size: 12px; }\n  th { color: #5a6b64; font-weight: normal; text-transform: uppercase; font-size: 10px; letter-spacing: 0.05em; }\n  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }\n  .footer { margin-top: 32px; font-size: 10px; color: #8a958f; }\n  .tag { font-size: 9px; text-transform: uppercase; letter-spacing: 0.05em; color: #8a958f; border: 1px solid #d8ddda; border-radius: 3px; padding: 1px 4px; margin-left: 4px; }\n  @media print { body { padding: 0; } }\n</style>\n</head>\n<body>\n  <h1>ESSA Financial Report</h1>\n  <p class=\"sub\">Golden · Generated 12/12/2026</p>\n\n  <h2>Financial health</h2>\n  <div class=\"grid\">\n    <div class=\"card\"><div class=\"label\">Score</div><div class=\"value\">40 / 100 &middot; Gaining ground</div></div>\n    <div class=\"card\"><div class=\"label\">Net worth</div><div class=\"value\">$10,497 &middot; Foundation builder</div></div>\n  </div>\n\n  <h2>This cycle &middot; 27 Nov – 26 Dec 2026</h2>\n  <div class=\"grid\">\n    <div class=\"card\"><div class=\"label\">Income</div><div class=\"value\">$4,800</div></div>\n    <div class=\"card\"><div class=\"label\">Spent</div><div class=\"value\">$172</div></div>\n    <div class=\"card\"><div class=\"label\">Saved</div><div class=\"value\">$4,628 &middot; 0.0%</div></div>\n  </div>\n\n  <h2>Budget &middot; 50 / 30 / 20</h2>\n  <table>\n    <tr><th>Bucket</th><th class=\"num\">Target %</th><th class=\"num\">Target $</th><th class=\"num\">Spent</th></tr>\n    <tr><td>Needs</td><td class=\"num\">50%</td><td class=\"num\">$2,400</td><td class=\"num\">$0</td></tr>\n    <tr><td>Wants</td><td class=\"num\">30%</td><td class=\"num\">$1,440</td><td class=\"num\">$172</td></tr>\n    <tr><td>Savings</td><td class=\"num\">20%</td><td class=\"num\">$960</td><td class=\"num\">$0</td></tr>\n  </table>\n\n  <h2>Safety net</h2>\n  <div class=\"grid\">\n    <div class=\"card\"><div class=\"label\">Balance</div><div class=\"value\">$800 / $14,400</div></div>\n    <div class=\"card\"><div class=\"label\">Funded</div><div class=\"value\">6%</div></div>\n    <div class=\"card\"><div class=\"label\">Coverage</div><div class=\"value\">0.3 mo of needs</div></div>\n  </div>\n\n  \n  <h2>Debts &middot; $889 owed &middot; debt-free 12/01/2027</h2>\n  <table>\n    <tr><th>Name</th><th class=\"num\">Balance</th><th class=\"num\">APR</th><th class=\"num\">Min payment</th></tr>\n    \n    <tr>\n      <td>Loan from Rami</td>\n      <td class=\"num\">$249</td>\n      <td class=\"num\">0%</td>\n      <td class=\"num\">$50/mo</td>\n    </tr>\n    <tr>\n      <td>Card</td>\n      <td class=\"num\">$640</td>\n      <td class=\"num\">22%</td>\n      <td class=\"num\">$40/mo</td>\n    </tr>\n  </table>\n\n  \n  <h2>Recurring payments &middot; $80/mo</h2>\n  <table>\n    <tr><th>Name</th><th>Bucket</th><th>Category</th><th>Frequency</th><th class=\"num\">Amount</th></tr>\n    \n    <tr>\n      <td>🏋 Gym <span class=\"tag\">overdue ×5</span></td>\n      <td>Wants</td>\n      <td>fitness</td>\n      <td>Monthly</td>\n      <td class=\"num\">$30</td>\n    </tr>\n    <tr>\n      <td>⚡ Generator <span class=\"tag\">overdue ×5</span></td>\n      <td>Needs</td>\n      <td>Utilities</td>\n      <td>Monthly</td>\n      <td class=\"num\">$50</td>\n    </tr>\n  </table>\n\n  \n  <h2>Goals</h2>\n  <table>\n    <tr><th>Goal</th><th class=\"num\">Saved</th><th class=\"num\">Target</th><th class=\"num\">Progress</th><th class=\"num\">By</th></tr>\n    \n    <tr>\n      <td>💻 Laptop</td>\n      <td class=\"num\">$300</td>\n      <td class=\"num\">$1,500</td>\n      <td class=\"num\">20%</td>\n      <td class=\"num\">01/06/2027</td>\n    </tr>\n    <tr>\n      <td>🫙 Lira jar</td>\n      <td class=\"num\">$100</td>\n      <td class=\"num\">$996</td>\n      <td class=\"num\">10%</td>\n      <td class=\"num\">01/03/2027</td>\n    </tr>\n  </table>\n\n  \n  <h2>Transaction ledger &middot; all time &middot; 11 entries &middot; $727</h2>\n  <table>\n    <tr><th>Date</th><th>Description</th><th>Bucket</th><th>Category</th><th class=\"num\">Amount</th></tr>\n    \n    <tr>\n      <td>08/12/2026</td>\n      <td>dining u4</td>\n      <td>Wants</td>\n      <td>Dining out</td>\n      <td class=\"num\">$19</td>\n    </tr>\n    <tr>\n      <td>06/12/2026</td>\n      <td>shopping l4</td>\n      <td>Wants</td>\n      <td>Shopping</td>\n      <td class=\"num\">$30</td>\n    </tr>\n    <tr>\n      <td>01/12/2026</td>\n      <td>travel t1</td>\n      <td>Wants</td>\n      <td>Travel</td>\n      <td class=\"num\">$15</td>\n    </tr>\n    <tr>\n      <td>30/11/2026</td>\n      <td>travel x1</td>\n      <td>Wants</td>\n      <td>Travel</td>\n      <td class=\"num\">$109</td>\n    </tr>\n    <tr>\n      <td>27/11/2026</td>\n      <td>salary i1</td>\n      <td>Income</td>\n      <td>salary</td>\n      <td class=\"num\">$2,400</td>\n    </tr>\n    <tr>\n      <td>20/11/2026</td>\n      <td>savings u3</td>\n      <td>Savings</td>\n      <td>savings</td>\n      <td class=\"num\">$300</td>\n    </tr>\n    <tr>\n      <td>16/11/2026</td>\n      <td>dining l3</td>\n      <td>Wants</td>\n      <td>Dining out</td>\n      <td class=\"num\">$10</td>\n    </tr>\n    <tr>\n      <td>28/10/2026</td>\n      <td>groceries l2</td>\n      <td>Needs</td>\n      <td>Groceries</td>\n      <td class=\"num\">$50</td>\n    </tr>\n    <tr>\n      <td>02/10/2026</td>\n      <td>utilities u2</td>\n      <td>Needs</td>\n      <td>Utilities</td>\n      <td class=\"num\">$120</td>\n    </tr>\n    <tr>\n      <td>10/09/2026</td>\n      <td>dining l1</td>\n      <td>Wants</td>\n      <td>Dining out</td>\n      <td class=\"num\">$20</td>\n    </tr>\n    <tr>\n      <td>03/09/2026</td>\n      <td>groceries u1</td>\n      <td>Needs</td>\n      <td>Groceries</td>\n      <td class=\"num\">$54</td>\n    </tr>\n  </table>\n\n  <p class=\"footer\">Generated locally in your browser by ESSA. This data never left your device to produce this report.</p>\n</body>\n</html>",
+  "usual": {
+   "ready": true,
+   "noun": "cycle",
+   "nounPlural": "cycles",
+   "rows": [
+    {
+     "key": "utilities",
+     "label": "Utilities",
+     "soFar": 0,
+     "usual": 40
+    },
+    {
+     "key": "groceries",
+     "label": "Groceries",
+     "soFar": 0,
+     "usual": 34.73
+    },
+    {
+     "key": "dining",
+     "label": "Dining out",
+     "soFar": 18.75,
+     "usual": 10
+    },
+    {
+     "key": "travel",
+     "label": "Travel",
+     "soFar": 123.73,
+     "usual": 0
+    },
+    {
+     "key": "shopping",
+     "label": "Shopping",
+     "soFar": 30,
+     "usual": 0
+    }
+   ],
+   "observations": []
+  },
+  "tracked": [
+   {
+    "native": 165403481,
+    "usdToday": 1839.860745272525
+   },
+   {
+    "native": 2147.52,
+    "usdToday": 2147.52
+   }
+  ],
+  "trip": {
+   "actual": {
+    "totalUSD": 123.73,
+    "byCategoryUSD": {
+     "travel": 123.73
+    },
+    "rows": [
+     {
+      "id": "t1",
+      "amount": 1348500,
+      "currency": "LBP",
+      "bucket": "WANTS",
+      "category": "travel",
+      "description": "travel t1",
+      "date": "2026-12-01",
+      "createdAt": "2026-12-01T09:00:00.000Z",
+      "paymentMethod": "cash",
+      "type": "EXPENSE",
+      "lbpRateAtEntry": 89500,
+      "tripId": "trip1"
+     },
+     {
+      "id": "x1",
+      "amount": 108.7,
+      "currency": "USD",
+      "bucket": "WANTS",
+      "category": "travel",
+      "description": "travel x1",
+      "date": "2026-11-30",
+      "createdAt": "2026-11-30T09:00:00.000Z",
+      "paymentMethod": "cash",
+      "type": "EXPENSE",
+      "tripId": "trip1",
+      "fx": {
+       "code": "EUR",
+       "amount": 100,
+       "kind": "exchange"
+      }
+     }
+    ]
+   },
+   "view": {
+    "rows": [
+     {
+      "key": "travel",
+      "countedUSD": 15.03,
+      "fromCash": [],
+      "comparedUSD": 15.03
+     },
+     {
+      "key": "dining",
+      "countedUSD": 0,
+      "fromCash": [
+       {
+        "code": "EUR",
+        "amount": 40,
+        "approxUSD": 43.48
+       }
+      ],
+      "comparedUSD": 43.48
+     }
+    ],
+    "exchangesUSD": 108.7,
+    "totalUSD": 123.73
+   },
+   "exchanges": {
+    "EUR": 1.087
+   }
+  }
+ },
+ "America/Los_Angeles": {
+  "dashboard": {
+   "user": {
+    "name": "Golden",
+    "currency": "USD",
+    "payoffStrategy": "AVALANCHE"
+   },
+   "period": {
+    "year": 2026,
+    "month": 11
+   },
+   "periodLabel": "27 Nov – 26 Dec",
+   "hasLoggedTransactions": true,
+   "health": {
+    "score": 40,
+    "grade": "Gaining ground",
+    "measured": true,
+    "components": [
+     {
+      "key": "savings",
+      "label": "Savings rate",
+      "score": 0,
+      "weight": 25,
+      "detail": "0.0% of income saved (target 20% of income)"
+     },
+     {
+      "key": "needs",
+      "label": "Needs discipline",
+      "score": 100,
+      "weight": 20,
+      "detail": "Essentials take 0% of income (target ≤50%)"
+     },
+     {
+      "key": "ef",
+      "label": "Safety net",
+      "score": 6,
+      "weight": 25,
+      "detail": "Safety net 6% funded"
+     },
+     {
+      "key": "debt",
+      "label": "Debt pressure",
+      "score": 93,
+      "weight": 20,
+      "detail": "Debt payments are 2% of income"
+     },
+     {
+      "key": "goals",
+      "label": "Goal momentum",
+      "score": 0,
+      "weight": 10,
+      "detail": "Paced against your total Savings, shared across 2 active goals"
+     }
+    ]
+   },
+   "encouragements": [
+    "Safety net at 6%. Even a partial buffer changes how you handle surprises."
+   ],
+   "streaks": [],
+   "month": {
+    "income": 4800,
+    "needsSpend": 0,
+    "wantsSpend": 172.475069637883,
+    "savingsContrib": 0,
+    "totalSpend": 172.475069637883,
+    "netCashFlow": 4627.524930362117,
+    "savingsRatePct": 0
+   },
+   "emergencyFund": {
+    "targetMonths": 6,
+    "targetAmount": 14400,
+    "balance": 800,
+    "coverageMonths": 0.3,
+    "pctFunded": 6,
+    "remaining": 13600
+   },
+   "notCounted": {
+    "netWorth": [],
+    "debts": [],
+    "debtPlan": [],
+    "plan": [],
+    "goals": [],
+    "recurring": [],
+    "holdings": [],
+    "debtEntries": {},
+    "safetyNet": [],
+    "netWorthEntries": [],
+    "walletEntries": {},
+    "month": [],
+    "sixMonths": []
+   },
+   "netWorthBase": {
+    "latest": null,
+    "earliest": null,
+    "incomplete": false
+   },
+   "debt": {
+    "totalBalance": 888.8876529477197,
+    "count": 2,
+    "plan": {
+     "feasible": true,
+     "months": 1,
+     "debtFreeDateDisplay": "12/01/2027",
+     "totalInterest": 11.73,
+     "monthlyCommitment": 1478
+    },
+    "comparison": {
+     "snowball": {
+      "feasible": true,
+      "months": 1,
+      "totalInterest": 11.73,
+      "debtFreeDateDisplay": "12/01/2027"
+     },
+     "avalanche": {
+      "feasible": true,
+      "months": 1,
+      "totalInterest": 11.73,
+      "debtFreeDateDisplay": "12/01/2027"
+     },
+     "avalancheSavesVsSnowball": 0
+    }
+   },
+   "goals": [
+    {
+     "id": 1,
+     "storedId": "g1",
+     "name": "Laptop",
+     "emoji": "💻",
+     "type": "SAVINGS",
+     "targetAmount": 1500,
+     "currentAmount": 300,
+     "currency": "USD",
+     "paused": false,
+     "missing": false,
+     "achieved": false,
+     "achievedOn": null,
+     "achievedWhen": null,
+     "leftOut": [],
+     "projection": {
+      "pctComplete": 20,
+      "monthsRemaining": 6,
+      "requiredMonthly": 200,
+      "paceRatio": 0,
+      "onTrack": false,
+      "targetDateDisplay": "01/06/2027"
+     }
+    },
+    {
+     "id": 2,
+     "storedId": "g2",
+     "name": "Lira jar",
+     "emoji": "🫙",
+     "type": "SAVINGS",
+     "targetAmount": 89500000,
+     "currentAmount": 8950000,
+     "currency": "LBP",
+     "paused": false,
+     "missing": false,
+     "achieved": false,
+     "achievedOn": null,
+     "achievedWhen": null,
+     "leftOut": [],
+     "projection": {
+      "pctComplete": 10,
+      "monthsRemaining": 3,
+      "requiredMonthly": 26850000,
+      "paceRatio": 0,
+      "onTrack": false,
+      "targetDateDisplay": "01/03/2027"
+     }
+    }
+   ],
+   "sixMonthTrend": [
+    {
+     "ymKey": 202606,
+     "income": 0,
+     "spend": 0,
+     "savingsContrib": 0
+    },
+    {
+     "ymKey": 202607,
+     "income": 0,
+     "spend": 0,
+     "savingsContrib": 0
+    },
+    {
+     "ymKey": 202608,
+     "income": 2400,
+     "spend": 74.2,
+     "savingsContrib": 0
+    },
+    {
+     "ymKey": 202609,
+     "income": 2400,
+     "spend": 120,
+     "savingsContrib": 0
+    },
+    {
+     "ymKey": 202610,
+     "income": 2400,
+     "spend": 360,
+     "savingsContrib": 300
+    },
+    {
+     "ymKey": 202611,
+     "income": 4800,
+     "spend": 172.475069637883,
+     "savingsContrib": 0
+    }
+   ],
+   "netWorthTrend": [
+    {
+     "ym": "2026-12",
+     "value": 10497
+    }
+   ],
+   "upcomingRenewals": [
+    {
+     "id": "r1",
+     "name": "Gym",
+     "emoji": "🏋",
+     "amount": 30,
+     "currency": "USD",
+     "dueDate": "2026-08-01",
+     "dueInDays": -133,
+     "overdueCount": 5
+    },
+    {
+     "id": "r2",
+     "name": "Generator",
+     "emoji": "⚡",
+     "amount": 4500000,
+     "currency": "LBP",
+     "dueDate": "2026-08-01",
+     "dueInDays": -133,
+     "overdueCount": 5
+    }
+   ],
+   "balanceChecks": [
+    {
+     "id": "tb1",
+     "name": "Wallet LBP",
+     "currency": "LBP",
+     "expected": 1848.08,
+     "nowNative": 165403481,
+     "actual": null,
+     "actualDate": null,
+     "discrepancy": null,
+     "changeSinceCheck": 0,
+     "acknowledged": null
+    },
+    {
+     "id": "tb2",
+     "name": "Wallet USD",
+     "currency": "USD",
+     "expected": 2147.52,
+     "nowNative": 2147.52,
+     "actual": null,
+     "actualDate": null,
+     "discrepancy": null,
+     "changeSinceCheck": 0,
+     "acknowledged": null
+    }
+   ],
+   "alerts": [
+    {
+     "id": "ef-underfunded",
+     "severity": "critical",
+     "message": "Safety net is only 6% funded",
+     "screen": "setup"
+    },
+    {
+     "id": "renewal-r1",
+     "severity": "critical",
+     "message": "Gym is 5 payments overdue",
+     "screen": "overview"
+    },
+    {
+     "id": "renewal-r2",
+     "severity": "critical",
+     "message": "Generator is 5 payments overdue",
+     "screen": "overview"
+    }
+   ],
+   "budgetPace": [
+    {
+     "bucket": "NEEDS",
+     "label": "Needs",
+     "pctOfMonthElapsed": 53,
+     "pctOfBudgetUsed": 0,
+     "projectedPct": 0,
+     "status": "ok",
+     "message": "Needs spending is on pace (0% used, 53% of the cycle elapsed)."
+    },
+    {
+     "bucket": "WANTS",
+     "label": "Wants",
+     "pctOfMonthElapsed": 53,
+     "pctOfBudgetUsed": 5,
+     "projectedPct": 9,
+     "status": "ok",
+     "message": "Wants spending is on pace (5% used, 53% of the cycle elapsed)."
+    },
+    {
+     "bucket": "SAVINGS",
+     "label": "Savings",
+     "pctOfMonthElapsed": 53,
+     "pctOfBudgetUsed": 0,
+     "projectedPct": 0,
+     "status": "watch",
+     "message": "On pace for 0% of this cycle's savings target."
+    }
+   ],
+   "budgetRollover": {
+    "needs": 3375.8,
+    "wants": 2130,
+    "savings": 1140
+   },
+   "effectiveBudgetTargets": {
+    "needs": 5775.8,
+    "wants": 3570,
+    "savings": 2100
+   },
+   "netWorth": {
+    "assets": 11386,
+    "liabilities": 889,
+    "total": 10497,
+    "max": 6,
+    "tier": "Foundation builder",
+    "tierColor": "jade",
+    "suggestions": [
+     "You're past breaking even. Keep the momentum going.",
+     "Compound growth starts to matter here. Even modest returns make a difference at this size.",
+     "Consider diversifying: savings, goals, and if applicable, low-risk investments."
+    ]
+   },
+   "anchor": "2026-12-12T10:00:00.000Z",
+   "budgetRule": "50-30-20",
+   "budgetTargetPct": {
+    "needs": 50,
+    "wants": 30,
+    "savings": 20
+   },
+   "budgetTargets": {
+    "needs": 2400,
+    "wants": 1440,
+    "savings": 960
+   }
+  },
+  "monthly": [
+   {
+    "key": "2026-11",
+    "previous": "2026-10",
+    "noun": "cycle",
+    "label": "27 Nov – 26 Dec",
+    "longLabel": "27 Nov – 26 Dec 2026",
+    "previousLabel": "27 Oct – 26 Nov",
+    "empty": false,
+    "first": false,
+    "moneyIn": {
+     "total": 4800,
+     "lines": [
+      {
+       "label": "Income",
+       "usd": 2400
+      },
+      {
+       "label": "salary",
+       "usd": 2400
+      }
+     ]
+    },
+    "paidBackAndBorrowed": {
+     "lines": []
+    },
+    "bills": {
+     "total": 0,
+     "lines": []
+    },
+    "whereItWent": {
+     "total": 172.48,
+     "lines": [
+      {
+       "label": "Travel",
+       "usd": 123.73
+      },
+      {
+       "label": "Shopping",
+       "usd": 30
+      },
+      {
+       "label": "Dining out",
+       "usd": 18.75
+      }
+     ]
+    },
+    "saved": {
+     "lines": [
+      {
+       "label": "Savings",
+       "usd": 0
+      },
+      {
+       "label": "Safety net",
+       "usd": 0
+      },
+      {
+       "label": "Goals",
+       "usd": 0
+      }
+     ]
+    },
+    "goals": [
+     {
+      "name": "Laptop",
+      "currency": "USD",
+      "saved": 300,
+      "target": 1500,
+      "percent": 20,
+      "added": 0,
+      "leftOut": []
+     },
+     {
+      "name": "Lira jar",
+      "currency": "LBP",
+      "saved": 8950000,
+      "target": 89500000,
+      "percent": 10,
+      "added": 0,
+      "leftOut": []
+     }
+    ],
+    "changes": [
+     {
+      "name": "Money in",
+      "percent": 100,
+      "amount": 2400,
+      "up": true
+     },
+     {
+      "name": "Savings",
+      "percent": 100,
+      "amount": 300,
+      "up": false
+     },
+     {
+      "name": "Groceries",
+      "percent": 100,
+      "amount": 50,
+      "up": false
+     }
+    ],
+    "leftOut": []
+   },
+   {
+    "key": "2026-10",
+    "previous": "2026-09",
+    "noun": "cycle",
+    "label": "27 Oct – 26 Nov",
+    "longLabel": "27 Oct – 26 Nov 2026",
+    "previousLabel": "27 Sep – 26 Oct",
+    "empty": false,
+    "first": false,
+    "moneyIn": {
+     "total": 2400,
+     "lines": [
+      {
+       "label": "Income",
+       "usd": 2400
+      }
+     ]
+    },
+    "paidBackAndBorrowed": {
+     "lines": []
+    },
+    "bills": {
+     "total": 0,
+     "lines": []
+    },
+    "whereItWent": {
+     "total": 60,
+     "lines": [
+      {
+       "label": "Groceries",
+       "usd": 50
+      },
+      {
+       "label": "Dining out",
+       "usd": 10
+      }
+     ]
+    },
+    "saved": {
+     "lines": [
+      {
+       "label": "Savings",
+       "usd": 300
+      },
+      {
+       "label": "Safety net",
+       "usd": 0
+      },
+      {
+       "label": "Goals",
+       "usd": 0
+      }
+     ]
+    },
+    "goals": [
+     {
+      "name": "Laptop",
+      "currency": "USD",
+      "saved": 300,
+      "target": 1500,
+      "percent": 20,
+      "added": 0,
+      "leftOut": []
+     },
+     {
+      "name": "Lira jar",
+      "currency": "LBP",
+      "saved": 8950000,
+      "target": 89500000,
+      "percent": 10,
+      "added": 0,
+      "leftOut": []
+     }
+    ],
+    "changes": [
+     {
+      "name": "Utilities",
+      "percent": 100,
+      "amount": 120,
+      "up": false
+     }
+    ],
+    "leftOut": []
+   },
+   {
+    "key": "2026-09",
+    "previous": "2026-08",
+    "noun": "cycle",
+    "label": "27 Sep – 26 Oct",
+    "longLabel": "27 Sep – 26 Oct 2026",
+    "previousLabel": "27 Aug – 26 Sep",
+    "empty": false,
+    "first": false,
+    "moneyIn": {
+     "total": 2400,
+     "lines": [
+      {
+       "label": "Income",
+       "usd": 2400
+      }
+     ]
+    },
+    "paidBackAndBorrowed": {
+     "lines": []
+    },
+    "bills": {
+     "total": 0,
+     "lines": []
+    },
+    "whereItWent": {
+     "total": 120,
+     "lines": [
+      {
+       "label": "Utilities",
+       "usd": 120
+      }
+     ]
+    },
+    "saved": {
+     "lines": [
+      {
+       "label": "Savings",
+       "usd": 0
+      },
+      {
+       "label": "Safety net",
+       "usd": 0
+      },
+      {
+       "label": "Goals",
+       "usd": 0
+      }
+     ]
+    },
+    "goals": [
+     {
+      "name": "Laptop",
+      "currency": "USD",
+      "saved": 300,
+      "target": 1500,
+      "percent": 20,
+      "added": 0,
+      "leftOut": []
+     },
+     {
+      "name": "Lira jar",
+      "currency": "LBP",
+      "saved": 8950000,
+      "target": 89500000,
+      "percent": 10,
+      "added": 0,
+      "leftOut": []
+     }
+    ],
+    "changes": [
+     {
+      "name": "Groceries",
+      "percent": 100,
+      "amount": 54.2,
+      "up": false
+     }
+    ],
+    "leftOut": []
+   },
+   {
+    "key": "2026-08",
+    "previous": "2026-07",
+    "noun": "cycle",
+    "label": "27 Aug – 26 Sep",
+    "longLabel": "27 Aug – 26 Sep 2026",
+    "previousLabel": "27 Jul – 26 Aug",
+    "empty": false,
+    "first": true,
+    "moneyIn": {
+     "total": 2400,
+     "lines": [
+      {
+       "label": "Income",
+       "usd": 2400
+      }
+     ]
+    },
+    "paidBackAndBorrowed": {
+     "lines": []
+    },
+    "bills": {
+     "total": 0,
+     "lines": []
+    },
+    "whereItWent": {
+     "total": 74.2,
+     "lines": [
+      {
+       "label": "Groceries",
+       "usd": 54.2
+      },
+      {
+       "label": "Dining out",
+       "usd": 20
+      }
+     ]
+    },
+    "saved": {
+     "lines": [
+      {
+       "label": "Savings",
+       "usd": 0
+      },
+      {
+       "label": "Safety net",
+       "usd": 0
+      },
+      {
+       "label": "Goals",
+       "usd": 0
+      }
+     ]
+    },
+    "goals": [
+     {
+      "name": "Laptop",
+      "currency": "USD",
+      "saved": 300,
+      "target": 1500,
+      "percent": 20,
+      "added": 0,
+      "leftOut": []
+     },
+     {
+      "name": "Lira jar",
+      "currency": "LBP",
+      "saved": 8950000,
+      "target": 89500000,
+      "percent": 10,
+      "added": 0,
+      "leftOut": []
+     }
+    ],
+    "changes": [],
+    "leftOut": []
+   }
+  ],
+  "print": "<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"utf-8\" />\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\" />\n<title>ESSA Financial Report — Golden</title>\n<style>\n  @page { margin: 24mm 18mm; }\n  body { font-family: Georgia, 'Times New Roman', serif; color: #1a2420; margin: 0; padding: 32px; font-size: 13px; }\n  h1 { font-size: 24px; margin: 0 0 2px; }\n  h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.08em; color: #5a6b64; margin: 28px 0 8px; border-bottom: 1px solid #d8ddda; padding-bottom: 4px; }\n  .sub { color: #5a6b64; font-size: 12px; margin: 0 0 24px; }\n  .grid { display: flex; gap: 16px; }\n  .card { flex: 1; border: 1px solid #d8ddda; border-radius: 8px; padding: 12px 14px; }\n  .card .label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: #5a6b64; }\n  .card .value { font-size: 20px; margin-top: 2px; }\n  table { width: 100%; border-collapse: collapse; margin-top: 6px; }\n  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e6e9e7; font-size: 12px; }\n  th { color: #5a6b64; font-weight: normal; text-transform: uppercase; font-size: 10px; letter-spacing: 0.05em; }\n  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }\n  .footer { margin-top: 32px; font-size: 10px; color: #8a958f; }\n  .tag { font-size: 9px; text-transform: uppercase; letter-spacing: 0.05em; color: #8a958f; border: 1px solid #d8ddda; border-radius: 3px; padding: 1px 4px; margin-left: 4px; }\n  @media print { body { padding: 0; } }\n</style>\n</head>\n<body>\n  <h1>ESSA Financial Report</h1>\n  <p class=\"sub\">Golden · Generated 12/12/2026</p>\n\n  <h2>Financial health</h2>\n  <div class=\"grid\">\n    <div class=\"card\"><div class=\"label\">Score</div><div class=\"value\">40 / 100 &middot; Gaining ground</div></div>\n    <div class=\"card\"><div class=\"label\">Net worth</div><div class=\"value\">$10,497 &middot; Foundation builder</div></div>\n  </div>\n\n  <h2>This cycle &middot; 27 Nov – 26 Dec 2026</h2>\n  <div class=\"grid\">\n    <div class=\"card\"><div class=\"label\">Income</div><div class=\"value\">$4,800</div></div>\n    <div class=\"card\"><div class=\"label\">Spent</div><div class=\"value\">$172</div></div>\n    <div class=\"card\"><div class=\"label\">Saved</div><div class=\"value\">$4,628 &middot; 0.0%</div></div>\n  </div>\n\n  <h2>Budget &middot; 50 / 30 / 20</h2>\n  <table>\n    <tr><th>Bucket</th><th class=\"num\">Target %</th><th class=\"num\">Target $</th><th class=\"num\">Spent</th></tr>\n    <tr><td>Needs</td><td class=\"num\">50%</td><td class=\"num\">$2,400</td><td class=\"num\">$0</td></tr>\n    <tr><td>Wants</td><td class=\"num\">30%</td><td class=\"num\">$1,440</td><td class=\"num\">$172</td></tr>\n    <tr><td>Savings</td><td class=\"num\">20%</td><td class=\"num\">$960</td><td class=\"num\">$0</td></tr>\n  </table>\n\n  <h2>Safety net</h2>\n  <div class=\"grid\">\n    <div class=\"card\"><div class=\"label\">Balance</div><div class=\"value\">$800 / $14,400</div></div>\n    <div class=\"card\"><div class=\"label\">Funded</div><div class=\"value\">6%</div></div>\n    <div class=\"card\"><div class=\"label\">Coverage</div><div class=\"value\">0.3 mo of needs</div></div>\n  </div>\n\n  \n  <h2>Debts &middot; $889 owed &middot; debt-free 12/01/2027</h2>\n  <table>\n    <tr><th>Name</th><th class=\"num\">Balance</th><th class=\"num\">APR</th><th class=\"num\">Min payment</th></tr>\n    \n    <tr>\n      <td>Loan from Rami</td>\n      <td class=\"num\">$249</td>\n      <td class=\"num\">0%</td>\n      <td class=\"num\">$50/mo</td>\n    </tr>\n    <tr>\n      <td>Card</td>\n      <td class=\"num\">$640</td>\n      <td class=\"num\">22%</td>\n      <td class=\"num\">$40/mo</td>\n    </tr>\n  </table>\n\n  \n  <h2>Recurring payments &middot; $80/mo</h2>\n  <table>\n    <tr><th>Name</th><th>Bucket</th><th>Category</th><th>Frequency</th><th class=\"num\">Amount</th></tr>\n    \n    <tr>\n      <td>🏋 Gym <span class=\"tag\">overdue ×5</span></td>\n      <td>Wants</td>\n      <td>fitness</td>\n      <td>Monthly</td>\n      <td class=\"num\">$30</td>\n    </tr>\n    <tr>\n      <td>⚡ Generator <span class=\"tag\">overdue ×5</span></td>\n      <td>Needs</td>\n      <td>Utilities</td>\n      <td>Monthly</td>\n      <td class=\"num\">$50</td>\n    </tr>\n  </table>\n\n  \n  <h2>Goals</h2>\n  <table>\n    <tr><th>Goal</th><th class=\"num\">Saved</th><th class=\"num\">Target</th><th class=\"num\">Progress</th><th class=\"num\">By</th></tr>\n    \n    <tr>\n      <td>💻 Laptop</td>\n      <td class=\"num\">$300</td>\n      <td class=\"num\">$1,500</td>\n      <td class=\"num\">20%</td>\n      <td class=\"num\">01/06/2027</td>\n    </tr>\n    <tr>\n      <td>🫙 Lira jar</td>\n      <td class=\"num\">$100</td>\n      <td class=\"num\">$996</td>\n      <td class=\"num\">10%</td>\n      <td class=\"num\">01/03/2027</td>\n    </tr>\n  </table>\n\n  \n  <h2>Transaction ledger &middot; all time &middot; 11 entries &middot; $727</h2>\n  <table>\n    <tr><th>Date</th><th>Description</th><th>Bucket</th><th>Category</th><th class=\"num\">Amount</th></tr>\n    \n    <tr>\n      <td>08/12/2026</td>\n      <td>dining u4</td>\n      <td>Wants</td>\n      <td>Dining out</td>\n      <td class=\"num\">$19</td>\n    </tr>\n    <tr>\n      <td>06/12/2026</td>\n      <td>shopping l4</td>\n      <td>Wants</td>\n      <td>Shopping</td>\n      <td class=\"num\">$30</td>\n    </tr>\n    <tr>\n      <td>01/12/2026</td>\n      <td>travel t1</td>\n      <td>Wants</td>\n      <td>Travel</td>\n      <td class=\"num\">$15</td>\n    </tr>\n    <tr>\n      <td>30/11/2026</td>\n      <td>travel x1</td>\n      <td>Wants</td>\n      <td>Travel</td>\n      <td class=\"num\">$109</td>\n    </tr>\n    <tr>\n      <td>27/11/2026</td>\n      <td>salary i1</td>\n      <td>Income</td>\n      <td>salary</td>\n      <td class=\"num\">$2,400</td>\n    </tr>\n    <tr>\n      <td>20/11/2026</td>\n      <td>savings u3</td>\n      <td>Savings</td>\n      <td>savings</td>\n      <td class=\"num\">$300</td>\n    </tr>\n    <tr>\n      <td>16/11/2026</td>\n      <td>dining l3</td>\n      <td>Wants</td>\n      <td>Dining out</td>\n      <td class=\"num\">$10</td>\n    </tr>\n    <tr>\n      <td>28/10/2026</td>\n      <td>groceries l2</td>\n      <td>Needs</td>\n      <td>Groceries</td>\n      <td class=\"num\">$50</td>\n    </tr>\n    <tr>\n      <td>02/10/2026</td>\n      <td>utilities u2</td>\n      <td>Needs</td>\n      <td>Utilities</td>\n      <td class=\"num\">$120</td>\n    </tr>\n    <tr>\n      <td>10/09/2026</td>\n      <td>dining l1</td>\n      <td>Wants</td>\n      <td>Dining out</td>\n      <td class=\"num\">$20</td>\n    </tr>\n    <tr>\n      <td>03/09/2026</td>\n      <td>groceries u1</td>\n      <td>Needs</td>\n      <td>Groceries</td>\n      <td class=\"num\">$54</td>\n    </tr>\n  </table>\n\n  <p class=\"footer\">Generated locally in your browser by ESSA. This data never left your device to produce this report.</p>\n</body>\n</html>",
+  "usual": {
+   "ready": true,
+   "noun": "cycle",
+   "nounPlural": "cycles",
+   "rows": [
+    {
+     "key": "utilities",
+     "label": "Utilities",
+     "soFar": 0,
+     "usual": 40
+    },
+    {
+     "key": "groceries",
+     "label": "Groceries",
+     "soFar": 0,
+     "usual": 34.73
+    },
+    {
+     "key": "dining",
+     "label": "Dining out",
+     "soFar": 18.75,
+     "usual": 10
+    },
+    {
+     "key": "travel",
+     "label": "Travel",
+     "soFar": 123.73,
+     "usual": 0
+    },
+    {
+     "key": "shopping",
+     "label": "Shopping",
+     "soFar": 30,
+     "usual": 0
+    }
+   ],
+   "observations": []
+  },
+  "tracked": [
+   {
+    "native": 165403481,
+    "usdToday": 1839.860745272525
+   },
+   {
+    "native": 2147.52,
+    "usdToday": 2147.52
+   }
+  ],
+  "trip": {
+   "actual": {
+    "totalUSD": 123.73,
+    "byCategoryUSD": {
+     "travel": 123.73
+    },
+    "rows": [
+     {
+      "id": "t1",
+      "amount": 1348500,
+      "currency": "LBP",
+      "bucket": "WANTS",
+      "category": "travel",
+      "description": "travel t1",
+      "date": "2026-12-01",
+      "createdAt": "2026-12-01T09:00:00.000Z",
+      "paymentMethod": "cash",
+      "type": "EXPENSE",
+      "lbpRateAtEntry": 89500,
+      "tripId": "trip1"
+     },
+     {
+      "id": "x1",
+      "amount": 108.7,
+      "currency": "USD",
+      "bucket": "WANTS",
+      "category": "travel",
+      "description": "travel x1",
+      "date": "2026-11-30",
+      "createdAt": "2026-11-30T09:00:00.000Z",
+      "paymentMethod": "cash",
+      "type": "EXPENSE",
+      "tripId": "trip1",
+      "fx": {
+       "code": "EUR",
+       "amount": 100,
+       "kind": "exchange"
+      }
+     }
+    ]
+   },
+   "view": {
+    "rows": [
+     {
+      "key": "travel",
+      "countedUSD": 15.03,
+      "fromCash": [],
+      "comparedUSD": 15.03
+     },
+     {
+      "key": "dining",
+      "countedUSD": 0,
+      "fromCash": [
+       {
+        "code": "EUR",
+        "amount": 40,
+        "approxUSD": 43.48
+       }
+      ],
+      "comparedUSD": 43.48
+     }
+    ],
+    "exchangesUSD": 108.7,
+    "totalUSD": 123.73
+   },
+   "exchanges": {
+    "EUR": 1.087
+   }
+  }
+ }
+}

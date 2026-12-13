@@ -1,10 +1,11 @@
 import { spentByBucket, spendingEffect, totalSpent } from "./spending";
 import type { LocalFinancials, BudgetRuleKey, StoredDebt, StoredTransaction, StoredRecurring, TrackedBalance, Currency, PeriodCloseAcknowledgement, CountedTransaction } from "./localData";
-import { goalProgress, goalAchievement, goalPercent, acknowledgementFor, historizedRecurringContribution, nextConfirmTarget, BUDGET_RULES, paydayOf, salaryDayFor, SALARY_EARLY_MAX_DAYS, incomeForCycle, makeToUSDForMonth, makeToUSDOn, budgetPctForMonth, toUSD as toUSDShared, floorCustomSplit, derivedEfBalance, derivedDebtBalance, activeTransactions, countedTransactions, parseLocalDate, isRecurringActive, movesTrackedBalance, lbpRateOf, rateOn } from "./localData";
+import { goalProgress, goalAchievement, goalPercent, acknowledgementFor, historizedRecurringContribution, nextConfirmTarget, BUDGET_RULES, paydayOf, salaryDayFor, SALARY_EARLY_MAX_DAYS, incomeForCycle, makeToUSDForMonth, makeToUSDOn, makeToUSDLive, fromUSDOn, liveRateFor, budgetPctForMonth, toUSD as toUSDShared, floorCustomSplit, derivedEfBalance, derivedDebtBalance, activeTransactions, countedTransactions, parseLocalDate, isRecurringActive, movesTrackedBalance, lbpRateOf, rateOn } from "./localData";
 import { paydayToday, currentCycleKey, calendarKeyForDate, transactionsInCycle, cycleProgress, cycleBounds, cycleKeyMinus, cycleKeyForISO, periodNoun, cycleLabel, type CycleKey, type CalendarKey, type CalendarHistory } from "./period";
 import { simulateDebtPayoff, type DebtInput } from "./debtEngine";
 import { calendarDayOf, dayStart, addDays } from "./calendarDay";
 import { rateAge } from "./rateAge";
+import { currencyMeta } from "./currencyBook";
 import { orZero, isMissing } from "./amount";
 import { achievedWhenFrom, type GoalAchievedWhen } from "./goalAchieved";
 import { debtBalanceMissing, debtTermsMissing, goalMissing, goalSavedMissing, holdingsNotCounted } from "./missing";
@@ -383,10 +384,20 @@ export function trackedBalanceNow(
   expectedUSDRaw: number,
   data: LocalFinancials,
 ): { native: number; usdToday: number } {
-  if (tb.currency !== "LBP") { const usd = Math.round(expectedUSDRaw * 100) / 100; return { native: usd, usdToday: usd }; }
+  if (!tb.currency || tb.currency === "USD") { const usd = Math.round(expectedUSDRaw * 100) / 100; return { native: usd, usdToday: usd }; }
   const day = tb.actualBalanceDate ? localDayOfInstant(tb.actualBalanceDate) : tb.startingDate;
-  const native = Math.round(expectedUSDRaw * rateOn(data, day));
-  return { native, usdToday: toUSDShared(native, "LBP", lbpRateOf(data)) };
+  if (tb.currency === "LBP") {
+    const native = Math.round(expectedUSDRaw * rateOn(data, day));
+    return { native, usdToday: toUSDShared(native, "LBP", lbpRateOf(data)) };
+  }
+  // 9-N phase 2: another currency at its day's rate, rounded to its own decimals, and in dollars at today's rate. With no
+  // rate on either day it is left out (0), never priced at 89,500.
+  const inNative = fromUSDOn(data, expectedUSDRaw, tb.currency, day);
+  const live = liveRateFor(data, tb.currency);
+  if (inNative === null || live === null) return { native: 0, usdToday: 0 };
+  const scale = 10 ** currencyMeta(tb.currency).decimals;
+  const native = Math.round(inNative * scale) / scale;
+  return { native, usdToday: native / live };
 }
 
 /** trackedBalanceNow for a caller outside computeDashboard's loop (the currency screen's holdings). */
@@ -493,15 +504,16 @@ export function monthNamed(ym: CalendarKey, now: Date): string {
 }
 
 export function toDebtInputs(debts: StoredDebt[], lbpRate: number, transactions: StoredTransaction[], data: LocalFinancials): DebtInput[] {
+  const toUSDLive = makeToUSDLive({ lbpRate, rates: data.rates }); // 9-N phase 2: each debt's own currency, at today's rate
   return debts
     .map((d) => ({ d, balance: derivedDebtBalance(d, transactions, data) }))
     // TODO 152, PR B (M7): a debt with its balance, APR or minimum missing is out of the payoff plan (orZero below is for the type).
     .filter(({ d, balance }) => balance > 0 && !debtBalanceMissing(d) && !debtTermsMissing(d))
     .map(({ d, balance }) => ({
       id: d.id, name: d.name,
-      balance: toUSDShared(balance, d.currency, lbpRate),
+      balance: toUSDLive(balance, d.currency),
       aprPct: orZero(d.apr),
-      minimumPayment: toUSDShared(orZero(d.minPayment), d.currency, lbpRate),
+      minimumPayment: toUSDLive(orZero(d.minPayment), d.currency),
     }));
 }
 
@@ -599,7 +611,7 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   const budgetTargetPctForMonth = (ym: CycleKey) => budgetPctForMonth(data.budgetRuleHistory, ym, budgetTargetPct);
 
   const lbpRate = lbpRateOf(data);
-  const toUSD = (amount: number, currency?: string) => toUSDShared(amount, currency as "USD" | "LBP" | undefined, lbpRate);
+  const toUSD = makeToUSDLive(data); // 9-N phase 2: any currency at today's rate (LBP exactly as before)
 
   // For judging a PAST month: use the income/LBP-rate/budget-rule that were
   // actually in effect that month, not whatever they are today. A raise, an

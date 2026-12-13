@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { LocalFinancials } from "../../lib/localData";
-import { settingsEdited, BUDGET_RULES, goalProgress, moneyEquals, capacityFreedFrom, committedMonthlyUSD, isRecurringActive, toUSD as toUSDShared, paydayOf, lbpRateOf } from "../../lib/localData";
+import { settingsEdited, BUDGET_RULES, goalProgress, moneyEquals, capacityFreedFrom, committedMonthlyUSD, isRecurringActive, makeToUSDLive, paydayOf, lbpRateOf } from "../../lib/localData";
 import { dateFmt, toDebtInputs, type computeDashboard } from "../../lib/computeDashboard";
 import { NotCountedLine } from "../MissingLines";
 import { simulateDebtPayoff, addMonths, type DebtInput } from "../../lib/debtEngine";
@@ -91,6 +91,7 @@ export default function ProjectionsScreen({
   // something to assert against (2.4.82).
   const efRecommendedPace = projectCompletion(efRemaining, budgetTargets.savings, anchor);
   const lbpRate = lbpRateOf(financials);
+  const toUSDLive = makeToUSDLive(financials); // 9-N phase 2: any currency at today's rate (LBP exactly as before)
   const liveDebts: DebtInput[] = toDebtInputs(financials.debts, lbpRate, financials.transactions, financials);
 
   // ── Looking ahead: bounded obligations that free capacity later ──
@@ -127,7 +128,7 @@ export default function ProjectionsScreen({
     .map((r) => ({
       r,
       freed: capacityFreedFrom(r, financials.transactions, financials, calendarDayOf(capacityNow)),
-      monthlyAmountUSD: toUSDShared(orZero(r.amount), r.currency, lbpRate),
+      monthlyAmountUSD: toUSDLive(orZero(r.amount), r.currency),
     }))
     .filter((o): o is typeof o & { freed: Date } => o.freed !== null)
     .sort((a, b) => a.freed.getTime() - b.freed.getTime());
@@ -158,7 +159,7 @@ export default function ProjectionsScreen({
   const openGoals = goals.filter((g) => !g.achieved && !g.paused && !g.missing);
   const totalGoalsRemaining = openGoals.reduce((s, g) => {
     const remaining = Math.max(0, orZero(g.targetAmount) - orZero(g.currentAmount)); // both there (not missing)
-    return s + toUSDShared(remaining, g.currency, lbpRate);
+    return s + toUSDLive(remaining, g.currency);
   }, 0);
 
   // F3 (Goal Feasibility Engine), sub-phase 3: dashData.goals[].id is only
@@ -173,8 +174,8 @@ export default function ProjectionsScreen({
   const goalCapacityInputs: GoalCapacityInput[] = openGoalsWithId.map(({ stored }) => ({
     id: stored.id,
     name: stored.name,
-    targetAmountUSD: toUSDShared(orZero(stored.targetAmount), stored.currency, lbpRate),
-    currentAmountUSD: toUSDShared(goalProgress(stored, financials), stored.currency, lbpRate),
+    targetAmountUSD: toUSDLive(orZero(stored.targetAmount), stored.currency),
+    currentAmountUSD: toUSDLive(goalProgress(stored, financials), stored.currency),
     targetDate: stored.targetDate,
   }));
 

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { LocalFinancials, PaymentMethod, StoredCard } from "../../lib/localData";
-import { todayISO, applyGoalContribution, toUSD as toUSDShared, countedTransactions, paydayOf, edited, saveCard as storeCard, cardRef, lbpRateOf, moneyMaxFor } from "../../lib/localData";
+import { todayISO, applyGoalContribution, makeToUSDLive, countedTransactions, paydayOf, edited, saveCard as storeCard, cardRef, lbpRateOf, moneyMaxFor } from "../../lib/localData";
 import { looksLikeMistypedLbp } from "../../lib/entryGuards";
 import LbpMistypeDialog from "../LbpMistypeDialog";
 import type { computeDashboard } from "../../lib/computeDashboard";
@@ -74,7 +74,8 @@ export default function GoalsScreen({
   // Converted per-transaction before summing -- a contribution is always
   // in its own goal's currency (see buildGoalContributionTx), so this sum
   // is mixed-currency the moment any goal is LBP, not just a display nit.
-  const totalPaidThisMonth = goalTxThisMonth.reduce((s, t) => s + toUSDShared(t.amount, t.currency, lbpRate), 0);
+  const toUSDLive = makeToUSDLive(financials); // 9-N phase 2: any currency, at today's rate as before
+  const totalPaidThisMonth = goalTxThisMonth.reduce((s, t) => s + toUSDLive(t.amount, t.currency), 0);
 
   // Parameterized like InputPanel.tsx's own saveCard (Phase 2.6.4) -- this
   // screen owns financials.cards/onChange independently, so it needs its
