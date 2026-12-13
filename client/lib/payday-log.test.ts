@@ -53,7 +53,7 @@ describe("the migration (schema 12 to 13)", () => {
   it("writes one entry, applying from the start of the data, with the payday as it is", () => {
     const after = migrateFinancials(history());
     expect(after.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
-    expect(CURRENT_SCHEMA_VERSION).toBe(13);
+    expect(CURRENT_SCHEMA_VERSION).toBe(14); // A2 took 14 after this migration; it moves nothing
     expect(after.paydayLog).toEqual([{ fromKey: PAYDAY_LOG_FROM_START, day: 27 }]);
     expect(PAYDAY_LOG_FROM_START).toBe("1970-01");
   });
@@ -66,7 +66,7 @@ describe("the migration (schema 12 to 13)", () => {
     const { paydayLog, schemaVersion, ...rest } = migrateFinancials(before) as LocalFinancials & { paydayLog?: unknown };
     const { schemaVersion: _v, ...restBefore } = before;
     expect(paydayLog).toBeDefined();
-    expect(schemaVersion).toBe(13);
+    expect(schemaVersion).toBe(14); // through v13, then A2's v14 (nothing moved)
     expect(rest).toEqual(restBefore);
   });
 });

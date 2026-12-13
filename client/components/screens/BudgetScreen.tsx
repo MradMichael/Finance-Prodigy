@@ -2,8 +2,8 @@
 
 import { useEffect } from "react";
 import type { LocalFinancials, BudgetRuleKey } from "../../lib/localData";
-import { BUDGET_RULES, MIN_SPLIT_PCT, floorCustomSplit, moneyEquals, cycleStartDayOf, fmtDate, settingsEdited } from "../../lib/localData";
-import { periodNoun } from "../../lib/period";
+import { BUDGET_RULES, MIN_SPLIT_PCT, floorCustomSplit, moneyEquals, paydayOf, fmtDate, settingsEdited } from "../../lib/localData";
+import { periodNoun, paydayToday } from "../../lib/period";
 import type { computeDashboard } from "../../lib/computeDashboard";
 import { bucketDisplayState } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
@@ -23,7 +23,7 @@ export default function BudgetScreen({
   isLatest?: (copy: LocalFinancials) => boolean;
 }) {
   const T = useTheme();
-  const noun = periodNoun(cycleStartDayOf(financials));
+  const noun = periodNoun(paydayToday(paydayOf(financials))); // TODO 171, PR 2: the day in force now
   const { month } = dashData;
   const income = month.income;
 

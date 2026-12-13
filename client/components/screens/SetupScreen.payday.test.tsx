@@ -55,10 +55,12 @@ describe("the payday field", () => {
     await user.type(field(), "27");
     // Premise: the confirm actually appeared, so the click below is not a
     // no-op against a button that was always there.
-    expect(screen.getByText(/re-slices every period/i)).toBeTruthy();
+    // TODO 171, PR 2: it applies from the next period, and says past ones keep their dates (it used to re-slice them).
+    expect(screen.getByText(/Past months keep their dates/i)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /Move payday/i }));
     const saved = lastCall(onChange)!;
     expect(saved.cycleStartDay).toBe(27);
+    expect(saved.paydayLog?.length).toBe(2); // the day it had, from 1970, and the new day from the next period
     // The stamp is what expires the Overview banner; without it the banner
     // could never show.
     expect(Math.abs(Date.now() - new Date(saved.cycleStartDayChangedAt!).getTime())).toBeLessThan(5_000);
@@ -79,7 +81,7 @@ describe("the payday field", () => {
     const { onChange } = renderSetup({ cycleStartDay: 27 });
     await user.clear(field());
     await user.type(field(), "27");
-    expect(screen.queryByText(/re-slices every period/i)).toBeNull();
+    expect(screen.queryByText(/keep their dates/i)).toBeNull();
     expect(onChange).not.toHaveBeenCalled();
   });
 

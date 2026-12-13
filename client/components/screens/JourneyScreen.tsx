@@ -3,7 +3,7 @@
 import { spendingEffect, spentByBucket } from "../../lib/spending";
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import type { LocalFinancials } from "../../lib/localData";
-import { activeTransactions, cycleStartDayOf, paydayOf, makeToUSDOn, debtPayoff, goalAchievement } from "../../lib/localData";
+import { activeTransactions, paydayOf, makeToUSDOn, debtPayoff, goalAchievement } from "../../lib/localData";
 import { monthNamed, type computeDashboard } from "../../lib/computeDashboard";
 import { NotCountedLine, IncompleteMonthLines } from "../MissingLines";
 import { NetWorthDot, netWorthTooltipValue, useTooltipTrigger, type NetWorthPoint } from "../overview/netWorthMarks";
@@ -324,7 +324,7 @@ export default function JourneyScreen({
             <>
               <p className="text-xl leading-snug" style={SERIF}>
                 {/* COPY-04 (session 22; approved and merged in session 23, b173718): the pace is the budget's recommended savings (2.4.70), not the user's; it said "Keep this pace". */}
-                Saving the recommended <span style={{ ...NUMS, color: T.brass }}>{money(efRate)}</span> each {periodNoun(cycleStartDayOf(financials))}, your safety net is complete by <span style={{ ...NUMS, color: T.brass }}>{efProjection.dateDisplay}</span>.
+                Saving the recommended <span style={{ ...NUMS, color: T.brass }}>{money(efRate)}</span> each {periodNoun(paydayToday(paydayOf(financials)))}, your safety net is complete by <span style={{ ...NUMS, color: T.brass }}>{efProjection.dateDisplay}</span>.
               </p>
               <button
                 onClick={() => onNavigate("projections")}

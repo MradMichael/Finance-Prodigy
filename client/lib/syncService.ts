@@ -3,9 +3,9 @@
 import { clientBuild } from "./clientBuild";
 import { apiUrl } from "./appTarget";
 import type { LocalFinancials, StoredTransaction, SettingKey } from "./localData";
-import { isEmptyFinancials, isFromNewerVersion, migrateIfOlder, schemaVersionOf, CURRENT_SCHEMA_VERSION, BUDGET_RULES, DELETED_COLLECTIONS } from "./localData";
+import { isEmptyFinancials, isFromNewerVersion, migrateIfOlder, schemaVersionOf, CURRENT_SCHEMA_VERSION, BUDGET_RULES, DELETED_COLLECTIONS, fmtDate } from "./localData";
 import { mergeFinancials, stableStringify, unknownFieldsOf, MERGED_FIELDS, RULE_FIELDS, type MergeFinancialsResult, type MergeClash } from "./syncMerge";
-import { cycleLabelLong, dayLabel } from "./period";
+import { closeLabelLong, dayLabel } from "./period";
 import { getSyncToken } from "./crypto";
 import { getRecoveryTokenForSync, getSession } from "./auth";
 import { canSendWhenLeaving } from "./leavingUpload";
@@ -699,11 +699,11 @@ function describeMerge(result: MergeFinancialsResult): { conflictDetails: MergeC
   });
   const replacedCloses: ReplacedCloseNotice[] = [
     ...result.supersededFromLocal.map((r) => ({
-      cycleLabel: cycleLabelLong(r.standing.cycleKey, r.standing.startDayAtClose),
+      cycleLabel: closeLabelLong(r.standing), // TODO 171, PR 2: its stored dates
       standingClosedAt: r.standing.closedAt,
     })),
     ...result.closesUndoneElsewhere.map((r) => ({
-      cycleLabel: cycleLabelLong(r.standing.cycleKey, r.standing.startDayAtClose),
+      cycleLabel: closeLabelLong(r.standing), // TODO 171, PR 2: its stored dates
       standingClosedAt: r.standing.closedAt,
       undoneClosedAt: r.superseded.closedAt,
     })),
@@ -966,6 +966,7 @@ export function buildMergeNoticeText(
  */
 const SETTING_NAMES: Record<SettingKey, string> = {
   income: "income", lbpRate: "LBP rate", budget: "budget split", payday: "payday", efTarget: "emergency fund target",
+  earlySalary: "early salary", // review of 12 Dec: drafted for the owner's word
 };
 /** Each setting's value as the sentence shows it (owner-approved, session 6). */
 function settingValueText(setting: SettingKey, v: unknown): string {
@@ -978,6 +979,10 @@ function settingValueText(setting: SettingKey, v: unknown): string {
       return `the ${n}${suffix}`;
     }
     case "efTarget": return `${Number(v)} month${Number(v) === 1 ? "" : "s"}`;
+    case "earlySalary": { // review of 12 Dec: drafted for the owner's word. The days it came, or none.
+      const days = Array.isArray(v) ? (v as string[]) : [];
+      return days.length ? days.map((d) => fmtDate(d)).join(" and ") : "no early salary";
+    }
     case "budget": {
       const b = v as { rule: string; needs?: number; wants?: number };
       if (b.rule !== "custom") return BUDGET_RULES[b.rule as keyof typeof BUDGET_RULES]?.label ?? b.rule;
