@@ -36,7 +36,7 @@ import {
 
 import { stableStringify, tieBreak } from "./canonical";
 import { fingerprint, transactionFingerprint, settingValue, seenOf, SETTING_FIELDS, type SeenMap, type SeenKind } from "./syncSeen";
-import { cycleLabelLong } from "./period";
+import { closeLabelLong } from "./period";
 import type { ClosedEdit } from "./closedEditNotice";
 import type { ResetElsewhere } from "./resetNotice";
 import { settleConcurrentCorrections, type CorrectionClash } from "./concurrentCorrections";
@@ -900,7 +900,7 @@ export function mergeFinancials(localIn: LocalFinancials, serverIn: LocalFinanci
   const liveCloses = closes.filter((c) => !c.reopenedAt);
   const inClosed = (kind: ClosedEdit["kind"], t: StoredTransaction): ClosedEdit[] => {
     const c = liveCloses.find((x) => t.date >= x.rangeStart && t.date <= x.rangeEnd);
-    return c ? [{ kind, description: t.description, amount: t.amount, currency: t.currency, cycleLabel: cycleLabelLong(c.cycleKey, c.startDayAtClose) }] : [];
+    return c ? [{ kind, description: t.description, amount: t.amount, currency: t.currency, cycleLabel: closeLabelLong(c) }] : [];
   };
   const closedEdits: ClosedEdit[] = txRule ? [
     ...transactions.oneSidedFromServer.flatMap((t) => inClosed("changed", t)),

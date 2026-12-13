@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import type { LocalFinancials } from "../../lib/localData";
-import { buildEfAdjustmentTx, roundMoney, cycleStartDayOf, settingsEdited, earlySalaryFor, notEarlyPatch, fmtDate } from "../../lib/localData";
+import { buildEfAdjustmentTx, roundMoney, cycleStartDayOf, settingsEdited, earlySalaryFor, notEarlyPatch, fmtDate, paydayOf, changePaydayPatch, pendingPayday, isoLocalDay } from "../../lib/localData";
 import type { computeDashboard } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF } from "./shared";
-import { cycleLabel, currentCycleKey, periodNoun, type CycleKey } from "../../lib/period";
+import { cycleLabel, currentCycleKey, periodNoun, paydayToday, cycleBounds, cycleKeyMinus, type CycleKey } from "../../lib/period";
 import { parseAmount, cutLine } from "../../lib/amount";
 import { LimitLine } from "../form/Primitives";
 import { fixFirstSentence } from "../../lib/missingEntries";
@@ -89,7 +89,13 @@ export default function SetupScreen({
   // number has been typed". Holding it as a number meant clearing the field
   // snapped it to 1 and the next keystroke appended to that, so typing "27"
   // into a cleared field produced 127. Caught by this field's own tests.
-  const startDay = cycleStartDayOf(financials); // TODO 171: the payday field, the day in force now (PR 2 changes it)
+  // TODO 171, PR 2: the field holds the day chosen; a change applies from the next period (changePaydayPatch), so the
+  // day in force now, and the range named for now, come from the log.
+  const startDay = cycleStartDayOf(financials);
+  const payday = paydayOf(financials);
+  const dayNow = paydayToday(payday);
+  const nounNow = periodNoun(dayNow);
+  const waiting = pendingPayday(financials);
   const [startDayDraft, setStartDayDraft] = useState<string | null>(null);
   const parsedDraft = startDayDraft == null || startDayDraft.trim() === ""
     ? null
@@ -97,13 +103,13 @@ export default function SetupScreen({
   const pendingStartDay = parsedDraft != null && parsedDraft !== startDay ? parsedDraft : null;
 
   function commitStartDay(next: number) {
-    update({
-      cycleStartDay: next,
-      cycleStartDayChangedAt: new Date().toISOString(),
-      ...settingsEdited(financials, ["payday"]),
-    });
+    update(changePaydayPatch(financials, next));
     setStartDayDraft(null);
   }
+  // What the confirm says: when the new day applies, and what the period before it runs (it alone gets shorter or
+  // longer). No new entry means changing back to the day in force, which drops the change still waiting.
+  const preview = pendingStartDay != null ? changePaydayPatch(financials, pendingStartDay).paydayLog ?? [] : [];
+  const previewFrom = preview.find((e) => e.fromKey > currentCycleKey(new Date(), payday));
 
   function commitEfBalance(raw: string) {
     const parsed = parseAmount(raw);
@@ -259,16 +265,23 @@ export default function SetupScreen({
               onChange={(e) => setStartDayDraft(e.target.value)}
             />
             <p className="text-[11px] mt-1.5 px-1" style={{ color: T.mute }}>
-              Your budget {periodNoun(startDay)} runs from this day to the day before it next comes round. Leave it at 1 for calendar months.
-              {startDay > 1 && <> Right now that&apos;s {cycleLabel(currentCycleKey(new Date(), startDay), startDay)}.</>}
+              Your budget {nounNow} runs from this day to the day before it next comes round. Leave it at 1 for calendar months.
+              {dayNow > 1 && <> Right now that&apos;s {cycleLabel(currentCycleKey(new Date(), payday), payday)}.</>}
             </p>
+            {waiting && pendingStartDay == null && (
+              <p className="text-[11px] mt-1 px-1" style={{ color: T.text }}>
+                Your payday moves to the {waiting.day}{ordinalSuffix(waiting.day)} on {fmtDate(waiting.from)}. Until then it&apos;s the {waiting.was}{ordinalSuffix(waiting.was)}.
+              </p>
+            )}
             {pendingStartDay != null && (
               <div className="mt-3 rounded-xl px-3 py-3 space-y-2" style={{ background: T.ink, border: `1px solid ${T.brass}` }}>
                 <p className="text-xs" style={{ color: T.text }}>
                   Move payday to the {pendingStartDay}{ordinalSuffix(pendingStartDay)}?
                 </p>
                 <p className="text-[11px]" style={{ color: T.mute }}>
-                  This re-slices every period, past ones included. Totals, budget pace, rollover and your savings streak are all measured per period, so figures you have already seen can move &mdash; a payment near the boundary changes which period it belongs to. Nothing is deleted and you can change it back.
+                  {previewFrom
+                    ? <>It applies from {fmtDate(isoLocalDay(cycleBounds(previewFrom.fromKey, preview).start))}. The {nounNow} before that runs {cycleLabel(cycleKeyMinus(previewFrom.fromKey, 1), preview)}. Past {nounNow}s keep their dates. Nothing is deleted, and you can change it back before then.</>
+                    : <>The change still waiting is dropped, and nothing else moves.</>}
                 </p>
                 <div className="flex gap-2">
                   <button

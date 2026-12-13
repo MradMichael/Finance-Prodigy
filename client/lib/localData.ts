@@ -1477,6 +1477,57 @@ export function earlySalaryFor(d: LocalFinancials, now: Date = new Date()): Sala
 /** TODO 171: the migration's first entry applies from here, before any data the app can hold: so nothing re-slices. */
 export const PAYDAY_LOG_FROM_START = "1970-01" as CycleKey;
 
+/** PR 2: the first period after `cur` that starts after today under `day`: where a new payday applies from. */
+function firstPeriodUnder(cur: CycleKey, day: number, now: Date): CycleKey {
+  const today = isoLocalDay(now);
+  let key = cycleKeyMinus(cur, -1);
+  while (isoLocalDay(cycleBounds(key, day).start) <= today) key = cycleKeyMinus(key, -1);
+  return key;
+}
+
+/**
+ * TODO 171, A, PR 2 (owner, 2026-12-11: "the payday applies from the next period; past periods keep their dates"):
+ * moving the payday to `day`. It's an entry in the payday log, from the first period that hasn't started under the new
+ * day: next month's, or the one after when the new day has already passed this month. So today stays in its period,
+ * and only the period before the entry gets shorter or longer. A change still waiting is replaced; changing back to
+ * the day in force removes it. An account with no log gets its day as it was, from 1970-01, first. `cycleStartDay`
+ * holds the day chosen (Setup's field); the day in force for a period is the log's (paydayOf).
+ */
+export function changePaydayPatch(
+  d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog" | "settingsUpdatedAt">, day: number, now: Date = new Date(),
+): Pick<LocalFinancials, "paydayLog" | "cycleStartDay" | "cycleStartDayChangedAt" | "settingsUpdatedAt"> {
+  const at = now.toISOString();
+  const log: PaydayEntry[] = d.paydayLog?.length ? [...d.paydayLog] : [{ fromKey: PAYDAY_LOG_FROM_START, day: cycleStartDayOf(d) }];
+  const cur = currentCycleKey(now, log);
+  const kept = log.filter((e) => e.fromKey <= cur);
+  const from = firstPeriodUnder(cur, day, now);
+  const paydayLog = paydayFor(kept, from) === day ? kept : [...kept, { fromKey: from, day }];
+  return { paydayLog, cycleStartDay: day, cycleStartDayChangedAt: at, ...settingsEdited(d, ["payday"], at) };
+}
+
+/** PR 2: a payday change still waiting to apply: the new day, the day its first period starts, and the day until then. */
+export function pendingPayday(
+  d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog">, now: Date = new Date(),
+): { day: number; from: string; was: number } | null {
+  const log = d.paydayLog;
+  if (!log?.length) return null;
+  const cur = currentCycleKey(now, log);
+  const next = log.filter((e) => e.fromKey > cur).sort((a, b) => a.fromKey.localeCompare(b.fromKey))[0];
+  return next ? { day: next.day, from: isoLocalDay(cycleBounds(next.fromKey, log).start), was: paydayFor(log, cur) } : null;
+}
+
+/**
+ * PR 2: the last instant of a close's own stored range (its rangeEnd's last moment, local), the instant a close pins a
+ * balance to. Read from the record, not again from its key and day: a period that ended early or late under a payday
+ * change keeps its real end. For any other close it's the instant cycleCloseInstant gave, which is also the fallback
+ * for a record whose rangeEnd isn't a plain day (never written so; it must not throw in an undo during sync).
+ */
+export function closeEndInstant(close: Pick<PeriodClose, "rangeEnd" | "cycleKey" | "startDayAtClose">): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(close.rangeEnd ?? "")) return cycleCloseInstant(close.cycleKey, close.startDayAtClose);
+  const [y, m, day] = addDays(asCalendarDay(close.rangeEnd), 1).split("-").map(Number);
+  return new Date(new Date(y, m - 1, day).getTime() - 1).toISOString();
+}
+
 export function moneyMaxFor(currency: Currency | undefined, lbpRate: number): number {
   return currency === "LBP" ? MONEY_MAX_USD * rateOrDefault(lbpRate) : MONEY_MAX_USD;
 }
@@ -2557,7 +2608,7 @@ function planCloseUndo(
 } {
   // Legacy records carry no anchoredAt. The close wrote the end instant of its
   // own span, at the payday stored ON the record -- not today's.
-  const derived = cycleCloseInstant(close.cycleKey, close.startDayAtClose);
+  const derived = closeEndInstant(close); // TODO 171, PR 2: from its stored range
   const byId = new Map((data.trackedBalances ?? []).map((tb) => [tb.id, tb]));
   const restoredTrackedIds: string[] = [], keptTrackedIds: string[] = [];
   for (const a of close.accounts) {

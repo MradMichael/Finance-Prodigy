@@ -316,6 +316,24 @@ export function cycleLabelLong(key: CycleKey, payday: Payday): string {
 }
 
 /**
+ * TODO 171, A, PR 2: a stored range (a close's rangeStart and rangeEnd, YYYY-MM-DD) named as cycleLabelLong names a
+ * period, from its own dates: a period that ended early or late under a payday change keeps its real end.
+ */
+export function rangeLabelLong(startDay: string, lastDay: string): string {
+  const [sy, sm, sd] = startDay.split("-").map(Number);
+  const [ly, lm, ld] = lastDay.split("-").map(Number);
+  if (sd === 1 && sy === ly && sm === lm && ld === new Date(ly, lm, 0).getDate()) return `${MON[sm]} ${sy}`;
+  const l = `${sd} ${MON[sm]}${sy === ly ? "" : " " + sy}`;
+  return `${l} – ${ld} ${MON[lm]} ${ly}`;
+}
+
+/** PR 2: a close named by its stored range; a record whose range isn't plain days is named from its key and day, as before. */
+export function closeLabelLong(c: { cycleKey: CycleKey; rangeStart: string; rangeEnd: string; startDayAtClose: number }): string {
+  const day = /^\d{4}-\d{2}-\d{2}$/;
+  return day.test(c.rangeStart ?? "") && day.test(c.rangeEnd ?? "") ? rangeLabelLong(c.rangeStart, c.rangeEnd) : cycleLabelLong(c.cycleKey, c.startDayAtClose);
+}
+
+/**
  * A numeric `YYYYMM` (e.g. 202608) back to a CycleKey.
  *
  * The numeric form exists only because recharts wants a numeric axis
