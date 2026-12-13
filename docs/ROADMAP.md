@@ -108,7 +108,7 @@ Stored data is encrypted client-side. A schema change is not a server-side opera
 **Status:** 🟡 built and merged, NOT complete — pending owner's live check (updated 2026-08-24) · **Depends on:** Phase 1 · **Blocks:** Phase 2 (cohort launch), Phase 3
 
 **Progress so far, not a completion claim (Rule 6 — only the owner marks a phase complete):** 2.5.1 (schema v2→v3, `confirmCutoverDate`/`recurringId` fields), 2.5.2 (pure cycle logic — `dueCycles`/`isCycleConfirmed`/`isCycleOverdue`/`buildRecurringConfirmLog`), and 2.5.3 ("the flip" — every consumer switched from the live `monthlyEquivalent()` estimate to confirm-on-due, OVERDUE UI, confirm action on Overview + InputPanel, one-time migration notice) are all built, tested first, merged to `main`, pushed, Vercel `Ready`. Two related live bugs found and fixed along the way, both merged: `nextOccurrence` checking its `endDate`/`totalAmount` bounds at the wrong point (2.4.24), and `recurringPaidSoFar`'s totalAmount cap being calendar-elapsed-time based instead of confirmed-payment based (2.4.25) — full detail in `docs/AUDIT_2026-08.md`. **Owner is doing the live check on the deployed build directly (own data, own account) — this phase is not marked complete until that comes back.** 2.5.4 (cleanup: retire `monthlyEquivalent`/`lastPaidCycle`, resolve `normalizeSync.ts`, close 2.4.21/2.5.26 as obsolete) **partly started** (corrected 2026-11-09, session 45: this line read "not started").
-- **`normalizeSync.ts`:** no longer written. The push route stopped calling `normalizeToTables` (2.4.132 step 1, `server/src/routes/sync.ts`), and only its account-deletion cleanup is still called. Removing the warehouse (2.4.132 steps 2–3) waits on the owner's decision.
+- **`normalizeSync.ts`:** no longer written. The push route stopped calling `normalizeToTables` (2.4.132 step 1, `server/src/routes/sync.ts`), and only its account-deletion cleanup is still called. Removing the warehouse (2.4.132 steps 2–3) waits on the owner's decision. LB6 (2026-12-12, draft PR, not merged): the owner chose to keep the protected-domain accounts' rows for now, so the tables stay and the migration `20261212180000_lb6_remove_unprotected_warehouse_copies` removes every other account's rows. It runs only on the owner's yes.
 - **`monthlyEquivalent`:** not retired. It is still called for months before an item's cutover (`historizedRecurringContribution`, `client/lib/localData.ts`).
 - **`lastPaidCycle`:** not retired. It is still read (`isPaidThisCycle`).
 - **Closing 2.4.21/2.5.26:** a matter for the audit doc, not re-checked here.
@@ -477,6 +477,12 @@ Taken after a read-only app-readiness assessment (2026-11-04). The plan is websi
 
 **SAFE STOP.**
 
+### Store app (Capacitor): owner decisions (2026-12-12)
+
+The owner chose one Capacitor app with phone features, Google Play first and then the App Store ("Google first, then Apple"), and said to build it as draft PRs ("Start building"). This replaces the note above that a native wrapper is not planned. The gate above still holds for anything submitted to a store: LB6's fix is planned for the owner's yes before it's built. Plan, items and status: `docs/plans/phone-app.md`. **Status:** item 1 (the app build) is a draft PR; items 2 to 9 not started. Not complete (Rule 6) until checked on a phone.
+
+**SAFE STOP.**
+
 ---
 
 ## Phase 8 — F7 Arabic and RTL
@@ -597,7 +603,7 @@ Phase 3    Recurring end dates       — built: installments, the step change, P
 Phase 4    Goal feasibility          — ✅ complete 2026-09-01
 Phase 5    Monthly report            — built (session 57): screen and shared image; PDF not built; the owner's phone check pending
 Phase 6    Spending intelligence     — built: your usual month (session 61); bills you log by hand (session 62); the owner's check pending
-Phase 7    PWA / offline             — partly built: offline shell, P1/P2/P3/P5 (f5b82bc); P4 not started
+Phase 7    PWA / offline             — partly built: offline shell, P1/P2/P3/P5 (f5b82bc); P4 not started; store app (Capacitor) items 1-9 draft PRs, docs/plans/phone-app.md
 Phase 8    Arabic / RTL              — not started; last, to avoid translating twice
 Phase 9    Generalized currency      — 9-N approved 2026-09-01; sub-phases 1 to 3, 4a, 4b, 5 and 6 built on draft branches 2026-12-12, not merged
 ```
