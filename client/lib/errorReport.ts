@@ -13,6 +13,8 @@
 // account, no address. At most MAX_PER_LOAD reports per page load, each distinct
 // error once. It never throws and never shows anything.
 
+import { apiUrl, isAppBuild } from "./appTarget";
+
 export const REPORT_PATH = "/api/client-errors";
 export const MAX_PER_LOAD = 5;
 const MAX_MESSAGE = 200;
@@ -85,9 +87,11 @@ export function reportError(error: unknown, rejection = false): void {
     seen.add(id);
     sent += 1;
     const body = JSON.stringify(r);
-    if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function"
+    // App plan item 1 (2026-12-12): the phone app's pages are on another origin from the server, and a beacon
+    // there with a JSON body is refused, so the app sends its report by fetch, to the server's own address.
+    if (!isAppBuild() && typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function"
       && navigator.sendBeacon(REPORT_PATH, new Blob([body], { type: "application/json" }))) return;
-    fetch(REPORT_PATH, { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {});
+    fetch(apiUrl(REPORT_PATH), { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {});
   } catch {
     // never let reporting become a second failure
   }
