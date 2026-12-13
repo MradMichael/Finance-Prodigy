@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { signIn, getSession, updateDevicePassword, restartDeviceFromServer } from "../../lib/auth";
@@ -9,6 +9,10 @@ import { useOnline } from "../../lib/useOnline";
 import { Sovereign } from "../../components/EssaBrand";
 import RecoveryCodeModal from "../../components/RecoveryCodeModal";
 import Field from "../../components/form/Field";
+import {
+  DEVICE_UNLOCK, canOfferDeviceUnlock, deviceUnlockAccount, unlockWithDevice, turnOnDeviceUnlock,
+  declineDeviceUnlock, wasDeviceUnlockDeclined,
+} from "../../lib/deviceUnlock";
 
 export default function SignInPage() {
   const router  = useRouter();
@@ -25,9 +29,44 @@ export default function SignInPage() {
   const [stale, setStale] = useState<null | "previous" | "restart">(null);
   const [previous, setPrevious] = useState("");
 
+  // App plan item 3 (owner, 2026-12-12): in the phone app, a fingerprint or face in place of the password. Every
+  // call below answers "off" on the website, so none of it shows there.
+  const [unlockFor, setUnlockFor] = useState<{ userId: string; email: string } | null>(null);
+  const [offerFor, setOfferFor] = useState<string | null>(null);
+  const asked = useRef(false);
+
   useEffect(() => {
-    if (getSession()) router.replace("/");
+    if (getSession()) { router.replace("/"); return; }
+    const on = deviceUnlockAccount();
+    setUnlockFor(on);
+    if (on && !asked.current) { asked.current = true; void tryDeviceUnlock(); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
+
+  async function tryDeviceUnlock() {
+    setError("");
+    const r = await unlockWithDevice();
+    if (r.ok) { router.push("/"); return; }
+    setUnlockFor(deviceUnlockAccount());
+    if (r.error) setError(r.error);
+  }
+
+  /** After a password sign-in: offer device unlock once per account, where the phone can do it. */
+  async function afterPasswordSignIn(userId: string) {
+    const on = deviceUnlockAccount();
+    if (on?.userId !== userId && !wasDeviceUnlockDeclined(userId) && (await canOfferDeviceUnlock())) {
+      setOfferFor(userId);
+      return;
+    }
+    router.push("/");
+  }
+
+  async function answerOffer(turnOn: boolean) {
+    if (!offerFor) return;
+    if (turnOn) await turnOnDeviceUnlock();
+    else declineDeviceUnlock(offerFor);
+    router.push("/");
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -40,7 +79,7 @@ export default function SignInPage() {
     // Older accounts get a recovery code the first time they sign in after
     // this feature shipped — show it once before continuing.
     if (result.recoveryCode) { setRecoveryCode(result.recoveryCode); return; }
-    router.push("/");
+    await afterPasswordSignIn(result.session.userId);
   }
 
   async function keepDeviceData(e: React.FormEvent) {
@@ -104,7 +143,15 @@ export default function SignInPage() {
             <button type="button" onClick={() => { setError(""); setStale("previous"); }} className={button} style={{ color: T.mute, border: `1px solid ${T.line}` }}>Back</button>
           </div>
         )}
-        {!stale && (<>
+        {offerFor && (
+          <div className="space-y-4">
+            <h2 className="text-lg font-medium" style={{ color: T.text, fontFamily: "Spectral, Georgia, serif" }}>{DEVICE_UNLOCK.offerTitle}</h2>
+            <p className="text-sm leading-relaxed" style={{ color: T.mute }}>{DEVICE_UNLOCK.offerBody}</p>
+            <button type="button" onClick={() => answerOffer(true)} className={button} style={{ background: T.brass, color: T.ink }}>{DEVICE_UNLOCK.turnOn}</button>
+            <button type="button" onClick={() => answerOffer(false)} className={button} style={{ color: T.mute, border: `1px solid ${T.line}` }}>{DEVICE_UNLOCK.notNow}</button>
+          </div>
+        )}
+        {!stale && !offerFor && (<>
         <h2 className="text-lg font-medium mb-1" style={{ color: T.text, fontFamily: "Spectral, Georgia, serif" }}>
           Welcome back
         </h2>
@@ -114,6 +161,13 @@ export default function SignInPage() {
           <p className="rounded-xl px-4 py-3 text-xs mb-4" role="status" style={{ background: T.brass + "14", border: `1px solid ${T.brass}40`, color: T.text }}>
             You&apos;re offline. On a device you&apos;ve signed in on before, your password works without a connection. Signing in on a new device needs one.
           </p>
+        )}
+
+        {unlockFor && (
+          <div className="space-y-2 mb-6">
+            <button type="button" onClick={tryDeviceUnlock} className={button} style={{ background: T.brass, color: T.ink }}>{DEVICE_UNLOCK.unlock}</button>
+            <p className="text-xs text-center" style={{ color: T.mute }}>{unlockFor.email}</p>
+          </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
