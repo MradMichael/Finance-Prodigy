@@ -6,11 +6,11 @@ import { getSession, ensureFirstUserIsAdmin, isAdmin, listUsers } from "../../li
 import { getLastSyncTime } from "../../lib/syncService";
 import { useTheme } from "../../contexts/ThemeContext";
 import { Signet } from "../../components/EssaBrand";
+import { apiUrl } from "../../lib/appTarget";
 
 const SERIF: React.CSSProperties = { fontFamily: "Spectral, Georgia, serif" };
-// Relative — proxied to the real API server by the next.config.js rewrite,
-// so this reflects the actual deployed API_URL, not just localhost.
-const API = "";
+// Relative on the website (the site's /api route forwards it to the real API server, so this reflects the
+// deployed API_URL); the server's own address in the phone app (lib/appTarget.ts, app plan item 1).
 
 interface ServerHealth {
   ok: boolean;
@@ -186,7 +186,7 @@ function AdminPageContent() {
     setPinging(true);
     const t0 = Date.now();
     try {
-      const res = await fetch(`${API}/api/health`, { signal: AbortSignal.timeout(4000) });
+      const res = await fetch(apiUrl("/api/health"), { signal: AbortSignal.timeout(4000) });
       const latencyMs = Date.now() - t0;
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
@@ -261,9 +261,9 @@ function AdminPageContent() {
 
           <div className="space-y-0" style={{ borderTop: `1px solid ${T.line}` }}>
             <Row label="API base URL" value="/api (proxied, see API_URL in client/.env)" mono />
-            <Row label="Health endpoint" value={`${API}/api/health`} mono copyable />
-            <Row label="Sync push" value={`POST ${API}/api/sync/push`} mono copyable />
-            <Row label="Sync pull" value={`POST ${API}/api/sync/pull`} mono copyable />
+            <Row label="Health endpoint" value={apiUrl("/api/health")} mono copyable />
+            <Row label="Sync push" value={`POST ${apiUrl("/api/sync/push")}`} mono copyable />
+            <Row label="Sync pull" value={`POST ${apiUrl("/api/sync/pull")}`} mono copyable />
           </div>
 
           {/* Offline troubleshooting guide */}
@@ -321,7 +321,7 @@ function AdminPageContent() {
           <div className="space-y-0" style={{ borderTop: `1px solid ${T.line}` }}>
             <Row label="Auto-sync" value={<StatusBadge ok label="Enabled: fires 2.5 s after each change" />} />
             <Row label="Last synced" value={lastSync ? new Date(lastSync).toLocaleString("en-GB") : "Never"} />
-            <Row label="Sync endpoint" value={`${API}/api/sync/push`} mono />
+            <Row label="Sync endpoint" value={apiUrl("/api/sync/push")} mono />
             <Row label="Storage model" value="Full snapshot per user (push overwrites, pull restores)" />
           </div>
         </Card>

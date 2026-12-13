@@ -1,5 +1,11 @@
 import { activeTransactions, exportFileName, type LocalFinancials } from "./localData";
 import { recordExport } from "./exportReminder";
+import { isAppBuild } from "./appTarget";
+import { shareFileFromApp, type ShareResult } from "./phoneShare";
+
+type Share = (f: { name: string; text?: string; title: string }) => Promise<ShareResult>;
+let shareOverride: Share | null = null;
+export function setShareForTests(s: Share | null): void { shareOverride = s; }
 
 /**
  * "Download my data": the account's data as a JSON file, as Profile has always written it. A soft-deleted
@@ -7,10 +13,21 @@ import { recordExport } from "./exportReminder";
  * here, every transaction ever deleted (with description, amount, everything) would leave the device the moment
  * this file does. D3: one function for Profile's button and the Overview's export reminder, and it records the
  * time on this device for the reminder.
+ *
+ * App plan item 6: in the phone app the same file goes to the phone's share sheet (lib/phoneShare.ts), since the
+ * app's web view has no downloads, and the time is recorded only once it was shared. On the website the download
+ * happens before this returns, as it always has.
  */
-export function downloadDataFile(data: LocalFinancials, userId: string): void {
+export function downloadDataFile(data: LocalFinancials, userId: string): Promise<"downloaded" | ShareResult> {
   const exportData = { ...data, transactions: activeTransactions(data.transactions) };
-  const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
+  const text = JSON.stringify(exportData, null, 2);
+  if (isAppBuild()) {
+    return (shareOverride ?? shareFileFromApp)({ name: exportFileName(), text, title: "Your ESSA data" }).then((r) => {
+      if (r === "shared") recordExport(userId);
+      return r;
+    });
+  }
+  const blob = new Blob([text], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -20,4 +37,5 @@ export function downloadDataFile(data: LocalFinancials, userId: string): void {
   a.remove();
   URL.revokeObjectURL(url);
   recordExport(userId);
+  return Promise.resolve("downloaded");
 }

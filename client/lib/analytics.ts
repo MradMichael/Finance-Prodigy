@@ -8,6 +8,8 @@
 // which undercuts the point of having built it. Still a real opt-OUT,
 // not mandatory: Profile → Help improve ESSA can turn it off at any time.
 
+import { apiUrl } from "./appTarget";
+
 const OPT_IN_KEY = "essa_analytics_opt_in";
 
 export type AnalyticsEvent =
@@ -31,7 +33,7 @@ export function setAnalyticsOptIn(optIn: boolean): void {
 
 export function trackEvent(event: AnalyticsEvent): void {
   if (!isAnalyticsOptedIn()) return;
-  fetch("/api/events", {
+  fetch(apiUrl("/api/events"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ event }),
