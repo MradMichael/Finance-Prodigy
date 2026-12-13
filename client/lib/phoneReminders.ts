@@ -1,0 +1,141 @@
+// App plan item 4 (owner, 2026-12-12, "Start building"): reminders on the phone. The phone schedules them itself
+// (Capacitor local notifications); nothing goes through a server, and they fire with ESSA closed. Off until the
+// person turns them on in Profile, which asks Android's permission. Three kinds, each at 9 AM local time:
+// - a bill on its next due day (none for one already overdue: the in-app banner, DueReminder, asks about those);
+// - payday, the next period's first day, when the person has set a payday;
+// - the export reminder (D3), 14 days after the later of the last download and its clock, with backup off.
+// Names, never amounts: a notification shows on the lock screen. The list covers the next HORIZON_DAYS and is
+// rebuilt whenever Home has the data, so a reminder for the following cycle is set the next time ESSA is opened.
+import { isAppBuild } from "./appTarget";
+import { calendarDayOf } from "./calendarDay";
+import { nextConfirmTarget, type LocalFinancials } from "./localData";
+import { cycleBounds, currentCycleKey } from "./period";
+import { EXPORT_REMINDER_DAYS } from "./exportReminder";
+
+export const HORIZON_DAYS = 35;
+const MAX_REMINDERS = 40;
+const HOUR = 9;
+const DAY_MS = 86_400_000;
+
+export const REMINDER_TEXT = {
+  billTitle: (name: string) => `${name} is due today`,
+  billBody: "Open ESSA to mark it paid.",
+  paydayTitle: "Payday",
+  paydayBody: "A new period starts in ESSA today.",
+  exportTitle: "Download a copy of your ESSA data",
+  exportBody: "Backup is off, so this phone holds the only copy. Profile has Download my data.",
+} as const;
+
+export interface PhoneReminder { id: number; at: Date; title: string; body: string }
+
+/** 9 AM local time on a calendar day written YYYY-MM-DD. */
+function nineOn(ymd: string): Date {
+  const [y, m, d] = ymd.split("-").map(Number);
+  return new Date(y, m - 1, d, HOUR, 0, 0, 0);
+}
+function localYmd(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** What should be scheduled now: future reminders within the horizon, earliest first. */
+export function planPhoneReminders(o: {
+  data: LocalFinancials; now: Date; backupOff: boolean; lastExportAt: string | null; clockAt: string | null;
+}): PhoneReminder[] {
+  const until = o.now.getTime() + HORIZON_DAYS * DAY_MS;
+  const out: Omit<PhoneReminder, "id">[] = [];
+  const add = (at: Date, title: string, body: string) => {
+    if (at.getTime() > o.now.getTime() && at.getTime() <= until) out.push({ at, title, body });
+  };
+
+  const today = calendarDayOf(o.now);
+  for (const r of o.data.recurring ?? []) {
+    const target = nextConfirmTarget(r, o.data.transactions ?? [], o.data, today);
+    if (!target) continue; // an overdue one has a past due day, which add() leaves out
+    add(nineOn(target.dueDate.toISOString().slice(0, 10)), REMINDER_TEXT.billTitle(r.name), REMINDER_TEXT.billBody);
+  }
+
+  const payday = o.data.cycleStartDay;
+  if (typeof payday === "number" && payday >= 1 && payday <= 31) {
+    const { end } = cycleBounds(currentCycleKey(o.now, payday), payday); // the next period's first local midnight
+    add(nineOn(localYmd(end)), REMINDER_TEXT.paydayTitle, REMINDER_TEXT.paydayBody);
+  }
+
+  if (o.backupOff) {
+    const since = [o.lastExportAt, o.clockAt].filter((t): t is string => !!t && !Number.isNaN(Date.parse(t))).map(Date.parse);
+    if (since.length) add(nineOn(localYmd(new Date(Math.max(...since) + EXPORT_REMINDER_DAYS * DAY_MS))), REMINDER_TEXT.exportTitle, REMINDER_TEXT.exportBody);
+  }
+
+  return out
+    .sort((a, b) => a.at.getTime() - b.at.getTime())
+    .slice(0, MAX_REMINDERS)
+    .map((r, i) => ({ ...r, id: 1001 + i }));
+}
+
+/** The part of @capacitor/local-notifications (v9) this uses. */
+export interface ReminderPlugin {
+  checkPermissions(): Promise<{ display: string }>;
+  requestPermissions(): Promise<{ display: string }>;
+  getPending(): Promise<{ notifications: { id: number }[] }>;
+  cancel(o: { notifications: { id: number }[] }): Promise<void>;
+  schedule(o: { notifications: { id: number; title: string; body: string; schedule: { at: Date; allowWhileIdle: boolean } }[] }): Promise<unknown>;
+}
+
+let override: ReminderPlugin | null = null;
+export function setReminderPluginForTests(p: ReminderPlugin | null): void { override = p; }
+async function plugin(): Promise<ReminderPlugin> {
+  if (override) return override;
+  // A plain object that calls through, never the plugin itself as a promise's value (lib/capacitorPlugins.test.ts).
+  const ln = (await import("@capacitor/local-notifications")).LocalNotifications as unknown as ReminderPlugin;
+  return {
+    checkPermissions: () => ln.checkPermissions(),
+    requestPermissions: () => ln.requestPermissions(),
+    getPending: () => ln.getPending(),
+    cancel: (o) => ln.cancel(o),
+    schedule: (o) => ln.schedule(o),
+  };
+}
+
+const ON = (userId: string) => `essa_phone_reminders_${userId}`;
+
+export function phoneRemindersOn(userId: string): boolean {
+  if (!isAppBuild()) return false;
+  try { return localStorage.getItem(ON(userId)) === "1"; } catch { return false; }
+}
+
+/** Profile's switch. Turning on asks the phone's permission; true when reminders are now on. */
+export async function setPhoneRemindersOn(userId: string, on: boolean): Promise<boolean> {
+  if (!isAppBuild()) return false;
+  if (!on) {
+    try { localStorage.removeItem(ON(userId)); } catch { /* storage unavailable */ }
+    await clearPhoneReminders();
+    return false;
+  }
+  try {
+    if ((await (await plugin()).requestPermissions()).display !== "granted") return false;
+  } catch { return false; }
+  try { localStorage.setItem(ON(userId), "1"); } catch { return false; }
+  return true;
+}
+
+/** Replaces every scheduled ESSA reminder with `list`, when reminders are on and the phone still allows them. */
+export async function syncPhoneReminders(userId: string, list: PhoneReminder[]): Promise<void> {
+  if (!phoneRemindersOn(userId)) return;
+  try {
+    const p = await plugin();
+    if ((await p.checkPermissions()).display !== "granted") return;
+    await clearPhoneReminders();
+    if (list.length) {
+      await p.schedule({ notifications: list.map((r) => ({ id: r.id, title: r.title, body: r.body, schedule: { at: r.at, allowWhileIdle: true } })) });
+    }
+  } catch { /* a reminder: the in-app ones still show */ }
+}
+
+/** Removes every scheduled reminder (Sign out, Delete account, the switch turned off). */
+export async function clearPhoneReminders(): Promise<void> {
+  if (!isAppBuild() && !override) return;
+  try {
+    const p = await plugin();
+    const { notifications } = await p.getPending();
+    if (notifications.length) await p.cancel({ notifications: notifications.map((n) => ({ id: n.id })) });
+  } catch { /* nothing scheduled, or no plugin */ }
+}

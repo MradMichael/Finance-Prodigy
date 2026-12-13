@@ -318,6 +318,11 @@ export async function deriveRecoveryToken(recoveryCode: string, email: string): 
   return derivePbkdf2Token(canonicalizeRecoveryCode(recoveryCode), `essa-sync-recovery-v1-${email.toLowerCase().trim()}`);
 }
 
+/** App plan item 3: puts back a backup token saved behind the phone's biometric lock (lib/deviceUnlock.ts). */
+export function restoreSyncToken(token: string): void {
+  sessionStorage.setItem(TOKEN_STORE, token);
+}
+
 /** Clears the session token — call on sign-out. */
 export function clearSyncToken(): void {
   sessionStorage.removeItem(TOKEN_STORE);

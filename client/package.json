@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build && node sw/build-sw.mjs",
+    "build:app": "node scripts/build-app.mjs",
     "start": "next start",
     "lint": "eslint app components lib --ext .js,.jsx,.ts,.tsx",
     "test": "vitest run",
@@ -15,33 +16,46 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "d3-geo": "3.1.1",
-    "next": "^15.5.28",
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/local-notifications": "^9.0.0",
+    "@capacitor/preferences": "^9.0.2",
+    "@capacitor/share": "^9.0.2",
+    "@capgo/capacitor-native-biometric": "^9.0.0",
+    "d3-geo": "3.1.2",
+    "next": "^15.5.29",
     "pdfjs-dist": "^4.10.38",
-    "react": "^19.1.10",
-    "react-dom": "^19.1.10",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "recharts": "^2.15.4",
     "topojson-client": "3.1.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
-    "@testing-library/user-event": "^14.6.6",
-    "@types/d3-geo": "3.1.0",
+    "@testing-library/user-event": "^14.6.14",
+    "@types/d3-geo": "3.1.1",
     "@types/node": "^20.14.2",
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@types/topojson-client": "3.1.5",
     "@typescript-eslint/eslint-plugin": "^8.62.1",
-    "@vitejs/plugin-react": "^6.1.1",
+    "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^4.1.12",
-    "autoprefixer": "^10.4.19",
+    "autoprefixer": "^10.7.1",
     "eslint": "^8.57.1",
-    "eslint-config-next": "^15.5.28",
+    "eslint-config-next": "^15.5.29",
     "jsdom": "^29.1.1",
-    "postcss": "^8.4.38",
+    "postcss": "^8.5.34",
     "tailwindcss": "^3.4.4",
     "typescript": "^5.4.5",
     "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "$postcss"
+    }
   }
 }
