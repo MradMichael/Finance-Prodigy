@@ -51,6 +51,35 @@ const POLICY = [
   ["report-to", "csp"],
 ].map(([directive, sources]) => `${directive} ${sources}`).join("; ");
 
+/**
+ * App plan item 1 (owner, 2026-12-12): true for a bare https origin ("https://host" or "https://host:port"), with
+ * no path, query, user name or anything else. The app build's server address must be one, because it goes into
+ * the content policy and every request the app makes.
+ * @param {unknown} s
+ */
+function isBareHttpsOrigin(s) {
+  if (typeof s !== "string" || !/^https:\/\/[A-Za-z0-9.-]+(:\d{1,5})?\/?$/.test(s)) return false;
+  try { return new URL(s).origin === s.replace(/\/$/, ""); } catch { return false; }
+}
+
+/** Directives a <meta> policy can't carry (browsers ignore them there), so the app's policy leaves them out. */
+const NOT_IN_META = ["frame-ancestors", "report-uri", "report-to"];
+
+/**
+ * App plan item 1: the policy for the phone app, whose pages are files inside the app with no server to send a
+ * header, so it goes in a <meta> tag (lib/appShell.ts). The same as POLICY, except that it may also call ESSA's
+ * server (the app has no same-origin /api) and leaves out what a meta tag can't carry.
+ * @param {string} apiOrigin
+ */
+function appPolicy(apiOrigin) {
+  if (!isBareHttpsOrigin(apiOrigin)) throw new Error(`appPolicy needs a bare https origin, got ${JSON.stringify(apiOrigin)}`);
+  const origin = apiOrigin.replace(/\/$/, "");
+  return POLICY.split("; ")
+    .filter((d) => !NOT_IN_META.includes(d.split(" ")[0]))
+    .map((d) => (d.startsWith("connect-src ") ? `connect-src 'self' ${origin}` : d))
+    .join("; ");
+}
+
 /** @param {{ enforce: boolean }} opts */
 function securityHeaders({ enforce }) {
   return [
@@ -67,4 +96,4 @@ function securityHeaders({ enforce }) {
   ];
 }
 
-module.exports = { securityHeaders, REPORT_PATH };
+module.exports = { securityHeaders, REPORT_PATH, POLICY, appPolicy, isBareHttpsOrigin };
