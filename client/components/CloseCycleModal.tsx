@@ -3,6 +3,7 @@
 import { useState, useRef } from "react";
 import { useDialogFocus } from "./useDialogFocus";
 import { toUSD, moneyMaxFor, type Currency, type TrackedBalance, type PeriodCloseAcknowledgement } from "../lib/localData";
+import { currencyMeta } from "../lib/currencyBook";
 import { useTheme } from "../contexts/ThemeContext";
 import { MoneyInput, Label, FocusInput } from "./form/Primitives";
 import { fmtCur } from "./screens/shared";
@@ -74,7 +75,7 @@ export interface CloseRow {
  * schedule structurally impossible rather than merely discouraged.
  */
 export default function CloseCycleModal({
-  cycleLabel, rows, adjustmentRows, daysLate, rangeEnd, reopenable, lbpRateAtClose, onCancel, onConfirm,
+  cycleLabel, rows, adjustmentRows, daysLate, rangeEnd, reopenable, lbpRateAtClose, toUSDAtClose, onCancel, onConfirm,
 }: {
   cycleLabel: string;
   rows: CloseRow[];
@@ -98,6 +99,12 @@ export default function CloseCycleModal({
    * mechanical and lives here.
    */
   lbpRateAtClose: number;
+  /**
+   * 9-N phase 3: an account's counted amount in USD, at the closing period's rate for its currency (localData's
+   * toUSDAtClose), or null when that currency had no rate then. Absent, USD and LBP convert as before (toUSD at
+   * lbpRateAtClose).
+   */
+  toUSDAtClose?: (amount: number, currency: string | undefined) => number | null;
   /** Phase 5a. Empty when the owner has neither a fund nor an open debt. */
   adjustmentRows: AdjustmentRow[];
   onCancel: () => void;
@@ -154,12 +161,18 @@ export default function CloseCycleModal({
   // record all read this same figure, so they cannot differ by a rounding
   // step -- and a reader can check the record arithmetic by eye, which is
   // the property a record that disagreed with the screen never had.
-  const actualUSDOf = (r: CloseRow) => round2(toUSD(amountOf(r.tb.id), r.tb.currency, lbpRateAtClose));
+  const usdAtClose = toUSDAtClose ?? ((amount: number, currency: string | undefined) => toUSD(amount, currency as Currency | undefined, lbpRateAtClose));
+  // 9-N phase 3: NaN when the account's currency had no rate at the period's end; such a row can't be counted.
+  const actualUSDOf = (r: CloseRow) => {
+    const usd = usdAtClose(amountOf(r.tb.id), r.tb.currency);
+    return usd === null ? NaN : round2(usd);
+  };
+  const unpriced = (r: CloseRow) => usdAtClose(1, r.tb.currency) === null;
 
   /** What the row prints, what the threshold uses, what the record stores. */
   const gapUSDOf = (r: CloseRow) => {
     const a = amountOf(r.tb.id);
-    return isNaN(a) ? null : round2(actualUSDOf(r) - r.expectedAtClose);
+    return isNaN(a) || unpriced(r) ? null : round2(actualUSDOf(r) - r.expectedAtClose);
   };
   /** The badge's own threshold: you can only explain a gap that is being flagged. */
   const hasGap = (r: CloseRow) => {
@@ -182,7 +195,7 @@ export default function CloseCycleModal({
   // TODO 152, PR C (M9): no box past its limit, until it's left and cut.
   const anyOver = rows.some((r) => overLimit(amounts[r.tb.id] ?? "", moneyMaxFor(r.tb.currency, lbpRateAtClose)) || (takesLira(r.tb) && overLimit(liraAmounts[r.tb.id] ?? "", moneyMaxFor("LBP", lbpRateAtClose))))
     || adjustmentRows.some((r) => overLimit(adjAmounts[r.key] ?? "", moneyMaxFor(r.currency, lbpRateAtClose)));
-  const canClose = (rows.length > 0 || adjustmentRows.length > 0) && everyAmountEntered && everyNoteFilled && !anyOver;
+  const canClose = (rows.length > 0 || adjustmentRows.length > 0) && everyAmountEntered && everyNoteFilled && !anyOver && !rows.some(unpriced);
 
   function confirm() {
     if (!canClose) return;
@@ -243,7 +256,7 @@ export default function CloseCycleModal({
                   <span className="text-sm font-medium" style={{ color: T.text }}>{r.tb.name}</span>
                   <span className="text-[10px]" style={{ color: T.mute }}>expected {fmtCur(r.expectedAtClose, "USD")}</span>
                 </div>
-                <Label htmlFor={`close-amt-${r.tb.id}`}>What {r.tb.name} actually holds ({r.tb.currency === "LBP" ? "L£" : "$"})</Label>
+                <Label htmlFor={`close-amt-${r.tb.id}`}>What {r.tb.name} actually holds ({currencyMeta(r.tb.currency ?? "USD").symbol})</Label>
                 <MoneyInput
                   id={`close-amt-${r.tb.id}`}
                   value={amounts[r.tb.id] ?? ""}
@@ -273,6 +286,12 @@ export default function CloseCycleModal({
                     <NotCountedLine names={r.leftOut} className="text-[10px]" />
                     <p className="text-[10px]" style={{ color: T.mute }}>{fixFirstSentence(r.leftOut)}</p>
                   </div>
+                )}
+                {unpriced(r) && (
+                  // 9-N phase 3. Wording drafted for the owner's approval; no screen makes such an account until phase 4.
+                  <p className="text-[10px]" style={{ color: T.coral }}>
+                    No {r.tb.currency} rate for the end of this period, so this account can&apos;t be counted yet. Add one on the Currency screen.
+                  </p>
                 )}
                 {r.recordedOnly && (
                   <p className="text-[10px]" style={{ color: T.brass }}>

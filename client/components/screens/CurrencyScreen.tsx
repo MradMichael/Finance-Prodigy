@@ -6,6 +6,7 @@ import type { LocalFinancials } from "../../lib/localData";
 import { historizedRecurringContribution, moneyEquals, activeTransactions, paydayOf, recordRateEdit, confirmRate, lbpRateOf, makeToUSDLive } from "../../lib/localData";
 import { computeHoldingsByCurrency } from "../../lib/computeDashboard";
 import { rateAge } from "../../lib/rateAge";
+import { rateBoundsFor } from "../../lib/currencyBook";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money, fmtCur } from "./shared";
 import Donut from "../charts/Donut";
@@ -33,8 +34,8 @@ import { NotCountedLine } from "../MissingLines";
  * Ceiling 10,000,000: over 100x the current rate, ample room for further
  * devaluation without admitting a mistyped extra six digits.
  */
-const LBP_RATE_MIN = 100;
-const LBP_RATE_MAX = 10_000_000;
+// 9-N phase 3: the lira rate's range, from the per-currency table (unchanged: 100 to 10,000,000).
+const { min: LBP_RATE_MIN, max: LBP_RATE_MAX } = rateBoundsFor("LBP");
 
 // LBP is volatile enough that a stale rate silently undermines the app's
 // one real differentiator (accurate dual-currency tracking) — surface it

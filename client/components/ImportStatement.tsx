@@ -5,7 +5,7 @@ import { useDialogFocus } from "./useDialogFocus";
 import { useDismiss } from "./useDismiss";
 import { useScrollFocus } from "./useScrollFocus";
 import type { LocalFinancials, StoredCard, StoredTransaction, TrackedBalance } from "../lib/localData";
-import { uid, todayISO, matchCategoryRule, activeTransactions, reanchorTrackedBalance, MONEY_MAX_USD, saveCard as storeCard, rateOn, moneyEquals } from "../lib/localData";
+import { uid, todayISO, matchCategoryRule, activeTransactions, reanchorTrackedBalance, MONEY_MAX_USD, saveCard as storeCard, rateOn, moneyEquals, statementBalanceIn } from "../lib/localData";
 import { trackedBalanceExpected } from "../lib/computeDashboard";
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, DateFieldDMY } from "./form/Primitives";
@@ -278,9 +278,11 @@ export default function ImportStatement({
       if (existingTB) {
         // Session 24, item 3 (CUR-02): the statement is in dollars; a lira Balance Check takes it in lira, at the
         // statement's closing day's rate (plan J). The re-anchor stores its figure as the balance's own currency.
+        // 9-N phase 3: any currency, through USD at that day's rate (statementBalanceIn); one with no rate that day
+        // isn't re-anchored, rather than storing the dollar figure as its own.
         const dayRate = rateOn(patchedFinancials, balanceDate);
-        const native = existingTB.currency === "LBP" ? Math.round(closingBalance * dayRate) : closingBalance;
-        tbPatch = reanchorTrackedBalance(
+        const native = statementBalanceIn(patchedFinancials, closingBalance, existingTB.currency, balanceDate);
+        tbPatch = native === null ? existingTB : reanchorTrackedBalance(
           existingTB, native,
           trackedBalanceExpected(existingTB, patchedFinancials),
           dayRate, balanceDate, importId,

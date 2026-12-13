@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { LocalFinancials, TrackedBalance, PaymentMethod, StoredCard, Currency, StoredDebt } from "../../lib/localData";
 import {
-  uid, todayISO, fmtDate, fmtLocalDay, withRate, reanchorTrackedBalance, moneyMaxFor,
+  uid, todayISO, fmtDate, fmtLocalDay, withRate, reanchorTrackedBalance, moneyMaxFor, toUSDAtClose,
   buildPeriodClose, paydayOf, unclosedCycles, isCycleClosedBySpan,
   closeMovesBaselineBackwards, canReopen, reopenCycle, planReopen, activeCloseForCycle, rateForMonth,
   derivedEfBalance, derivedDebtBalance, planEfClose, planDebtClose, recordDeletion, closeHistoryFor, saveCard as storeCard, rateOn, isoLocalDay, lbpRateOf } from "../../lib/localData";
@@ -711,6 +711,7 @@ export default function BalanceCheckScreen({
           rangeEnd={closingRangeEnd}
           reopenable={closingKey === currentKey}
           lbpRateAtClose={lbpRateAtClose}
+          toUSDAtClose={(amount, currency) => toUSDAtClose(financials, amount, currency, closingKey, lbpRateAtClose)}
           adjustmentRows={adjustmentRows}
           onCancel={() => setClosing(null)}
           onConfirm={commitClose}
