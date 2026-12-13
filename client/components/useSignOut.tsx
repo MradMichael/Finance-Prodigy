@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { signOut as endSession } from "../lib/auth";
+import { forgetDeviceUnlock } from "../lib/deviceUnlock";
+import { clearPhoneReminders } from "../lib/phoneReminders";
+import { afterAppStorage } from "../lib/appStorage";
 import type { LocalFinancials } from "../lib/localData";
 import { isBehind, backUpForSignOut, type BackUpOutcome } from "../lib/signOutBackup";
 import { isSyncRefused } from "../lib/syncRefused";
@@ -80,7 +83,11 @@ export function useSignOut(options: SignOutOptions): { signOut: () => void; dial
     left.current = true;
     next();
     endSession();
-    router.push("/sign-in");
+    forgetDeviceUnlock(); // app plan item 3: Sign out means the password next time
+    void clearPhoneReminders(); // app plan item 4: no bill names on a signed-out phone
+    // Review of 12 Dec: in the app, only once its own storage has lost the session and the fingerprint mark too, so
+    // closing the app straight after can't bring them back on the next start. At once on the website.
+    afterAppStorage(() => router.push("/sign-in"));
   }
 
   function stay() {
