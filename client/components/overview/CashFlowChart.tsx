@@ -6,6 +6,7 @@ import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianG
 import { useTheme } from "../../contexts/ThemeContext";
 import { cycleTickLabel, cycleLabelLong, ymKeyToCycleKey } from "../../lib/period";
 import { money } from "./format";
+import type { Payday } from "../../lib/period";
 
 /**
  * sixMonthTrend's ymKey is a CYCLE key in numeric form. It used to render as
@@ -13,10 +14,10 @@ import { money } from "./format";
  * form (a), under a cycle-titled chart (2.4.101). Ticks now carry the
  * cycle's start date and the tooltip carries the full range.
  */
-const ymTick = (ymKey: number, startDay: number) => cycleTickLabel(ymKeyToCycleKey(ymKey), startDay);
-const ymFull = (ymKey: number, startDay: number) => cycleLabelLong(ymKeyToCycleKey(ymKey), startDay);
+const ymTick = (ymKey: number, startDay: Payday) => cycleTickLabel(ymKeyToCycleKey(ymKey), startDay);
+const ymFull = (ymKey: number, startDay: Payday) => cycleLabelLong(ymKeyToCycleKey(ymKey), startDay);
 
-export default function CashFlowChart({ data, startDay }: { data: { ymKey: number; income: number; spend: number }[]; startDay: number }) {
+export default function CashFlowChart({ data, startDay }: { data: { ymKey: number; income: number; spend: number }[]; startDay: Payday }) {
   const T = useTheme();
   return (
     <ResponsiveContainer>

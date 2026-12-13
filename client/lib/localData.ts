@@ -1,11 +1,11 @@
 "use client";
 
-import type { CycleKey, CycleHistory, CalendarHistory } from "./period";
+import type { CycleKey, CycleHistory, CalendarHistory, PaydayEntry, Payday } from "./period";
 import type { ClashRecord } from "./syncMerge";
-import {CYCLE_START_DAY, cycleKeyForISO, cycleLabel, cycleBounds, cycleKeyMinus, currentCycleKey, cycleCloseInstant } from "./period";
+import {CYCLE_START_DAY, paydayFor, cycleKeyForISO, cycleLabel, cycleBounds, cycleKeyMinus, currentCycleKey, cycleCloseInstant } from "./period";
 import { stableStringify, tieBreak } from "./canonical";
 import { type CalendarDay, asCalendarDay, storedDay, calendarDayOf, todayCalendarDay, dayStart, occurrenceDay, addDays } from "./calendarDay";
-export type { CycleKey, CalendarKey, CycleHistory, CalendarHistory } from "./period";
+export type { CycleKey, CalendarKey, CycleHistory, CalendarHistory, PaydayEntry, Payday } from "./period";
 import type { StoredTrip } from "./trips";
 import { parseAmount, orZero, isMissing } from "./amount";
 import { debtBalanceMissing, goalMissing, goalSavedMissing } from "./missing";
@@ -1039,12 +1039,26 @@ export interface LocalFinancials {
    */
   cycleStartDayChangedAt?: string;
   /**
+   * TODO 171 (A, owner, 2026-12-11; schema 13): the payday as a log, each entry the day in force from the period keyed
+   * `fromKey` on, so a change applies from a period on and past periods keep their dates. The migration writes one entry
+   * from 1970-01 with cycleStartDay, so nothing re-slices; periods before the first entry read day 1. `cycleStartDay`
+   * stays the payday in force now. Merged with the payday setting (SETTING_FIELDS).
+   */
+  paydayLog?: PaydayEntry[];
+  /**
    * T2 (owner, session 33, DECISIONS_PENDING 13 (b)): the tracked balance the salary is paid into, by id.
    * Each payday after that balance's baseline day adds the cycle's Setup income to its expected figure
    * (salaryCreditUSD in computeDashboard.ts); no transaction is written and no income figure moves.
    * Absent means none. Synced as part of the income setting (SETTING_FIELDS).
    */
   salaryIntoBalanceId?: string;
+  /**
+   * TODO 171, A, PR 3 (A2; owner, 2026-12-11; schema 14): a salary that came before its payday, per period: `key` is
+   * the period it starts (its income stays that period's), `day` the local day it came. Counted only 1 to
+   * SALARY_EARLY_MAX_DAYS days before that period's first day (salaryDayFor); it moves the day "Salary paid into"
+   * credits it, and nothing else. Synced as its own setting, "earlySalary" (SETTING_FIELDS; review of 12 Dec).
+   */
+  salaryArrivals?: SalaryArrival[];
   /**
    * Approved in session 34 (owner, session 33, P3-B): where the plan puts money freed when a bounded obligation ends.
    * Absent or "goals": to the goals stage, from the month it frees up; "none": kept out (the plan as before).
@@ -1202,7 +1216,9 @@ export interface DeletedKeys {
 }
 
 /** The settings the fingerprint rule merges (plan H 5b), each as one key: the budget split is its rule and custom figures together. */
-export const SETTING_KEYS = ["income", "lbpRate", "budget", "payday", "efTarget"] as const;
+// Review of 12 Dec: "earlySalary" (A2's salaryArrivals) is its own setting, so recording an early salary on one device
+// and changing the income on another don't overwrite each other.
+export const SETTING_KEYS = ["income", "lbpRate", "budget", "payday", "efTarget", "earlySalary"] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
 /**
@@ -1329,7 +1345,8 @@ export function recordDeletion(
 // (2026-12-04): every change to how data is stored bumps this, even before the server reads it (TODO 154).
 // v12 (the owner's clearing, 2026-12-07): clash records older than CLASH_RECORD_DAYS are dropped at every open, not only
 // at a merge (loadData), which changes stored data.
-export const CURRENT_SCHEMA_VERSION = 12;
+// v13 (TODO 171, A, PR 1, 2026-12-11): the payday log. v14 (TODO 171, A, PR 3, A2): the early salary (salaryArrivals).
+export const CURRENT_SCHEMA_VERSION = 14;
 
 // The reference rate a new account starts with, and the fallback used
 // anywhere financials.lbpRate is momentarily absent. Single source of
@@ -1386,6 +1403,129 @@ export const LBP_RATE_STALE_DAYS = 14;
  */
 export function cycleStartDayOf(d: { cycleStartDay?: number }): number {
   return d.cycleStartDay ?? CYCLE_START_DAY;
+}
+
+/**
+ * TODO 171 (A, owner, 2026-12-11): the payday every period function reads, the log when there is one. A copy from before
+ * the log (schema 12 or older, not yet migrated) is its one day, as it always was. `cycleStartDayOf` stays the payday in
+ * force now, for what says "your payday is the {day}".
+ */
+export function paydayOf(d: { cycleStartDay?: number; paydayLog?: readonly PaydayEntry[] }): Payday {
+  return d.paydayLog?.length ? d.paydayLog : cycleStartDayOf(d);
+}
+
+/** TODO 171, A2: a salary that came early, for the period `key` it starts, on local day `day` (YYYY-MM-DD). */
+export type SalaryArrival = { key: CycleKey; day: string };
+
+/** A2 (owner, 2026-12-11): "a salary up to 7 days early counts in the period it starts". */
+export const SALARY_EARLY_MAX_DAYS = 7;
+
+/** A2: a YYYY-MM-DD day moved by n calendar days (addDays: no clock change can skip or repeat one). */
+const shiftLocalDay = (day: string, n: number): string => addDays(asCalendarDay(day), n);
+
+/**
+ * A2: the day period `key`'s salary reaches the balance it's paid into: the day it came early, when that's 1 to
+ * SALARY_EARLY_MAX_DAYS days before the period's first day; otherwise the period's first day (payday), as before.
+ */
+export function salaryDayFor(d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog" | "salaryArrivals">, key: CycleKey): string {
+  const payday = isoLocalDay(cycleBounds(key, paydayOf(d)).start);
+  const came = d.salaryArrivals?.find((a) => a.key === key)?.day;
+  if (!came || came >= payday || came < shiftLocalDay(payday, -SALARY_EARLY_MAX_DAYS)) return payday;
+  return came;
+}
+
+/** A2: the period that starts next after `day`, and its first day. */
+function comingPeriod(d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog">, day: string): { key: CycleKey; payday: string } {
+  const key = cycleKeyMinus(cycleKeyForISO(day, paydayOf(d)), -1);
+  return { key, payday: isoLocalDay(cycleBounds(key, paydayOf(d)).start) };
+}
+
+/**
+ * A2: "My salary came early" on local day `day`: the patch recording it for the period it starts, stamped as its own
+ * setting (earlySalary); null when `day` isn't 1 to SALARY_EARLY_MAX_DAYS days before the next payday. A second day for
+ * the same period replaces the first.
+ */
+export function earlySalaryPatch(d: LocalFinancials, day: string, at: string = new Date().toISOString()): Pick<LocalFinancials, "salaryArrivals" | "settingsUpdatedAt"> | null {
+  const { key, payday } = comingPeriod(d, day);
+  if (day >= payday || day < shiftLocalDay(payday, -SALARY_EARLY_MAX_DAYS)) return null;
+  const others = (d.salaryArrivals ?? []).filter((a) => a.key !== key);
+  return { salaryArrivals: [...others, { key, day }], ...settingsEdited(d, ["earlySalary"], at) };
+}
+
+/** A2: "Not early": the period `key`'s early salary taken off, stamped as its own setting (earlySalary). */
+export function notEarlyPatch(d: LocalFinancials, key: CycleKey, at: string = new Date().toISOString()): Pick<LocalFinancials, "salaryArrivals" | "settingsUpdatedAt"> {
+  return { salaryArrivals: (d.salaryArrivals ?? []).filter((a) => a.key !== key), ...settingsEdited(d, ["earlySalary"], at) };
+}
+
+/**
+ * A2: the early salary to show (and undo) now: the coming period's, or the current period's during its first
+ * SALARY_EARLY_MAX_DAYS days. Only one that salaryDayFor counts.
+ */
+export function earlySalaryFor(d: LocalFinancials, now: Date = new Date()): SalaryArrival | null {
+  const today = isoLocalDay(now);
+  const current = cycleKeyForISO(today, paydayOf(d));
+  const counted = (key: CycleKey) => {
+    const a = d.salaryArrivals?.find((x) => x.key === key);
+    return a && salaryDayFor(d, key) === a.day ? a : null;
+  };
+  const next = counted(comingPeriod(d, today).key);
+  if (next) return next;
+  const start = isoLocalDay(cycleBounds(current, paydayOf(d)).start);
+  return today < shiftLocalDay(start, SALARY_EARLY_MAX_DAYS) ? counted(current) : null;
+}
+
+/** TODO 171: the migration's first entry applies from here, before any data the app can hold: so nothing re-slices. */
+export const PAYDAY_LOG_FROM_START = "1970-01" as CycleKey;
+
+/** PR 2: the first period after `cur` that starts after today under `day`: where a new payday applies from. */
+function firstPeriodUnder(cur: CycleKey, day: number, now: Date): CycleKey {
+  const today = isoLocalDay(now);
+  let key = cycleKeyMinus(cur, -1);
+  while (isoLocalDay(cycleBounds(key, day).start) <= today) key = cycleKeyMinus(key, -1);
+  return key;
+}
+
+/**
+ * TODO 171, A, PR 2 (owner, 2026-12-11: "the payday applies from the next period; past periods keep their dates"):
+ * moving the payday to `day`. It's an entry in the payday log, from the first period that hasn't started under the new
+ * day: next month's, or the one after when the new day has already passed this month. So today stays in its period,
+ * and only the period before the entry gets shorter or longer. A change still waiting is replaced; changing back to
+ * the day in force removes it. An account with no log gets its day as it was, from 1970-01, first. `cycleStartDay`
+ * holds the day chosen (Setup's field); the day in force for a period is the log's (paydayOf).
+ */
+export function changePaydayPatch(
+  d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog" | "settingsUpdatedAt">, day: number, now: Date = new Date(),
+): Pick<LocalFinancials, "paydayLog" | "cycleStartDay" | "cycleStartDayChangedAt" | "settingsUpdatedAt"> {
+  const at = now.toISOString();
+  const log: PaydayEntry[] = d.paydayLog?.length ? [...d.paydayLog] : [{ fromKey: PAYDAY_LOG_FROM_START, day: cycleStartDayOf(d) }];
+  const cur = currentCycleKey(now, log);
+  const kept = log.filter((e) => e.fromKey <= cur);
+  const from = firstPeriodUnder(cur, day, now);
+  const paydayLog = paydayFor(kept, from) === day ? kept : [...kept, { fromKey: from, day }];
+  return { paydayLog, cycleStartDay: day, cycleStartDayChangedAt: at, ...settingsEdited(d, ["payday"], at) };
+}
+
+/** PR 2: a payday change still waiting to apply: the new day, the day its first period starts, and the day until then. */
+export function pendingPayday(
+  d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog">, now: Date = new Date(),
+): { day: number; from: string; was: number } | null {
+  const log = d.paydayLog;
+  if (!log?.length) return null;
+  const cur = currentCycleKey(now, log);
+  const next = log.filter((e) => e.fromKey > cur).sort((a, b) => a.fromKey.localeCompare(b.fromKey))[0];
+  return next ? { day: next.day, from: isoLocalDay(cycleBounds(next.fromKey, log).start), was: paydayFor(log, cur) } : null;
+}
+
+/**
+ * PR 2: the last instant of a close's own stored range (its rangeEnd's last moment, local), the instant a close pins a
+ * balance to. Read from the record, not again from its key and day: a period that ended early or late under a payday
+ * change keeps its real end. For any other close it's the instant cycleCloseInstant gave, which is also the fallback
+ * for a record whose rangeEnd isn't a plain day (never written so; it must not throw in an undo during sync).
+ */
+export function closeEndInstant(close: Pick<PeriodClose, "rangeEnd" | "cycleKey" | "startDayAtClose">): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(close.rangeEnd ?? "")) return cycleCloseInstant(close.cycleKey, close.startDayAtClose);
+  const [y, m, day] = addDays(asCalendarDay(close.rangeEnd), 1).split("-").map(Number);
+  return new Date(new Date(y, m - 1, day).getTime() - 1).toISOString();
 }
 
 export function moneyMaxFor(currency: Currency | undefined, lbpRate: number): number {
@@ -1719,7 +1859,18 @@ export const MIGRATIONS: { fromVersion: number; migrate: (d: LocalFinancials) =>
   { fromVersion: 10, migrate: (d) => ({ ...d, schemaVersion: 11 }) },
   // The clearing at every open: nothing to move; old records go at loadData, as the merge drops them.
   { fromVersion: 11, migrate: (d) => ({ ...d, schemaVersion: 12 }) },
+  // TODO 171 (A): the payday log, one entry from the start of the data with the payday as it is: nothing re-slices.
+  { fromVersion: 12, migrate: addPaydayLog },
+  // TODO 171 (A2): nothing to move. A copy from before has no early salary; the version says this copy can hold one, so
+  // an older device takes the newer copy rather than writing over it.
+  { fromVersion: 13, migrate: (d) => ({ ...d, schemaVersion: 14 }) },
 ];
+
+/** TODO 171, v12 -> v13: the payday log's first entry, from 1970-01 (before any data), with the payday as it is. A copy that has a log keeps it. */
+function addPaydayLog(d: LocalFinancials): LocalFinancials {
+  if (d.paydayLog?.length) return { ...d, schemaVersion: 13 };
+  return { ...d, schemaVersion: 13, paydayLog: [{ fromKey: PAYDAY_LOG_FROM_START, day: cycleStartDayOf(d) }] };
+}
 
 /** Reads the schema version off a raw, not-yet-migrated value -- treats a
  * missing/non-number version as 0, matching every real account in
@@ -2258,7 +2409,7 @@ export function planDebtClose(
  */
 export function buildPeriodClose(input: {
   cycleKey: CycleKey;
-  startDay: number;
+  startDay: Payday;
   closedAt: Date;
   lbpRate: number;
   /**
@@ -2279,7 +2430,7 @@ export function buildPeriodClose(input: {
     cycleKey,
     rangeStart: isoLocalDay(start),
     rangeEnd: isoLocalDay(new Date(end.getTime() - 1)),
-    startDayAtClose: startDay,
+    startDayAtClose: paydayFor(startDay, cycleKey), // TODO 171: the day in force for the closed period
     closedAt: closedAt.toISOString(),
     ...(emergencyFund ? { emergencyFund } : {}),
     ...(debts && debts.length ? { debts } : {}),
@@ -2363,7 +2514,7 @@ export function canReopen(
   cycleKey: CycleKey,
   now: Date,
 ): { ok: true; close: PeriodClose } | { ok: false; reason: ReopenRefusal } {
-  const startDay = cycleStartDayOf(data);
+  const startDay = paydayOf(data);
   // Same span rule as isCycleClosedBySpan, same function -- but the
   // reopened ones are NOT filtered out here, because "already reopened" is
   // a distinct answer from "never closed" and the user deserves the right
@@ -2457,7 +2608,7 @@ function planCloseUndo(
 } {
   // Legacy records carry no anchoredAt. The close wrote the end instant of its
   // own span, at the payday stored ON the record -- not today's.
-  const derived = cycleCloseInstant(close.cycleKey, close.startDayAtClose);
+  const derived = closeEndInstant(close); // TODO 171, PR 2: from its stored range
   const byId = new Map((data.trackedBalances ?? []).map((tb) => [tb.id, tb]));
   const restoredTrackedIds: string[] = [], keptTrackedIds: string[] = [];
   for (const a of close.accounts) {
@@ -2622,7 +2773,7 @@ export interface UnclosedCycle {
  * this comparison could drift, and the drift would be invisible (both would
  * still look right in isolation).
  */
-function closesForSpan(closes: PeriodClose[], cycleKey: CycleKey, startDay: number): PeriodClose[] {
+function closesForSpan(closes: PeriodClose[], cycleKey: CycleKey, startDay: Payday): PeriodClose[] {
   const b = cycleBounds(cycleKey, startDay);
   const rangeStart = isoLocalDay(b.start);
   const rangeEnd = isoLocalDay(new Date(b.end.getTime() - 1));
@@ -2639,7 +2790,7 @@ function closesForSpan(closes: PeriodClose[], cycleKey: CycleKey, startDay: numb
 export function activeCloseForCycle(
   data: Pick<LocalFinancials, "periodCloses">,
   cycleKey: CycleKey,
-  startDay: number,
+  startDay: Payday,
 ): PeriodClose | null {
   const live = (data.periodCloses ?? []).filter((c) => !c.reopenedAt);
   return closesForSpan(live, cycleKey, startDay)[0] ?? null;
@@ -2664,7 +2815,7 @@ export function activeCloseForCycle(
 export function isCycleClosedBySpan(
   data: Pick<LocalFinancials, "periodCloses">,
   cycleKey: CycleKey,
-  startDay: number,
+  startDay: Payday,
 ): { closed: boolean; closedUnderOtherSpan: { rangeStart: string; rangeEnd: string } | null } {
   // Phase 4: a reopened close is not a close. Filtered HERE rather than at
   // each caller, so the unclosed list, the re-close guard and the
@@ -2706,7 +2857,7 @@ export function unclosedCycles(
   const empty = { rows: [], hiddenEarlier: 0 };
   if (!(data.periodCloses ?? []).length) return empty;
 
-  const startDay = cycleStartDayOf(data);
+  const startDay = paydayOf(data);
   const dates: string[] = [
     ...activeTransactions(data.transactions ?? []).map((t) => t.date),
     ...(data.trackedBalances ?? []).map((tb) => tb.startingDate),
@@ -2863,7 +3014,7 @@ export function rateOn(d: LocalFinancials, day: string): number {
   let best: { from: string; value: number } | null = null;
   for (const e of d.lbpRateLog ?? []) if (e.from <= on && (best === null || e.from > best.from)) best = e;
   if (best) return rateOrDefault(best.value);
-  return rateForMonth(d.lbpRateHistory, cycleKeyForISO(on, cycleStartDayOf(d)), lbpRateOf(d));
+  return rateForMonth(d.lbpRateHistory, cycleKeyForISO(on, paydayOf(d)), lbpRateOf(d));
 }
 
 /** Plan J: an amount in USD at the rate in effect on its own day (`toUSD`'s guards, `rateOn`'s rate). */
@@ -2890,7 +3041,7 @@ export function recordRateEdit(d: LocalFinancials, value: number, now: Date = ne
   // no log), an earlier day this cycle fell back to the cycle's history entry, which the load-time snapshot
   // rewrites to the live rate after every change, so this edit would reprice it. The rate in effect
   // (read before the edit) is recorded first, from the cycle's first day. Past cycles keep their own entries.
-  const startDay = cycleStartDayOf(d);
+  const startDay = paydayOf(d);
   const cycleStart = isoLocalDay(cycleBounds(cycleKeyForISO(from, startDay), startDay).start);
   const covered = (d.lbpRateLog ?? []).some((e) => e.from < from);
   const inEffect = covered || cycleStart >= from ? [] : [{ from: cycleStart, value: rateOn(d, isoLocalDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))), at }];
@@ -3669,7 +3820,7 @@ function confirmedCycles(transactions: StoredTransaction[]): Map<string, Set<str
  * month matches `date`'s month exactly (the ordinary, expected case --
  * paid a few days early/late within the same month is not a divergence).
  */
-export function cycleMonthDivergence(tx: StoredTransaction, recurring: StoredRecurring[], startDay: number): string | null {
+export function cycleMonthDivergence(tx: StoredTransaction, recurring: StoredRecurring[], startDay: Payday): string | null {
   if (tx.cycleDate == null) return null;
   // Both sides were raw calendar slices. Phase 1's branding could not see
   // this site -- it never calls a cycle-keyed lookup, it just compares two
@@ -3800,7 +3951,7 @@ export function nextConfirmTarget(r: StoredRecurring, transactions: StoredTransa
  * ym < cutoverYm` would read as "no cutover -> always old rule," which is
  * backwards; the condition below is deliberately the other way around.
  */
-export function historizedRecurringContribution(r: StoredRecurring, ym: CycleKey, asOf: Date, startDay: number): number {
+export function historizedRecurringContribution(r: StoredRecurring, ym: CycleKey, asOf: Date, startDay: Payday): number {
   // MIXED before Phase 2a: `ym` is a branded CycleKey, the right side was a
   // raw calendar slice. `<` does not enforce brands, so this compiled and
   // type-checked while comparing two different key spaces.
@@ -4499,7 +4650,7 @@ export function buildDebtAdjustmentTx(debt: StoredDebt, delta: number, statement
  * main entry form and the edit-transaction sheet alike (usability backlog,
  * 2026-08-29) -- previously duplicated as a private helper in InputPanel.tsx.
  */
-export function looksRecurring(description: string, date: string, transactions: StoredTransaction[], recurring: StoredRecurring[], startDay: number): boolean {
+export function looksRecurring(description: string, date: string, transactions: StoredTransaction[], recurring: StoredRecurring[], startDay: Payday): boolean {
   const norm = description.trim().toLowerCase();
   if (!norm) return false;
   if (recurring.some((r) => r.name.trim().toLowerCase() === norm)) return false;

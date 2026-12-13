@@ -7,7 +7,7 @@ import { useScrollFocus } from "./useScrollFocus";
 import type { LocalFinancials, StoredTransaction, StoredCard } from "../lib/localData";
 import type { Session } from "../lib/auth";
 import type { computeDashboard } from "../lib/computeDashboard";
-import { todayISO, historizedRecurringContribution, matchCategoryRule, usualBucketOf, activeTransactions, softDelete, cycleStartDayOf, syncAllowed, saveCard as storeCard, makeToUSDOn, lbpRateOf, makeToUSDLive, debtPayoff } from "../lib/localData";
+import { todayISO, historizedRecurringContribution, matchCategoryRule, usualBucketOf, activeTransactions, softDelete, paydayOf, syncAllowed, saveCard as storeCard, makeToUSDOn, lbpRateOf, makeToUSDLive, debtPayoff } from "../lib/localData";
 import { useTheme } from "../contexts/ThemeContext";
 import { Section } from "./form/Primitives";
 import { money } from "./screens/shared";
@@ -22,7 +22,7 @@ import AssetsSection, { useAssetsForm } from "./inputpanel/AssetsSection";
 import EntrySection, { useEntryForm } from "./inputpanel/EntrySection";
 import { StatsStrip, TabBar } from "./inputpanel/Shell";
 import { logAgainEntry } from "../lib/logAgain";
-import {currentCycleKey, isInCycle, periodNoun } from "../lib/period";
+import { paydayToday,currentCycleKey, isInCycle, periodNoun } from "../lib/period";
 import { calendarDayOf } from "../lib/calendarDay";
 import { suggestedTripId } from "../lib/trips";
 import { parseAmount } from "../lib/amount";
@@ -62,7 +62,7 @@ const PHONE_MONTH_ROWS = 20;
 
 export default function InputPanel({ financials, dashData, onChange, session, onConfirmRecurring, loggingRecurringIds, justConfirmedIds, onEdit, onPay, onLinkLogged, onUnlinkLogged }: Props) {
   const T = useTheme();
-  const startDay = cycleStartDayOf(financials);
+  const startDay = paydayOf(financials);
   const BUCKETS: { value: Bucket; label: string; icon: string; color: string }[] = [
     { value: "NEEDS",   label: "Needs",   icon: "🏠", color: T.sky   },
     { value: "WANTS",   label: "Wants",   icon: "✨", color: T.brass },
@@ -216,7 +216,7 @@ export default function InputPanel({ financials, dashData, onChange, session, on
   // ── derived ───────────────────────────────────────────────────── //
 
   const prefix   = currentCycleKey(new Date(), startDay);
-  const noun = periodNoun(startDay);
+  const noun = periodNoun(paydayToday(startDay));
   // Phase 2.6.3b: a soft-deleted transaction must not keep counting toward
   // this month's totals or appear in "This month"'s list -- deleting is
   // meant to behave exactly like the old hard-delete from here on.

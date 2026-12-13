@@ -7,7 +7,7 @@ import LbpMistypeDialog from "./LbpMistypeDialog";
 import type { LocalFinancials, StoredTransaction, StoredCard, Currency, PaymentMethod } from "../lib/localData";
 import {
   fmtDate, looksRecurring, buildQuickRecurring, quickRecurringStart, cycleMonthDivergence,
-  roundMoney, retagBucketAmount, moneyMaxFor, cycleStartDayOf, edited, saveCard as storeCard, cardRef, rateOn, lbpRateOf,
+  roundMoney, retagBucketAmount, moneyMaxFor, paydayOf, edited, saveCard as storeCard, cardRef, rateOn, lbpRateOf,
   isTransferLeg, categoryLabel } from "../lib/localData";
 import { borrowedForPick, BORROWED_TEXT } from "../lib/borrowedFor";
 import { useTheme } from "../contexts/ThemeContext";
@@ -58,7 +58,7 @@ export default function EditTransactionSheet({
   onClose: () => void;
 }) {
   const T = useTheme();
-  const startDay = cycleStartDayOf(financials);
+  const startDay = paydayOf(financials);
   const update = (patch: Partial<LocalFinancials>) => onChange({ ...financials, ...patch });
   // Foreign cash, model 2 (decision 6): an exchange or change-back row edits
   // like any row, amounts and date included, plus its foreign amount. An

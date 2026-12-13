@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { LocalFinancials, PaymentMethod, StoredCard } from "../../lib/localData";
-import { todayISO, applyGoalContribution, toUSD as toUSDShared, countedTransactions, cycleStartDayOf, edited, saveCard as storeCard, cardRef, lbpRateOf, moneyMaxFor } from "../../lib/localData";
+import { todayISO, applyGoalContribution, toUSD as toUSDShared, countedTransactions, paydayOf, edited, saveCard as storeCard, cardRef, lbpRateOf, moneyMaxFor } from "../../lib/localData";
 import { looksLikeMistypedLbp } from "../../lib/entryGuards";
 import LbpMistypeDialog from "../LbpMistypeDialog";
 import type { computeDashboard } from "../../lib/computeDashboard";
@@ -10,7 +10,7 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money, fmtCur } from "./shared";
 import { PaymentMethodPicker, Label, DateFieldDMY, MoneyInput } from "../form/Primitives";
 import FutureDateNote from "../form/FutureDateNote";
-import { currentCycleKey, isInCycle, periodNoun } from "../../lib/period";
+import { paydayToday, currentCycleKey, isInCycle, periodNoun } from "../../lib/period";
 import { parseAmount, orZero, overLimit } from "../../lib/amount";
 import { MISSING_EDIT } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
@@ -49,9 +49,9 @@ export default function GoalsScreen({
   const [lbpConfirm,   setLbpConfirm]   = useState<{ dashGoalId: number; storedId: string; amount: number } | null>(null);
 
   const lbpRate = lbpRateOf(financials);
-  const startDay = cycleStartDayOf(financials);
+  const startDay = paydayOf(financials);
   const prefix = currentCycleKey(new Date(), startDay);
-  const noun = periodNoun(startDay);
+  const noun = periodNoun(paydayToday(startDay));
   // 2.4.122 -- two tiers, in this order:
   //
   //   1. goalId, the key buildGoalContributionTx now stamps. Survives a

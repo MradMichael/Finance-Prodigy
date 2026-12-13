@@ -12,8 +12,8 @@
 //   cents; none for a category with no usual spending; never for a category below it (the period isn't over); never
 //   for "Uncategorized" (owner, session 61: it names nothing to act on; its row stays in the table); at most three,
 //   the largest difference first.
-import { cycleStartDayOf, makeToUSDOn, categoryLabel, roundMoney, isCounted, type CountedTransaction, type LocalFinancials, type StoredTransaction } from "./localData";
-import { transactionsInCycle, currentCycleKey, cycleKeyMinus, periodNoun, type CycleKey } from "./period";
+import { paydayOf, makeToUSDOn, categoryLabel, roundMoney, isCounted, type CountedTransaction, type LocalFinancials, type StoredTransaction } from "./localData";
+import { paydayToday, transactionsInCycle, currentCycleKey, cycleKeyMinus, periodNoun, type CycleKey } from "./period";
 import { spendingEffect, spentByCategory } from "./spending";
 import { money } from "../components/screens/shared";
 
@@ -42,8 +42,8 @@ const live = (rows: readonly StoredTransaction[]) => rows.filter((t): t is Count
 const uncategorized = (key: string) => !key || key === "uncategorized";
 
 export function usualMonth(data: LocalFinancials, now: Date): UsualMonth {
-  const startDay = cycleStartDayOf(data);
-  const noun = periodNoun(startDay);
+  const startDay = paydayOf(data);
+  const noun = periodNoun(paydayToday(startDay));
   const nounPlural = `${noun}s`;
   const list = data.transactions ?? [];
   const toUSDOn = makeToUSDOn(data);

@@ -20,7 +20,7 @@ import { useRouter } from "next/navigation";
 import { CashFlowChart, NetWorthChart } from "./charts.lazy";
 import { money } from "./overview/format";
 import { useTheme } from "../contexts/ThemeContext";
-import { moneyEquals, type LocalFinancials, cycleStartDayOf } from "../lib/localData";
+import { moneyEquals, type LocalFinancials, paydayOf } from "../lib/localData";
 import { getLastSyncTime, serverCopyExists } from "../lib/syncService";
 import { getSession } from "../lib/auth";
 import { exportReminderState, snoozeExportReminder } from "../lib/exportReminder";
@@ -34,7 +34,7 @@ import { fmtCur, type Screen } from "./screens/shared";
 import { useLoggedLink, LinkedNotice, FoundLine, foundLineId, choiceStyles, type LinkLogged } from "./LoggedLink";
 import { LOGGED_TEXT, type LoggedEntry } from "../lib/alreadyLogged";
 import AppFirstOpenNote from "./AppFirstOpenNote";
-import {currentCycleKey, cycleKeyForISO, cycleLabel, cycleBounds, periodNoun, asCycleKey, type CycleKey } from "../lib/period";
+import { paydayToday,currentCycleKey, cycleKeyForISO, cycleLabel, cycleBounds, periodNoun, asCycleKey, type CycleKey } from "../lib/period";
 const SERIF: React.CSSProperties = { fontFamily: "Georgia, 'Times New Roman', serif" };
 const NUMS: React.CSSProperties = { fontVariantNumeric: "tabular-nums" };
 
@@ -205,13 +205,16 @@ export default function FinancialDashboard({
   // was grandfathered recurring accrual with zero actual transactions
   // logged won't appear here -- a narrow, pre-Phase-2.5 case, not worth the
   // extra complexity of also walking recurring history for this list.
-  const startDay = cycleStartDayOf(financials ?? { });
+  const startDay = paydayOf(financials ?? { });
   const currentYm = currentCycleKey(new Date(), startDay);
-  const noun = periodNoun(startDay);
-  const showPaydayBanner = !paydayBannerDismissed
-    && startDay > 1
-    && !!financials?.cycleStartDayChangedAt
-    && cycleKeyForISO(financials.cycleStartDayChangedAt, startDay) === currentYm;
+  const noun = periodNoun(paydayToday(startDay));
+  // TODO 171, PR 2: a change applies from a later period, so the note is for the first period under the new day: the
+  // log's entry from this period. A copy with no log (a change made before it) still reads the stamp.
+  const log = financials?.paydayLog;
+  const firstUnderChange = log?.length
+    ? log.some((e) => e.fromKey === currentYm && log.some((o) => o.fromKey < e.fromKey))
+    : !!financials?.cycleStartDayChangedAt && cycleKeyForISO(financials.cycleStartDayChangedAt, startDay) === currentYm;
+  const showPaydayBanner = !paydayBannerDismissed && paydayToday(startDay) > 1 && firstUnderChange;
   const pastMonths = financials
     ? Array.from(new Set((financials.transactions ?? []).filter((t) => t.deletedAt == null).map((t) => cycleKeyForISO(t.date, startDay))))
         .filter((ym) => ym !== currentYm)
@@ -327,9 +330,9 @@ export default function FinancialDashboard({
         {showPaydayBanner && (
           <div className="rounded-2xl p-4 flex items-start gap-3" style={{ background: T.brass + "12", border: `1px solid ${T.brass}30` }}>
             <div className="flex-1">
-              <p className="text-sm font-medium" style={{ color: T.text }}>Your budget {periodNoun(startDay)} now runs {periodLabel}</p>
+              <p className="text-sm font-medium" style={{ color: T.text }}>Your budget {periodNoun(paydayToday(startDay))} now runs {periodLabel}</p>
               <p className="text-xs mt-1" style={{ color: T.mute }}>
-                Every figure here is measured over that range instead of the calendar month, history included, so some numbers will have moved. Net worth is the exception &mdash; it stays dated by the calendar. You can change payday back in Setup.
+                Your payday moved, so figures for this {noun} are measured over that range. Past {noun}s keep their dates, and their figures stay as they were. Net worth stays dated by the calendar.
               </p>
             </div>
             <button
@@ -723,9 +726,9 @@ export default function FinancialDashboard({
                 </div>
               </div>
 
-              {netWorthTrend.length >= 2 && startDay > 1 && (
+              {netWorthTrend.length >= 2 && paydayToday(startDay) > 1 && (
                 <p className="text-[10px] mb-1" style={{ color: T.mute }}>
-                  Calendar month-ends &mdash; net worth is a snapshot of a moment, so it is dated by the calendar, not by your {periodNoun(startDay)}.
+                  Calendar month-ends &mdash; net worth is a snapshot of a moment, so it is dated by the calendar, not by your {periodNoun(paydayToday(startDay))}.
                 </p>
               )}
               {netWorthTrend.length >= 2 && (

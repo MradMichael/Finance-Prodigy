@@ -3,9 +3,10 @@
 // InputPanel split, S12 (session 55): My Finances' Log an entry section, moved here line for line, with the
 // functions that save an entry. The section's header stays in InputPanel, and so do the things other sections
 // share: the toast, the lira dialog, saving a card, and "Log again" (which fills this form from a row).
+import type { Payday } from "../../lib/period";
 import { useState, useEffect, useMemo, useRef } from "react";
-import type { LocalFinancials, Currency, PaymentMethod, StoredCard, StoredTransaction, BudgetRuleKey, cycleStartDayOf } from "../../lib/localData";
-import { uid, todayISO, BUDGET_RULES, withRate, looksRecurring, buildQuickRecurring, quickRecurringStart, matchCategoryRule, roundMoney, moneyMaxFor, MONEY_MAX_USD, cardRef, edited, saveCard as storeCard, rateOn, lbpRateOf, buildNewDebt } from "../../lib/localData";
+import type { LocalFinancials, Currency, PaymentMethod, StoredCard, StoredTransaction, BudgetRuleKey } from "../../lib/localData";
+import { uid, todayISO, BUDGET_RULES, withRate, looksRecurring, buildQuickRecurring, quickRecurringStart, matchCategoryRule, roundMoney, moneyMaxFor, MONEY_MAX_USD, cardRef, edited, saveCard as storeCard, rateOn, lbpRateOf, buildNewDebt, earlySalaryPatch, fmtDate } from "../../lib/localData";
 import type { Session } from "../../lib/auth";
 import type { computeDashboard } from "../../lib/computeDashboard";
 import type { periodNoun } from "../../lib/period";
@@ -105,7 +106,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
   TX_BUCKETS: { value: TxBucket; label: string; icon: string; color: string }[];
   activeTx: StoredTransaction[];
   noun: ReturnType<typeof periodNoun>;
-  startDay: ReturnType<typeof cycleStartDayOf>;
+  startDay: Payday; // TODO 171: the payday log, or one day
   savOut: number;
   txTrip: string;
   looksLikeSalary: boolean;
@@ -361,6 +362,29 @@ export default function EntrySection({ financials, dashData, session, update, lb
           <p role="status" className="text-[11px] mt-1.5 px-1 font-medium" style={{ color: T.brass }}>
             This looks like your salary, which Setup already counts. Saving it as Income counts it twice.
           </p>
+        )}
+        {/* TODO 171, A, PR 3 (A2; wording drafted for the owner's word): a salary that came 1 to 7 days before payday.
+            Records the day for the period it starts (earlySalaryPatch); no entry is saved, so it isn't counted twice. */}
+        {txBucket === "INCOME" && looksLikeSalary && financials.salaryIntoBalanceId && earlySalaryPatch(financials, txDate) && (
+          <div className="mt-1.5 px-1 space-y-1.5">
+            <p className="text-[11px]" style={{ color: T.mute }}>
+              Came before payday? ESSA can add it to the balance it&apos;s paid into from {fmtDate(txDate)}. It still counts as income from payday.
+            </p>
+            <button
+              type="button"
+              className="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg transition-all"
+              style={{ border: `1px solid ${T.brass}`, color: T.brass }}
+              onClick={() => {
+                const patch = earlySalaryPatch(financials, txDate);
+                if (!patch) return;
+                update(patch);
+                setTxAmt(""); setTxDesc("");
+                showToast(`Salary counted from ${fmtDate(txDate)}. No entry was saved.`);
+              }}
+            >
+              My salary came early
+            </button>
+          </div>
         )}
         {/* Session 68's plan, step E (owner approved, session 69): money borrowed or paid back, typed as Income. The
             buttons only set the form; nothing is saved until "+ Add entry". */}

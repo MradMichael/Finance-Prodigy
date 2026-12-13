@@ -1,7 +1,7 @@
 import { totalSpent } from "./spending";
 import type { LocalFinancials, StoredRecurring } from "./localData";
-import { cycleStartDayOf, BUDGET_RULES, nominalMonthlyEquivalent, nextConfirmTarget, isCycleConfirmed, categoryLabel, derivedDebtBalance, debtPayoff, activeTransactions, makeToUSDOn, makeToUSDLive } from "./localData";
-import { currentCycleKey, cycleLabelLong, periodNoun, dayLabel } from "./period";
+import { paydayOf, BUDGET_RULES, nominalMonthlyEquivalent, nextConfirmTarget, isCycleConfirmed, categoryLabel, derivedDebtBalance, debtPayoff, activeTransactions, makeToUSDOn, makeToUSDLive } from "./localData";
+import { paydayToday, currentCycleKey, cycleLabelLong, periodNoun, dayLabel } from "./period";
 import type { computeDashboard } from "./computeDashboard";
 import { todayCalendarDay } from "./calendarDay";
 import { AMOUNT_MISSING, isMissing } from "./amount";
@@ -37,7 +37,7 @@ export interface ReportOptions {
  * session) for something the platform does natively.
  */
 export function buildReportHtml(userName: string, data: LocalFinancials, dash: DashboardPayload, options: ReportOptions = { detailed: false }): string {
-  const startDay = cycleStartDayOf(data);
+  const startDay = paydayOf(data);
   // The report has room for the full range, so it gets the long form with
   // years -- a printed page can outlive the month it was printed in, and
   // "27 Dec - 26 Jan" without years is ambiguous once it does.
@@ -177,7 +177,7 @@ export function buildReportHtml(userName: string, data: LocalFinancials, dash: D
     <div class="card"><div class="label">Net worth</div><div class="value">${money(dash.netWorth.total)}${dash.netWorth.tier ? ` &middot; ${escapeHtml(dash.netWorth.tier)}` : ""}</div></div>
   </div>${notCounted([...dash.notCounted.netWorth, ...dash.notCounted.netWorthEntries])}${dash.netWorthTrend.filter((p) => Array.isArray(p.leftOut) && p.leftOut.length > 0).map((p) => `<p class="sub">${escapeHtml(incompleteMonthLine(p.ym, p.leftOut!))}</p>`).join("")}
 
-  <h2>This ${h(periodNoun(startDay))}${startDay > 1 ? ` &middot; ${h(cycleLabelLong(reportPeriod, startDay))}` : ""}</h2>
+  <h2>This ${h(periodNoun(paydayToday(startDay)))}${paydayToday(startDay) > 1 ? ` &middot; ${h(cycleLabelLong(reportPeriod, startDay))}` : ""}</h2>
   <div class="grid">
     <div class="card"><div class="label">Income</div><div class="value">${money(dash.month.income)}</div></div>
     <div class="card"><div class="label">Spent</div><div class="value">${money(dash.month.totalSpend)}</div></div>

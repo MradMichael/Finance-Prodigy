@@ -2,8 +2,9 @@
 
 // InputPanel split, S10 (session 55): My Finances' Recurring Payments section, moved here line for line. The
 // section's header (title and count) stays in InputPanel; a closed section doesn't build this at all.
+import type { Payday } from "../../lib/period";
 import { useMemo, useState } from "react";
-import type { LocalFinancials, Currency, StoredRecurring, RecurringFrequency, cycleStartDayOf, makeToUSDLive } from "../../lib/localData";
+import type { LocalFinancials, Currency, StoredRecurring, RecurringFrequency, makeToUSDLive } from "../../lib/localData";
 import { uid, todayISO, fmtDate, lbpRateOf, edited, recordDeletion, moneyMaxFor, FREQ_LABELS, FREQ_MONTHLY, nominalMonthlyEquivalent, isRecurringActive, nextConfirmTarget, isCycleConfirmed, recurringPaidSoFar, remainingInstallments, buildExtraPaymentTx } from "../../lib/localData";
 import { cycleKeyForISO, cycleLabel, type periodNoun } from "../../lib/period";
 import type { calendarDayOf } from "../../lib/calendarDay";
@@ -48,7 +49,7 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
   onEdit: (kind: "recurring", id: string) => void;
   BUCKETS: { value: "NEEDS" | "WANTS" | "SAVINGS"; label: string; icon: string; color: string }[];
   noun: ReturnType<typeof periodNoun>;
-  startDay: ReturnType<typeof cycleStartDayOf>;
+  startDay: Payday; // TODO 171: the payday log, or one day
   today: ReturnType<typeof calendarDayOf>;
   toUSD: ReturnType<typeof makeToUSDLive>;
   onConfirmRecurring: ((recurringId: string, paidDate?: Date) => void) | undefined;

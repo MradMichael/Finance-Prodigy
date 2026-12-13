@@ -36,7 +36,7 @@ import {
 
 import { stableStringify, tieBreak } from "./canonical";
 import { fingerprint, transactionFingerprint, settingValue, seenOf, SETTING_FIELDS, type SeenMap, type SeenKind } from "./syncSeen";
-import { cycleLabelLong } from "./period";
+import { closeLabelLong } from "./period";
 import type { ClosedEdit } from "./closedEditNotice";
 import type { ResetElsewhere } from "./resetNotice";
 import { settleConcurrentCorrections, type CorrectionClash } from "./concurrentCorrections";
@@ -650,6 +650,7 @@ function settingShown(d: LocalFinancials, key: SettingKey): unknown {
     case "lbpRate": return d.lbpRate;
     case "payday": return d.cycleStartDay ?? 1;
     case "efTarget": return d.emergencyFundTargetMonths;
+    case "earlySalary": return (d.salaryArrivals ?? []).map((a) => a.day).sort();
     case "budget": return d.budgetRule === "custom"
       ? { rule: "custom", needs: d.budgetCustomNeeds, wants: d.budgetCustomWants }
       : { rule: d.budgetRule ?? "50-30-20" };
@@ -823,11 +824,11 @@ const KNOWN_FIELDS = {
   emergencyFundBalance: true, emergencyFundOpeningBalance: true, transactions: true, goals: true, debts: true,
   recurring: true, cards: true, assets: true, trackedBalances: true, netWorthHistory: true, incomeHistory: true,
   lbpRateHistory: true, budgetRuleHistory: true, lbpRateUpdatedAt: true, settingsUpdatedAt: true, cycleStartDay: true,
-  cycleStartDayChangedAt: true, budgetRule: true, budgetCustomNeeds: true, budgetSplitHealedAt: true,
+  cycleStartDayChangedAt: true, paydayLog: true, budgetRule: true, budgetCustomNeeds: true, budgetSplitHealedAt: true,
   budgetSplitHealedFrom: true, budgetCustomWants: true, customCategories: true, categoryRules: true, wishlist: true,
   recurringModelNoticeSeen: true, syncChoice: true, periodCloses: true, deletedKeys: true, resetAt: true,
   revivedKeys: true, clashRecords: true, transactionClashRecords: true, balanceClashRecords: true, correctionClashRecords: true, trips: true, foreignEntries: true,
-  lbpRateLog: true, salaryIntoBalanceId: true, freedMoneyTo: true, billHintsSetAside: true,
+  lbpRateLog: true, salaryIntoBalanceId: true, salaryArrivals: true, freedMoneyTo: true, billHintsSetAside: true,
 } as const satisfies Record<keyof LocalFinancials, true>;
 
 /**
@@ -899,7 +900,7 @@ export function mergeFinancials(localIn: LocalFinancials, serverIn: LocalFinanci
   const liveCloses = closes.filter((c) => !c.reopenedAt);
   const inClosed = (kind: ClosedEdit["kind"], t: StoredTransaction): ClosedEdit[] => {
     const c = liveCloses.find((x) => t.date >= x.rangeStart && t.date <= x.rangeEnd);
-    return c ? [{ kind, description: t.description, amount: t.amount, currency: t.currency, cycleLabel: cycleLabelLong(c.cycleKey, c.startDayAtClose) }] : [];
+    return c ? [{ kind, description: t.description, amount: t.amount, currency: t.currency, cycleLabel: closeLabelLong(c) }] : [];
   };
   const closedEdits: ClosedEdit[] = txRule ? [
     ...transactions.oneSidedFromServer.flatMap((t) => inClosed("changed", t)),

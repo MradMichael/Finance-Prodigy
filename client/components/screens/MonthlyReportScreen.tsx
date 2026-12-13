@@ -6,7 +6,7 @@
 // open (a lazy screen), so its cost is nobody's until then.
 import { useMemo, useRef, useState } from "react";
 import type { LocalFinancials } from "../../lib/localData";
-import { cycleStartDayOf } from "../../lib/localData";
+import { paydayOf } from "../../lib/localData";
 import { cycleLabelLong, type CycleKey } from "../../lib/period";
 import { buildMonthlyReport, reportPeriods, changeSentence, goalSentence, REPORT_TEXT, type ReportLine } from "../../lib/monthlyReport";
 import { shareReport } from "../../lib/reportImage";
@@ -18,7 +18,7 @@ import { NotCountedLine } from "../MissingLines";
 export default function MonthlyReportScreen({ financials }: { financials: LocalFinancials }) {
   const T = useTheme();
   const [now] = useState(() => new Date());
-  const startDay = cycleStartDayOf(financials);
+  const startDay = paydayOf(financials);
   const periods = useMemo(() => reportPeriods(financials, now), [financials, now]);
   const [picked, setPicked] = useState<CycleKey | null>(null);
   const key = picked && periods.includes(picked) ? picked : periods[0];

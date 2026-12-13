@@ -1928,7 +1928,8 @@ describe("migrateFinancials", () => {
   it("treats garbage/non-object input the same way the pre-existing corrupted-storage fallback did -- defaults, not a throw", () => {
     expect(migrateFinancials(null).schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
     expect(migrateFinancials("not an object").schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
-    expect(migrateFinancials(undefined)).toEqual(DEFAULT_DATA);
+    // TODO 171 (v13): walked from version 0, the defaults gain the payday log's one entry (day 1, as the defaults' payday).
+    expect(migrateFinancials(undefined)).toEqual({ ...DEFAULT_DATA, paydayLog: [{ fromKey: "1970-01", day: 1 }] });
   });
 
   // Regression guard for the chain-gap bug: MIGRATIONS must be a contiguous

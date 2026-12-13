@@ -1,0 +1,26 @@
+﻿1 (the owner's) the migration's first entry dated from today: passed 11, failed 5
+   red: writes one entry, applying from the start of the data, with the payday as it is
+   red: a copy with no payday set: the default day, 1
+   red: every past period's start and end is the same, before and after
+   red: every entry is in the same period, before and after
+   red: the whole dashboard is identical: rollover, the savings streak, income per period, the six
+2 the migration ignores the payday (day 1): passed 12, failed 4
+   red: writes one entry, applying from the start of the data, with the payday as it is
+   red: every past period's start and end is the same, before and after
+   red: every entry is in the same period, before and after
+   red: the whole dashboard is identical: rollover, the savings streak, income per period, the six
+3 the migration replaces a log that's there: passed 15, failed 1
+   red: a copy that already has a log keeps it through the migration
+4 before the first entry, the first entry's day (not 1): passed 15, failed 1
+   red: before the log's first entry: the default day, 1
+5 a period's end under its own day, not the next period's: passed 14, failed 2
+   red: the period before the change ends where the new one starts
+   red: progress through a short period
+6 a date's period from today's day, not the log's: passed 13, failed 3
+   red: a date belongs to the period whose dates hold it
+   red: progress through a short period
+   red: the dashboard reads the log, not the one number: a change to the 5th from November puts to
+7 the dashboard reads the one number: passed 15, failed 1
+   red: the dashboard reads the log, not the one number: a change to the 5th from November puts to
+8 the log not merged with the payday: passed 15, failed 1
+   red: the log is merged with the payday setting

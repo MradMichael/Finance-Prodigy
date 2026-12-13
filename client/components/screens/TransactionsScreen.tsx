@@ -3,7 +3,7 @@
 import { categoryKey, spentByBucket, spentByCategory, spendingEffect, totalSpent } from "../../lib/spending";
 import { useState } from "react";
 import type { LocalFinancials, StoredRecurring } from "../../lib/localData";
-import { fmtDate, historizedRecurringContribution, categoryLabel as categoryLabelShared, categoryIcon as categoryIconShared, activeTransactions, cycleMonthDivergence, purgeTransaction, undeleteTransaction, cycleStartDayOf, todayISO, makeToUSDOn, makeToUSDLive } from "../../lib/localData";
+import { fmtDate, historizedRecurringContribution, categoryLabel as categoryLabelShared, categoryIcon as categoryIconShared, activeTransactions, cycleMonthDivergence, purgeTransaction, undeleteTransaction, paydayOf, todayISO, makeToUSDOn, makeToUSDLive } from "../../lib/localData";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, NUMS, money, fmtCur } from "./shared";
 import Donut from "../charts/Donut";
@@ -12,6 +12,7 @@ import { MISSING_EDIT } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
 import { leftOutAmong } from "../../lib/missingEntries";
 import {currentCycleKey, cycleKeyForISO, cycleLabel, cycleBounds, cycleKeyMinus, isInCycle, asCycleKey, type CycleKey } from "../../lib/period";
+import type { Payday } from "../../lib/period";
 
 type TrendPeriod = "monthly" | "quarterly" | "yearly";
 type BucketTotals = { needs: number; wants: number; savings: number };
@@ -19,7 +20,7 @@ type BucketTotals = { needs: number; wants: number; savings: number };
 const FREQ_LABEL = { weekly: "Weekly", biweekly: "Every 2 weeks", monthly: "Monthly", every2months: "Every 2 months", quarterly: "Quarterly", biannually: "Every 6 months", yearly: "Yearly" } as const;
 
 /** YYYY-MM / YYYY-Q# / YYYY grouping key for a transaction date, depending on the selected trend period. */
-function periodKey(dateStr: string, mode: TrendPeriod, startDay: number): string {
+function periodKey(dateStr: string, mode: TrendPeriod, startDay: Payday): string {
   // All three branches now derive from the cycle key, not a raw calendar
   // slice -- so quarters and years are built out of the user's own periods
   // rather than calendar ones. Identical at startDay 1. At any other value a
@@ -35,7 +36,7 @@ function periodKey(dateStr: string, mode: TrendPeriod, startDay: number): string
   return `${y}-${m}`;
 }
 
-function periodLabel(key: string, mode: TrendPeriod, startDay: number): string {
+function periodLabel(key: string, mode: TrendPeriod, startDay: Payday): string {
   if (mode === "yearly") return key;
   if (mode === "quarterly") return key.replace("-", " ");
   // Monthly keys are CYCLE keys, so they are named as an explicit range
@@ -66,7 +67,7 @@ function monthsInPeriod(key: string, mode: TrendPeriod): CycleKey[] {
  * (all that matters for a past/future month is whether the item was
  * active then at all).
  */
-function recurringForMonth(recurring: StoredRecurring[], ym: CycleKey, currentYm: CycleKey, toUSD: (n: number, cur?: string) => number, startDay: number): BucketTotals {
+function recurringForMonth(recurring: StoredRecurring[], ym: CycleKey, currentYm: CycleKey, toUSD: (n: number, cur?: string) => number, startDay: Payday): BucketTotals {
   // 2.4.93's fifth and sixth as-of dates. `new Date(`${ym}-01T00:00:00`)` was
   // the 1st of the key's calendar month, which is not the cycle's first day
   // at any payday past the 1st -- cycle 2026-07 at startDay 27 runs 27 Jul -
@@ -88,7 +89,7 @@ function recurringForMonth(recurring: StoredRecurring[], ym: CycleKey, currentYm
 
 export default function TransactionsScreen({ financials, onChange, onEdit }: { financials: LocalFinancials; onChange: (f: LocalFinancials) => void; onEdit: (id: string) => void }) {
   const T = useTheme();
-  const startDay = cycleStartDayOf(financials);
+  const startDay = paydayOf(financials);
   // Defaults to the current month, not "All time" -- that's what a user is
   // actually managing day to day; "All time" is a choice to make, not the
   // thing they see first (owner's live-use report, 2026-09-01).

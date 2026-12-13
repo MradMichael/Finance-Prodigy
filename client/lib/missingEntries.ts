@@ -11,6 +11,7 @@ import {
 import { goalSavedMissing, joinNames } from "./missing";
 import { isInCycle, type CycleKey } from "./period";
 import { tripActual, type StoredTrip } from "./trips";
+import type { Payday } from "./period";
 
 type Ledger = Pick<LocalFinancials, "transactions" | "customCategories">;
 type Named = Pick<StoredTransaction, "description" | "category" | "date">;
@@ -84,7 +85,7 @@ export function walletEntriesLeftOut(
 }
 
 /** M1: the entries left out of a period's figures: any type, dated in one of the periods given (a month; a chart's range). */
-export function cyclesEntriesLeftOut(d: Ledger, keys: readonly CycleKey[], startDay: number): string[] {
+export function cyclesEntriesLeftOut(d: Ledger, keys: readonly CycleKey[], startDay: Payday): string[] {
   return named(entriesLeftOut(d).filter((t) => keys.some((k) => isInCycle(t.date, k, startDay))), d.customCategories);
 }
 

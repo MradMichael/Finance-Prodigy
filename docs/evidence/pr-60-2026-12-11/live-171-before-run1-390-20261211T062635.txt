@@ -1,0 +1,4 @@
+=== 390 wide, run1, the OLD build: one throwaway account, seed-171 imported (fourteen months, a 27th payday).
+the export: schemaVersion 12; paydayLog null; cycleStartDay 27; 71 entries; 15 income-history periods
+figures read: Home (2246 characters), Budget (708 characters), Statistics (1269 characters), Journey (933 characters)
+console: []
