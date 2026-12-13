@@ -6,6 +6,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { DEFAULT_DATA, CURRENT_SCHEMA_VERSION, saveData, loadData, migrateFinancials, dropOldClashRecords, type LocalFinancials } from "./localData";
 import { CLASH_RECORD_DAYS, type ClashRecord } from "./syncMerge";
+import { withCurrencyBook } from "./currencyBook";
 import { activateSessionKey, decryptJSON } from "./crypto";
 
 const NOW = new Date("2026-12-07T10:00:00.000Z");
@@ -78,9 +79,9 @@ describe("at every open (loadData)", () => {
 });
 
 describe("the schema version (the owner's checklist)", () => {
-  it("is 14 (the payday log 13, the early salary 14, TODO 171)", () => expect(CURRENT_SCHEMA_VERSION).toBe(14));
+  it("is 15 (the payday log 13, the early salary 14, TODO 171; the currency list 15, 9-N phase 1)", () => expect(CURRENT_SCHEMA_VERSION).toBe(15)); // 9-N phase 1 took v15 (the currency list)
   it("a v11 copy becomes the current version with nothing else changed (v12; v13 adds only the payday log, TODO 171; v14 moves nothing, A2)", () => {
     const v11 = JSON.parse(JSON.stringify({ ...copy(), schemaVersion: 11 }));
-    expect(migrateFinancials(v11)).toEqual({ ...v11, schemaVersion: 14, paydayLog: [{ fromKey: "1970-01", day: v11.cycleStartDay ?? 1 }] });
+    expect(migrateFinancials(v11)).toEqual({ ...withCurrencyBook(v11), schemaVersion: 15, paydayLog: [{ fromKey: "1970-01", day: v11.cycleStartDay ?? 1 }] }); // v15 (9-N phase 1) only adds the currency list and rates
   });
 });
