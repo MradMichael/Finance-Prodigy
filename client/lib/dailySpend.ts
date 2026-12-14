@@ -15,6 +15,10 @@
 //   beside it, the running total of all spending. No salary, no pace;
 // - "the month" is the budget period by the payday log (TODO 171), and each row keeps its day's rate, so a later
 //   payday or rate change moves no past period.
+// The calendar (owner, 2026-12-14, "Build it" on the mockup): one square per day of the period, weeks from Monday,
+// each with that day's total (planned payments included, marked); a square is shaded darker when the day passed the
+// daily budget (the period's budget over its days). Each day lists its entries for the day you tap. "Left per day"
+// is the budget left over the days left, today included; it counts every row in the period, a row dated ahead too.
 import {
   paydayOf, rateOn, toUSDOn, categoryLabel, isCounted, incomeForCycle, budgetPctForMonth, floorCustomSplit, BUDGET_RULES,
   type CountedTransaction, type LocalFinancials, type StoredTransaction,
@@ -24,6 +28,8 @@ import { spendingEffect, categoryKey } from "./spending";
 import { plannedSet } from "./plannedCategories";
 
 export interface PlannedItem { iso: string; label: string; category: string; amount: number }
+/** One spending entry of a day, in dollars; a change-back is negative. */
+export interface DayEntry { label: string; category: string; amount: number; planned: boolean }
 export interface DayRow {
   iso: string;
   dayToDay: number;
@@ -37,6 +43,8 @@ export interface DayRow {
   pace: number | null;
   future: boolean;
   plannedItems: PlannedItem[];
+  /** Every spending entry of the day, in the order they were added. */
+  entries: DayEntry[];
 }
 export interface LeftOutRow { description: string; currency: string; iso: string }
 export interface DailySpend {
@@ -79,6 +87,20 @@ export const DAILY_TEXT = {
   chooseLead: "Big payments you plan for, like rent or university fees, are kept apart so they don't hide the trend. Totals stay the same.",
   notCounted: "Savings, income, transfers and debt payments aren't counted here.",
   leftOut: (list: string) => `Left out, with no rate on its day: ${list}.`,
+  spentSoFar: "Spent so far",
+  spent: "Spent",
+  leftPerDay: "Left per day",
+  budget: "Budget",
+  noBudget: "Add your salary in Setup",
+  overBudget: "Over budget",
+  weekdays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+  calendar: "Calendar",
+  legend: "Darker: more than your daily budget. Dot: a planned payment.",
+  dayDetails: "Day details",
+  planned: "planned",
+  plannedNote: "a planned payment",
+  nothingSpent: "Nothing spent this day.",
+  tapADay: "Tap a day to see what you spent.",
 } as const;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -118,6 +140,7 @@ export function dailySpend(data: LocalFinancials, key: CycleKey, now: Date, opts
   // Per day, in cents before rounding: day-to-day and planned.
   const dtd = new Map<string, number>(), pl = new Map<string, number>();
   const items = new Map<string, PlannedItem[]>();
+  const entries = new Map<string, DayEntry[]>();
   const leftOut: LeftOutRow[] = [];
   let notCounted = 0;
   let firstEntry: string | null = null;
@@ -139,11 +162,13 @@ export function dailySpend(data: LocalFinancials, key: CycleKey, now: Date, opts
     const cat = categoryKey(t.category);
     const target = planned.has(cat) ? pl : dtd;
     target.set(iso, (target.get(iso) ?? 0) + value);
-    if (planned.has(cat) && iso >= firstISO) {
-      const list = items.get(iso) ?? [];
+    if (iso >= firstISO) {
       const category = categoryLabel(cat, data.customCategories);
-      list.push({ iso, label: (t.description ?? "").trim() || category, category, amount: toMoney(Math.round(value)) });
-      items.set(iso, list);
+      const label = (t.description ?? "").trim() || category;
+      const amount = toMoney(Math.round(value));
+      const isPlanned = planned.has(cat);
+      entries.set(iso, [...(entries.get(iso) ?? []), { label, category, amount, planned: isPlanned }]);
+      if (isPlanned) items.set(iso, [...(items.get(iso) ?? []), { iso, label, category, amount }]);
     }
   }
 
@@ -174,6 +199,7 @@ export function dailySpend(data: LocalFinancials, key: CycleKey, now: Date, opts
       cumulative: future ? null : toMoney(running),
       pace: future || budget === null ? null : Math.round((budget * 100 * (i + 1)) / daysInPeriod) / 100,
       plannedItems: items.get(iso) ?? [],
+      entries: entries.get(iso) ?? [],
     };
   });
 
@@ -189,4 +215,46 @@ export function dailySpend(data: LocalFinancials, key: CycleKey, now: Date, opts
     leftOut,
     notCounted,
   };
+}
+
+export interface CalendarCell {
+  iso: string;
+  day: number;
+  /** The day's total; null for a day still to come. */
+  amount: number | null;
+  future: boolean;
+  today: boolean;
+  planned: boolean;
+  /** 0: nothing spent or still to come; 1: up to the daily budget (any spending with no salary); 2: more than it. */
+  level: 0 | 1 | 2;
+}
+
+/** The period as calendar squares, weeks from Monday: `blanks` empty squares before its first day. */
+export function calendarOf(r: DailySpend, now: Date): { blanks: number; cells: CalendarCell[] } {
+  const todayISO = isoOf(now);
+  const perDay = r.budget === null || r.days.length === 0 ? null : r.budget / r.days.length;
+  const first = r.days[0] ? new Date(`${r.days[0].iso}T00:00:00`) : now;
+  return {
+    blanks: (first.getDay() + 6) % 7,
+    cells: r.days.map((d) => {
+      const level: 0 | 1 | 2 = d.future || d.total <= 0 ? 0 : perDay !== null && d.total > perDay ? 2 : 1;
+      return {
+        iso: d.iso,
+        day: Number(d.iso.slice(8, 10)),
+        amount: d.future ? null : d.total,
+        future: d.future,
+        today: d.iso === todayISO,
+        planned: d.plannedItems.length > 0,
+        level,
+      };
+    }),
+  };
+}
+
+/** The budget left over the days left in this period, today included; null for a past period or with no salary. */
+export function leftPerDay(r: DailySpend, now: Date): number | null {
+  if (!r.current || r.budget === null) return null;
+  const i = r.days.findIndex((d) => d.iso === isoOf(now));
+  if (i < 0) return null;
+  return Math.round(((r.budget - r.total) / (r.days.length - i)) * 100) / 100;
 }
