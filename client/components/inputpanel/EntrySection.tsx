@@ -6,7 +6,7 @@
 import type { Payday } from "../../lib/period";
 import { useState, useEffect, useMemo, useRef } from "react";
 import type { LocalFinancials, Currency, PaymentMethod, StoredCard, StoredTransaction, BudgetRuleKey } from "../../lib/localData";
-import { uid, todayISO, BUDGET_RULES, withRate, looksRecurring, buildQuickRecurring, quickRecurringStart, matchCategoryRule, roundMoney, moneyMaxFor, MONEY_MAX_USD, cardRef, edited, saveCard as storeCard, toUSDOn, lbpRateOf, ledgerCodes, liveRateFor, buildNewDebt, earlySalaryPatch, fmtDate } from "../../lib/localData";
+import { uid, todayISO, BUDGET_RULES, withRate, looksRecurring, buildQuickRecurring, quickRecurringStart, matchCategoryRule, roundMoney, moneyMaxFor, cardRef, edited, saveCard as storeCard, toUSDOn, lbpRateOf, ledgerCodes, liveRateFor, buildNewDebt, earlySalaryPatch, fmtDate } from "../../lib/localData";
 import type { Session } from "../../lib/auth";
 import type { computeDashboard } from "../../lib/computeDashboard";
 import type { periodNoun } from "../../lib/period";
@@ -16,7 +16,7 @@ import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY
 import { fmtCur } from "../screens/shared";
 import CategoryOptions from "../form/CategoryOptions";
 import RateAgeChip from "../RateAgeChip";
-import { looksLikeMistypedLbp, looksLikeMistypedIn, entryDescription } from "../../lib/entryGuards";
+import { looksLikeMistypedIn, entryDescription } from "../../lib/entryGuards";
 import { looksBorrowedOrPaidBack } from "../../lib/notIncome";
 import { borrowedForPick, NEW_DEBT } from "../../lib/borrowedFor";
 import type { LbpAbout } from "../LbpMistypeDialog";
@@ -72,6 +72,10 @@ export function useEntryForm(session: Session | undefined, financials: LocalFina
   const [txSplitMode, setTxSplitMode] = useState(false);
   const [txSplitUSD,  setTxSplitUSD]  = useState("");
   const [txSplitLBP,  setTxSplitLBP]  = useState("");
+  // 9-N phase 6: the split's two currencies. USD and LBP until a third currency exists; the two boxes keep
+  // their ids (tx-split-usd is the first leg, tx-split-lbp the second) whichever currencies they hold.
+  const [txSplitA,    setTxSplitA]    = useState<string>("USD");
+  const [txSplitB,    setTxSplitB]    = useState<string>("LBP");
   const [txPayMethod, setTxPayMethod] = useState<PaymentMethod>(remembered?.paymentMethod ?? "cash");
   const [txPayNote,   setTxPayNote]   = useState("");
   const [txAddToEF,   setTxAddToEF]   = useState(false);
@@ -91,7 +95,7 @@ export function useEntryForm(session: Session | undefined, financials: LocalFina
   const [txBorrowedFor, setTxBorrowedFor] = useState("");
   // Step E (session 69): "Keep as income" hides the gentle question until the form is cleared (an entry saved).
   const [txKeptAsIncome, setTxKeptAsIncome] = useState(false);
-  return { txKeptAsIncome, setTxKeptAsIncome, txBorrowedFor, setTxBorrowedFor, remembered, txAmt, setTxAmt, txBucket, setTxBucket, bucketTouched, setBucketTouched, txCategory, setTxCategory, txDesc, setTxDesc, txDate, setTxDate, txTripPick, setTxTripPick, txCurrency, setTxCurrency, txSplitMode, setTxSplitMode, txSplitUSD, setTxSplitUSD, txSplitLBP, setTxSplitLBP, txPayMethod, setTxPayMethod, txPayNote, setTxPayNote, txAddToEF, setTxAddToEF, txFromEF, setTxFromEF, txEfAmt, setTxEfAmt, txCardId, setTxCardId, showAddCard, setShowAddCard, newCardType, setNewCardType, newCardLast4, setNewCardLast4 };
+  return { txKeptAsIncome, setTxKeptAsIncome, txBorrowedFor, setTxBorrowedFor, remembered, txAmt, setTxAmt, txBucket, setTxBucket, bucketTouched, setBucketTouched, txCategory, setTxCategory, txDesc, setTxDesc, txDate, setTxDate, txTripPick, setTxTripPick, txCurrency, setTxCurrency, txSplitMode, setTxSplitMode, txSplitUSD, setTxSplitUSD, txSplitLBP, setTxSplitLBP, txSplitA, setTxSplitA, txSplitB, setTxSplitB, txPayMethod, setTxPayMethod, txPayNote, setTxPayNote, txAddToEF, setTxAddToEF, txFromEF, setTxFromEF, txEfAmt, setTxEfAmt, txCardId, setTxCardId, showAddCard, setShowAddCard, newCardType, setNewCardType, newCardLast4, setNewCardLast4 };
 }
 
 export default function EntrySection({ financials, dashData, session, update, lbpRate, cards, saveCard, showToast, setLbpConfirm, TX_BUCKETS, activeTx, noun, startDay, savOut, txTrip, looksLikeSalary, form }: {
@@ -114,12 +118,19 @@ export default function EntrySection({ financials, dashData, session, update, lb
   form: ReturnType<typeof useEntryForm>;
 }) {
   const T = useTheme();
-  const { txKeptAsIncome, setTxKeptAsIncome, txBorrowedFor, setTxBorrowedFor, txAmt, setTxAmt, txBucket, setTxBucket, setBucketTouched, txCategory, setTxCategory, txDesc, setTxDesc, txDate, setTxDate, setTxTripPick, txCurrency, setTxCurrency, txSplitMode, setTxSplitMode, txSplitUSD, setTxSplitUSD, txSplitLBP, setTxSplitLBP, txPayMethod, setTxPayMethod, txPayNote, setTxPayNote, txAddToEF, setTxAddToEF, txFromEF, setTxFromEF, txEfAmt, setTxEfAmt, txCardId, setTxCardId, showAddCard, setShowAddCard, newCardType, setNewCardType, newCardLast4, setNewCardLast4 } = form;
+  const { txKeptAsIncome, setTxKeptAsIncome, txBorrowedFor, setTxBorrowedFor, txAmt, setTxAmt, txBucket, setTxBucket, setBucketTouched, txCategory, setTxCategory, txDesc, setTxDesc, txDate, setTxDate, setTxTripPick, txCurrency, setTxCurrency, txSplitMode, setTxSplitMode, txSplitUSD, setTxSplitUSD, txSplitLBP, setTxSplitLBP, txSplitA, setTxSplitA, txSplitB, setTxSplitB, txPayMethod, setTxPayMethod, txPayNote, setTxPayNote, txAddToEF, setTxAddToEF, txFromEF, setTxFromEF, txEfAmt, setTxEfAmt, txCardId, setTxCardId, showAddCard, setShowAddCard, newCardType, setNewCardType, newCardLast4, setNewCardLast4 } = form;
 
   // TODO 139 (owner, session 69's follow-ups): "Money borrowed for", one value shown, described and saved. Only on a
   // Transfer that isn't split; a pick left from an earlier type, or whose debt left the list, isn't saved.
   const borrowed = useMemo(() => borrowedForPick(txBorrowedFor, financials.debts, financials.transactions), [txBorrowedFor, financials.debts, financials.transactions]);
   const loanPick = txBucket === "TRANSFER" && !txSplitMode ? borrowed.value : "";
+  // 9-N phase 6: the split's two currencies, each one of the person's and never the same.
+  const splitCodes = ledgerCodes(financials);
+  const manyCodes = splitCodes.length > 2;
+  const splitA = splitCodes.includes(txSplitA) ? txSplitA : "USD";
+  const splitB = splitCodes.includes(txSplitB) && txSplitB !== splitA ? txSplitB : splitCodes.find((c) => c !== splitA)!;
+  const splitMaxA = moneyMaxFor(splitA, lbpRate, financials.rates);
+  const splitMaxB = moneyMaxFor(splitB, lbpRate, financials.rates);
 
   // The question's buttons disappear with it: the focus goes to what the button filled in ("Money borrowed for"), or to
   // the description after "Keep as income" (TODO 143). Not to a text field on a touch screen, where the keyboard would
@@ -229,15 +240,18 @@ export default function EntrySection({ financials, dashData, session, update, lb
   // than a display hint.
   // Session 42 (owner): the lira leg gets the same "did you mean USD?" check
   // as a single lira entry (addTransaction). It skipped it before, by oversight.
+  // 9-N phase 6: any two of the person's currencies; each leg gets the mistyped question its currency asks
+  // (looksLikeMistypedIn: LBP exactly as before, dollars never), the second after the first.
   function addSplitTransaction() {
     const amtUSDLeg = parseAmount(txSplitUSD) ?? 0;
     const amtLBPLeg = parseAmount(txSplitLBP) ?? 0;
     if (!(amtUSDLeg > 0) || !(amtLBPLeg > 0) || !txBucket) return;
-    if (looksLikeMistypedLbp(amtLBPLeg, "LBP")) {
-      setLbpConfirm({ amount: amtLBPLeg, about: lbpAbout, proceed: commitSplitTransaction });
-      return;
-    }
-    commitSplitTransaction();
+    const asked = ([[amtUSDLeg, splitA], [amtLBPLeg, splitB]] as const).filter(([a, c]) => looksLikeMistypedIn(financials, a, c));
+    const ask = (i: number): void => {
+      if (i >= asked.length) { commitSplitTransaction(); return; }
+      setLbpConfirm({ amount: asked[i][0], about: lbpAbout, ...(asked[i][1] === "LBP" ? {} : { currency: asked[i][1] }), proceed: () => ask(i + 1) });
+    };
+    ask(0);
   }
 
   function commitSplitTransaction() {
@@ -257,16 +271,16 @@ export default function EntrySection({ financials, dashData, session, update, lb
       ...(cardId ? { cardId, cardLabel } : {}),
       ...(txTrip ? { tripId: txTrip } : {}),
     };
-    const legUSD: StoredTransaction = { id: uid(), amount: amtUSDLeg, currency: "USD", ...shared };
+    const legUSD: StoredTransaction = { id: uid(), amount: amtUSDLeg, currency: splitA as Currency, ...shared, ...withRate(splitA as Currency, lbpRateOf(financials)) };
     const legLBP: StoredTransaction = {
-      id: uid(), amount: amtLBPLeg, currency: "LBP", ...shared,
-      ...withRate("LBP", lbpRateOf(financials)),
+      id: uid(), amount: amtLBPLeg, currency: splitB as Currency, ...shared,
+      ...withRate(splitB as Currency, lbpRateOf(financials)),
     };
     update({ transactions: [legUSD, legLBP, ...financials.transactions], ...(withNewCard ? { cards: withNewCard } : {}) });
     setTxSplitUSD(""); setTxSplitLBP(""); setTxSplitMode(false); setTxDesc(""); setTxPayNote(""); setTxCategory(""); setTxTripPick(null); setTxKeptAsIncome(false);
     afterSaveType();
     rememberEntry(session?.userId, { currency: txCurrency, paymentMethod: txPayMethod, cardId });
-    showToast(`Logged ${description}, ${fmtCur(amtUSDLeg, "USD")} + ${fmtCur(amtLBPLeg, "LBP")}.`); // U4 (session 33)
+    showToast(`Logged ${description}, ${fmtCur(amtUSDLeg, splitA)} + ${fmtCur(amtLBPLeg, splitB)}.`); // U4 (session 33)
   }
 
   /** Quick-add a Recurring item from a transaction that looksRecurring flagged — monthly, editable further in the Recurring screen. Past transactions are left untouched; this only affects future months. Session 62 (TODO 117): it starts one month after the latest payment of that bill, this entry's date included (the entry is logged right after), so this period is never asked for again. */
@@ -299,12 +313,14 @@ export default function EntrySection({ financials, dashData, session, update, lb
         <>
           <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <Label htmlFor="tx-split-usd">Amount (USD)</Label>
-              <MoneyInput id="tx-split-usd" value={txSplitUSD} onChange={setTxSplitUSD} placeholder="0" max={MONEY_MAX_USD} />
+              <Label htmlFor="tx-split-usd">Amount ({splitA})</Label>
+              <MoneyInput id="tx-split-usd" value={txSplitUSD} onChange={setTxSplitUSD} placeholder="0" max={splitMaxA} />
+              {manyCodes && <div className="mt-1"><CurrencyToggle value={splitA as Currency} onChange={setTxSplitA} codes={splitCodes.filter((c) => c !== splitB)} /></div>}
             </div>
             <div>
-              <Label htmlFor="tx-split-lbp">Amount (LBP)</Label>
-              <MoneyInput id="tx-split-lbp" value={txSplitLBP} onChange={setTxSplitLBP} placeholder="0" max={moneyMaxFor("LBP", lbpRate)} />
+              <Label htmlFor="tx-split-lbp">Amount ({splitB})</Label>
+              <MoneyInput id="tx-split-lbp" value={txSplitLBP} onChange={setTxSplitLBP} placeholder="0" max={splitMaxB} />
+              {manyCodes && <div className="mt-1"><CurrencyToggle value={splitB as Currency} onChange={setTxSplitB} codes={splitCodes.filter((c) => c !== splitA)} /></div>}
             </div>
           </div>
           <div>
@@ -324,7 +340,9 @@ export default function EntrySection({ financials, dashData, session, update, lb
         className="text-[11px] font-medium transition-opacity"
         style={{ color: txSplitMode ? T.jade : T.mute }}
       >
-        {txSplitMode ? "✓ Split across USD and LBP" : "Split across USD and LBP?"}
+        {manyCodes
+          ? (txSplitMode ? "✓ Split across two currencies" : "Split across two currencies?")
+          : (txSplitMode ? "✓ Split across USD and LBP" : "Split across USD and LBP?")}
       </button>
 
       <div>
@@ -752,7 +770,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
         color={T.jade}
         disabled={!txBucket || (txSplitMode ? !((parseAmount(txSplitUSD) ?? 0) > 0 && (parseAmount(txSplitLBP) ?? 0) > 0) : !((parseAmount(txAmt) ?? 0) > 0))
           // TODO 152, PR C (M9): off while a box is past its limit, until it's left and cut.
-          || (txSplitMode ? overLimit(txSplitUSD, MONEY_MAX_USD) || overLimit(txSplitLBP, moneyMaxFor("LBP", lbpRate)) : overLimit(txAmt, moneyMaxFor(txCurrency, lbpRate, financials.rates)))
+          || (txSplitMode ? overLimit(txSplitUSD, splitMaxA) || overLimit(txSplitLBP, splitMaxB) : overLimit(txAmt, moneyMaxFor(txCurrency, lbpRate, financials.rates)))
           || ((txAddToEF || txFromEF) && overLimit(txEfAmt, moneyMaxFor(txCurrency, lbpRate, financials.rates)))}
       >
         + Add entry
