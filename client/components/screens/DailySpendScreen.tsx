@@ -92,8 +92,7 @@ export default function DailySpendScreen({ financials, onChange }: { financials:
             );
             const style = {
               background: shade(c.level),
-              border: `${c.today || c.iso === selectedISO ? 2 : 1}px solid ${c.iso === selectedISO ? T.text : c.today ? T.brass : T.line}`,
-              opacity: c.future ? 0.5 : 1,
+              border: `${c.today || c.iso === selectedISO ? 2 : 1}px ${c.future ? "dashed" : "solid"} ${c.iso === selectedISO ? T.text : c.today ? T.brass : T.line}`,
             };
             const label = `${dayLabel(dateOf(c.iso))}, ${money(c.amount ?? 0)}${c.planned ? `, ${DAILY_TEXT.plannedNote}` : ""}`;
             return (
