@@ -210,7 +210,10 @@ function payloadSnapshot() {
   const goalAchievements = dash.goals.map(({ achieved, achievedOn }) => ({ achieved, achievedOn }));
   const goalStoredIds = dash.goals.map((g) => g.storedId);
   const goals = dash.goals.map(({ achieved: _a, achievedOn: _o, storedId: _s, ...g }) => g);
-  return { periodLabel, goalAchievements, goalStoredIds, serialisable: { ...rest, goals, anchor: dash.anchor.toISOString() } };
+  // Net worth breakdown (owner, 2026-12-12): netWorth.breakdown is ADDED, held out the same way; asserted below that its
+  // figures add up to the card's two totals, which stay in the snapshot.
+  const { breakdown: netWorthBreakdown, ...netWorth } = dash.netWorth;
+  return { periodLabel, goalAchievements, goalStoredIds, netWorthBreakdown, netWorthTotals: { assets: dash.netWorth.assets, liabilities: dash.netWorth.liabilities }, serialisable: { ...rest, goals, netWorth, anchor: dash.anchor.toISOString() } };
 }
 
 describe("period primitive — zero-diff gate", () => {
@@ -222,7 +225,7 @@ describe("period primitive — zero-diff gate", () => {
 
   for (const zone of BASELINE_ZONES) {
     it.runIf(ZONE === zone)(`the entire computeDashboard payload is unchanged [${zone}]`, () => {
-      const { periodLabel, goalAchievements, goalStoredIds, serialisable } = payloadSnapshot();
+      const { periodLabel, goalAchievements, goalStoredIds, netWorthBreakdown, netWorthTotals, serialisable } = payloadSnapshot();
       expect(serialisable).toMatchSnapshot();
       // At startDay 1 the label must still read as a plain month, or the
       // hold-out above would be hiding a real change to existing behaviour.
@@ -231,6 +234,8 @@ describe("period primitive — zero-diff gate", () => {
       // percents are unchanged in the snapshot and neither is achieved.
       expect(goalAchievements).toEqual([{ achieved: false, achievedOn: null }, { achieved: false, achievedOn: null }]);
       expect(goalStoredIds).toEqual(["g1", "g2"]);
+      expect(netWorthBreakdown.assets.reduce((t, i) => t + i.shown, 0)).toBe(netWorthTotals.assets);
+      expect(netWorthBreakdown.liabilities.reduce((t, i) => t + i.shown, 0)).toBe(netWorthTotals.liabilities);
     });
   }
 
