@@ -7,7 +7,7 @@ import { looksLikeMistypedLbp } from "../../lib/entryGuards";
 import LbpMistypeDialog from "../LbpMistypeDialog";
 import type { computeDashboard } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
-import { SERIF, money, fmtCur } from "./shared";
+import { SERIF, money, fmtCur, currencySign } from "./shared";
 import { PaymentMethodPicker, Label, DateFieldDMY, MoneyInput } from "../form/Primitives";
 import FutureDateNote from "../form/FutureDateNote";
 import { paydayToday, currentCycleKey, isInCycle, periodNoun } from "../../lib/period";
@@ -413,8 +413,8 @@ export default function GoalsScreen({
                               <MoneyInput
                                 value={payAmt}
                                 onChange={setPayAmt}
-                                placeholder={`Custom amount (${g.currency === "LBP" ? "L£" : "$"})`}
-                                max={moneyMaxFor(g.currency, lbpRate)}
+                                placeholder={`Custom amount (${currencySign(g.currency)})`}
+                                max={moneyMaxFor(g.currency, lbpRate, financials.rates)}
                                 style={{ background: T.ink, fontVariantNumeric: "tabular-nums" }}
                               />
                             </div>

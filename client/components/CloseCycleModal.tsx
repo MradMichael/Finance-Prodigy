@@ -6,7 +6,7 @@ import { toUSD, moneyMaxFor, type Currency, type TrackedBalance, type PeriodClos
 import { currencyMeta } from "../lib/currencyBook";
 import { useTheme } from "../contexts/ThemeContext";
 import { MoneyInput, Label, FocusInput } from "./form/Primitives";
-import { fmtCur } from "./screens/shared";
+import { fmtCur, currencySign } from "./screens/shared";
 import { parseAmount, overLimit } from "../lib/amount";
 import { fixFirstSentence } from "../lib/missingEntries";
 import { NotCountedLine } from "./MissingLines";
@@ -348,7 +348,7 @@ export default function CloseCycleModal({
                   <span className="text-[10px]" style={{ color: T.mute }}>on record {fmtCur(r.expected, r.currency)}</span>
                 </div>
                 <Label htmlFor={`close-adj-${r.key}`}>
-                  {r.hint} ({r.currency === "LBP" ? "L£" : "$"})
+                  {r.hint} ({currencySign(r.currency)})
                 </Label>
                 <MoneyInput
                   id={`close-adj-${r.key}`}

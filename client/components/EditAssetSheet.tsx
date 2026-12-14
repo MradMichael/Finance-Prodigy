@@ -5,6 +5,7 @@ import { useDialogFocus } from "./useDialogFocus";
 import { useDismiss } from "./useDismiss";
 import type { LocalFinancials, StoredAsset } from "../lib/localData";
 import { moneyMaxFor, edited, lbpRateOf } from "../lib/localData";
+import { currencySign } from "./screens/shared";
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput } from "./form/Primitives";
 import { parseAmount, overLimit, isMissing } from "../lib/amount";
@@ -41,8 +42,8 @@ export default function EditAssetSheet({
   const [nameInput, setNameInput] = useState<string | null>(null);
   const [valueInput, setValueInput] = useState<string | null>(null);
   const shownValue = isMissing(asset.value) ? "" : String(asset.value);
-  const max = moneyMaxFor(asset.currency, lbpRateOf(financials));
-  const sign = asset.currency === "LBP" ? "L£" : "$";
+  const max = moneyMaxFor(asset.currency, lbpRateOf(financials), financials.rates);
+  const sign = currencySign(asset.currency);
 
   function save() {
     const name = (nameInput ?? asset.name).trim();

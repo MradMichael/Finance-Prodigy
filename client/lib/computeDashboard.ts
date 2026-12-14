@@ -532,17 +532,28 @@ export function toDebtInputs(debts: StoredDebt[], lbpRate: number, transactions:
  * figure (`actualBalance ?? startingBalance`), so spending since the check-in
  * didn't reduce "cash & assets".
  */
-export function computeHoldingsByCurrency(data: LocalFinancials, lbpRate: number): { usdAssets: number; lbpAssets: number; holdingsTotalUSD: number } {
+export function computeHoldingsByCurrency(data: LocalFinancials, lbpRate: number): { usdAssets: number; lbpAssets: number; others: { code: string; native: number; usd: number }[]; holdingsTotalUSD: number } {
   // TODO 152, PR B: a tracked balance with no starting figure is left out (its figure would be its spending alone).
   const trackedNative = (b: TrackedBalance) => (isMissing(b.startingBalance) ? 0 : trackedBalanceNowOf(b, data).native);
-  const usdAssets = data.assets.filter((a) => a.currency === "USD").reduce((s, a) => s + orZero(a.value), 0)
-    + data.trackedBalances.filter((b) => b.currency === "USD").reduce((s, b) => s + trackedNative(b), 0)
-    + data.goals.filter((g) => g.currency === "USD").reduce((s, g) => s + goalProgress(g, data), 0);
-  const lbpAssets = data.assets.filter((a) => a.currency === "LBP").reduce((s, a) => s + orZero(a.value), 0)
-    + data.trackedBalances.filter((b) => b.currency === "LBP").reduce((s, b) => s + trackedNative(b), 0)
-    + data.goals.filter((g) => g.currency === "LBP").reduce((s, g) => s + goalProgress(g, data), 0);
-  const holdingsTotalUSD = toUSDShared(usdAssets, "USD", lbpRate) + toUSDShared(lbpAssets, "LBP", lbpRate);
-  return { usdAssets, lbpAssets, holdingsTotalUSD };
+  const heldIn = (code: string) => data.assets.filter((a) => a.currency === code).reduce((s, a) => s + orZero(a.value), 0)
+    + data.trackedBalances.filter((b) => b.currency === code).reduce((s, b) => s + trackedNative(b), 0)
+    + data.goals.filter((g) => g.currency === code).reduce((s, g) => s + goalProgress(g, data), 0);
+  const usdAssets = heldIn("USD");
+  const lbpAssets = heldIn("LBP");
+  // 9-N phase 4a: each other currency held, in its own units and in dollars at today's rate, in the order first met.
+  // One with no rate is left out (never priced at 89,500 or one-for-one), as net worth leaves it out.
+  const codes: string[] = [];
+  for (const c of [...data.assets, ...data.trackedBalances, ...data.goals].map((x) => x.currency ?? "USD")) {
+    if (c !== "USD" && c !== "LBP" && !codes.includes(c)) codes.push(c);
+  }
+  const others = codes.flatMap((code) => {
+    const live = liveRateFor({ lbpRate, rates: data.rates }, code);
+    if (live === null) return [];
+    const native = heldIn(code);
+    return [{ code, native, usd: native / live }];
+  });
+  const holdingsTotalUSD = toUSDShared(usdAssets, "USD", lbpRate) + toUSDShared(lbpAssets, "LBP", lbpRate) + others.reduce((s, o) => s + o.usd, 0);
+  return { usdAssets, lbpAssets, others, holdingsTotalUSD };
 }
 
 export function computeDashboard(input: LocalFinancials): DashboardPayload {

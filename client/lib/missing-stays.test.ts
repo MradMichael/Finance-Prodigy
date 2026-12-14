@@ -261,5 +261,5 @@ it("sums take nothing for a missing figure, as before #36", () => {
   expect(x.netWorth.total).toBe(100); // the goal's opening 100
   expect(x.debt.totalBalance).toBe(0);
   expect(toDebtInputs(d.debts, 89_500, d.transactions, d)).toEqual([]);
-  expect(computeHoldingsByCurrency(d, 89_500)).toEqual({ usdAssets: 100, lbpAssets: 0, holdingsTotalUSD: 100 });
+  expect(computeHoldingsByCurrency(d, 89_500)).toEqual({ usdAssets: 100, lbpAssets: 0, others: [], holdingsTotalUSD: 100 }); // 9-N phase 4a: no other currencies held
 });
