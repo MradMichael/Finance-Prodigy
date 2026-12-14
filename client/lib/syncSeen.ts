@@ -29,6 +29,8 @@ export const SEEN_KINDS = [
   "trackedBalances",
   // Session 62: the bill hints set aside ("Not a bill"), the whole list as one record, keyed "list".
   "billHintsSetAside",
+  // Plan D: the planned categories, the whole list as one record, keyed "list", like the bill hints.
+  "plannedCategories",
 ] as const;
 export type SeenKind = (typeof SEEN_KINDS)[number];
 
@@ -109,6 +111,7 @@ export function keyedRecords(d: LocalFinancials, kind: SeenKind): Map<string, un
     case "netWorthHistory": return byYm(d.netWorthHistory);
     case "transactions": return new Map((d.transactions ?? []).map((t) => [t.id, transactionContent(t) as unknown]));
     case "billHintsSetAside": return new Map([["list", [...new Set(d.billHintsSetAside ?? [])].sort() as unknown]]);
+    case "plannedCategories": return new Map([["list", [...new Set(d.plannedCategories ?? [])].sort() as unknown]]);
   }
 }
 

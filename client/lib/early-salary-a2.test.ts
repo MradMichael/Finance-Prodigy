@@ -156,10 +156,10 @@ describe("A2: storage and sync", () => {
   });
 
   it("schema 14: a copy at 13 moves on (to 15, the currency list) with nothing of A2's changed", () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(15); // 9-N phase 1 took v15 (the currency list)
+    expect(CURRENT_SCHEMA_VERSION).toBe(16); // 9-N phase 1 took v15 (the currency list); plan D's v16 (the planned categories)
     const v13 = { ...data(), schemaVersion: 13 };
     const out = migrateFinancials(v13);
-    expect(out.schemaVersion).toBe(15); // 9-N phase 1 took v15 (the currency list)
+    expect(out.schemaVersion).toBe(16); // 9-N phase 1 took v15 (the currency list); plan D's v16 (the planned categories)
     expect(out.paydayLog).toEqual(v13.paydayLog);
     expect(out.salaryArrivals).toBeUndefined();
   });

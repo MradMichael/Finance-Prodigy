@@ -99,7 +99,7 @@ describe("1. v4 -> v5: the record arrives empty", () => {
     // v6 (SYNC-1 step 2), v7 (plan H 5a) and v8 (foreign cash, model 2) now run
     // after v5, so a v4 record ends at 8. The v5 step this test is about still
     // ran: periodCloses below.
-    expect(out.schemaVersion).toBe(15); // the chain runs to plan J's v9, then DI-01's v10 (session 30) and E3's v11 and the clearing's v12 (2026-12-07) (session 22); the payday log's v13 (TODO 171, 2026-12-11); the early salary's v14 (TODO 171, A2); the currency list's v15 (9-N phase 1)
+    expect(out.schemaVersion).toBe(16); // the chain runs to plan J's v9, then DI-01's v10 (session 30) and E3's v11 and the clearing's v12 (2026-12-07) (session 22); the payday log's v13 (TODO 171, 2026-12-11); the early salary's v14 (TODO 171, A2); the currency list's v15 (9-N phase 1); plan D's v16 (the planned categories)
     expect(out.periodCloses).toEqual([]);
   });
 
@@ -126,7 +126,7 @@ describe("1. v4 -> v5: the record arrives empty", () => {
     const v1 = { ...DEFAULT_DATA, schemaVersion: 1, periodCloses: undefined } as unknown as LocalFinancials;
     const out = migrateFinancials(v1);
     // 8 since model 2 added the v7 -> v8 step (7 since plan H 5a, 6 since SYNC-1 step 2): still every step walked.
-    expect(out.schemaVersion).toBe(15); // the chain runs to plan J's v9, then DI-01's v10 (session 30) and E3's v11 and the clearing's v12 (2026-12-07) (session 22); the payday log's v13 (TODO 171, 2026-12-11); the early salary's v14 (TODO 171, A2); the currency list's v15 (9-N phase 1)
+    expect(out.schemaVersion).toBe(16); // the chain runs to plan J's v9, then DI-01's v10 (session 30) and E3's v11 and the clearing's v12 (2026-12-07) (session 22); the payday log's v13 (TODO 171, 2026-12-11); the early salary's v14 (TODO 171, A2); the currency list's v15 (9-N phase 1); plan D's v16 (the planned categories)
     expect(out.periodCloses).toEqual([]);
   });
 });

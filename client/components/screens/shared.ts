@@ -13,7 +13,7 @@ import { currencyMeta } from "../../lib/currencyBook";
 // believes it's online -- is "unreachable", "Couldn't reach backup".
 export type SyncStatus = "idle" | "syncing" | "synced" | "offline" | "unreachable" | "conflict";
 
-export type Screen = "overview" | "budget" | "setup" | "finances" | "transactions" | "categories" | "goals" | "debts" | "recurring" | "projections" | "journey" | "currency" | "trips" | "balancecheck" | "wishlist" | "statistics" | "report";
+export type Screen = "overview" | "budget" | "setup" | "finances" | "transactions" | "categories" | "goals" | "debts" | "recurring" | "projections" | "journey" | "currency" | "trips" | "balancecheck" | "wishlist" | "statistics" | "report" | "daily";
 
 export const NAV: { key: Screen; label: string; icon: string }[] = [
   { key: "overview",     label: "Overview",     icon: "◉" },
@@ -27,6 +27,7 @@ export const NAV: { key: Screen; label: string; icon: string }[] = [
   { key: "debts",        label: "Debts",        icon: "⌁" },
   { key: "recurring",    label: "Recurring",    icon: "↻" },
   { key: "projections",  label: "Projections",  icon: "↗" },
+  { key: "daily",        label: "Day by day",   icon: "▮" }, // plan D (approved 2026-12-11): label drafted, waiting for the owner
   { key: "statistics",   label: "Statistics",   icon: "▤" },
   { key: "report",       label: "Monthly report", icon: "▥" }, // F4 (session 56, held): title approved
   { key: "journey",      label: "Journey",      icon: "✦" },
