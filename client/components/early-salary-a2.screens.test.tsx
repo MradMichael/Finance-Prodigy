@@ -1,5 +1,5 @@
 // TODO 171, A, PR 3 (A2; built on the reading approved 2026-12-12): where the early salary is said and undone.
-// - The entry form: an Income entry that looks like the salary, dated 1 to 7 days before payday, with "Salary paid
+// - The entry form: an Income entry that looks like the salary, dated 1 to 14 days before payday, with "Salary paid
 //   into" set, offers "My salary came early": it records the day for the period the salary starts and saves no entry
 //   (the salary is never an entry: saving it as Income counts it twice).
 // - Setup, under "Salary paid into": the early salary that's counted, with "Not early" to take it off.
@@ -39,7 +39,7 @@ function panel(d: LocalFinancials) {
 const typeAmount = (v: string) => fireEvent.change(document.getElementById("tx-amount") as HTMLInputElement, { target: { value: v } });
 
 describe("A2: the entry form", () => {
-  it("offers it for a salary-like Income entry 1 to 7 days before payday, and saves the day, not an entry", () => {
+  it("offers it for a salary-like Income entry 1 to 14 days before payday, and saves the day, not an entry", () => {
     const { onChange } = panel(base());
     typeAmount("3200");
     fireEvent.click(screen.getByRole("button", { name: EARLY }));
@@ -55,8 +55,15 @@ describe("A2: the entry form", () => {
     expect(screen.queryByRole("button", { name: EARLY })).toBeNull();
   });
 
-  it("isn't offered more than 7 days before payday", () => {
-    vi.setSystemTime(new Date(2026, 11, 15, 12, 0));
+  it("is offered 11 days before payday (the owner's case, 2026-12-14)", () => {
+    vi.setSystemTime(new Date(2026, 11, 16, 12, 0));
+    panel(base());
+    typeAmount("3200");
+    expect(screen.getByRole("button", { name: EARLY })).toBeTruthy();
+  });
+
+  it("isn't offered more than 14 days before payday", () => {
+    vi.setSystemTime(new Date(2026, 11, 12, 12, 0));
     panel(base());
     typeAmount("3200");
     expect(screen.queryByRole("button", { name: EARLY })).toBeNull();

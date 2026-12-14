@@ -1,11 +1,11 @@
-// TODO 171, A, PR 3 (A2; owner, 2026-12-11; built on the reading approved 2026-12-12): a salary that arrives up to
-// 7 days before payday counts in the period it starts. The salary is never an entry: Setup's income counts for each
+// TODO 171, A, PR 3 (A2; owner, 2026-12-11; built on the reading approved 2026-12-12; window widened to 14 days by
+// the owner on 2026-12-14): a salary that arrives up to 14 days before payday counts in the period it starts. The salary is never an entry: Setup's income counts for each
 // period by its key (incomeForCycle), and "Salary paid into" adds it to that balance on payday (salaryCreditUSD).
 // A2 records the day it really came, for the period it belongs to. Its income stays that period's; only the day the
 // balance receives it moves to the day it came, and it isn't credited again on payday. Period dates don't move, and
 // spending in the early days stays in the period it falls in.
 // Perturbations (each turns a test here red): crediting the old period's income; crediting on both days; accepting
-// 8 days early; ignoring the balance's baseline day for an early salary.
+// 15 days early; ignoring the balance's baseline day for an early salary.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   DEFAULT_DATA, CURRENT_SCHEMA_VERSION, migrateFinancials, PAYDAY_LOG_FROM_START, SALARY_EARLY_MAX_DAYS,
@@ -39,15 +39,16 @@ describe("A2: the day the salary reaches its balance", () => {
     expect(salaryDayFor(data(), DEC)).toBe("2026-12-27");
   });
 
-  it("an early salary 1 to 7 days before payday is credited the day it came", () => {
+  it("an early salary 1 to 14 days before payday is credited the day it came", () => {
     expect(salaryDayFor(early("2026-12-22"), DEC)).toBe("2026-12-22");
-    expect(salaryDayFor(early("2026-12-20"), DEC)).toBe("2026-12-20"); // 7 days: the limit
+    expect(salaryDayFor(early("2026-12-19"), DEC)).toBe("2026-12-19"); // 8 days
+    expect(salaryDayFor(early("2026-12-13"), DEC)).toBe("2026-12-13"); // 14 days: the limit
     expect(salaryDayFor(early("2026-12-26"), DEC)).toBe("2026-12-26"); // 1 day
-    expect(SALARY_EARLY_MAX_DAYS).toBe(7);
+    expect(SALARY_EARLY_MAX_DAYS).toBe(14);
   });
 
-  it("8 days early, on payday or after it isn't early: payday stands", () => {
-    expect(salaryDayFor(early("2026-12-19"), DEC)).toBe("2026-12-27");
+  it("15 days early, on payday or after it isn't early: payday stands", () => {
+    expect(salaryDayFor(early("2026-12-12"), DEC)).toBe("2026-12-27");
     expect(salaryDayFor(early("2026-12-27"), DEC)).toBe("2026-12-27");
     expect(salaryDayFor(early("2026-12-29"), DEC)).toBe("2026-12-27");
   });
@@ -122,8 +123,9 @@ describe("A2: saying it came early", () => {
     ]);
   });
 
-  it("isn't offered for a day more than 7 days before payday, on payday, or after it", () => {
-    expect(earlySalaryPatch(data(), "2026-12-19")).toBeNull();
+  it("isn't offered for a day more than 14 days before payday, on payday, or after it", () => {
+    expect(earlySalaryPatch(data(), "2026-12-12")).toBeNull();
+    expect(earlySalaryPatch(data(), "2026-12-13")!.salaryArrivals).toEqual([{ key: DEC, day: "2026-12-13" }]);
     expect(earlySalaryPatch(data(), "2026-12-27")).toBeNull();
     expect(earlySalaryPatch(data(), "2026-12-05")).toBeNull();
   });
@@ -145,7 +147,19 @@ describe("A2: saying it came early", () => {
 
   it("after payday, the period it started is current, and it's still read back for an undo", () => {
     expect(earlySalaryFor(early("2026-12-22"), new Date(2026, 11, 28, 12))).toEqual({ key: DEC, day: "2026-12-22" });
+    expect(earlySalaryFor(early("2026-12-22"), new Date(2027, 0, 2, 12))).toEqual({ key: DEC, day: "2026-12-22" });
     expect(earlySalaryFor(early("2026-12-22"), new Date(2027, 0, 5, 12))).toBeNull(); // past its first week
+  });
+
+  it("the owner's case (2026-12-14): payday moved from 27 to 26, salary on 15 Dec, 11 days early", () => {
+    const d = data({ paydayLog: [{ fromKey: PAYDAY_LOG_FROM_START, day: 27 }, { fromKey: DEC, day: 26 }], cycleStartDay: 26 });
+    const patch = earlySalaryPatch(d, "2026-12-15")!;
+    expect(patch.salaryArrivals).toEqual([{ key: DEC, day: "2026-12-15" }]);
+    const withIt = { ...d, ...patch } as LocalFinancials;
+    expect(salaryDayFor(withIt, DEC)).toBe("2026-12-15");
+    // The period before still opened on the 27th, and its salary is still credited then.
+    expect(salaryDayFor(withIt, asCycleKey("2026-11"))).toBe("2026-11-27");
+    expect(earlySalaryFor(withIt, new Date(2026, 11, 15, 12))).toEqual({ key: DEC, day: "2026-12-15" });
   });
 });
 

@@ -382,7 +382,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
             This looks like your salary, which Setup already counts. Saving it as Income counts it twice.
           </p>
         )}
-        {/* TODO 171, A, PR 3 (A2; wording drafted for the owner's word): a salary that came 1 to 7 days before payday.
+        {/* TODO 171, A, PR 3 (A2; wording drafted for the owner's word): a salary that came 1 to SALARY_EARLY_MAX_DAYS days before payday.
             Records the day for the period it starts (earlySalaryPatch); no entry is saved, so it isn't counted twice. */}
         {txBucket === "INCOME" && looksLikeSalary && financials.salaryIntoBalanceId && earlySalaryPatch(financials, txDate) && (
           <div className="mt-1.5 px-1 space-y-1.5">
