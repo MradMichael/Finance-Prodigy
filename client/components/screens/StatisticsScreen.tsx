@@ -6,7 +6,7 @@ import { periodTotals, type computeDashboard } from "../../lib/computeDashboard"
 import { useTheme } from "../../contexts/ThemeContext";
 import { useScrollFocus } from "../useScrollFocus";
 import { SERIF, NUMS, money } from "./shared";
-import { paydayToday,currentCycleKey, cycleKeyMinus, cycleBounds, cycleLabel, ymKeyToCycleKey, periodNoun } from "../../lib/period";
+import { paydayToday,currentCycleKey, periodBefore, cycleBounds, cycleLabel, ymKeyToCycleKey, periodNoun } from "../../lib/period";
 import { calendarDayOf } from "../../lib/calendarDay";
 import { usualMonth, usualSentence, USUAL_TEXT } from "../../lib/usualMonth";
 import { isMissing } from "../../lib/amount";
@@ -52,7 +52,7 @@ export default function StatisticsScreen({
   // recurring blended in (matching how every other screen treats "this
   // month's real numbers"). ──
   const thisYm = currentCycleKey(now, startDay);
-  const lastYm = cycleKeyMinus(thisYm, 1);
+  const lastYm = periodBefore(thisYm, startDay);
   // The previous cycle's OWN first day, not the 1st of the previous calendar
   // month. periodTotals uses this as the recurring as-of, and under a 27th
   // payday "1 Aug" is not inside the cycle that began 27 Aug at all.
@@ -227,7 +227,7 @@ export default function StatisticsScreen({
             </>
           )}
           {/* This period and the three before it. */}
-          <NotCountedLine names={cyclesEntriesLeftOut(financials, [0, 1, 2, 3].map((i) => cycleKeyMinus(thisYm, i)), startDay)} className="text-xs mt-3" />
+          <NotCountedLine names={cyclesEntriesLeftOut(financials, [0, 1, 2, 3].map((i) => periodBefore(thisYm, startDay, i)), startDay)} className="text-xs mt-3" />
         </section>
 
         {/* Planned payments timeline */}

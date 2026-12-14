@@ -11,7 +11,7 @@ import { fmtForeign } from "../../lib/foreignCash";
 import { MISSING_EDIT } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
 import { leftOutAmong } from "../../lib/missingEntries";
-import {currentCycleKey, cycleKeyForISO, cycleLabel, cycleBounds, cycleKeyMinus, isInCycle, asCycleKey, type CycleKey } from "../../lib/period";
+import {currentCycleKey, cycleKeyForISO, cycleLabel, cycleBounds, periodBefore, isInCycle, asCycleKey, type CycleKey } from "../../lib/period";
 import type { Payday } from "../../lib/period";
 
 type TrendPeriod = "monthly" | "quarterly" | "yearly";
@@ -150,7 +150,7 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
     // 1st, because the 1st is before the payday -- the same defect fixed in
     // computeDashboard's three month-walks this phase.
     for (let i = 0; i < 24; i++) {
-      const mo = cycleKeyMinus(currentYm, i);
+      const mo = periodBefore(currentYm, startDay, i);
       const asOf = mo === currentYm ? new Date() : cycleBounds(mo, startDay).start;
       if (recurring.some((r) => toUSD(historizedRecurringContribution(r, mo, asOf, startDay), r.currency) > 0)) recurActiveMonths.push(mo);
     }

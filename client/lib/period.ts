@@ -127,10 +127,48 @@ const nextKey = (key: string): string => {
   const [y, m] = key.split("-").map(Number);
   return m === 12 ? `${y + 1}-01` : `${y}-${pad(m + 1)}`;
 };
+const prevKey = (key: string): string => {
+  const [y, m] = key.split("-").map(Number);
+  return m === 1 ? `${y - 1}-12` : `${y}-${pad(m - 1)}`;
+};
+
+/**
+ * TODO 171, A, PR 2 follow-up (owner, 2026-12-14): a month whose day in force is 0 starts no period. It's written when
+ * a new payday has already passed this month: the current period runs on to the new payday, and its days belong to it.
+ */
+function skipped(payday: Payday, key: string): boolean {
+  return typeof payday !== "number" && paydayFor(payday, key) === 0;
+}
+/** The month key of the next period that starts after `key`'s, passing over months that start none. */
+function nextPeriodKey(key: string, payday: Payday): string {
+  let k = nextKey(key);
+  for (let i = 0; i < 1200 && skipped(payday, k); i++) k = nextKey(k);
+  return k;
+}
+/** The month key of the last period that starts before `key`'s, passing over months that start none. */
+function prevPeriodKey(key: string, payday: Payday): string {
+  let k = prevKey(key);
+  for (let i = 0; i < 1200 && skipped(payday, k); i++) k = prevKey(k);
+  return k;
+}
+
+/** `n` periods before `key` (n = 1 is the one just before), passing over months a payday change skipped. */
+export function periodBefore(key: CycleKey, payday: Payday, n = 1): CycleKey {
+  let k: string = key;
+  for (let i = 0; i < n; i++) k = prevPeriodKey(k, payday);
+  return k as CycleKey;
+}
+
+/** The period just after `key`, passing over months a payday change skipped. */
+export function periodAfter(key: CycleKey, payday: Payday): CycleKey {
+  return nextPeriodKey(key, payday) as CycleKey;
+}
 
 /** This period is a plain calendar month: it starts on the 1st, and so does the next. */
 function isCalendarMonth(key: string, payday: Payday): boolean {
-  return paydayFor(payday, key) <= 1 && paydayFor(payday, nextKey(key)) <= 1;
+  // PR 2 follow-up: a month that starts no period (day 0) is no calendar month, nor is the period before it.
+  const next = nextKey(key);
+  return !skipped(payday, key) && !skipped(payday, next) && paydayFor(payday, key) <= 1 && paydayFor(payday, next) <= 1;
 }
 
 /**
@@ -147,11 +185,11 @@ export function cycleKeyForDate(d: Date, payday: Payday): CycleKey {
   // TODO 171: the day in force for the period keyed by the date's own month. A date before that period's start belongs
   // to the period before, which ends exactly where this one starts (cycleBounds), whatever day it began on.
   const startDay = oneDay(payday) ?? paydayFor(payday, own);
-  if (startDay <= 1 || d.getDate() >= effectiveStartDay(y, m, startDay)) {
+  // PR 2 follow-up: a month that starts no period (day 0) belongs wholly to the period before it.
+  if (!skipped(payday, own) && (startDay <= 1 || d.getDate() >= effectiveStartDay(y, m, startDay))) {
     return own as CycleKey;
   }
-  const prev = new Date(y, m - 1, 1);
-  return `${prev.getFullYear()}-${pad(prev.getMonth() + 1)}` as CycleKey;
+  return prevPeriodKey(own, payday) as CycleKey;
 }
 
 /** The cycle an ISO `YYYY-MM-DD` string belongs to. */
@@ -187,11 +225,11 @@ export function cycleBounds(key: CycleKey, payday: Payday): { start: Date; end: 
   const mi = m - 1;
   // TODO 171: each end is the next period's start, under the day in force for it, so periods never overlap or gap.
   const single = oneDay(payday);
-  const start = new Date(y, mi, effectiveStartDay(y, mi, single ?? paydayFor(payday, key)));
-  const nextMi = mi + 1;
-  const nextY = y + Math.floor(nextMi / 12);
-  const nextM = ((nextMi % 12) + 12) % 12;
-  const end = new Date(nextY, nextM, effectiveStartDay(nextY, nextM, single ?? paydayFor(payday, `${nextY}-${pad(nextM + 1)}`)));
+  // PR 2 follow-up: the end is the next period's start, passing over months that start none (day 0), so a period can
+  // run past one month. A month that starts none has no days of its own: its start is that same next start.
+  const [ny, nm] = (single !== null ? nextKey(key) : nextPeriodKey(key, payday)).split("-").map(Number);
+  const end = new Date(ny, nm - 1, effectiveStartDay(ny, nm - 1, single ?? paydayFor(payday, `${ny}-${pad(nm)}`)));
+  const start = single === null && skipped(payday, key) ? end : new Date(y, mi, effectiveStartDay(y, mi, single ?? paydayFor(payday, key)));
   return { start, end };
 }
 

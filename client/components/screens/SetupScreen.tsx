@@ -6,7 +6,7 @@ import { buildEfAdjustmentTx, roundMoney, cycleStartDayOf, settingsEdited, early
 import type { computeDashboard } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF } from "./shared";
-import { cycleLabel, currentCycleKey, periodNoun, paydayToday, cycleBounds, cycleKeyMinus, type CycleKey } from "../../lib/period";
+import { cycleLabel, currentCycleKey, periodNoun, paydayToday, cycleBounds, periodBefore, type CycleKey } from "../../lib/period";
 import { parseAmount, cutLine } from "../../lib/amount";
 import { LimitLine } from "../form/Primitives";
 import { fixFirstSentence } from "../../lib/missingEntries";
@@ -109,7 +109,7 @@ export default function SetupScreen({
   // What the confirm says: when the new day applies, and what the period before it runs (it alone gets shorter or
   // longer). No new entry means changing back to the day in force, which drops the change still waiting.
   const preview = pendingStartDay != null ? changePaydayPatch(financials, pendingStartDay).paydayLog ?? [] : [];
-  const previewFrom = preview.find((e) => e.fromKey > currentCycleKey(new Date(), payday));
+  const previewFrom = preview.find((e) => e.fromKey > currentCycleKey(new Date(), payday) && e.day > 0); // not a skipped month (day 0)
 
   function commitEfBalance(raw: string) {
     const parsed = parseAmount(raw);
@@ -280,7 +280,7 @@ export default function SetupScreen({
                 </p>
                 <p className="text-[11px]" style={{ color: T.mute }}>
                   {previewFrom
-                    ? <>It applies from {fmtDate(isoLocalDay(cycleBounds(previewFrom.fromKey, preview).start))}. The {nounNow} before that runs {cycleLabel(cycleKeyMinus(previewFrom.fromKey, 1), preview)}. Past {nounNow}s keep their dates. Nothing is deleted, and you can change it back before then.</>
+                    ? <>It applies from {fmtDate(isoLocalDay(cycleBounds(previewFrom.fromKey, preview).start))}. The {nounNow} before that runs {cycleLabel(periodBefore(previewFrom.fromKey, preview), preview)}. Past {nounNow}s keep their dates. Nothing is deleted, and you can change it back before then.</>
                     : <>The change still waiting is dropped, and nothing else moves.</>}
                 </p>
                 <div className="flex gap-2">
