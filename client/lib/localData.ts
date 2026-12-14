@@ -1445,8 +1445,12 @@ export function paydayOf(d: { cycleStartDay?: number; paydayLog?: readonly Payda
 /** TODO 171, A2: a salary that came early, for the period `key` it starts, on local day `day` (YYYY-MM-DD). */
 export type SalaryArrival = { key: CycleKey; day: string };
 
-/** A2 (owner, 2026-12-11): "a salary up to 7 days early counts in the period it starts". */
-export const SALARY_EARLY_MAX_DAYS = 7;
+/** A2 (owner, 2026-12-11; widened by the owner on 2026-12-14: "Allow up to 14 days"): a salary up to this many days
+ * early counts in the period it starts. */
+export const SALARY_EARLY_MAX_DAYS = 14;
+
+/** A2: after payday, the period's early salary is still shown (and can be undone) for this many days. */
+export const EARLY_SALARY_SHOWN_AFTER_PAYDAY_DAYS = 7;
 
 /** A2: a YYYY-MM-DD day moved by n calendar days (addDays: no clock change can skip or repeat one). */
 const shiftLocalDay = (day: string, n: number): string => addDays(asCalendarDay(day), n);
@@ -1487,7 +1491,7 @@ export function notEarlyPatch(d: LocalFinancials, key: CycleKey, at: string = ne
 
 /**
  * A2: the early salary to show (and undo) now: the coming period's, or the current period's during its first
- * SALARY_EARLY_MAX_DAYS days. Only one that salaryDayFor counts.
+ * EARLY_SALARY_SHOWN_AFTER_PAYDAY_DAYS days. Only one that salaryDayFor counts.
  */
 export function earlySalaryFor(d: LocalFinancials, now: Date = new Date()): SalaryArrival | null {
   const today = isoLocalDay(now);
@@ -1499,7 +1503,7 @@ export function earlySalaryFor(d: LocalFinancials, now: Date = new Date()): Sala
   const next = counted(comingPeriod(d, today).key);
   if (next) return next;
   const start = isoLocalDay(cycleBounds(current, paydayOf(d)).start);
-  return today < shiftLocalDay(start, SALARY_EARLY_MAX_DAYS) ? counted(current) : null;
+  return today < shiftLocalDay(start, EARLY_SALARY_SHOWN_AFTER_PAYDAY_DAYS) ? counted(current) : null;
 }
 
 /** TODO 171: the migration's first entry applies from here, before any data the app can hold: so nothing re-slices. */

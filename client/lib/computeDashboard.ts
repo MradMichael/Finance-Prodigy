@@ -251,7 +251,7 @@ function expectedFromRelevantTx(
  * figure, in USD -- each payday after the balance's baseline day, through `throughDay`, adds that cycle's
  * Setup income (incomeHistory, as incomeForMonth reads it). The baseline day itself isn't credited: a
  * balance entered or closed on payday is taken to hold that day's salary already. A payday is a cycle's
- * first day under the current payday setting; TODO 171, A2: or the day it came, up to 7 days early (salaryDayFor).
+ * first day under the current payday setting; TODO 171, A2: or the day it came, up to SALARY_EARLY_MAX_DAYS early (salaryDayFor).
  * Required by rawExpectedFromRelevantTx, so no entry point
  * can leave it out.
  */
@@ -262,7 +262,7 @@ export function salaryCreditUSD(tb: Pick<TrackedBalance, "id" | "startingDate">,
   let totalUSD = 0;
   for (let i = 0; i < 1200; i++) {
     key = cycleKeyMinus(key, -1);
-    // TODO 171, A2: the day the salary came, when it came up to 7 days early; otherwise payday. Credited once, that day.
+    // TODO 171, A2: the day the salary came, when it came up to SALARY_EARLY_MAX_DAYS early; otherwise payday. Credited once, that day.
     // An early salary on or before the baseline day is taken as already held, as payday's is.
     // Review of 12 Dec: salary days aren't always in order. After a payday change leaves a short period, the next
     // period's early salary can come before the short period's own payday. Paydays are in order, and no salary comes
