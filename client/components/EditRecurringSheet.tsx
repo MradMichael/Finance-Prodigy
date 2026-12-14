@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useDialogFocus } from "./useDialogFocus";
 import { useDismiss } from "./useDismiss";
 import type { LocalFinancials, StoredRecurring, RecurringFrequency, Currency } from "../lib/localData";
-import { FREQ_LABELS, fmtDate, pendingBackfillCycles, moneyMaxFor, edited, lbpRateOf, categoryLabel } from "../lib/localData";
+import { FREQ_LABELS, fmtDate, pendingBackfillCycles, moneyMaxFor, edited, lbpRateOf, categoryLabel, ledgerCodes } from "../lib/localData";
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, DateFieldDMY, CurrencyToggle } from "./form/Primitives";
 import CategoryOptions from "./form/CategoryOptions";
@@ -60,7 +60,7 @@ export default function EditRecurringSheet({
     end: v.endDate ?? "", total: v.totalAmount ? String(v.totalAmount) : "",
   }));
   const currency = money.shown.currency;
-  const max = moneyMaxFor(currency, lbpRateOf(financials));
+  const max = moneyMaxFor(currency, lbpRateOf(financials), financials.rates);
 
   // What Save would write, field by field: undefined is no change.
   const nameNow = name.shown.trim();
@@ -178,7 +178,9 @@ export default function EditRecurringSheet({
           </div>
           <div>
             <Label>Currency</Label>
-            <CurrencyToggle value={currency} onChange={(c) => money.set({ ...money.shown, currency: c })} />
+            {/* 9-N phase 4b: the account's currencies, and the item's own if it isn't one of them. */}
+            <CurrencyToggle value={currency} onChange={(c) => money.set({ ...money.shown, currency: c })}
+              codes={ledgerCodes(financials).includes(recurring.currency ?? "USD") ? ledgerCodes(financials) : [...ledgerCodes(financials), recurring.currency ?? "USD"]} />
           </div>
           <div>
             <Label>Type</Label>

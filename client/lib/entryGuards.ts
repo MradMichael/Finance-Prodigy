@@ -1,3 +1,5 @@
+import { liveRateFor, type LocalFinancials } from "./localData";
+
 // Checks run on an amount before it is stored (session 42, owner-approved).
 
 /**
@@ -42,4 +44,12 @@ export function looksLikeMistyped(amount: number, currency: string, ratePerUSD: 
   if (currency === "LBP") return amount < LBP_MISTYPE_THRESHOLD;
   if (ratePerUSD === null || !(ratePerUSD >= MISTYPE_MIN_RATE)) return false;
   return amount < (LBP_MISTYPE_THRESHOLD * ratePerUSD) / MISTYPE_REFERENCE_RATE;
+}
+
+/**
+ * 9-N phase 4b: looksLikeMistyped for an entry in any currency, against that currency's live rate: what every entry
+ * path asks now. LBP exactly as looksLikeMistypedLbp; USD and a currency under 1,000 per dollar never.
+ */
+export function looksLikeMistypedIn(d: Pick<LocalFinancials, "lbpRate" | "rates">, amount: number, currency: string): boolean {
+  return looksLikeMistyped(amount, currency, currency === "LBP" ? null : liveRateFor(d, currency));
 }

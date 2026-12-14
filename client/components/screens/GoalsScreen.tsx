@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { LocalFinancials, PaymentMethod, StoredCard } from "../../lib/localData";
 import { todayISO, applyGoalContribution, makeToUSDLive, countedTransactions, paydayOf, edited, saveCard as storeCard, cardRef, lbpRateOf, moneyMaxFor } from "../../lib/localData";
-import { looksLikeMistypedLbp } from "../../lib/entryGuards";
+import { looksLikeMistypedIn } from "../../lib/entryGuards";
 import LbpMistypeDialog from "../LbpMistypeDialog";
 import type { computeDashboard } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
@@ -46,7 +46,7 @@ export default function GoalsScreen({
   // already had a success confirmation (paySuccess below); only the date
   // field was missing here.
   const [payDate,      setPayDate]      = useState(todayISO());
-  const [lbpConfirm,   setLbpConfirm]   = useState<{ dashGoalId: number; storedId: string; amount: number } | null>(null);
+  const [lbpConfirm,   setLbpConfirm]   = useState<{ dashGoalId: number; storedId: string; amount: number; currency?: string } | null>(null);
 
   const lbpRate = lbpRateOf(financials);
   const startDay = paydayOf(financials);
@@ -104,9 +104,9 @@ export default function GoalsScreen({
     const rawGoal = storedGoal(storedId);
     if (!rawGoal) return;
 
-    const max = moneyMaxFor(rawGoal.currency, lbpRate);
+    const max = moneyMaxFor(rawGoal.currency, lbpRate, financials.rates);
     if (amt > max) { setPayAmt(String(max)); return; }
-    if (looksLikeMistypedLbp(amt, rawGoal.currency)) { setLbpConfirm({ dashGoalId, storedId, amount: amt }); return; }
+    if (looksLikeMistypedIn(financials, amt, rawGoal.currency)) { setLbpConfirm({ dashGoalId, storedId, amount: amt, currency: rawGoal.currency }); return; } // 9-N phase 4b
     commitPay(dashGoalId, storedId, amt);
   }
 
@@ -466,6 +466,7 @@ export default function GoalsScreen({
       {lbpConfirm && (
         <LbpMistypeDialog
           amount={lbpConfirm.amount}
+          currency={lbpConfirm.currency}
           forGoal
           closeOnEscape
           onFix={() => setLbpConfirm(null)}

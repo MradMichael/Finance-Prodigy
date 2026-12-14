@@ -7,7 +7,7 @@ import { useScrollFocus } from "./useScrollFocus";
 import type { LocalFinancials, StoredTransaction, StoredCard } from "../lib/localData";
 import type { Session } from "../lib/auth";
 import type { computeDashboard } from "../lib/computeDashboard";
-import { todayISO, historizedRecurringContribution, matchCategoryRule, usualBucketOf, activeTransactions, softDelete, paydayOf, syncAllowed, saveCard as storeCard, makeToUSDOn, lbpRateOf, makeToUSDLive, debtPayoff } from "../lib/localData";
+import { todayISO, historizedRecurringContribution, matchCategoryRule, usualBucketOf, activeTransactions, softDelete, paydayOf, syncAllowed, saveCard as storeCard, makeToUSDOn, lbpRateOf, entryAmountUSDToday, makeToUSDLive, debtPayoff } from "../lib/localData";
 import { useTheme } from "../contexts/ThemeContext";
 import { Section } from "./form/Primitives";
 import { money } from "./screens/shared";
@@ -128,7 +128,7 @@ export default function InputPanel({ financials, dashData, onChange, session, on
   // it anyway" vs "let me fix the currency", so this stores enough to
   // resume whichever save flow (add or edit) triggered it.
   // Item 3 (session 57): `forGoal` gives the dialog a goal payment's words (Add to this goal).
-  const [lbpConfirm, setLbpConfirm] = useState<{ amount: number; proceed: () => void; forGoal?: boolean; about?: LbpAbout } | null>(null);
+  const [lbpConfirm, setLbpConfirm] = useState<{ amount: number; proceed: () => void; forGoal?: boolean; about?: LbpAbout; currency?: string } | null>(null);
   const monthListScrollRef = useScrollFocus(); // A11Y-05
 
   const goalsForm = useGoalsForm(); // Goals: its form's state stays here (S-moves, session 55), so it survives closing the section
@@ -227,7 +227,8 @@ export default function InputPanel({ financials, dashData, onChange, session, on
   const today    = calendarDayOf(now);
   const lbpRate  = lbpRateOf(financials);
   // T1 (session 33): an Income entry within 10% of Setup's monthly income, in dollars at today's rate.
-  const txAmtUSD = (parseAmount(txAmt) ?? 0) / (txCurrency === "LBP" ? lbpRate : 1);
+  // 9-N phase 4b: any currency at its live rate (euros counted as dollars before); none when it has no rate.
+  const txAmtUSD = entryAmountUSDToday(financials, parseAmount(txAmt) ?? 0, txCurrency) ?? 0;
   const looksLikeSalary = financials.income > 0 && txAmtUSD > 0 && Math.abs(txAmtUSD - financials.income) <= financials.income * 0.1;
   const toUSD    = makeToUSDLive(financials);
   // Plan J (merged in session 23, bafa688): each row at the rate in effect on its own day, as the dashboard prices it; this screen used today's rate for every row, past ones too.
@@ -368,6 +369,7 @@ export default function InputPanel({ financials, dashData, onChange, session, on
         amount={lbpConfirm.amount}
         forGoal={lbpConfirm.forGoal}
         about={lbpConfirm.about}
+        currency={lbpConfirm.currency}
         onFix={() => setLbpConfirm(null)}
         onSave={() => { const proceed = lbpConfirm.proceed; setLbpConfirm(null); proceed(); }}
         closeOnEscape

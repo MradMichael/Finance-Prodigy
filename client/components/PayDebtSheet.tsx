@@ -112,7 +112,7 @@ export default function PayDebtSheet({
         <div className="space-y-2.5">
           <div>
             <Label htmlFor="pay-debt-amount">Amount</Label>
-            <MoneyInput id="pay-debt-amount" value={amt} onChange={setAmt} placeholder="Payment amount" max={moneyMaxFor(debt.currency, lbpRateOf(financials))} />
+            <MoneyInput id="pay-debt-amount" value={amt} onChange={setAmt} placeholder="Payment amount" max={moneyMaxFor(debt.currency, lbpRateOf(financials), financials.rates)} />
           </div>
           <div>
             <Label htmlFor="pay-debt-date">Date paid</Label>
@@ -165,7 +165,7 @@ export default function PayDebtSheet({
               {/* PR B2: what the safety net's figure leaves out. */}
               <NotCountedLine names={safetyNetEntriesLeftOut(financials)} className="text-[10px] px-1" />
               {fromEF && (
-                <MoneyInput value={efAmt} onChange={setEfAmt} placeholder={`Full amount (${amt || "0"})`} max={moneyMaxFor(debt.currency, lbpRateOf(financials))} />
+                <MoneyInput value={efAmt} onChange={setEfAmt} placeholder={`Full amount (${amt || "0"})`} max={moneyMaxFor(debt.currency, lbpRateOf(financials), financials.rates)} />
               )}
             </>
           )}
@@ -188,7 +188,7 @@ export default function PayDebtSheet({
         </div>
 
         <div className="flex gap-2 mt-5">
-          <button onClick={save} disabled={overLimit(amt, moneyMaxFor(debt.currency, lbpRateOf(financials))) || (fromEF && overLimit(efAmt, moneyMaxFor(debt.currency, lbpRateOf(financials)))) /* TODO 152, PR C (M9) */} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
+          <button onClick={save} disabled={overLimit(amt, moneyMaxFor(debt.currency, lbpRateOf(financials), financials.rates)) || (fromEF && overLimit(efAmt, moneyMaxFor(debt.currency, lbpRateOf(financials), financials.rates))) /* TODO 152, PR C (M9) */} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
           <button onClick={onClose} className="px-3 py-2 rounded-xl text-sm" style={{ color: T.mute }}>Cancel</button>
         </div>
       </div>

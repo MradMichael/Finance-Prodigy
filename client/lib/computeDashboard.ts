@@ -6,6 +6,7 @@ import { simulateDebtPayoff, type DebtInput } from "./debtEngine";
 import { calendarDayOf, dayStart, addDays } from "./calendarDay";
 import { rateAge } from "./rateAge";
 import { currencyMeta } from "./currencyBook";
+export { computeSpendByCurrency } from "./spendByCurrency"; // 9-N phase 4b: its own file, so this one keeps one pass over the rows per period
 import { orZero, isMissing } from "./amount";
 import { achievedWhenFrom, type GoalAchievedWhen } from "./goalAchieved";
 import { debtBalanceMissing, debtTermsMissing, goalMissing, goalSavedMissing, holdingsNotCounted } from "./missing";
@@ -555,6 +556,7 @@ export function computeHoldingsByCurrency(data: LocalFinancials, lbpRate: number
   const holdingsTotalUSD = toUSDShared(usdAssets, "USD", lbpRate) + toUSDShared(lbpAssets, "LBP", lbpRate) + others.reduce((s, o) => s + o.usd, 0);
   return { usdAssets, lbpAssets, others, holdingsTotalUSD };
 }
+
 
 export function computeDashboard(input: LocalFinancials): DashboardPayload {
   // Normalize arrays so partial objects from sync/patch never crash.

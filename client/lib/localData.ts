@@ -3058,6 +3058,15 @@ export function rateOn(d: LocalFinancials, day: string): number {
  */
 const usableRate = (r: unknown): number | null => (typeof r === "number" && r > 0 && Number.isFinite(r) ? r : null);
 
+/**
+ * 9-N phase 4b: an amount typed in the entry form, in dollars at today's rate, or null when its currency has no rate.
+ * Asked by "looks like your salary" (T1). USD and LBP give exactly the old amount and amount ÷ lbpRate.
+ */
+export function entryAmountUSDToday(d: { lbpRate?: number | null; rates?: LocalFinancials["rates"] }, amount: number, currency: string): number | null {
+  const live = liveRateFor(d, currency);
+  return live === null ? null : amount / live;
+}
+
 /** 9-N: a currency's live rate (units per 1 USD), or null when it has none. */
 export function liveRateFor(d: { lbpRate?: number | null; rates?: LocalFinancials["rates"] }, code: string): number | null {
   if (code === "USD") return 1;

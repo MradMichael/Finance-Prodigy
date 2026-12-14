@@ -1,10 +1,9 @@
 "use client";
 
-import { totalSpent } from "../../lib/spending";
 import { useState } from "react";
 import type { LocalFinancials } from "../../lib/localData";
-import { historizedRecurringContribution, moneyEquals, activeTransactions, paydayOf, recordRateEdit, confirmRate, lbpRateOf, makeToUSDLive } from "../../lib/localData";
-import { computeHoldingsByCurrency } from "../../lib/computeDashboard";
+import { moneyEquals, paydayOf, recordRateEdit, confirmRate, lbpRateOf, makeToUSDLive } from "../../lib/localData";
+import { computeHoldingsByCurrency, computeSpendByCurrency } from "../../lib/computeDashboard";
 import { rateAge } from "../../lib/rateAge";
 import { rateBoundsFor } from "../../lib/currencyBook";
 import { useTheme } from "../../contexts/ThemeContext";
@@ -12,7 +11,7 @@ import { SERIF, money, fmtCur } from "./shared";
 import Donut from "../charts/Donut";
 import ForeignCashPanel from "../ForeignCashPanel";
 import OtherCurrenciesPanel from "../OtherCurrenciesPanel";
-import { paydayToday,currentCycleKey, isInCycle, periodNoun, cycleLabel, type CycleKey } from "../../lib/period";
+import { paydayToday,currentCycleKey, periodNoun, cycleLabel, type CycleKey } from "../../lib/period";
 import { parseAmount, limitLine, cutLine } from "../../lib/amount";
 import { LimitLine } from "../form/Primitives";
 import { holdingsNotCounted } from "../../lib/missing";
@@ -128,12 +127,9 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
   // TRANSFER (2.4.55) excluded too -- not spend, and its amount can be
   // negative (an incoming leg), which would corrupt this currency total.
   // Session 19: the shared spending rule (lib/spending.ts): a change-back nets against Wants; income, transfers and other reimbursements stay out. Each currency in its own units.
-  const monthTx = activeTransactions(financials.transactions).filter((t) => isInCycle(t.date, currentYm, startDay));
-  const spendUSD = totalSpent(monthTx.filter((t) => (t.currency ?? "USD") === "USD"), (t) => t.amount)
-    + (financials.recurring ?? []).filter((r) => (r.currency ?? "USD") === "USD").reduce((s, r) => s + historizedRecurringContribution(r, currentYm, new Date(), startDay), 0);
-  const spendLBP = totalSpent(monthTx.filter((t) => t.currency === "LBP"), (t) => t.amount)
-    + (financials.recurring ?? []).filter((r) => r.currency === "LBP").reduce((s, r) => s + historizedRecurringContribution(r, currentYm, new Date(), startDay), 0);
-  const spendTotalUSD = toUSD(spendUSD, "USD") + toUSD(spendLBP, "LBP");
+  // 9-N phase 4b: the same sums, in computeSpendByCurrency, with each other currency spent in, in dollars at today's rate.
+  const { usd: spendUSD, lbp: spendLBP, others: spendOthers } = computeSpendByCurrency(financials, currentYm, new Date(), startDay);
+  const spendTotalUSD = toUSD(spendUSD, "USD") + toUSD(spendLBP, "LBP") + spendOthers.reduce((s, o) => s + o.usd, 0);
 
   // See computeHoldingsByCurrency's own doc comment for why debts are
   // deliberately excluded from this bucket while goals are included.
@@ -217,6 +213,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
                 segments={[
                   { value: toUSD(spendUSD, "USD"), color: colors.usd, label: "USD" },
                   { value: toUSD(spendLBP, "LBP"), color: colors.lbp, label: "LBP" },
+                  ...spendOthers.map((o, i) => ({ value: o.usd, color: otherColors[i % otherColors.length], label: o.code })),
                 ]}
                 trackColor={T.line} labelColor={T.text} sublabelColor={T.mute}
                 centerLabel={money(spendTotalUSD)} centerSublabel={`this ${noun}`}
@@ -244,6 +241,19 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
                     <span className="text-[10px]" style={{ color: T.mute }}>≈ {money(toUSD(spendLBP, "LBP"))}</span>
                   </span>
                 </div>
+                {spendOthers.map((o, i) => (
+                  <div key={o.code} className="flex items-center justify-between text-sm">
+                    <span className="flex items-center gap-2" style={{ color: T.text }}>
+                      <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: otherColors[i % otherColors.length] }} /> {o.code}
+                    </span>
+                    <span className="text-right">
+                      <span style={{ color: T.text }}>{fmtCur(o.native, o.code)}</span>
+                      <span style={{ color: T.mute }}> · {Math.round((o.usd / spendTotalUSD) * 100)}%</span>
+                      <br />
+                      <span className="text-[10px]" style={{ color: T.mute }}>≈ {money(o.usd)}</span>
+                    </span>
+                  </div>
+                ))}
               </div>
             </div>
           )}

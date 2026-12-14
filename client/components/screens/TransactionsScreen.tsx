@@ -680,7 +680,8 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
                       {/* TODO 152, PR B (M6): a missing amount says so, in place of the figure. */}
                       {t.amount === null ? <MissingRowLine text={MISSING_EDIT} /> : (<>
                       <p className="text-sm font-medium tabular-nums" style={{ color: BC[t.bucket] }}>{fmtCur(t.amount, t.currency ?? "USD")}</p>
-                      {t.currency === "LBP" && (
+                      {/* 9-N phase 4b: and any other currency's, at its own day's rate. */}
+                      {(t.currency ?? "USD") !== "USD" && (
                         <p className="text-[10px]" style={{ color: T.mute }}>{money(toUSDOn(t.amount, t.currency, t.date), 2)}</p>
                       )}
                       </>)}

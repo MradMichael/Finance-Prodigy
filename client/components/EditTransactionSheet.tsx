@@ -7,7 +7,7 @@ import LbpMistypeDialog from "./LbpMistypeDialog";
 import type { LocalFinancials, StoredTransaction, StoredCard, Currency, PaymentMethod } from "../lib/localData";
 import {
   fmtDate, looksRecurring, buildQuickRecurring, quickRecurringStart, cycleMonthDivergence,
-  roundMoney, retagBucketAmount, moneyMaxFor, paydayOf, edited, saveCard as storeCard, cardRef, lbpRateOf, toUSDOn, fromUSDOn,
+  roundMoney, retagBucketAmount, moneyMaxFor, paydayOf, edited, saveCard as storeCard, cardRef, lbpRateOf, toUSDOn, fromUSDOn, ledgerCodes,
   isTransferLeg, categoryLabel } from "../lib/localData";
 import { borrowedForPick, BORROWED_TEXT } from "../lib/borrowedFor";
 import { useTheme } from "../contexts/ThemeContext";
@@ -15,7 +15,7 @@ import { Label, FocusInput, MoneyInput, DateFieldDMY, CurrencyToggle, PM_OPTIONS
 import FutureDateNote from "./form/FutureDateNote";
 import { cycleKeyForISO, currentCycleKey } from "../lib/period";
 import { foreignCashRole } from "../lib/foreignCash";
-import { looksLikeMistypedLbp, entryDescription } from "../lib/entryGuards";
+import { looksLikeMistypedIn, entryDescription } from "../lib/entryGuards";
 import CategoryOptions from "./form/CategoryOptions";
 import { parseAmount, overLimit } from "../lib/amount";
 import { useTypedField, sameValue, elsewhere, elsewhereId, describedBy, ElsewhereLine } from "./form/typedField";
@@ -193,7 +193,7 @@ export default function EditTransactionSheet({
   // is edited here too and keeps saving at 0; refusing its 0 would lock it.
   const amountOk = (n: number | null): n is number => n !== null && (n > 0 || (transaction.amount === 0 && n === 0));
   // TODO 152, PR C (M9): and no box past its limit, until it's left and cut.
-  const boxMax = moneyMaxFor(currency, lbpRateOf(financials));
+  const boxMax = moneyMaxFor(currency, lbpRateOf(financials), financials.rates);
   // Owner, 2026-12-09: and not while the date is half-typed ("Finish the date to save." under it).
   const [dateUnfinished, setDateUnfinished] = useState(false);
   const canSave = amountOk(parseAmount(amt)) && !overLimit(amt, boxMax) && !overLimit(fx.shown, moneyMaxFor("USD", lbpRateOf(financials)))
@@ -278,7 +278,7 @@ export default function EditTransactionSheet({
     if (dateUnfinished) return;
     if (fxRole && !(fxAmtNum > 0)) return;
     if (!amountOk(amtNum) || !date.shown) return;
-    if (looksLikeMistypedLbp(amtNum, currency)) { setLbpConfirmAmount(amtNum); return; }
+    if (looksLikeMistypedIn(financials, amtNum, currency)) { setLbpConfirmAmount(amtNum); return; } // 9-N phase 4b: any currency
     commit();
   }
 
@@ -448,7 +448,9 @@ export default function EditTransactionSheet({
             </div>
           )}
           {(<>
-          <CurrencyToggle value={currency} onChange={(c) => money.set({ ...money.shown, currency: c })} />
+          {/* 9-N phase 4b: the account's currencies, and the row's own if it isn't one of them. */}
+          <CurrencyToggle value={currency} onChange={(c) => money.set({ ...money.shown, currency: c })}
+            codes={ledgerCodes(financials).includes(liveCurrency) ? ledgerCodes(financials) : [...ledgerCodes(financials), liveCurrency]} />
           <div>
             <div className="grid grid-cols-3 gap-1.5 mb-1.5">
               {PM_OPTIONS.map((p) => (
@@ -551,6 +553,7 @@ export default function EditTransactionSheet({
       {lbpConfirmAmount != null && (
         <LbpMistypeDialog
           amount={lbpConfirmAmount}
+          currency={currency}
           about={bucket === "INCOME" || (bucket === "TRANSFER" && (transferGained || fxRole === "back")) ? "moneyIn" : undefined} // TODO 138
           onFix={() => setLbpConfirmAmount(null)}
           onSave={() => { setLbpConfirmAmount(null); commit(); }}

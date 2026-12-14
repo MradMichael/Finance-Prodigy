@@ -16,7 +16,7 @@ import type { LocalFinancials } from "../../lib/localData";
 import { categoryLabel, fmtDate, moneyEquals, MONEY_MAX_USD } from "../../lib/localData";
 import { dayLabel } from "../../lib/period";
 import { useTheme } from "../../contexts/ThemeContext";
-import { SERIF } from "./shared";
+import { SERIF, fmtCur } from "./shared";
 import { Label, FocusInput, MoneyInput, DateFieldDMY } from "../form/Primitives";
 import { buildTrip, deleteTrip, editTrip, tagToTrip, tripActual, tripCategoryView, tripForeignSpends, untaggedDuringTrip, type StoredTrip, type TripCategoryRow } from "../../lib/trips";
 import { fmtForeign, sheet, sheetCodes } from "../../lib/foreignCash";
@@ -442,7 +442,7 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
                   {[...actual.rows].sort((a, b) => a.date.localeCompare(b.date)).map((t) => (
                     <li key={t.id} className="text-[11px] tabular-nums flex justify-between gap-2" style={{ color: T.text }}>
                       <span>{`${fmtDate(t.date)} · ${t.description}`}</span>
-                      {isMissing(t.amount) ? <span style={{ color: T.coral }}>{MISSING_EDIT}</span> : <span>{`${t.bucket === "INCOME" || t.bucket === "TRANSFER" ? "−" : ""}${t.currency === "LBP" ? `L£${t.amount.toLocaleString("en-US")}` : usd(t.amount)}${t.fx ? ` (${fmtForeign(t.fx.amount, t.fx.code)})` : ""}`}</span>}
+                      {isMissing(t.amount) ? <span style={{ color: T.coral }}>{MISSING_EDIT}</span> : <span>{`${t.bucket === "INCOME" || t.bucket === "TRANSFER" ? "−" : ""}${t.currency === "LBP" ? `L£${t.amount.toLocaleString("en-US")}` : (t.currency ?? "USD") === "USD" ? usd(t.amount) : fmtCur(t.amount, t.currency)}${t.fx ? ` (${fmtForeign(t.fx.amount, t.fx.code)})` : ""}`}</span>}
                     </li>
                   ))}
                 </ul>
@@ -455,7 +455,7 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
                   <ul aria-labelledby={`untagged-${trip.id}`} className="space-y-1">
                     {untagged.map((t) => (
                       <li key={t.id} className="text-[11px] tabular-nums flex justify-between items-center gap-2" style={{ color: T.text }}>
-                        <span>{`${fmtDate(t.date)} · ${t.description} · ${t.currency === "LBP" ? (isMissing(t.amount) ? AMOUNT_MISSING : `L£${t.amount.toLocaleString("en-US")}`) : usd(t.amount)}`}</span>
+                        <span>{`${fmtDate(t.date)} · ${t.description} · ${t.currency === "LBP" ? (isMissing(t.amount) ? AMOUNT_MISSING : `L£${t.amount.toLocaleString("en-US")}`) : (t.currency ?? "USD") !== "USD" && !isMissing(t.amount) ? fmtCur(t.amount, t.currency) : usd(t.amount)}`}</span>
                         <button type="button" onClick={() => onChange(tagToTrip(financials, t.id, trip.id))} aria-label={`Add ${t.description} to this trip`}
                           className="px-2 py-1 rounded-md text-[10px] font-semibold flex-shrink-0" style={{ ...fxBtn(false), minHeight: 24 }}>Add to this trip</button>
                       </li>
