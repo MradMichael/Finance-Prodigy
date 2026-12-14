@@ -13,10 +13,10 @@
 // "fx-ex" and "fx-sp"; a trip card passes its own).
 import { useState } from "react";
 import type { Currency, LocalFinancials, PaymentMethod, StoredCard } from "../lib/localData";
-import { makeToUSDOn, moneyMaxFor, todayISO, saveCard as storeCard, lbpRateOf } from "../lib/localData";
+import { makeToUSDOn, moneyMaxFor, todayISO, saveCard as storeCard, lbpRateOf, ledgerCodes } from "../lib/localData";
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, DateFieldDMY, CurrencyToggle, PaymentMethodPicker } from "./form/Primitives";
-import { buildExchange, buildLiraExchange, buildForeignEntry, fmtForeign, isValidForeignCode, sheet, sheetCodes } from "../lib/foreignCash";
+import { buildExchange, buildLedgerExchange, buildForeignEntry, exchangeKind, exchangePaidCodes, fmtForeign, isValidForeignCode, sheet, sheetCodes } from "../lib/foreignCash";
 import { suggestedTripId } from "../lib/trips";
 import CategoryOptions from "./form/CategoryOptions";
 import { parseAmount, AMOUNT_MISSING, isMissing, overLimit } from "../lib/amount";
@@ -74,14 +74,24 @@ export function ExchangeForm({ financials, onChange, onDone, presetTripId, idPre
   // CUR-06 (owner, session 30): lira received is a two-currency transfer into a pool, not an exchange
   // row; paid in dollars. Its words were approved as drafted (merged in session 31).
   const lira = codeUpper === "LBP";
+  // 9-N phase 5: CUR-06 generalised. Money changed into any of the person's currencies is the same
+  // two-leg transfer; lira keeps its own words and is paid in dollars, as approved. Another currency's
+  // words are drafted, waiting for the owner. Paid in any of the person's currencies but the one received.
+  const ledger = ledgerCodes(financials);
+  const kind = exchangeKind(ledger, codeUpper);
+  const toLedger = kind === "ledger";
+  const paidCodes = toLedger ? exchangePaidCodes(ledger, codeUpper) : ledger;
+  const payIn = (paidCodes.includes(paidCurrency) ? paidCurrency : paidCodes[0]) as Currency;
+  const paidMax = moneyMaxFor(payIn, lbpRate, financials.rates);
+  const receivedMax = moneyMaxFor(toLedger ? codeUpper : "USD", lbpRate, financials.rates);
   const [toMethod, setToMethod] = useState<PaymentMethod>("cash");
   const [toCardId, setToCardId] = useState<string | null>(null);
   const [toNote, setToNote] = useState("");
   const toCard = toMethod === "card" && toCardId ? cards.find((c) => c.id === toCardId) : undefined;
   const toWhere = toMethod === "cash" ? "cash" : toMethod === "card" ? (toCard?.label ?? "a card") : (toNote.trim() || "another account");
-  const paidUSD = num(paid) > 0 ? toUSD(num(paid), lira ? "USD" : paidCurrency, exDate || todayISO()) : NaN;
+  const paidUSD = num(paid) > 0 ? toUSD(num(paid), payIn, exDate || todayISO()) : NaN;
   const ratePreview = paidUSD > 0 && num(received) > 0 && isValidForeignCode(codeUpper)
-    ? `You got ${fmtForeign(num(received) / paidUSD, codeUpper)} per $1 (${usd(paidUSD / num(received), 4)} per ${fmtForeign(1, codeUpper).replace(/\.00$/, "")})${paidCurrency === "LBP" ? ", at this period's L£ rate" : ""}.`
+    ? `You got ${fmtForeign(num(received) / paidUSD, codeUpper)} per $1 (${usd(paidUSD / num(received), 4)} per ${fmtForeign(1, codeUpper).replace(/\.00$/, "")})${payIn === "LBP" ? ", at this period's L£ rate" : ""}.`
     : "";
 
   function saveCard(type: StoredCard["type"], last4: string): StoredCard | null {
@@ -92,14 +102,14 @@ export function ExchangeForm({ financials, onChange, onDone, presetTripId, idPre
   }
 
   function save() {
-    if (!lira && !isValidForeignCode(codeUpper)) { setError("Use a three-letter currency code other than USD, like EUR, or LBP for lira."); return; }
+    if (kind === null) { setError("Use a three-letter currency code other than USD, like EUR, or LBP for lira."); return; }
     if (!(num(paid) > 0) || !(num(received) > 0)) { setError("Enter both amounts."); return; }
     const card = payMethod === "card" && cardId ? cards.find((c) => c.id === cardId) : undefined;
-    if (lira) {
-      const rows = buildLiraExchange({
-        date: exDate || todayISO(), paid: num(paid),
+    if (toLedger) {
+      const rows = buildLedgerExchange({
+        date: exDate || todayISO(), paid: num(paid), paidCurrency: payIn,
         from: { paymentMethod: payMethod, ...(card ? { cardId: card.id, cardLabel: card.label } : {}) },
-        received: num(received),
+        received: num(received), receivedCurrency: codeUpper as Currency,
         to: { paymentMethod: toMethod, ...(toCard ? { cardId: toCard.id, cardLabel: toCard.label } : {}) },
       }, lbpRate);
       onChange({ ...financials, transactions: [...financials.transactions, ...rows] });
@@ -107,7 +117,7 @@ export function ExchangeForm({ financials, onChange, onDone, presetTripId, idPre
       return;
     }
     const row = buildExchange({
-      date: exDate || todayISO(), paid: num(paid), paidCurrency,
+      date: exDate || todayISO(), paid: num(paid), paidCurrency: payIn,
       from: { paymentMethod: payMethod, ...(card ? { cardId: card.id, cardLabel: card.label } : {}) },
       code: codeUpper, received: num(received), description: `Exchange to ${codeUpper}`, ...(exTrip ? { tripId: exTrip } : {}),
     }, lbpRate);
@@ -126,9 +136,9 @@ export function ExchangeForm({ financials, onChange, onDone, presetTripId, idPre
       <div className="grid grid-cols-2 gap-2">
         <div>
           <Label htmlFor={`${idPrefix}-paid`}>Amount paid</Label>
-          <MoneyInput id={`${idPrefix}-paid`} value={paid} onChange={setPaid} placeholder="0" max={moneyMaxFor(paidCurrency, lbpRate)} />
+          <MoneyInput id={`${idPrefix}-paid`} value={paid} onChange={setPaid} placeholder="0" max={paidMax} />
         </div>
-        {!lira && <div className="flex items-end"><CurrencyToggle value={paidCurrency} onChange={setPaidCurrency} /></div>}
+        {!lira && <div className="flex items-end"><CurrencyToggle value={payIn} onChange={setPaidCurrency} codes={paidCodes} /></div>}
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div>
@@ -137,19 +147,19 @@ export function ExchangeForm({ financials, onChange, onDone, presetTripId, idPre
         </div>
         <div>
           <Label htmlFor={`${idPrefix}-received`}>Amount received</Label>
-          <MoneyInput id={`${idPrefix}-received`} value={received} onChange={setReceived} placeholder="0" max={moneyMaxFor(lira ? "LBP" : "USD", lbpRate)} />
+          <MoneyInput id={`${idPrefix}-received`} value={received} onChange={setReceived} placeholder="0" max={receivedMax} />
         </div>
       </div>
-      {lira && (
+      {toLedger && (
         <PaymentMethodPicker label="Received into" value={toMethod} onChange={setToMethod} cardId={toCardId} onCardIdChange={setToCardId}
           otherNote={toNote} onOtherNoteChange={setToNote} cards={cards} onSaveCard={saveCard} />
       )}
-      {!lira && <TripSelect id={`${idPrefix}-trip`} value={exTrip} onPick={setTripPick} financials={financials} />}
-      {!lira && ratePreview && <p className="text-[11px]" style={{ color: T.text }}>{ratePreview}</p>}
-      {!lira && paidUSD > 0 && <p className="text-[11px]" style={{ color: T.text }}>{`Counts as Travel spending of ${usd(paidUSD)}.`}</p>}
-      {lira && paidUSD > 0 && <p className="text-[11px]" style={{ color: T.text }}>{`Moves ${usd(paidUSD)} into lira ${toWhere}. Not counted as spending.`}</p>}
+      {!toLedger && <TripSelect id={`${idPrefix}-trip`} value={exTrip} onPick={setTripPick} financials={financials} />}
+      {!toLedger && ratePreview && <p className="text-[11px]" style={{ color: T.text }}>{ratePreview}</p>}
+      {!toLedger && paidUSD > 0 && <p className="text-[11px]" style={{ color: T.text }}>{`Counts as Travel spending of ${usd(paidUSD)}.`}</p>}
+      {toLedger && paidUSD > 0 && <p className="text-[11px]" style={{ color: T.text }}>{`Moves ${usd(paidUSD)} into ${lira ? "lira" : codeUpper} ${toWhere}. Not counted as spending.`}</p>}
       <div role="status">{error && <p className="text-[11px]" style={{ color: T.coral }}>{error}</p>}</div>
-      <button type="submit" disabled={overLimit(paid, moneyMaxFor(paidCurrency, lbpRate)) || overLimit(received, moneyMaxFor(lira ? "LBP" : "USD", lbpRate)) /* TODO 152, PR C (M9) */} className="w-full py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save exchange</button>
+      <button type="submit" disabled={overLimit(paid, paidMax) || overLimit(received, receivedMax) /* TODO 152, PR C (M9) */} className="w-full py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save exchange</button>
     </form>
   );
 }
