@@ -1526,11 +1526,18 @@ function firstPeriodUnder(cur: CycleKey, day: number, now: Date): CycleKey {
  * holds the day chosen (Setup's field); the day in force for a period is the log's (paydayOf).
  */
 export function changePaydayPatch(
-  d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog" | "settingsUpdatedAt">, day: number, now: Date = new Date(),
+  d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog" | "settingsUpdatedAt" | "periodCloses">, day: number, now: Date = new Date(),
+  opts: { thisCycle?: boolean } = {},
 ): Pick<LocalFinancials, "paydayLog" | "cycleStartDay" | "cycleStartDayChangedAt" | "settingsUpdatedAt"> {
   const at = now.toISOString();
-  const log: PaydayEntry[] = d.paydayLog?.length ? [...d.paydayLog] : [{ fromKey: PAYDAY_LOG_FROM_START, day: cycleStartDayOf(d) }];
+  const log: PaydayEntry[] = logOf(d);
   const cur = currentCycleKey(now, log);
+  const here = opts.thisCycle ? paydayThisCycle(d, day, now) : null;
+  if (here && !here.prevClosed) {
+    const before = log.filter((e) => e.fromKey < cur);
+    const paydayLog = paydayFor(before, cur) === day ? before : [...before, { fromKey: cur, day }];
+    return { paydayLog, cycleStartDay: day, cycleStartDayChangedAt: at, ...settingsEdited(d, ["payday"], at) };
+  }
   const kept = log.filter((e) => e.fromKey <= cur);
   const from = firstPeriodUnder(cur, day, now);
   // PR 2 follow-up (owner, 2026-12-14: "Match the plan"): when the new day has already passed this month, the months
@@ -1539,6 +1546,35 @@ export function changePaydayPatch(
   for (let key = cycleKeyMinus(cur, -1); key < from; key = cycleKeyMinus(key, -1)) skippedMonths.push({ fromKey: key, day: 0 });
   const paydayLog = paydayFor(kept, from) === day && !skippedMonths.length ? kept : [...kept, ...skippedMonths, { fromKey: from, day }];
   return { paydayLog, cycleStartDay: day, cycleStartDayChangedAt: at, ...settingsEdited(d, ["payday"], at) };
+}
+
+/** The payday log as stored, or, for an account with none, its day as it was from 1970-01. */
+function logOf(d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog">): PaydayEntry[] {
+  return d.paydayLog?.length ? [...d.paydayLog] : [{ fromKey: PAYDAY_LOG_FROM_START, day: cycleStartDayOf(d) }];
+}
+
+/**
+ * Owner, 2026-12-14 ("I was paid on 26 nov not 27 so I want to update the current cycle not the upcoming one"): can
+ * `day` start the cycle in force? Yes when, under it, that cycle starts on or before today, after the cycle before's
+ * start, and today stays in it; not for the day already in force. The cycle before is the only one whose length
+ * changes, so while it's closed (a close pins balances on its old last day) the change is offered as closed, to be
+ * reopened first. Returns this cycle's new first and last day; null when it isn't offered.
+ */
+export function paydayThisCycle(
+  d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog" | "periodCloses">, day: number, now: Date = new Date(),
+): { start: string; end: string; prevKey: CycleKey; prevClosed: boolean } | null {
+  const log = logOf(d);
+  const cur = currentCycleKey(now, log);
+  if (paydayFor(log, cur) === day) return null;
+  const before = log.filter((e) => e.fromKey < cur);
+  const tried = [...before, { fromKey: cur, day }];
+  const b = cycleBounds(cur, tried);
+  const prevKey = periodBefore(cur, log);
+  const today = isoLocalDay(now);
+  const start = isoLocalDay(b.start);
+  if (start > today || b.start <= cycleBounds(prevKey, log).start || currentCycleKey(now, tried) !== cur) return null;
+  const prevClosed = (d.periodCloses ?? []).some((c) => c.cycleKey === prevKey && !c.reopenedAt);
+  return { start, end: isoLocalDay(new Date(b.end.getTime() - 1)), prevKey, prevClosed };
 }
 
 /** PR 2: a payday change still waiting to apply: the new day, the day its first period starts, and the day until then. */
