@@ -850,7 +850,9 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   let debtPlan = null;
   let debtComparison: DashboardPayload["debt"]["comparison"] = null;
   if (data.debts.length > 0 && totalDebtBalance > 0) {
-    const extra = Math.max(0, netCashFlow * 0.3);
+    // A steady monthly figure: 30% of the budget's saving room (salary times the savings share), so the date
+    // doesn't move as the period's money is spent.
+    const extra = Math.max(0, data.income * (targetSavingsPct / 100) * 0.3);
     const monthlyPayment = totalMinPayments + extra;
     const debtInputs: DebtInput[] = toDebtInputs(data.debts, lbpRate, data.transactions, data);
     // TODO 152, PR B (M7): with every debt out of the plan, there's no plan (an empty one would read as debt-free today).
