@@ -67,6 +67,11 @@ describe("the daily spend screen, as a calendar", () => {
     expect(details().textContent).toContain("$10.00");
   });
 
+  it("a big day shows short in its square, in full when read out", () => {
+    show({ transactions: [...ROWS, tx({ category: "groceries", amount: 1250, date: "2026-11-05" })] });
+    expect(within(calendar()).getByRole("button", { name: "05/11/2026, $1,250" }).textContent).toContain("$1.3k");
+  });
+
   it("the weekdays start on Monday", () => {
     show();
     expect(screen.getAllByTestId("weekday").map((x) => x.textContent)).toEqual(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
@@ -85,8 +90,10 @@ describe("the daily spend screen, as a calendar", () => {
     expect(screen.queryByRole("checkbox", { name: "Show planned payments in the bars" })).toBeNull();
   });
 
-  it("marking a category as planned saves it", () => {
+  it("the planned categories open from a button, and marking one saves it", () => {
     const onChange = show();
+    expect(screen.queryByRole("checkbox", { name: "Rent / Mortgage" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Choose planned categories" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Rent / Mortgage" }));
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange.mock.calls[0][0].plannedCategories).toEqual(["education", "rent"]);

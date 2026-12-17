@@ -3,7 +3,7 @@
 // the budget period, weeks from Monday, each with what was spent that day; tap a day for its entries. On top, what
 // was spent so far and what is left to spend per day. The figures come from dailySpend (lib/dailySpend.ts).
 import { describe, it, expect } from "vitest";
-import { dailySpend, calendarOf, leftPerDay } from "./dailySpend";
+import { dailySpend, calendarOf, leftPerDay, shortMoney } from "./dailySpend";
 import { DEFAULT_DATA, type LocalFinancials, type StoredTransaction } from "./localData";
 import type { CycleKey } from "./period";
 
@@ -96,5 +96,22 @@ describe("left to spend per day", () => {
   it("has none with no salary, and none for a past period", () => {
     expect(leftPerDay(dailySpend(data(ROWS, { income: 0 }), NOV, NOW), NOW)).toBeNull();
     expect(leftPerDay(dailySpend(data(ROWS), OCT, NOW), NOW)).toBeNull();
+  });
+});
+
+describe("a day's total in its square, short enough for a phone", () => {
+  it("whole dollars under $1,000", () => {
+    expect(shortMoney(0)).toBe("$0");
+    expect(shortMoney(30)).toBe("$30");
+    expect(shortMoney(499.6)).toBe("$500");
+    expect(shortMoney(-4)).toBe("-$4");
+  });
+  it("thousands with one decimal, then whole thousands from $10,000", () => {
+    expect(shortMoney(999.6)).toBe("$1k");
+    expect(shortMoney(1000)).toBe("$1k");
+    expect(shortMoney(1250)).toBe("$1.3k");
+    expect(shortMoney(2040)).toBe("$2k");
+    expect(shortMoney(12_400)).toBe("$12k");
+    expect(shortMoney(-1500)).toBe("-$1.5k");
   });
 });
