@@ -54,6 +54,21 @@
 //     -500 (-0.17) was "Almost positive". Layer 2's headline assertions
 //     passed untouched.
 //
+//   2026-12-16, formula audit fix 3 (the owner chose all 14 fixes on
+//   2026-12-15). In each zone's baseline, the debt plan's lines and no
+//   others: debt.plan, comparison.snowball and comparison.avalanche each
+//
+//       months               3 -> 9
+//       debtFreeDateDisplay  13/12/2026 -> 13/06/2027
+//       totalInterest        58.66 -> 152.54
+//       debt.plan.monthlyCommitment  723 -> 240
+//
+//     The extra payment is now 30% of the budget's saving room ($3,000 x
+//     20% x 30% = $180) where it was 30% of this period's money left so far
+//     ($663 on the fixture's 13th). Re-derived by hand: $60 minimum + $180 =
+//     $240 a month on $2,000 at 18% clears in 9 months. Layer 2's headline
+//     assertions passed untouched.
+//
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { computeDashboard } from "./computeDashboard";
 import { DEFAULT_DATA, type LocalFinancials, type StoredTransaction } from "./localData";

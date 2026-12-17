@@ -19,6 +19,14 @@
 // date 12 months off. COPY-01's fix (2026-10-07) moves that one count, on
 // purpose; every DATE here is unchanged.
 //
+// And formula audit fix 3 (2026-12-16): "Your current plan" is the
+// dashboard's debt plan, whose extra payment was 30% of what's left of this
+// period. With nothing spent in this fixture that was $900 a month, so the
+// card cleared in 3 months (13/12/2026). It is now 30% of the budget's
+// saving room ($3,000 x 20% x 30% = $180), so $50 + $180 = $230 a month on
+// $2,000 at 18% clears in 10 months (13/07/2027). That one row moves on
+// purpose; the cascade's dates are not touched.
+//
 // The pair-agreement locks (2.4.81) and cross-screen identity are written
 // against the exposed anchor, so they only exist post-refactor.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -86,7 +94,7 @@ describe("shared projection anchor — zero-diff regression", () => {
 
   it("the debt pair renders the same two dates and month counts as before", () => {
     renderProjections();
-    expect(readPaceRow("Your current plan")).toEqual(["Your current plan", "13/12/2026", "3 months away"]);
+    expect(readPaceRow("Your current plan")).toEqual(["Your current plan", "13/07/2027", "10 months away"]);
     // COPY-01 (2026-10-07): counted from today, like its date (8 + 4).
     expect(readInYourPlan(1)).toEqual(["In your plan", "13/09/2027", "12 months away"]);
   });
@@ -104,7 +112,7 @@ describe("shared projection anchor — zero-diff regression", () => {
       "13/06/2028", // timeline chip: goals
       "13/05/2027", // safety net — at recommended pace
       "13/05/2027", // safety net — in your plan
-      "13/12/2026", // debt — your current plan
+      "13/07/2027", // debt — your current plan
       "13/09/2027", // debt — in your plan
       "01/06/2028", // the goal's own target date (not anchor-derived)
       "13/06/2028", // goals — in your plan
@@ -149,7 +157,7 @@ describe("pair-agreement locks (2.4.81) — every column derives from the one an
     // Left ("Your current plan") comes from computeDashboard's debt.plan;
     // right ("In your plan") comes from the cascade, starting after the
     // safety net's 8 months. Different numbers, one anchor.
-    expect(readPaceRow("Your current plan")[1]).toBe(fromAnchor(dash, 3));
+    expect(readPaceRow("Your current plan")[1]).toBe(fromAnchor(dash, 10));
     expect(readInYourPlan(1)[1]).toBe(fromAnchor(dash, 8 + 4));
   });
 
