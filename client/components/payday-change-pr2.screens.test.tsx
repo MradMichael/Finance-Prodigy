@@ -38,12 +38,12 @@ describe("PR 2: Setup's payday change", () => {
     fireEvent.change(field(), { target: { value: "1" } });
     const box = screen.getByText(/Move payday to the 1st\?/).parentElement!;
     expect(box.textContent).toMatch(/from 01\/01\/2027/);
-    expect(box.textContent).toMatch(/27 Dec – 31 Dec/);
+    expect(box.textContent).toMatch(/runs 27 Nov – 31 Dec/); // PR 2 follow-up: this period runs on to the new payday
     expect(box.textContent).toMatch(/Past cycles keep their dates/);
     expect(box.textContent).not.toMatch(/re-slices/);
     fireEvent.click(screen.getByRole("button", { name: "Move payday" }));
     const saved = onChange.mock.calls.at(-1)![0] as LocalFinancials;
-    expect(saved.paydayLog).toEqual([...log27, { fromKey: asCycleKey("2027-01"), day: 1 }]);
+    expect(saved.paydayLog).toEqual([...log27, { fromKey: asCycleKey("2026-12"), day: 0 }, { fromKey: asCycleKey("2027-01"), day: 1 }]);
     expect(saved.cycleStartDay).toBe(1);
   });
 

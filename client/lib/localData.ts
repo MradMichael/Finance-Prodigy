@@ -2,7 +2,7 @@
 
 import type { CycleKey, CycleHistory, CalendarHistory, PaydayEntry, Payday } from "./period";
 import type { ClashRecord } from "./syncMerge";
-import {CYCLE_START_DAY, paydayFor, cycleKeyForISO, cycleLabel, cycleBounds, cycleKeyMinus, currentCycleKey, cycleCloseInstant } from "./period";
+import {CYCLE_START_DAY, paydayFor, cycleKeyForISO, cycleLabel, cycleBounds, cycleKeyMinus, periodBefore, periodAfter, currentCycleKey, cycleCloseInstant } from "./period";
 import { stableStringify, tieBreak } from "./canonical";
 import { type CalendarDay, asCalendarDay, storedDay, calendarDayOf, todayCalendarDay, dayStart, occurrenceDay, addDays } from "./calendarDay";
 export type { CycleKey, CalendarKey, CycleHistory, CalendarHistory, PaydayEntry, Payday } from "./period";
@@ -1374,7 +1374,7 @@ export function recordDeletion(
 // v13 (TODO 171, A, PR 1, 2026-12-11): the payday log. v14 (TODO 171, A, PR 3, A2): the early salary (salaryArrivals).
 // v15 (Phase 9-N, phase 1, 2026-12-12): the currency list and the rates map (lib/currencyBook.ts).
 // v16 (plan D, 2026-12-12): the planned categories (plannedCategories, lib/plannedCategories.ts).
-export const CURRENT_SCHEMA_VERSION = 16;
+export const CURRENT_SCHEMA_VERSION = 17;
 
 // The reference rate a new account starts with, and the fallback used
 // anywhere financials.lbpRate is momentarily absent. Single source of
@@ -1468,7 +1468,7 @@ export function salaryDayFor(d: Pick<LocalFinancials, "cycleStartDay" | "paydayL
 
 /** A2: the period that starts next after `day`, and its first day. */
 function comingPeriod(d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog">, day: string): { key: CycleKey; payday: string } {
-  const key = cycleKeyMinus(cycleKeyForISO(day, paydayOf(d)), -1);
+  const key = periodAfter(cycleKeyForISO(day, paydayOf(d)), paydayOf(d));
   return { key, payday: isoLocalDay(cycleBounds(key, paydayOf(d)).start) };
 }
 
@@ -1526,15 +1526,92 @@ function firstPeriodUnder(cur: CycleKey, day: number, now: Date): CycleKey {
  * holds the day chosen (Setup's field); the day in force for a period is the log's (paydayOf).
  */
 export function changePaydayPatch(
-  d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog" | "settingsUpdatedAt">, day: number, now: Date = new Date(),
+  d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog" | "settingsUpdatedAt" | "periodCloses">, day: number, now: Date = new Date(),
+  opts: { thisCycle?: boolean } = {},
 ): Pick<LocalFinancials, "paydayLog" | "cycleStartDay" | "cycleStartDayChangedAt" | "settingsUpdatedAt"> {
   const at = now.toISOString();
-  const log: PaydayEntry[] = d.paydayLog?.length ? [...d.paydayLog] : [{ fromKey: PAYDAY_LOG_FROM_START, day: cycleStartDayOf(d) }];
+  const log: PaydayEntry[] = logOf(d);
   const cur = currentCycleKey(now, log);
+  const here = opts.thisCycle ? paydayThisCycle(d, day, now) : null;
+  if (here && !here.prevClosed) {
+    const before = log.filter((e) => e.fromKey < cur);
+    const paydayLog = paydayFor(before, cur) === day ? before : [...before, { fromKey: cur, day }];
+    return { paydayLog, cycleStartDay: day, cycleStartDayChangedAt: at, ...settingsEdited(d, ["payday"], at) };
+  }
   const kept = log.filter((e) => e.fromKey <= cur);
   const from = firstPeriodUnder(cur, day, now);
-  const paydayLog = paydayFor(kept, from) === day ? kept : [...kept, { fromKey: from, day }];
+  // PR 2 follow-up (owner, 2026-12-14: "Match the plan"): when the new day has already passed this month, the months
+  // between start no period (day 0), so the current period runs on to the day before the new payday.
+  const skippedMonths: PaydayEntry[] = [];
+  for (let key = cycleKeyMinus(cur, -1); key < from; key = cycleKeyMinus(key, -1)) skippedMonths.push({ fromKey: key, day: 0 });
+  const paydayLog = paydayFor(kept, from) === day && !skippedMonths.length ? kept : [...kept, ...skippedMonths, { fromKey: from, day }];
   return { paydayLog, cycleStartDay: day, cycleStartDayChangedAt: at, ...settingsEdited(d, ["payday"], at) };
+}
+
+/** The payday log as stored, or, for an account with none, its day as it was from 1970-01. */
+function logOf(d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog">): PaydayEntry[] {
+  return d.paydayLog?.length ? [...d.paydayLog] : [{ fromKey: PAYDAY_LOG_FROM_START, day: cycleStartDayOf(d) }];
+}
+
+/**
+ * Owner, 2026-12-14 ("I was paid on 26 nov not 27 so I want to update the current cycle not the upcoming one"): can
+ * `day` start the cycle in force? Yes when, under it, that cycle starts on or before today, after the cycle before's
+ * start, and today stays in it; not for the day already in force. The cycle before is the only one whose length
+ * changes, so while it's closed (a close pins balances on its old last day) the change is offered as closed, to be
+ * reopened first. Returns this cycle's new first and last day; null when it isn't offered.
+ */
+export function paydayThisCycle(
+  d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog" | "periodCloses">, day: number, now: Date = new Date(),
+): { start: string; end: string; prevKey: CycleKey; prevClosed: boolean } | null {
+  const log = logOf(d);
+  const cur = currentCycleKey(now, log);
+  if (paydayFor(log, cur) === day) return null;
+  const before = log.filter((e) => e.fromKey < cur);
+  const tried = [...before, { fromKey: cur, day }];
+  const b = cycleBounds(cur, tried);
+  const prevKey = periodBefore(cur, log);
+  const today = isoLocalDay(now);
+  const start = isoLocalDay(b.start);
+  if (start > today || b.start <= cycleBounds(prevKey, log).start || currentCycleKey(now, tried) !== cur) return null;
+  const prevClosed = (d.periodCloses ?? []).some((c) => c.cycleKey === prevKey && !c.reopenedAt);
+  return { start, end: isoLocalDay(new Date(b.end.getTime() - 1)), prevKey, prevClosed };
+}
+
+/**
+ * Owner, 2026-12-17 ("I want each month to have a payday and the cycle begin the payday"; "By default it's last month
+ * but the user can update it"): "I got paid today" makes today the payday of today's month. Null when today already
+ * starts a cycle. `prevClosed`: the cycle before it, which gets shorter or longer, is closed, so nothing is saved.
+ */
+export function paidToday(
+  d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog" | "periodCloses">, now: Date = new Date(),
+): { key: CycleKey; start: string; end: string; prevKey: CycleKey; prevClosed: boolean } | null {
+  const log = logOf(d);
+  const today = isoLocalDay(now);
+  if (isoLocalDay(cycleBounds(currentCycleKey(now, log), log).start) === today) return null;
+  const key = today.slice(0, 7) as CycleKey;
+  const tried = paidTodayLog(log, key, now.getDate());
+  const b = cycleBounds(key, tried);
+  const prevKey = periodBefore(key, tried);
+  if (isoLocalDay(b.start) !== today || cycleBounds(prevKey, tried).start >= b.start) return null;
+  const prevClosed = (d.periodCloses ?? []).some((c) => c.cycleKey === prevKey && !c.reopenedAt);
+  return { key, start: today, end: isoLocalDay(new Date(b.end.getTime() - 1)), prevKey, prevClosed };
+}
+
+/** The log with today's month at `day`: earlier entries kept, later ones (a change still waiting) dropped. */
+function paidTodayLog(log: PaydayEntry[], key: CycleKey, day: number): PaydayEntry[] {
+  const before = log.filter((e) => e.fromKey < key);
+  return paydayFor(before, key) === day ? before : [...before, { fromKey: key, day }];
+}
+
+/** The save for "I got paid today", or null where `paidToday` offers none or the cycle before is closed. */
+export function paidTodayPatch(
+  d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog" | "settingsUpdatedAt" | "periodCloses">, now: Date = new Date(),
+): Pick<LocalFinancials, "paydayLog" | "cycleStartDay" | "cycleStartDayChangedAt" | "settingsUpdatedAt"> | null {
+  const here = paidToday(d, now);
+  if (!here || here.prevClosed) return null;
+  const at = now.toISOString();
+  const day = now.getDate();
+  return { paydayLog: paidTodayLog(logOf(d), here.key, day), cycleStartDay: day, cycleStartDayChangedAt: at, ...settingsEdited(d, ["payday"], at) };
 }
 
 /** PR 2: a payday change still waiting to apply: the new day, the day its first period starts, and the day until then. */
@@ -1544,7 +1621,7 @@ export function pendingPayday(
   const log = d.paydayLog;
   if (!log?.length) return null;
   const cur = currentCycleKey(now, log);
-  const next = log.filter((e) => e.fromKey > cur).sort((a, b) => a.fromKey.localeCompare(b.fromKey))[0];
+  const next = log.filter((e) => e.fromKey > cur && e.day > 0).sort((a, b) => a.fromKey.localeCompare(b.fromKey))[0];
   return next ? { day: next.day, from: isoLocalDay(cycleBounds(next.fromKey, log).start), was: paydayFor(log, cur) } : null;
 }
 
@@ -1908,6 +1985,9 @@ export const MIGRATIONS: { fromVersion: number; migrate: (d: LocalFinancials) =>
   // Plan D: nothing to move. A copy from before has no planned categories; the version says this copy can hold them, so
   // an older device takes the newer copy rather than writing over it.
   { fromVersion: 15, migrate: (d) => ({ ...d, schemaVersion: 16 }) },
+  // PR 2 follow-up: nothing to move. A copy from before has no day-0 payday entry; the version says this copy can hold
+  // one, so an older device takes the newer copy rather than reading a skipped month as a period.
+  { fromVersion: 16, migrate: (d) => ({ ...d, schemaVersion: 17 }) },
 ];
 
 /** TODO 171, v12 -> v13: the payday log's first entry, from 1970-01 (before any data), with the payday as it is. A copy that has a log keeps it. */
@@ -2914,7 +2994,7 @@ export function unclosedCycles(
   if (!dates.length) return empty;
 
   const from = cycleKeyForISO(dates.reduce((a, b) => (a < b ? a : b)), startDay);
-  let key = cycleKeyMinus(currentCycleKey(now, startDay), 1);
+  let key = periodBefore(currentCycleKey(now, startDay), startDay);
   const all: UnclosedCycle[] = [];
   // Bounded independently of `from` as a runaway guard: a corrupt date far
   // in the past must not spin here.
@@ -2929,7 +3009,7 @@ export function unclosedCycles(
         closedUnderOtherSpan: verdict.closedUnderOtherSpan,
       });
     }
-    key = cycleKeyMinus(key, 1);
+    key = periodBefore(key, startDay);
   }
   return { rows: all.slice(0, cap), hiddenEarlier: Math.max(0, all.length - cap) };
 }

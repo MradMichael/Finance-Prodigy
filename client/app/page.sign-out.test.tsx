@@ -42,6 +42,7 @@ vi.mock("../lib/syncService", () => ({
 }));
 
 import Home from "./page";
+import { RELEASES, SEEN_KEY } from "../lib/whatsNew";
 import { DEFAULT_DATA, cycleStartDayOf } from "../lib/localData";
 import { computeDashboard } from "../lib/computeDashboard";
 import { currentCycleKey, calendarKeyForDate } from "../lib/period";
@@ -75,6 +76,7 @@ function settled(extra: Partial<LocalFinancials> = {}): LocalFinancials {
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   localStorage.clear();
+  localStorage.setItem(SEEN_KEY, RELEASES[0].id); // What's new already seen: these tests are about other notices
   seed = settled();
   saved.length = 0;
   seenIs = ({ seed: s }) => s;

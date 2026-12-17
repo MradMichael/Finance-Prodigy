@@ -1,7 +1,7 @@
 import { spentByBucket, spendingEffect, totalSpent } from "./spending";
 import type { LocalFinancials, BudgetRuleKey, StoredDebt, StoredTransaction, StoredRecurring, TrackedBalance, Currency, PeriodCloseAcknowledgement, CountedTransaction } from "./localData";
 import { goalProgress, goalAchievement, goalPercent, acknowledgementFor, historizedRecurringContribution, nextConfirmTarget, BUDGET_RULES, paydayOf, salaryDayFor, SALARY_EARLY_MAX_DAYS, incomeForCycle, makeToUSDForMonth, makeToUSDOn, makeToUSDLive, fromUSDOn, liveRateFor, budgetPctForMonth, toUSD as toUSDShared, floorCustomSplit, derivedEfBalance, derivedDebtBalance, activeTransactions, countedTransactions, parseLocalDate, isRecurringActive, movesTrackedBalance, lbpRateOf, rateOn } from "./localData";
-import { paydayToday, currentCycleKey, calendarKeyForDate, transactionsInCycle, cycleProgress, cycleBounds, cycleKeyMinus, cycleKeyForISO, periodNoun, cycleLabel, type CycleKey, type CalendarKey, type CalendarHistory } from "./period";
+import { paydayToday, currentCycleKey, calendarKeyForDate, transactionsInCycle, cycleProgress, cycleBounds, periodBefore, periodAfter, cycleKeyForISO, periodNoun, cycleLabel, type CycleKey, type CalendarKey, type CalendarHistory } from "./period";
 import { simulateDebtPayoff, type DebtInput } from "./debtEngine";
 import { calendarDayOf, dayStart, addDays } from "./calendarDay";
 import { rateAge } from "./rateAge";
@@ -261,7 +261,7 @@ export function salaryCreditUSD(tb: Pick<TrackedBalance, "id" | "startingDate">,
   let key = cycleKeyForISO(tb.startingDate, startDay);
   let totalUSD = 0;
   for (let i = 0; i < 1200; i++) {
-    key = cycleKeyMinus(key, -1);
+    key = periodAfter(key, startDay);
     // TODO 171, A2: the day the salary came, when it came up to SALARY_EARLY_MAX_DAYS early; otherwise payday. Credited once, that day.
     // An early salary on or before the baseline day is taken as already held, as payday's is.
     // Review of 12 Dec: salary days aren't always in order. After a payday change leaves a short period, the next
@@ -1038,7 +1038,7 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
     walletEntries,
     // M1: any type, dated in this cycle; and in the six the cash-flow chart and Statistics cover.
     month: cyclesEntriesLeftOut(input, [currentCycle], startDay),
-    sixMonths: cyclesEntriesLeftOut(input, Array.from({ length: 6 }, (_, i) => cycleKeyMinus(currentCycle, 5 - i)), startDay),
+    sixMonths: cyclesEntriesLeftOut(input, Array.from({ length: 6 }, (_, i) => periodBefore(currentCycle, startDay, 5 - i)), startDay),
   };
 
   // ── Net worth ─────────────────────────────────────────────────────
@@ -1155,9 +1155,9 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
     // the 1st is before the payday -- so the day-1 anchor shifted this whole
     // chart back one period, and `year` being the calendar year while
     // `month` is cycle-derived shifted it a further twelve at a December
-    // cycle. cycleKeyMinus needs no startDay: keys are bijective with
-    // calendar months at every start day (see period.ts's own note).
-    const mo = cycleKeyMinus(currentCycle, 5 - i);
+    // cycle. PR 2 follow-up: stepped with periodBefore, which passes over a
+    // month a payday change skipped (day 0), so the chart never shows it.
+    const mo = periodBefore(currentCycle, startDay, 5 - i);
     const [moY, moM] = mo.split("-").map(Number);
     const ymKey = moY * 100 + moM;
     const isCurrent = i === 5;
@@ -1215,7 +1215,7 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   {
     const monthsBack = Math.min(11, month - 1); // back to January of this year, capped at 11
     for (let i = monthsBack; i >= 1; i--) {
-      const ym = cycleKeyMinus(currentCycle, i);
+      const ym = periodBefore(currentCycle, startDay, i);
       const { start: cycStart, end: cycEnd } = cycleBounds(ym, startDay);
       const tx = transactionsInCycle(data.transactions, ym, startDay);
       const spend = { needs: 0, wants: 0, savings: 0 };
@@ -1354,7 +1354,7 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   // to be $0 (e.g. between jobs, or not yet re-entered after a reset).
   if (targetSavingsPct > 0) {
     for (let i = 1; i <= 12; i++) {
-      const ym = cycleKeyMinus(currentCycle, i);
+      const ym = periodBefore(currentCycle, startDay, i);
       const { start: cycStart, end: cycEnd } = cycleBounds(ym, startDay);
       const tx = transactionsInCycle(data.transactions, ym, startDay);
       let monthSavings = tx.filter((t) => t.bucket === "SAVINGS").reduce((s, t) => s + toUSDOn(t.amount, t.currency, t.date), 0);

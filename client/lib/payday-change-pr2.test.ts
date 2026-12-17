@@ -47,11 +47,11 @@ describe("PR 2: a new payday applies from the next period", () => {
     expect(bounds(after, "2026-12")).toEqual(["2026-12-15", "2027-01-14"]);
   });
 
-  it("a day already past this month applies from the period after: this one keeps its end, the next is short", () => {
+  // PR 2 follow-up (owner, 2026-12-14: "Match the plan"): this period runs on to the new payday; no short period between.
+  it("a day already past this month applies from the period after: this one runs on to it, December starts none", () => {
     const after = apply(data(), 1); // 12 Dec: the 1st of December has passed, so the 1st of January
-    expect(after.paydayLog).toEqual([{ fromKey: PAYDAY_LOG_FROM_START, day: 27 }, { fromKey: k("2027-01"), day: 1 }]);
-    expect(bounds(after, "2026-11")).toEqual(["2026-11-27", "2026-12-26"]);
-    expect(bounds(after, "2026-12")).toEqual(["2026-12-27", "2026-12-31"]);
+    expect(after.paydayLog).toEqual([{ fromKey: PAYDAY_LOG_FROM_START, day: 27 }, { fromKey: k("2026-12"), day: 0 }, { fromKey: k("2027-01"), day: 1 }]);
+    expect(bounds(after, "2026-11")).toEqual(["2026-11-27", "2026-12-31"]);
     expect(bounds(after, "2027-01")).toEqual(["2027-01-01", "2027-01-31"]);
   });
 
@@ -62,8 +62,10 @@ describe("PR 2: a new payday applies from the next period", () => {
     }
   });
 
-  it("today's own day is never the new start: a change on the 12th to the 12th starts next month", () => {
-    expect(apply(data(), 12).paydayLog).toEqual([...log27, { fromKey: k("2027-01"), day: 12 }]);
+  it("today's own day is never the new start: a change on the 12th to the 12th starts next month, and this period runs on to it", () => {
+    const after = apply(data(), 12);
+    expect(after.paydayLog).toEqual([...log27, { fromKey: k("2026-12"), day: 0 }, { fromKey: k("2027-01"), day: 12 }]);
+    expect(bounds(after, "2026-11")).toEqual(["2026-11-27", "2027-01-11"]);
   });
 
   it("the owner's key check: every past period's dates and every past day's period are unchanged", () => {

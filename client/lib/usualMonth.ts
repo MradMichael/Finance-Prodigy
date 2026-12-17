@@ -13,7 +13,7 @@
 //   for "Uncategorized" (owner, session 61: it names nothing to act on; its row stays in the table); at most three,
 //   the largest difference first.
 import { paydayOf, makeToUSDOn, categoryLabel, roundMoney, isCounted, type CountedTransaction, type LocalFinancials, type StoredTransaction } from "./localData";
-import { paydayToday, transactionsInCycle, currentCycleKey, cycleKeyMinus, periodNoun, type CycleKey } from "./period";
+import { paydayToday, transactionsInCycle, currentCycleKey, periodBefore, periodNoun, type CycleKey } from "./period";
 import { spendingEffect, spentByCategory } from "./spending";
 import { money } from "../components/screens/shared";
 
@@ -58,7 +58,7 @@ export function usualMonth(data: LocalFinancials, now: Date): UsualMonth {
 
   const current = currentCycleKey(now, startDay);
   const now_ = spending(current);
-  const previous = Array.from({ length: PERIODS }, (_, i) => spending(cycleKeyMinus(current, i + 1)));
+  const previous = Array.from({ length: PERIODS }, (_, i) => spending(periodBefore(current, startDay, i + 1)));
   const ready = previous.every((p) => p.count > 0);
 
   const keys = new Set<string>([...now_.byCategory.keys(), ...previous.flatMap((p) => [...p.byCategory.keys()])]);
