@@ -25,7 +25,7 @@
     "@capgo/capacitor-native-biometric": "^9.0.0",
     "d3-geo": "3.1.2",
     "next": "^15.5.29",
-    "pdfjs-dist": "^4.10.38",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "recharts": "^2.15.4",

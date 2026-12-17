@@ -54,11 +54,9 @@ export async function extractPositionedText(file: File, isCancelled: () => boole
   pdfjsLib.GlobalWorkerOptions.workerSrc = PDF_WORKER_URL;
 
   const buf = await file.arrayBuffer();
-  // isEvalSupported: false (FB-1c). pdf.js otherwise probes eval with
-  // `new Function("")`. The content policy forbids eval, so the probe is a
-  // violation (reported in phase 1, refused once enforced). Reading text, the
-  // only thing asked of pdf.js here, never needs eval.
-  const loadingTask = pdfjsLib.getDocument({ data: buf, isEvalSupported: false });
+  // The content policy forbids eval (FB-1c). pdf.js 6 no longer uses eval at
+  // all, so the isEvalSupported option it used to need is gone.
+  const loadingTask = pdfjsLib.getDocument({ data: buf });
   const pdf = await Promise.race([
     loadingTask.promise,
     new Promise<never>((_, reject) => setTimeout(() => reject(new LoadTimeoutError("Timed out opening this PDF.")), LOAD_TIMEOUT_MS)),
@@ -82,6 +80,7 @@ export async function extractPositionedText(file: File, isCancelled: () => boole
     }
     return items;
   } finally {
-    await pdf.destroy();
+    // pdf.js 6 destroys the document through its loading task.
+    await loadingTask.destroy();
   }
 }
