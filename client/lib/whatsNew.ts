@@ -8,6 +8,12 @@ export type Release = { id: string; lines: readonly string[] };
 /** Releases, newest first. The id is the date the notes were written (YYYY-MM-DD); later ids sort later. */
 export const RELEASES: readonly Release[] = [
   {
+    id: "2026-12-18",
+    lines: [
+      "Income history in Setup shows each past cycle with its own dates after you change your payday.",
+    ],
+  },
+  {
     id: "2026-12-17",
     lines: [
       'Salary came early? Tap "My salary came early" when you log it, and it counts from payday.',
