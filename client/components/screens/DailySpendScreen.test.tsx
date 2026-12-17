@@ -1,5 +1,7 @@
-// Plan D (owner, 2026-12-11): the daily spend page. Its sentences are drafted, waiting for the owner; the figures follow
-// lib/dailySpend.ts (tested there). Here: what the screen shows and what it saves.
+// Plan D (owner, 2026-12-11): the daily spend page; reworked as a calendar (owner, 2026-12-14: "The day by day is awful
+// not user friendly at all and I wanted to know the number of each day maybe be in squares"; mockup approved with
+// "Build it"). Its sentences are drafted, waiting for the owner; the figures follow lib/dailySpend.ts (tested there and
+// in lib/dailyCalendar.test.ts). Here: what the screen shows and what it saves.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent, within } from "@testing-library/react";
 import DailySpendScreen from "./DailySpendScreen";
@@ -18,7 +20,7 @@ const ROWS = [
   tx({ category: "groceries", amount: 14, date: "2026-10-28" }),
   tx({ category: "groceries", amount: 30, date: "2026-11-01" }),
   tx({ category: "education", amount: 500, date: "2026-11-02", description: "University fees" }),
-  tx({ category: "transport", amount: 10, date: "2026-11-03" }),
+  tx({ category: "transport", amount: 10, date: "2026-11-03", description: "Taxi" }),
 ];
 const show = (extra: Partial<LocalFinancials> = {}) => {
   const onChange = vi.fn();
@@ -26,61 +28,91 @@ const show = (extra: Partial<LocalFinancials> = {}) => {
   render(<ThemeProvider><DailySpendScreen financials={d} onChange={onChange} /></ThemeProvider>);
   return onChange;
 };
-const rowFor = (dayLabel: string) => screen.getByRole("rowheader", { name: dayLabel }).closest("tr")!;
+const calendar = () => screen.getByRole("list", { name: "Calendar" });
+const details = () => screen.getByRole("region", { name: "Day details" });
 
-describe("the daily spend screen", () => {
+describe("the daily spend screen, as a calendar", () => {
   it("is in the menu as \"Day by day\"", () => {
     expect(NAV.find((x) => x.key === "daily")?.label).toBe("Day by day");
   });
 
-  it("names the period and gives the total line", () => {
+  it("names the period, with what you've spent so far and what's left per day", () => {
     show();
     expect(screen.getByRole("heading", { level: 1, name: "Day by day" })).toBeTruthy();
     expect(screen.getByText("Nov 2026")).toBeTruthy();
-    expect(document.body.textContent).toContain("Day-to-day $40.00 + planned $500.00 = $540.00");
+    expect(screen.getByText("Spent so far").parentElement!.textContent).toContain("$540");
+    expect(screen.getByText("Left per day").parentElement!.textContent).toContain("$89"); // ($2,400 - $540) / 21 days
   });
 
-  it("lists every day of the period, each figure readable without the chart", () => {
+  it("has a square for every day of the period, each with what was spent that day", () => {
     show();
-    const table = screen.getByRole("table", { name: "Every day" });
-    expect(within(table).getAllByRole("row")).toHaveLength(31); // a header and 30 days
-    expect(rowFor("03/11/2026").textContent).toContain("$10.00");
-    expect(rowFor("02/11/2026").textContent).toContain("$500.00");
+    const cal = calendar();
+    expect(within(cal).getAllByRole("button")).toHaveLength(10); // 1 to 10 Nov; the days ahead can't be opened
+    expect(within(cal).getAllByRole("listitem").filter((x) => x.getAttribute("data-iso"))).toHaveLength(30);
+    expect(within(cal).getByRole("button", { name: "02/11/2026, $500, a planned payment" }).textContent).toContain("$500");
+    expect(within(cal).getByRole("button", { name: "03/11/2026, $10" })).toBeTruthy();
+    expect(within(cal).getByRole("button", { name: "04/11/2026, $0" })).toBeTruthy();
   });
 
-  it("lists the planned payments under the chart", () => {
+  it("opens on today, and tapping a day shows its entries", () => {
+    show();
+    expect(details().textContent).toContain("10/11/2026");
+    expect(details().textContent).toContain("Nothing spent this day.");
+    fireEvent.click(within(calendar()).getByRole("button", { name: "02/11/2026, $500, a planned payment" }));
+    expect(details().textContent).toContain("University fees");
+    expect(details().textContent).toContain("$500.00");
+    expect(details().textContent).toContain("planned");
+    fireEvent.click(within(calendar()).getByRole("button", { name: "03/11/2026, $10" }));
+    expect(details().textContent).toContain("Taxi");
+    expect(details().textContent).toContain("$10.00");
+  });
+
+  it("a big day shows short in its square, in full when read out", () => {
+    show({ transactions: [...ROWS, tx({ category: "groceries", amount: 1250, date: "2026-11-05" })] });
+    expect(within(calendar()).getByRole("button", { name: "05/11/2026, $1,250" }).textContent).toContain("$1.3k");
+  });
+
+  it("the weekdays start on Monday", () => {
+    show();
+    expect(screen.getAllByTestId("weekday").map((x) => x.textContent)).toEqual(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
+  });
+
+  it("lists the planned payments", () => {
     show();
     const list = screen.getByRole("list", { name: "Planned payments" });
     expect(list.textContent).toContain("University fees");
     expect(list.textContent).toContain("$500.00");
   });
 
-  it("the budget's pace by today", () => {
+  it("the charts and the long table are gone", () => {
     show();
-    expect(document.body.textContent).toContain("By today your budget's pace is $800. You've spent $540.");
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: "Show planned payments in the bars" })).toBeNull();
   });
 
-  it("the toggle puts planned payments in the bars, and the 7-day average with them", () => {
-    show();
-    expect(rowFor("03/11/2026").textContent).toContain("$7.71"); // (14 + 30 + 10) / 7
-    fireEvent.click(screen.getByRole("checkbox", { name: "Show planned payments in the bars" }));
-    expect(rowFor("03/11/2026").textContent).toContain("$79.14"); // (14 + 30 + 500 + 10) / 7
-  });
-
-  it("marking a category as planned saves it", () => {
+  it("the planned categories open from a button, and marking one saves it", () => {
     const onChange = show();
+    expect(screen.queryByRole("checkbox", { name: "Rent / Mortgage" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Choose planned categories" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Rent / Mortgage" }));
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange.mock.calls[0][0].plannedCategories).toEqual(["education", "rent"]);
   });
 
-  it("goes back a period; it can't go past this one", () => {
+  it("goes back a period: what was spent and the budget; it can't go past this one", () => {
     show();
     expect((screen.getByRole("button", { name: "Later month" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Earlier month" }));
     expect(screen.getByText("Oct 2026")).toBeTruthy();
-    expect(document.body.textContent).toContain("Day-to-day $14.00 + planned $0.00 = $14.00");
-    expect((screen.getByRole("button", { name: "Later month" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByText("Spent").parentElement!.textContent).toContain("$14");
+    expect(screen.getByText("Budget").parentElement!.textContent).toContain("$2,400");
+    expect(within(calendar()).getAllByRole("button")).toHaveLength(31);
+    expect(details().textContent).toContain("Tap a day to see what you spent.");
+  });
+
+  it("with no salary, says where to add it", () => {
+    show({ income: 0 });
+    expect(document.body.textContent).toContain("Add your salary in Setup");
   });
 
   it("says what isn't counted", () => {
