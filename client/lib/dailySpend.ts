@@ -101,6 +101,7 @@ export const DAILY_TEXT = {
   plannedNote: "a planned payment",
   nothingSpent: "Nothing spent this day.",
   tapADay: "Tap a day to see what you spent.",
+  chooseButton: "Choose planned categories",
 } as const;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -257,4 +258,15 @@ export function leftPerDay(r: DailySpend, now: Date): number | null {
   const i = r.days.findIndex((d) => d.iso === isoOf(now));
   if (i < 0) return null;
   return Math.round(((r.budget - r.total) / (r.days.length - i)) * 100) / 100;
+}
+
+/** A day's total short enough for its square on a phone: whole dollars under $1,000, then $1.3k, then $12k. */
+export function shortMoney(n: number): string {
+  const whole = Math.round(n);
+  const sign = whole < 0 ? "-" : "";
+  const a = Math.abs(whole);
+  if (a < 1000) return `${sign}$${a}`;
+  const k = a / 1000;
+  const shown = k < 10 ? String(Math.round(k * 10) / 10) : String(Math.round(k));
+  return `${sign}$${shown}k`;
 }

@@ -5,14 +5,14 @@
 // darker square a day over the daily budget. Tap a day for its entries. On top, spent so far and left per day; under
 // it, the planned payments and the choice of which categories are planned. Earlier periods with the arrows; they don't
 // move (lib/dailySpend.ts has the rule). Every sentence is drafted, waiting for the owner (DAILY_TEXT).
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { allCategories, paydayOf, type LocalFinancials } from "../../lib/localData";
 import { currentCycleKey, periodBefore, periodAfter, dayLabel } from "../../lib/period";
 import { dailySpend, DAILY_TEXT, type DayRow } from "../../lib/dailySpend";
 import { plannedSet, setPlanned } from "../../lib/plannedCategories";
 import { cyclesEntriesLeftOut } from "../../lib/missingEntries";
 import { useTheme } from "../../contexts/ThemeContext";
-import { calendarOf, leftPerDay } from "../../lib/dailySpend";
+import { calendarOf, leftPerDay, shortMoney } from "../../lib/dailySpend";
 import { NotCountedLine } from "../MissingLines";
 import { SERIF, NUMS, money } from "./shared";
 
@@ -26,6 +26,12 @@ export default function DailySpendScreen({ financials, onChange }: { financials:
   const thisKey = currentCycleKey(now, payday);
   const [key, setKey] = useState(thisKey);
   const [picked, setPicked] = useState<{ key: string; iso: string } | null>(null);
+  const [choosing, setChoosing] = useState(false);
+  const detailsRef = useRef<HTMLElement>(null);
+  const pick = (iso: string) => {
+    setPicked({ key, iso });
+    detailsRef.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+  };
   const r = dailySpend(financials, key, now);
   const planned = plannedSet(financials);
   const cal = calendarOf(r, now);
@@ -48,24 +54,24 @@ export default function DailySpendScreen({ financials, onChange }: { financials:
       ];
 
   return (
-    <main className="min-h-screen px-4 py-8 md:px-10" style={{ background: T.ink }}>
-      <div className="max-w-3xl mx-auto space-y-6">
+    <main className="min-h-screen px-3 py-5 md:px-10 md:py-8" style={{ background: T.ink }}>
+      <div className="max-w-3xl mx-auto space-y-4 md:space-y-6">
       <div>
         <p className="text-[10px] uppercase tracking-widest" style={mute}>ESSA</p>
-        <h1 className="text-3xl mt-1" style={SERIF}>{DAILY_TEXT.heading}</h1>
-        <p className="text-sm mt-2" style={mute}>{DAILY_TEXT.lead(r.noun)}</p>
+        <h1 className="text-2xl md:text-3xl mt-1" style={SERIF}>{DAILY_TEXT.heading}</h1>
+        <p className="text-sm mt-1" style={mute}>{DAILY_TEXT.lead(r.noun)}</p>
       </div>
 
-      <section className="rounded-2xl p-5" style={panel}>
+      <section className="rounded-2xl p-3 md:p-5" style={panel}>
         <div className="flex items-center justify-between mb-3">
           <button type="button" aria-label={DAILY_TEXT.earlier(r.noun)} onClick={() => setKey(periodBefore(key, payday))} className="px-3 py-1 rounded" style={{ color: T.text, border: `1px solid ${T.line}` }}>‹</button>
           <p className="text-sm" style={{ color: T.text }}>{r.label}</p>
           <button type="button" aria-label={DAILY_TEXT.later(r.noun)} disabled={key >= thisKey} onClick={() => setKey(periodAfter(key, payday))} className="px-3 py-1 rounded disabled:opacity-40" style={{ color: T.text, border: `1px solid ${T.line}` }}>›</button>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 mb-4">
+        <div className="grid grid-cols-2 gap-2 mb-3">
           {tiles.map((t) => (
-            <div key={t.label} className="rounded-xl p-3" style={{ border: `1px solid ${T.line}` }}>
+            <div key={t.label} className="rounded-xl px-3 py-2" style={{ border: `1px solid ${T.line}` }}>
               <p className="text-xs" style={mute}>{t.label}</p>
               <p className="text-xl mt-1" style={{ ...NUMS, color: t.low ? T.coral : T.text }}>{t.value}</p>
               {t.low && <p className="text-xs" style={{ color: T.coral }}>{DAILY_TEXT.overBudget}</p>}
@@ -75,7 +81,7 @@ export default function DailySpendScreen({ financials, onChange }: { financials:
 
         <div className="grid grid-cols-7 gap-1 mb-1" aria-hidden="true">
           {DAILY_TEXT.weekdays.map((w) => (
-            <p key={w} data-testid="weekday" className="text-[10px] text-center uppercase" style={mute}>{w}</p>
+            <p key={w} data-testid="weekday" className="text-[11px] text-center" style={mute}>{w}</p>
           ))}
         </div>
         <ul aria-label={DAILY_TEXT.calendar} className="grid grid-cols-7 gap-1">
@@ -83,9 +89,9 @@ export default function DailySpendScreen({ financials, onChange }: { financials:
           {cal.cells.map((c) => {
             const inner = (
               <>
-                <span className="block text-[10px] text-left" style={mute}>{c.day}</span>
+                <span className="block text-[11px] text-left leading-none" style={mute}>{c.day}</span>
                 {c.amount !== null && (
-                  <span className="block text-xs text-center leading-tight" style={{ ...NUMS, color: c.amount === 0 ? T.mute : T.text }}>{money(c.amount)}</span>
+                  <span className="block text-[13px] font-semibold text-center leading-tight mt-1 whitespace-nowrap" style={{ ...NUMS, color: c.amount === 0 ? T.mute : T.text }}>{shortMoney(c.amount)}</span>
                 )}
                 {c.planned && <span aria-hidden="true" className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full" style={{ background: T.coral }} />}
               </>
@@ -98,9 +104,9 @@ export default function DailySpendScreen({ financials, onChange }: { financials:
             return (
               <li key={c.iso} data-iso={c.iso}>
                 {c.future ? (
-                  <div className="relative rounded-lg p-1 min-h-12" style={style}>{inner}</div>
+                  <div className="relative rounded-lg px-0.5 py-1 min-h-14" style={style}>{inner}</div>
                 ) : (
-                  <button type="button" aria-label={label} aria-pressed={c.iso === selectedISO} onClick={() => setPicked({ key, iso: c.iso })} className="relative w-full rounded-lg p-1 min-h-12" style={style}>{inner}</button>
+                  <button type="button" aria-label={label} aria-pressed={c.iso === selectedISO} onClick={() => pick(c.iso)} className="relative w-full rounded-lg px-0.5 py-1 min-h-14" style={style}>{inner}</button>
                 )}
               </li>
             );
@@ -108,7 +114,7 @@ export default function DailySpendScreen({ financials, onChange }: { financials:
         </ul>
         <p className="text-xs mt-2" style={mute}>{DAILY_TEXT.legend}</p>
 
-        <section aria-label={DAILY_TEXT.dayDetails} className="mt-4 rounded-xl p-3" style={{ border: `1px solid ${T.line}` }}>
+        <section ref={detailsRef} aria-label={DAILY_TEXT.dayDetails} className="mt-3 rounded-xl p-3 scroll-mb-4" style={{ border: `1px solid ${T.line}` }}>
           {selected === undefined ? (
             <p className="text-sm" style={mute}>{DAILY_TEXT.tapADay}</p>
           ) : (
@@ -151,8 +157,12 @@ export default function DailySpendScreen({ financials, onChange }: { financials:
         <NotCountedLine names={cyclesEntriesLeftOut(financials, [key], payday)} className="text-xs mt-1" />
       </section>
 
-      <section className="rounded-2xl p-5" style={panel}>
-        <h2 className="text-xs uppercase tracking-widest mb-1" style={mute}>{DAILY_TEXT.choose}</h2>
+      <section className="rounded-2xl p-3 md:p-5" style={panel}>
+        <button type="button" aria-expanded={choosing} onClick={() => setChoosing(!choosing)} className="w-full flex justify-between text-sm" style={{ color: T.text }}>
+          {DAILY_TEXT.chooseButton}<span aria-hidden="true">{choosing ? "▴" : "▾"}</span>
+        </button>
+        {choosing && (<>
+        <p className="text-xs mt-3 mb-1" style={mute}>{DAILY_TEXT.choose}</p>
         <p className="text-xs mb-3" style={mute}>{DAILY_TEXT.chooseLead}</p>
         <div className="grid grid-cols-2 gap-1">
           {allCategories(financials.customCategories).map((c) => (
@@ -162,6 +172,7 @@ export default function DailySpendScreen({ financials, onChange }: { financials:
             </label>
           ))}
         </div>
+        </>)}
       </section>
       </div>
     </main>
