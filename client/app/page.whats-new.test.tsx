@@ -1,6 +1,6 @@
 // What's new (plan docs/plans/whats-new.md): Home shows the card once the account's data is loaded. The harness is
 // page.app-update.test.tsx's.
-import { it, expect, vi, beforeEach, afterEach } from "vitest";
+import { it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import type { LocalFinancials } from "../lib/localData";
 

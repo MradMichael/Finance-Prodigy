@@ -1,0 +1,54 @@
+// What's new (owner's ask, 17 Dec 2026: "whenever a new version is out you should tell the user what was updated";
+// plan docs/plans/whats-new.md). After an update, Home shows a short card, once, with what changed for the person
+// using ESSA. Each PR that changes what a person sees adds its line to the newest release here, in the same PR; a PR
+// with nothing a person would notice adds none. Every line is a draft for the owner's word.
+
+export type Release = { id: string; lines: readonly string[] };
+
+/** Releases, newest first. The id is the date the notes were written (YYYY-MM-DD); later ids sort later. */
+export const RELEASES: readonly Release[] = [
+  {
+    id: "2026-12-17",
+    lines: [
+      'Salary came early? Tap "My salary came early" when you log it, and it counts from payday.',
+      "Move your payday to a day that has passed, and the cycle you're in runs on to it.",
+      "Setup can start the cycle you're in on your new payday.",
+      '"I got paid today" in Setup starts this month\'s cycle on the day your salary comes.',
+    ],
+  },
+];
+
+export const WHATS_NEW = { title: "What's new", ok: "Got it" } as const;
+
+/** The newest note this device showed. Beside the data, not in it, like the theme; "essa_" so the phone app keeps it. */
+export const SEEN_KEY = "essa_whats_new_seen";
+/** Longest line: two lines on a phone. */
+export const MAX_LINE = 100;
+/** At most this many unseen releases show at once, newest first. */
+export const MAX_SHOWN = 3;
+
+/**
+ * What to show, given the newest note this device showed (`seen`, null before the first time) and whether the
+ * account holds anything. `seen` in the answer is what Got it stores; `markNow` says to store it straight away,
+ * when nothing shows: a new account, or newer releases that have no lines.
+ */
+export function notesToShow(
+  releases: readonly Release[],
+  seen: string | null,
+  hasData: boolean,
+): { show: Release[]; seen: string | null; markNow: boolean } {
+  if (releases.length === 0) return { show: [], seen: null, markNow: false };
+  const newest = releases[0].id;
+  if (seen === null && !hasData) return { show: [], seen: newest, markNow: true };
+  const unseen = seen === null ? [releases[0]] : releases.filter((r) => r.id > seen).slice(0, MAX_SHOWN);
+  const show = unseen.filter((r) => r.lines.length > 0);
+  return { show, seen: newest, markNow: unseen.length > 0 && show.length === 0 };
+}
+
+export function readSeen(): string | null {
+  try { return localStorage.getItem(SEEN_KEY); } catch { return null; }
+}
+
+export function storeSeen(id: string): void {
+  try { localStorage.setItem(SEEN_KEY, id); } catch { /* storage full or blocked: it shows again next time */ }
+}

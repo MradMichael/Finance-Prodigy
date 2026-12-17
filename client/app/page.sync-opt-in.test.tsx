@@ -61,10 +61,12 @@ vi.mock("../lib/syncService", () => ({
 }));
 
 import Home from "./page";
+import { RELEASES, SEEN_KEY } from "../lib/whatsNew";
 import { DEFAULT_DATA } from "../lib/localData";
 
 beforeEach(() => {
   localStorage.clear(); saved.length = 0; push.mockClear(); merge.mockClear();
+  localStorage.setItem(SEEN_KEY, RELEASES[0].id); // What's new already seen: these tests are about other notices
   serverHasCopy = false; lastSyncHere = null; applied.length = 0; applyChoice.mockClear();
 });
 
