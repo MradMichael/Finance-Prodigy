@@ -13,7 +13,7 @@
  *   dim_account       (now safe)
  */
 
-import { Prisma } from "@prisma/client";
+import { Prisma } from "../generated/prisma/client";
 import { emailRef } from "./emailRef";
 import { logger } from "./logger";
 import { prisma } from "./prisma";
