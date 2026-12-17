@@ -29,6 +29,8 @@ so that month's cycle starts today and later months follow it until changed agai
 - Not offered when the cycle that would get shorter or longer is closed: the confirm names it and says to reopen it
   first (Setup's closes list already has Reopen). Nothing reopens by itself.
 - Not offered when today already starts a cycle.
+- Not shown for calendar months (payday 1st): those accounts have no payday to move. Found while building: an older
+  Setup test counts no buttons for such an account.
 - The salary for that cycle is credited on its new first day (salaryDayFor reads the cycle's start). The early
   salary button (14-day window) stays for months where the owner would rather keep the usual payday.
 - The payday field, Move payday and From this cycle stay as they are.

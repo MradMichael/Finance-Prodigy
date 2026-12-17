@@ -1577,6 +1577,43 @@ export function paydayThisCycle(
   return { start, end: isoLocalDay(new Date(b.end.getTime() - 1)), prevKey, prevClosed };
 }
 
+/**
+ * Owner, 2026-12-17 ("I want each month to have a payday and the cycle begin the payday"; "By default it's last month
+ * but the user can update it"): "I got paid today" makes today the payday of today's month. Null when today already
+ * starts a cycle. `prevClosed`: the cycle before it, which gets shorter or longer, is closed, so nothing is saved.
+ */
+export function paidToday(
+  d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog" | "periodCloses">, now: Date = new Date(),
+): { key: CycleKey; start: string; end: string; prevKey: CycleKey; prevClosed: boolean } | null {
+  const log = logOf(d);
+  const today = isoLocalDay(now);
+  if (isoLocalDay(cycleBounds(currentCycleKey(now, log), log).start) === today) return null;
+  const key = today.slice(0, 7) as CycleKey;
+  const tried = paidTodayLog(log, key, now.getDate());
+  const b = cycleBounds(key, tried);
+  const prevKey = periodBefore(key, tried);
+  if (isoLocalDay(b.start) !== today || cycleBounds(prevKey, tried).start >= b.start) return null;
+  const prevClosed = (d.periodCloses ?? []).some((c) => c.cycleKey === prevKey && !c.reopenedAt);
+  return { key, start: today, end: isoLocalDay(new Date(b.end.getTime() - 1)), prevKey, prevClosed };
+}
+
+/** The log with today's month at `day`: earlier entries kept, later ones (a change still waiting) dropped. */
+function paidTodayLog(log: PaydayEntry[], key: CycleKey, day: number): PaydayEntry[] {
+  const before = log.filter((e) => e.fromKey < key);
+  return paydayFor(before, key) === day ? before : [...before, { fromKey: key, day }];
+}
+
+/** The save for "I got paid today", or null where `paidToday` offers none or the cycle before is closed. */
+export function paidTodayPatch(
+  d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog" | "settingsUpdatedAt" | "periodCloses">, now: Date = new Date(),
+): Pick<LocalFinancials, "paydayLog" | "cycleStartDay" | "cycleStartDayChangedAt" | "settingsUpdatedAt"> | null {
+  const here = paidToday(d, now);
+  if (!here || here.prevClosed) return null;
+  const at = now.toISOString();
+  const day = now.getDate();
+  return { paydayLog: paidTodayLog(logOf(d), here.key, day), cycleStartDay: day, cycleStartDayChangedAt: at, ...settingsEdited(d, ["payday"], at) };
+}
+
 /** PR 2: a payday change still waiting to apply: the new day, the day its first period starts, and the day until then. */
 export function pendingPayday(
   d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog">, now: Date = new Date(),

@@ -53,6 +53,13 @@ describe("Setup: I got paid today", () => {
     expect(screen.queryByRole("button", { name: "I got paid today" })).toBeNull();
   });
 
+  it("calendar months (payday 1): no button and no line", () => {
+    at(new Date(2027, 0, 24, 12));
+    renderSetup(base({ cycleStartDay: 1, paydayLog: [{ fromKey: PAYDAY_LOG_FROM_START, day: 1 }] }));
+    expect(screen.queryByRole("button", { name: "I got paid today" })).toBeNull();
+    expect(screen.queryByText("Your cycle already starts today.")).toBeNull();
+  });
+
   it("while the cycle before is closed, the confirm says to reopen it and offers no Start", () => {
     at(new Date(2027, 0, 28, 12));
     const close = { id: "c1", cycleKey: asCycleKey("2026-12"), startDayAtClose: 26, rangeStart: "2026-12-26", rangeEnd: "2027-01-25", closedAt: "2027-01-27T08:00:00.000Z", accounts: [] } as unknown as PeriodClose;
