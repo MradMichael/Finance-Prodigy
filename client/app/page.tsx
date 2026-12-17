@@ -31,6 +31,7 @@ import { whenLeaving } from "../lib/leavingUpload";
 import { syncStopText } from "../lib/appUpdate";
 import { isAppBuild } from "../lib/appTarget";
 import AppUpdateScreen from "../components/AppUpdateScreen";
+import WhatsNew from "../components/WhatsNew";
 import { pushToServer, pullFromServer, hasAutoPulled, markAutoPulled, mergeAndPush, recordMergeStored, recordRestoreStored, fetchAndMerge, buildMergeNoticeText, checkEmailExists, applyBackupChoice, getLastSyncTime, NEWER_BACKUP_MESSAGE, OUTDATED_BUILD_MESSAGE, type BackupChoice } from "../lib/syncService";
 import { saveSeen, loadSeen } from "../lib/syncSeen";
 import { takeUnseenClashes } from "../lib/clashNotice";
@@ -1164,6 +1165,8 @@ export default function Home() {
           {/* App plan item 7: in the phone app a reload can't update ESSA, so the stop also opens a screen that links to
               Google Play (components/AppUpdateScreen.tsx). */}
           {newerBackup && isAppBuild() && <AppUpdateScreen kind={outdatedBuild ? "outdated" : "newer"} />}
+          {/* What's new (docs/plans/whats-new.md): once after an update; decided when the data is first here. */}
+          <WhatsNew hasData={!isEmptyFinancials(financials)} blocked={newerBackup && isAppBuild()} />
           {/* The due-date reminder (owner's request, 2026-08-20; built in session 31): not behind the
               one-time recurring-model notice or the backup choice prompt. */}
           <DueReminder
