@@ -162,12 +162,12 @@ export function allocateGoalCapacity(
 }
 
 /**
- * Approved in session 34 (owner, session 33, P3-B: "keep -- freed money goes to goals by default, changeable"):
  * allocateGoalCapacity with a monthly capacity that can step up -- `capacityAt(m)` for month m from `asOf`
- * (an obligation ending). Each month, each goal (soonest target first) takes up to its required rate from
- * what higher-priority goals leave, a finished goal's share included: the closed form's rule applied month by
- * month, so a flat schedule gives allocateGoalCapacity's answer exactly. Status and the conflict use month 0's
- * capacity, as the closed form uses its one.
+ * (an obligation ending). Each month, each goal (soonest target first) takes up to its required rate, and no
+ * more than it still needs, from what higher-priority goals leave. A finished goal takes nothing, so its share
+ * passes to the goals after it. While every goal gets its full required rate, a flat schedule gives
+ * allocateGoalCapacity's answer exactly. Status and the conflict use month 0's capacity, as the closed form
+ * uses its one.
  */
 export function allocateGoalCapacityScheduled(goals: GoalCapacityInput[], capacityAt: (month: number) => number, asOf: Date): GoalAllocationReport {
   const base = allocateGoalCapacity(goals, capacityAt(0), asOf);
@@ -177,9 +177,11 @@ export function allocateGoalCapacityScheduled(goals: GoalCapacityInput[], capaci
   for (let m = 0; m < HORIZON_MONTHS && done.some((d) => d === null); m++) {
     let left = capacityAt(m);
     base.goals.forEach((r, i) => {
-      const take = r.remainingUSD <= 0 ? 0 : Math.max(0, Math.min(r.requiredMonthlyRateUSD, left));
+      if (done[i] !== null) return;
+      const take = Math.max(0, Math.min(r.requiredMonthlyRateUSD, left, r.remainingUSD - saved[i]));
       left = Math.max(0, left - take);
-      if (done[i] === null) { saved[i] += take; if (saved[i] >= r.remainingUSD - 1e-6) done[i] = m + 1; }
+      saved[i] += take;
+      if (saved[i] >= r.remainingUSD - 1e-6) done[i] = m + 1;
     });
   }
   const input = new Map(goals.map((g) => [g.id, g]));
