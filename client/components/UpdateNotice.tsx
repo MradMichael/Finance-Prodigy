@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
+import { setUpdateWaiting } from "../lib/updateWaiting";
 
 /**
  * Owner, session 34 (decision 26; the sentence and "Reload" approved). The service worker keeps the installed
@@ -14,6 +15,9 @@ export default function UpdateNotice() {
   const T = useTheme();
   const [waiting, setWaiting] = useState<ServiceWorker | null>(null);
   const reloadAsked = useRef(false);
+
+  // What's new waits while this notice is up (components/WhatsNew.tsx).
+  useEffect(() => { setUpdateWaiting(waiting !== null); return () => setUpdateWaiting(false); }, [waiting]);
 
   useEffect(() => {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;

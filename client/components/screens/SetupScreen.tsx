@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import type { LocalFinancials } from "../../lib/localData";
-import { buildEfAdjustmentTx, roundMoney, cycleStartDayOf, settingsEdited, earlySalaryFor, notEarlyPatch, fmtDate, paydayOf, changePaydayPatch, pendingPayday, isoLocalDay } from "../../lib/localData";
+import { buildEfAdjustmentTx, roundMoney, cycleStartDayOf, settingsEdited, earlySalaryFor, notEarlyPatch, fmtDate, paydayOf, changePaydayPatch, pendingPayday, paydayThisCycle, isoLocalDay, paidToday, paidTodayPatch } from "../../lib/localData";
 import type { computeDashboard } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF } from "./shared";
-import { cycleLabel, currentCycleKey, periodNoun, paydayToday, cycleBounds, cycleKeyMinus, type CycleKey } from "../../lib/period";
+import { cycleLabel, currentCycleKey, periodNoun, paydayToday, cycleBounds, periodBefore, type CycleKey } from "../../lib/period";
 import { parseAmount, cutLine } from "../../lib/amount";
 import { LimitLine } from "../form/Primitives";
 import { fixFirstSentence } from "../../lib/missingEntries";
@@ -102,14 +102,22 @@ export default function SetupScreen({
     : Math.min(MAX_CYCLE_START_DAY, Math.max(1, parseInt(startDayDraft, 10) || 1));
   const pendingStartDay = parsedDraft != null && parsedDraft !== startDay ? parsedDraft : null;
 
-  function commitStartDay(next: number) {
-    update(changePaydayPatch(financials, next));
+  function commitStartDay(next: number, thisCycle = false) {
+    update(changePaydayPatch(financials, next, new Date(), { thisCycle }));
     setStartDayDraft(null);
   }
   // What the confirm says: when the new day applies, and what the period before it runs (it alone gets shorter or
   // longer). No new entry means changing back to the day in force, which drops the change still waiting.
   const preview = pendingStartDay != null ? changePaydayPatch(financials, pendingStartDay).paydayLog ?? [] : [];
-  const previewFrom = preview.find((e) => e.fromKey > currentCycleKey(new Date(), payday));
+  const previewFrom = preview.find((e) => e.fromKey > currentCycleKey(new Date(), payday) && e.day > 0); // not a skipped month (day 0)
+  // Owner, 2026-12-14: the new day can also start the cycle you're in (paydayThisCycle), unless the cycle before is closed.
+  const here = pendingStartDay != null ? paydayThisCycle(financials, pendingStartDay) : null;
+  const hereLog = here && !here.prevClosed ? changePaydayPatch(financials, pendingStartDay!, new Date(), { thisCycle: true }).paydayLog ?? [] : [];
+  // Owner, 2026-12-17: "I got paid today" makes today this month's payday; the confirm shows the dates first.
+  const [paidOpen, setPaidOpen] = useState(false);
+  const paid = dayNow > 1 ? paidToday(financials) : null; // calendar months (payday 1) have no payday to move
+  const paidPatch = paid && !paid.prevClosed ? paidTodayPatch(financials) : null;
+  const paidLog = paidPatch?.paydayLog ?? [];
 
   function commitEfBalance(raw: string) {
     const parsed = parseAmount(raw);
@@ -273,6 +281,47 @@ export default function SetupScreen({
                 Your payday moves to the {waiting.day}{ordinalSuffix(waiting.day)} on {fmtDate(waiting.from)}. Until then it&apos;s the {waiting.was}{ordinalSuffix(waiting.was)}.
               </p>
             )}
+            {/* Wording drafted for the owner's word. */}
+            {paid == null && dayNow > 1 && (
+              <p className="text-[11px] mt-1 px-1" style={{ color: T.mute }}>Your cycle already starts today.</p>
+            )}
+            {paid != null && !paidOpen && (
+              <button
+                type="button"
+                className="mt-2 rounded-lg px-3 py-1.5 text-xs font-medium"
+                style={{ background: "transparent", border: `1px solid ${T.brass}`, color: T.brass }}
+                onClick={() => setPaidOpen(true)}
+              >
+                I got paid today
+              </button>
+            )}
+            {paid != null && paidOpen && (
+              <div className="mt-3 rounded-xl px-3 py-3 space-y-2" style={{ background: T.ink, border: `1px solid ${T.brass}` }}>
+                {paid.prevClosed
+                  ? <p className="text-xs" style={{ color: T.text }}>{cycleLabel(paid.prevKey, payday)} is closed. Reopen it first to start a cycle today.</p>
+                  : <p className="text-xs" style={{ color: T.text }}>Start a new cycle today, {fmtDate(paid.start)}? It runs {cycleLabel(paid.key, paidLog)}, and the cycle before runs {cycleLabel(paid.prevKey, paidLog)}.</p>}
+                <div className="flex gap-2">
+                  {paidPatch && (
+                    <button
+                      type="button"
+                      className="rounded-lg px-3 py-1.5 text-xs font-medium"
+                      style={{ background: T.brass, color: T.ink }}
+                      onClick={() => { update(paidPatch); setPaidOpen(false); setStartDayDraft(null); }}
+                    >
+                      Start it
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="rounded-lg px-3 py-1.5 text-xs"
+                    style={{ background: "transparent", border: `1px solid ${T.line}`, color: T.mute }}
+                    onClick={() => setPaidOpen(false)}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
             {pendingStartDay != null && (
               <div className="mt-3 rounded-xl px-3 py-3 space-y-2" style={{ background: T.ink, border: `1px solid ${T.brass}` }}>
                 <p className="text-xs" style={{ color: T.text }}>
@@ -280,9 +329,17 @@ export default function SetupScreen({
                 </p>
                 <p className="text-[11px]" style={{ color: T.mute }}>
                   {previewFrom
-                    ? <>It applies from {fmtDate(isoLocalDay(cycleBounds(previewFrom.fromKey, preview).start))}. The {nounNow} before that runs {cycleLabel(cycleKeyMinus(previewFrom.fromKey, 1), preview)}. Past {nounNow}s keep their dates. Nothing is deleted, and you can change it back before then.</>
+                    ? <>It applies from {fmtDate(isoLocalDay(cycleBounds(previewFrom.fromKey, preview).start))}. The {nounNow} before that runs {cycleLabel(periodBefore(previewFrom.fromKey, preview), preview)}. Past {nounNow}s keep their dates. Nothing is deleted, and you can change it back before then.</>
                     : <>The change still waiting is dropped, and nothing else moves.</>}
                 </p>
+                {/* Wording drafted for the owner's word. */}
+                {here && (here.prevClosed
+                  ? <p className="text-[11px]" style={{ color: T.mute }}>
+                      {cycleLabel(here.prevKey, payday)} is closed. Reopen it first to start this {nounNow} on {fmtDate(here.start)}.
+                    </p>
+                  : <p className="text-[11px]" style={{ color: T.mute }}>
+                      Or start this {nounNow} on {fmtDate(here.start)}: it then runs {cycleLabel(currentCycleKey(new Date(), payday), hereLog)}, and the {nounNow} before runs {cycleLabel(here.prevKey, hereLog)}.
+                    </p>)}
                 <div className="flex gap-2">
                   <button
                     type="button"
@@ -292,6 +349,16 @@ export default function SetupScreen({
                   >
                     Move payday
                   </button>
+                  {here && !here.prevClosed && (
+                    <button
+                      type="button"
+                      className="rounded-lg px-3 py-1.5 text-xs font-medium"
+                      style={{ background: "transparent", border: `1px solid ${T.brass}`, color: T.brass }}
+                      onClick={() => commitStartDay(pendingStartDay, true)}
+                    >
+                      From this {nounNow}
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="rounded-lg px-3 py-1.5 text-xs"

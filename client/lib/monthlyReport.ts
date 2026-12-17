@@ -27,7 +27,7 @@ import {
   paydayOf, makeToUSDOn, incomeForCycle, categoryLabel, goalProgress, goalPercent, goalAchievement, liveGoalRows, contributionToGoal,
   roundMoney, transferLegLinks, isCounted, type CountedTransaction, type Currency, type LocalFinancials, type StoredTransaction,
 } from "./localData";
-import { paydayToday, transactionsInCycle, cycleKeyMinus, cycleKeyForISO, currentCycleKey, cycleBounds, cycleLabel, cycleLabelLong, periodNoun, type CycleKey } from "./period";
+import { paydayToday, transactionsInCycle, periodBefore, cycleKeyForISO, currentCycleKey, cycleBounds, cycleLabel, cycleLabelLong, periodNoun, type CycleKey } from "./period";
 import { spendingEffect, spentByBucket, spentByCategory, categoryKey, isChangeBack } from "./spending";
 import { fmtCur } from "../components/screens/shared";
 import { isMissing } from "./amount";
@@ -157,13 +157,13 @@ export function reportPeriods(data: LocalFinancials, now: Date): CycleKey[] {
   const out: CycleKey[] = [current];
   if (earliest === null) return out;
   const first = cycleKeyForISO(earliest, startDay);
-  for (let k = cycleKeyMinus(current, 1); k >= first && out.length < 600; k = cycleKeyMinus(k, 1)) out.push(k);
+  for (let k = periodBefore(current, startDay); k >= first && out.length < 600; k = periodBefore(k, startDay)) out.push(k);
   return out;
 }
 
 export function buildMonthlyReport(data: LocalFinancials, key: CycleKey, now: Date): MonthlyReport {
   const startDay = paydayOf(data);
-  const previous = cycleKeyMinus(key, 1);
+  const previous = periodBefore(key, startDay);
   const { start, end } = cycleBounds(key, startDay);
   const startISO = dayOf(start), endISO = dayOf(end), lastISO = dayOf(new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1));
   const cur = figures(data, key);

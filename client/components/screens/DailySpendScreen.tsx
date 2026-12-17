@@ -7,7 +7,7 @@
 // move (lib/dailySpend.ts has the rule). Every sentence is drafted, waiting for the owner (DAILY_TEXT).
 import { useState } from "react";
 import { allCategories, paydayOf, type LocalFinancials } from "../../lib/localData";
-import { currentCycleKey, cycleKeyMinus, dayLabel } from "../../lib/period";
+import { currentCycleKey, periodBefore, periodAfter, dayLabel } from "../../lib/period";
 import { dailySpend, DAILY_TEXT, type DayRow } from "../../lib/dailySpend";
 import { plannedSet, setPlanned } from "../../lib/plannedCategories";
 import { cyclesEntriesLeftOut } from "../../lib/missingEntries";
@@ -58,9 +58,9 @@ export default function DailySpendScreen({ financials, onChange }: { financials:
 
       <section className="rounded-2xl p-5" style={panel}>
         <div className="flex items-center justify-between mb-3">
-          <button type="button" aria-label={DAILY_TEXT.earlier(r.noun)} onClick={() => setKey(cycleKeyMinus(key, 1))} className="px-3 py-1 rounded" style={{ color: T.text, border: `1px solid ${T.line}` }}>‹</button>
+          <button type="button" aria-label={DAILY_TEXT.earlier(r.noun)} onClick={() => setKey(periodBefore(key, payday))} className="px-3 py-1 rounded" style={{ color: T.text, border: `1px solid ${T.line}` }}>‹</button>
           <p className="text-sm" style={{ color: T.text }}>{r.label}</p>
-          <button type="button" aria-label={DAILY_TEXT.later(r.noun)} disabled={key >= thisKey} onClick={() => setKey(cycleKeyMinus(key, -1))} className="px-3 py-1 rounded disabled:opacity-40" style={{ color: T.text, border: `1px solid ${T.line}` }}>›</button>
+          <button type="button" aria-label={DAILY_TEXT.later(r.noun)} disabled={key >= thisKey} onClick={() => setKey(periodAfter(key, payday))} className="px-3 py-1 rounded disabled:opacity-40" style={{ color: T.text, border: `1px solid ${T.line}` }}>›</button>
         </div>
 
         <div className="grid grid-cols-2 gap-3 mb-4">

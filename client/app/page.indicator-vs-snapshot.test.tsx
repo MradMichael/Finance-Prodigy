@@ -9,7 +9,7 @@
 //
 // The first fixture is deliberately NOT settled: the snapshot save runs on
 // load. The others are settled, so the only save is the one under test.
-import { it, expect, vi } from "vitest";
+import { it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import type { LocalFinancials, StoredTransaction, StoredRecurring } from "../lib/localData";
 
@@ -39,10 +39,14 @@ vi.mock("../lib/syncService", () => ({
 }));
 
 import Home from "./page";
+import { RELEASES, SEEN_KEY } from "../lib/whatsNew";
 import { fetchAndMerge } from "../lib/syncService";
 import { DEFAULT_DATA, cycleStartDayOf } from "../lib/localData";
 import { computeDashboard } from "../lib/computeDashboard";
 import { currentCycleKey, calendarKeyForDate } from "../lib/period";
+
+// What's new (components/WhatsNew.tsx) is already seen here: these tests are about other notices and their "Got it".
+beforeEach(() => { localStorage.setItem(SEEN_KEY, RELEASES[0].id); });
 
 const ON = { enabled: true, decidedAt: "2026-09-28T12:00:00.000Z" };
 const FAILED = "Couldn't reach backup";
