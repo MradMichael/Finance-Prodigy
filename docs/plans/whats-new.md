@@ -54,8 +54,9 @@ theme. No schema bump, no server change.
 
 ## Size
 
-About 5 files: lib/whatsNew.ts (notes and the "what to show" check), components/WhatsNew.tsx, app/layout.tsx (mount it
-beside UpdateNotice), two test files. One PR, nothing merged without the owner's yes.
+About 7 files: lib/whatsNew.ts (notes and the "what to show" check), components/WhatsNew.tsx, app/page.tsx (mount it
+on Home once the account's data is loaded, since the new-account check needs the data; the layout has none),
+UpdateNotice.tsx (says when its Reload notice is up), three test files. One PR, nothing merged without the owner's yes.
 
 ## Not in this PR (for the improvements list)
 
