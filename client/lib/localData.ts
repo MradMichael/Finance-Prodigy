@@ -2,7 +2,7 @@
 
 import type { CycleKey, CycleHistory, CalendarHistory, PaydayEntry, Payday } from "./period";
 import type { ClashRecord } from "./syncMerge";
-import {CYCLE_START_DAY, paydayFor, cycleKeyForISO, cycleLabel, cycleBounds, cycleKeyMinus, currentCycleKey, cycleCloseInstant } from "./period";
+import {CYCLE_START_DAY, paydayFor, cycleKeyForISO, cycleLabel, cycleBounds, cycleKeyMinus, periodBefore, periodAfter, currentCycleKey, cycleCloseInstant } from "./period";
 import { stableStringify, tieBreak } from "./canonical";
 import { type CalendarDay, asCalendarDay, storedDay, calendarDayOf, todayCalendarDay, dayStart, occurrenceDay, addDays } from "./calendarDay";
 export type { CycleKey, CalendarKey, CycleHistory, CalendarHistory, PaydayEntry, Payday } from "./period";
@@ -1374,7 +1374,7 @@ export function recordDeletion(
 // v13 (TODO 171, A, PR 1, 2026-12-11): the payday log. v14 (TODO 171, A, PR 3, A2): the early salary (salaryArrivals).
 // v15 (Phase 9-N, phase 1, 2026-12-12): the currency list and the rates map (lib/currencyBook.ts).
 // v16 (plan D, 2026-12-12): the planned categories (plannedCategories, lib/plannedCategories.ts).
-export const CURRENT_SCHEMA_VERSION = 16;
+export const CURRENT_SCHEMA_VERSION = 17;
 
 // The reference rate a new account starts with, and the fallback used
 // anywhere financials.lbpRate is momentarily absent. Single source of
@@ -1468,7 +1468,7 @@ export function salaryDayFor(d: Pick<LocalFinancials, "cycleStartDay" | "paydayL
 
 /** A2: the period that starts next after `day`, and its first day. */
 function comingPeriod(d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog">, day: string): { key: CycleKey; payday: string } {
-  const key = cycleKeyMinus(cycleKeyForISO(day, paydayOf(d)), -1);
+  const key = periodAfter(cycleKeyForISO(day, paydayOf(d)), paydayOf(d));
   return { key, payday: isoLocalDay(cycleBounds(key, paydayOf(d)).start) };
 }
 
@@ -1533,7 +1533,11 @@ export function changePaydayPatch(
   const cur = currentCycleKey(now, log);
   const kept = log.filter((e) => e.fromKey <= cur);
   const from = firstPeriodUnder(cur, day, now);
-  const paydayLog = paydayFor(kept, from) === day ? kept : [...kept, { fromKey: from, day }];
+  // PR 2 follow-up (owner, 2026-12-14: "Match the plan"): when the new day has already passed this month, the months
+  // between start no period (day 0), so the current period runs on to the day before the new payday.
+  const skippedMonths: PaydayEntry[] = [];
+  for (let key = cycleKeyMinus(cur, -1); key < from; key = cycleKeyMinus(key, -1)) skippedMonths.push({ fromKey: key, day: 0 });
+  const paydayLog = paydayFor(kept, from) === day && !skippedMonths.length ? kept : [...kept, ...skippedMonths, { fromKey: from, day }];
   return { paydayLog, cycleStartDay: day, cycleStartDayChangedAt: at, ...settingsEdited(d, ["payday"], at) };
 }
 
@@ -1544,7 +1548,7 @@ export function pendingPayday(
   const log = d.paydayLog;
   if (!log?.length) return null;
   const cur = currentCycleKey(now, log);
-  const next = log.filter((e) => e.fromKey > cur).sort((a, b) => a.fromKey.localeCompare(b.fromKey))[0];
+  const next = log.filter((e) => e.fromKey > cur && e.day > 0).sort((a, b) => a.fromKey.localeCompare(b.fromKey))[0];
   return next ? { day: next.day, from: isoLocalDay(cycleBounds(next.fromKey, log).start), was: paydayFor(log, cur) } : null;
 }
 
@@ -1908,6 +1912,9 @@ export const MIGRATIONS: { fromVersion: number; migrate: (d: LocalFinancials) =>
   // Plan D: nothing to move. A copy from before has no planned categories; the version says this copy can hold them, so
   // an older device takes the newer copy rather than writing over it.
   { fromVersion: 15, migrate: (d) => ({ ...d, schemaVersion: 16 }) },
+  // PR 2 follow-up: nothing to move. A copy from before has no day-0 payday entry; the version says this copy can hold
+  // one, so an older device takes the newer copy rather than reading a skipped month as a period.
+  { fromVersion: 16, migrate: (d) => ({ ...d, schemaVersion: 17 }) },
 ];
 
 /** TODO 171, v12 -> v13: the payday log's first entry, from 1970-01 (before any data), with the payday as it is. A copy that has a log keeps it. */
@@ -2914,7 +2921,7 @@ export function unclosedCycles(
   if (!dates.length) return empty;
 
   const from = cycleKeyForISO(dates.reduce((a, b) => (a < b ? a : b)), startDay);
-  let key = cycleKeyMinus(currentCycleKey(now, startDay), 1);
+  let key = periodBefore(currentCycleKey(now, startDay), startDay);
   const all: UnclosedCycle[] = [];
   // Bounded independently of `from` as a runaway guard: a corrupt date far
   // in the past must not spin here.
@@ -2929,7 +2936,7 @@ export function unclosedCycles(
         closedUnderOtherSpan: verdict.closedUnderOtherSpan,
       });
     }
-    key = cycleKeyMinus(key, 1);
+    key = periodBefore(key, startDay);
   }
   return { rows: all.slice(0, cap), hiddenEarlier: Math.max(0, all.length - cap) };
 }

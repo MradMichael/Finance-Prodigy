@@ -16,7 +16,7 @@
 // - monthly only; at most BILL_MAX_HINTS, the most recent first.
 // `linkedPaymentId` is not read: its contract says no derivation may (a split monthly bill is one hint per leg).
 import { paydayOf, buildQuickRecurring, quickRecurringStart, edited, todayISO, isCounted, type CountedTransaction, type Currency, type LocalFinancials, type StoredRecurring, type StoredTransaction } from "./localData";
-import { cycleBounds, cycleKeyForISO, cycleKeyMinus } from "./period";
+import { cycleBounds, cycleKeyForISO, periodBefore } from "./period";
 
 export const BILL_GAP_MIN_DAYS = 20;
 export const BILL_GAP_MAX_DAYS = 40;
@@ -60,7 +60,7 @@ const tracked = (t: StoredTransaction) => !!(t.recurringId || t.extraForRecurrin
 
 export function billHints(data: LocalFinancials, today: string = todayISO()): BillHint[] {
   const startDay = paydayOf(data);
-  const from = isoOfLocal(cycleBounds(cycleKeyMinus(cycleKeyForISO(today, startDay), WINDOW_PERIODS), startDay).start);
+  const from = isoOfLocal(cycleBounds(periodBefore(cycleKeyForISO(today, startDay), startDay, WINDOW_PERIODS), startDay).start);
   const declared = new Set((data.recurring ?? []).map((r) => norm(r.name)));
   const aside = new Set(data.billHintsSetAside ?? []);
   const groups = new Map<string, CountedTransaction[]>();

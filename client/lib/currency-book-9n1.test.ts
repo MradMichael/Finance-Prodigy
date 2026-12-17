@@ -43,10 +43,10 @@ function v14(over: Partial<LocalFinancials> = {}): LocalFinancials {
 
 describe("9-N phase 1: the schema version", () => {
   it("is 16 (the payday log 13, the early salary 14, the currency list 15, the planned categories 16)", () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(16); // plan D took v16 (the planned categories)
+    expect(CURRENT_SCHEMA_VERSION).toBe(17); // plan D took v16 (the planned categories); the skipped month's v17 (PR 2 follow-up)
   });
-  it("a copy at 17 is from newer code and keeps its own currency list and rates", () => {
-    const newer = { ...v14(), schemaVersion: 17, currencies: [usd], rates: { LBP: { live: 1, log: [] } } } as unknown as LocalFinancials;
+  it("a copy at 18 is from newer code and keeps its own currency list and rates", () => {
+    const newer = { ...v14(), schemaVersion: 18, currencies: [usd], rates: { LBP: { live: 1, log: [] } } } as unknown as LocalFinancials;
     expect(isFromNewerVersion(newer)).toBe(true);
     const out = migrateFinancials(newer);
     expect(out.currencies).toEqual([usd]);
@@ -57,7 +57,7 @@ describe("9-N phase 1: the schema version", () => {
 describe("9-N phase 1: the migration only adds", () => {
   it("adds USD and LBP as ledger currencies and copies the four LBP rate fields into rates.LBP", () => {
     const out = migrateFinancials(v14());
-    expect(out.schemaVersion).toBe(16); // plan D took v16 (the planned categories)
+    expect(out.schemaVersion).toBe(17); // plan D took v16 (the planned categories); the skipped month's v17 (PR 2 follow-up)
     expect(out.currencies).toEqual([usd, lbp]);
     expect(out.rates).toEqual({
       LBP: {
@@ -77,7 +77,7 @@ describe("9-N phase 1: the migration only adds", () => {
     const { currencies, rates, schemaVersion, ...rest } = out;
     expect(currencies).toBeDefined();
     expect(rates).toBeDefined();
-    expect(schemaVersion).toBe(16); // plan D took v16 (the planned categories)
+    expect(schemaVersion).toBe(17); // plan D took v16 (the planned categories); the skipped month's v17 (PR 2 follow-up)
     const { schemaVersion: _v, ...beforeRest } = JSON.parse(JSON.stringify(before));
     expect(JSON.parse(JSON.stringify(rest))).toEqual(beforeRest);
   });
