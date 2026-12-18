@@ -2625,7 +2625,7 @@ export function closeMovesBaselineBackwards(
   if (!tb.startingAt) return false;
   return cycleEndInstant <= tb.startingAt;
 }
-export type ReopenRefusal = "not-closed" | "already-reopened" | "not-current" | "incomplete-record";
+export type ReopenRefusal = "not-closed" | "already-reopened" | "not-latest" | "incomplete-record";
 
 /**
  * Can this cycle's close be undone? Phase 4's SINGLE decision point.
@@ -2660,9 +2660,10 @@ export function canReopen(
   if (close.reopenedAt) return { ok: false, reason: "already-reopened" };
   // Reopen restores ANCHORS, not the transactions logged since, so it is
   // clean immediately after and increasingly approximate later. Bounded to
-  // the cycle still being the current one, and the close dialog says so at
-  // the moment of the act rather than leaving the later absence a mystery.
-  if (cycleKey !== currentCycleKey(now, startDay)) return { ok: false, reason: "not-current" };
+  // the cycle still being the most recent one that has ended -- the one the
+  // close button closes (2.4.143 Fix A) -- so until the next payday passes,
+  // and the close dialog names that date at the moment of the act.
+  if (cycleKey !== periodBefore(currentCycleKey(now, startDay), startDay)) return { ok: false, reason: "not-latest" };
   if (!close.accounts.every((a) => a.priorStateComplete)) return { ok: false, reason: "incomplete-record" };
   return { ok: true, close };
 }
@@ -2963,6 +2964,140 @@ export function isCycleClosedBySpan(
 }
 
 /**
+ * The cycle of the earliest thing the account tracks: a live transaction's
+ * date or a tracked balance's start. Null with neither. The unclosed list's
+ * window and the close button share it, so neither offers a cycle from before
+ * the account had anything in it.
+ */
+function firstActivityKey(
+  data: Pick<LocalFinancials, "transactions" | "trackedBalances">,
+  startDay: Payday,
+): CycleKey | null {
+  const dates: string[] = [
+    ...activeTransactions(data.transactions ?? []).map((t) => t.date),
+    ...(data.trackedBalances ?? []).map((tb) => tb.startingDate),
+  ];
+  if (!dates.length) return null;
+  return cycleKeyForISO(dates.reduce((a, b) => (a < b ? a : b)), startDay);
+}
+
+/**
+ * The cycle Balance Check's close button closes: the most recent one that has
+ * ENDED, under today's payday (2.4.143 Fix A). Closing the cycle you're in
+ * pinned every baseline to a moment that hadn't come, so entries logged after
+ * the close dropped out of Expected until the cycle ended.
+ *
+ * "The period before the current one", counted the way the unclosed list
+ * counts, so a payday change that stretches the current period is followed:
+ * the stretched period is closable once it has ended, not at the old payday.
+ * Null when the account's earliest dated entry or balance comes after that
+ * cycle's last day. An account with nothing dated (only a fund's opening
+ * balance or a debt) has nothing to say it is newer, so it is offered. A
+ * cycle already closed is always returned: the close's own correction rows
+ * are dated the day it was made, after the cycle, and its line (Closed on,
+ * Reopen) must still show.
+ */
+export function closableCycleKey(
+  data: Pick<LocalFinancials, "transactions" | "trackedBalances" | "cycleStartDay" | "paydayLog" | "periodCloses">,
+  now: Date,
+): CycleKey | null {
+  const startDay = paydayOf(data);
+  const key = periodBefore(currentCycleKey(now, startDay), startDay);
+  const from = firstActivityKey(data, startDay);
+  if (!from || key >= from) return key;
+  return isCycleClosedBySpan(data, key, startDay).closed ? key : null;
+}
+
+/** One account's figures in a close, as the close dialog hands them over. */
+export interface CloseEntry {
+  tb: TrackedBalance;
+  /** NATIVE: it becomes startingBalance. */
+  actual: number;
+  actualUSD: number;
+  expectedAtClose: number;
+  acknowledgement?: Omit<PeriodCloseAcknowledgement, "acknowledgedAt" | "startingAt">;
+}
+
+/**
+ * A close, planned as ONE write (2.4.143 Fix A moved it out of the screen so
+ * its refusals can be tested directly). Null, changing nothing, for a cycle
+ * that hasn't ended yet or one that is already closed.
+ *
+ * Re-closing is REFUSED, not replaced: a re-close with the same asOf mints an
+ * IDENTICAL startingAt, so a silent replace could re-attach an old
+ * acknowledgement to a new figure. The way back is reopen.
+ *
+ * Every account is pinned to the cycle's END INSTANT, not now.
+ * reanchorTrackedBalance takes that instant for `startingAt` and derives a
+ * bare `startingDate` from it. An account whose baseline is already newer is
+ * recorded but not reanchored (closeMovesBaselineBackwards). The fund and
+ * debt corrections are planned before anything is written; a zero delta
+ * plans no transaction at all.
+ */
+export function planClose(
+  data: LocalFinancials,
+  cycleKey: CycleKey,
+  entries: readonly CloseEntry[],
+  adjustments: readonly { key: string; counted: number }[],
+  now: Date,
+): Pick<LocalFinancials, "trackedBalances" | "periodCloses"> & Partial<Pick<LocalFinancials, "transactions">> | null {
+  const startDay = paydayOf(data);
+  const at = cycleCloseInstant(cycleKey, startDay);
+  if (now.getTime() <= new Date(at).getTime()) return null;
+  if (isCycleClosedBySpan(data, cycleKey, startDay).closed) return null;
+
+  const lbpRate = lbpRateOf(data);
+  const lbpRateAtClose = rateForMonth(data.lbpRateHistory, cycleKey, lbpRate);
+  const tracked = data.trackedBalances ?? [];
+  const backwards = (tb: TrackedBalance) => closeMovesBaselineBackwards(tb, at);
+
+  const countedOf = (k: string) => adjustments.find((a) => a.key === k)?.counted;
+  const efCounted = countedOf("ef");
+  const efPlan = efCounted != null && !isNaN(efCounted) ? planEfClose(data, efCounted) : null;
+  const openDebts = (data.debts ?? []).filter((d) => derivedDebtBalance(d, data.transactions ?? [], data) > 0);
+  const debtPlans = openDebts
+    .map((d) => ({ d, counted: countedOf(d.id) }))
+    .filter((x): x is { d: StoredDebt; counted: number } => x.counted != null && !isNaN(x.counted))
+    .map(({ d, counted }) => planDebtClose(d, data.transactions ?? [], counted, data));
+  const newTransactions = [
+    ...(efPlan?.transaction ? [efPlan.transaction] : []),
+    ...debtPlans.flatMap((p) => (p.transaction ? [p.transaction] : [])),
+  ];
+
+  const record = buildPeriodClose({
+    cycleKey, startDay, closedAt: now,
+    ...(efPlan ? { emergencyFund: efPlan.entry } : {}),
+    ...(debtPlans.length ? { debts: debtPlans.map((p) => p.entry) } : {}),
+    // The rate the figures were actually converted at, so the record's
+    // lbpRateAtClose names the rate its own arithmetic used.
+    lbpRate: lbpRateAtClose,
+    accounts: entries.map((e) => ({
+      tb: e.tb, actual: e.actual, actualUSD: e.actualUSD, expectedAtClose: e.expectedAtClose,
+      rateAtClose: rateAtCloseFor(data, e.tb.currency, cycleKey, lbpRateAtClose), // 9-N phase 6: kept for a third currency only
+      // 2.4.144: the startingAt this close actually writes, so a later
+      // reopen can tell an untouched account from one checked in since.
+      ...(backwards(e.tb) ? {} : { anchoredAt: at }),
+      // The dialog already withholds the acknowledgement from a recorded-only
+      // row; this is the persistence boundary's own check, not load-bearing.
+      ...(e.acknowledgement && !backwards(e.tb)
+        ? { acknowledgement: { ...e.acknowledgement, acknowledgedAt: now.toISOString(), startingAt: at } }
+        : {}),
+    })),
+  });
+  return {
+    trackedBalances: tracked.map((t) => {
+      const e = entries.find((x) => x.tb.id === t.id);
+      if (!e || backwards(t)) return t;
+      return reanchorTrackedBalance(t, e.actual, e.expectedAtClose, lbpRate, at);
+    }),
+    ...(newTransactions.length
+      ? { transactions: [...newTransactions, ...(data.transactions ?? [])] }
+      : {}),
+    periodCloses: [...(data.periodCloses ?? []), record],
+  };
+}
+
+/**
  * The cycles that are not closed, newest first. Quiet by construction:
  * there is no count on the nav, no alert and no Overview chip anywhere, and
  * two bounds keep it from becoming a backlog to feel bad about.
@@ -2976,7 +3111,8 @@ export function isCycleClosedBySpan(
  * 2. CAPPED, oldest dropped first, with the remainder reported as a plain
  *    number rather than a badge.
  *
- * The current cycle is excluded -- Phase 2's own button owns it.
+ * The current cycle is excluded, since it hasn't ended, and so is the most
+ * recent one that has: the close button owns it (2.4.143 Fix A).
  */
 export function unclosedCycles(
   data: Pick<LocalFinancials, "periodCloses" | "transactions" | "trackedBalances" | "cycleStartDay">,
@@ -2987,14 +3123,9 @@ export function unclosedCycles(
   if (!(data.periodCloses ?? []).length) return empty;
 
   const startDay = paydayOf(data);
-  const dates: string[] = [
-    ...activeTransactions(data.transactions ?? []).map((t) => t.date),
-    ...(data.trackedBalances ?? []).map((tb) => tb.startingDate),
-  ];
-  if (!dates.length) return empty;
-
-  const from = cycleKeyForISO(dates.reduce((a, b) => (a < b ? a : b)), startDay);
-  let key = periodBefore(currentCycleKey(now, startDay), startDay);
+  const from = firstActivityKey(data, startDay);
+  if (!from) return empty;
+  let key = periodBefore(currentCycleKey(now, startDay), startDay, 2);
   const all: UnclosedCycle[] = [];
   // Bounded independently of `from` as a runaway guard: a corrupt date far
   // in the past must not spin here.

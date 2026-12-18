@@ -22,6 +22,8 @@ vi.mock("../lib/syncService", async (o) => ({
 }));
 import Home from "./page";
 import { DEFAULT_DATA } from "../lib/localData";
+/** 2.4.143 Fix A: the close button names the cycle that just ended ("Close 27 Oct – 26 Nov"). */
+const CLOSE_BUTTON = /^Close (?!cycle$|the cycle )/;
 
 const AT = "2026-11-20T09:00:00.000Z";
 const tx = (o: object) => ({ currency: "USD", bucket: "NEEDS", paymentMethod: "card", cardId: "c9", createdAt: AT, updatedAt: AT, ...o });
@@ -109,10 +111,12 @@ describe("2. a tracked balance, an entry that moves it left out", () => {
     expect(lines.textContent).toContain(FIX_SNACK);
     expect(lines.parentElement!.querySelector("input")!.getAttribute("aria-describedby")).toBe("wallet-left-out-b1");
   });
-  it("closing this cycle: Wallet's row names it, with E3's sentence", async () => {
+  it("closing a cycle: Wallet's row names it, with E3's sentence", async () => {
+    // 2.4.143 Fix A: the button closes the cycle that has ended, so the clock moves to January and December is the one closed.
+    vi.setSystemTime(new Date("2027-01-04T10:00:00"));
     await open(base());
     await go("Balance Check");
-    fireEvent.click(screen.getAllByRole("button", { name: "Close this cycle" })[0]); await pass(80);
+    fireEvent.click(screen.getAllByRole("button", { name: CLOSE_BUTTON })[0]); await pass(80);
     const row = document.getElementById("close-amt-b1")!.closest<HTMLElement>("div.rounded-xl")!;
     expect(row.textContent).toContain(ON_WALLET);
     expect(row.textContent).toContain(FIX_SNACK);

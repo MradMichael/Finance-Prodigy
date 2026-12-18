@@ -28,10 +28,12 @@ import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import BalanceCheckScreen from "./BalanceCheckScreen";
 import { computeDashboard } from "../../lib/computeDashboard";
 import {
-  DEFAULT_DATA, DEFAULT_LBP_RATE, cycleStartDayOf,
+  DEFAULT_DATA, DEFAULT_LBP_RATE, cycleStartDayOf, closableCycleKey,
   type LocalFinancials, type TrackedBalance,
 } from "../../lib/localData";
-import { asCycleKey, cycleCloseInstant, currentCycleKey } from "../../lib/period";
+import { asCycleKey, cycleCloseInstant } from "../../lib/period";
+/** 2.4.143 Fix A: the close button names the cycle that just ended ("Close 27 Oct – 26 Nov"). */
+const CLOSE_BUTTON = /^Close (?!cycle$|the cycle )/;
 
 afterEach(() => { cleanup(); });
 
@@ -54,7 +56,7 @@ function renderScreen(over: Partial<LocalFinancials> = {}) {
 const written = (onChange: ReturnType<typeof vi.fn>): LocalFinancials =>
   onChange.mock.calls[onChange.mock.calls.length - 1][0] as LocalFinancials;
 
-const closeButton = () => screen.getByRole("button", { name: /close this cycle/i });
+const closeButton = () => screen.getByRole("button", { name: CLOSE_BUTTON });
 const openDialog = () => fireEvent.click(closeButton());
 const amountFor = (name: string) => screen.getByLabelText(new RegExp(`what ${name} actually holds`, "i"));
 const confirmClose = () => fireEvent.click(screen.getByRole("button", { name: /^close cycle$/i }));
@@ -86,7 +88,9 @@ describe("1. closing a cycle", () => {
     openDialog();
     fireEvent.change(amountFor("Cash"), { target: { value: "400" } });
     confirmClose();
-    const expected = cycleCloseInstant(currentCycleKey(new Date(), cycleStartDayOf(data)), cycleStartDayOf(data));
+    // 2.4.143 Fix A: the cycle that has ended, whose end has passed.
+    const expected = cycleCloseInstant(closableCycleKey(data, new Date())!, cycleStartDayOf(data));
+    expect(expected < new Date().toISOString()).toBe(true);
     expect(written(onChange).trackedBalances[0].startingAt).toBe(expected);
     // ...and startingDate stays a bare date, which is the 2.4.65 regression.
     expect(written(onChange).trackedBalances[0].startingDate).toHaveLength(10);
@@ -125,7 +129,7 @@ describe("1. closing a cycle", () => {
 
   it("is not offered at all with zero tracked balances", () => {
     renderScreen({ trackedBalances: [] });
-    expect(screen.queryByRole("button", { name: /close this cycle/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: CLOSE_BUTTON })).toBeNull();
   });
 
   it("IS offered for an account that has never been checked in", () => {
@@ -141,7 +145,7 @@ describe("1. closing a cycle", () => {
     // Premise: the reconciliation section really is absent for this
     // fixture, so the button being present is not the old nesting.
     expect(screen.queryByText("Reconciliation")).toBeNull();
-    expect(screen.getByRole("button", { name: /close this cycle/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: CLOSE_BUTTON })).toBeTruthy();
   });
 });
 

@@ -43,10 +43,11 @@ import {
 import { asCycleKey, cycleBounds, cycleCloseInstant, currentCycleKey } from "./period";
 
 const START_DAY = 27;
-// 10 Sep 2026 -> current cycle 2026-08 (27 Aug - 26 Sep). Closing and
-// reopening the CURRENT cycle is the only supported path, so the fixture
-// clock has to sit inside it.
-const NOW = new Date(2026, 8, 10, 12, 0, 0);
+// 10 Oct 2026 -> current cycle 2026-09, so 2026-08 (27 Aug - 26 Sep) is the
+// most recent one that has ended. 2.4.143 Fix A: closing and reopening that
+// cycle is the only supported path (it was the current one until then), so
+// the fixture clock sits in the cycle after it.
+const NOW = new Date(2026, 9, 10, 12, 0, 0);
 const CUR = asCycleKey("2026-08");
 const localISO = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -126,7 +127,7 @@ describe("1. reopen restores every field the close overwrote", () => {
 // ───────── 2. canReopen — every reason reachable and asserted ─────────
 
 describe("2. canReopen", () => {
-  it("permits a closed, current, complete record", () => {
+  it("permits a closed, complete record of the cycle that just ended", () => {
     expect(canReopen(closed(TB()), CUR, NOW).ok).toBe(true);
   });
 
@@ -139,11 +140,11 @@ describe("2. canReopen", () => {
   it("refuses once the cycle has advanced", () => {
     // Reopen restores anchors, not the transactions logged since, so it is
     // clean immediately after and increasingly approximate later.
-    const later = new Date(2026, 9, 10, 12, 0, 0); // current cycle is now 2026-09
+    const later = new Date(2026, 10, 10, 12, 0, 0); // current cycle is now 2026-10, so 2026-09 has ended too
     // Premise: the cycle really has advanced, or this asserts nothing.
-    expect(currentCycleKey(later, START_DAY)).not.toBe(CUR);
+    expect(currentCycleKey(later, START_DAY)).toBe("2026-10");
     const r = canReopen(closed(TB()), CUR, later);
-    expect(!r.ok && r.reason).toBe("not-current");
+    expect(!r.ok && r.reason).toBe("not-latest");
   });
 
   it("refuses a record already reopened", () => {
@@ -180,7 +181,7 @@ describe("2. canReopen", () => {
 
   it("reopenCycle returns null for every refusal rather than half-applying", () => {
     expect(reopenCycle(data({ trackedBalances: [TB()] }), CUR, NOW)).toBeNull();
-    const later = new Date(2026, 9, 10, 12, 0, 0);
+    const later = new Date(2026, 10, 10, 12, 0, 0);
     expect(reopenCycle(closed(TB()), CUR, later)).toBeNull();
   });
 });

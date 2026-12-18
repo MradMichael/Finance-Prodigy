@@ -40,10 +40,10 @@ import {
 import { asCycleKey, cycleCloseInstant } from "./period";
 
 const START_DAY = 27;
-const NOW = new Date(2026, 8, 10, 12, 0, 0);         // inside 2026-08 (27 Aug – 26 Sep)
+const NOW = new Date(2026, 9, 10, 12, 0, 0);         // 2.4.143 Fix A: inside 2026-09, so 2026-08 (27 Aug – 26 Sep) has ended
 const CUR = asCycleKey("2026-08");
 const AT = cycleCloseInstant(CUR, START_DAY);        // what a close writes as startingAt
-const LATER = "2026-09-10T11:48:30.000Z";            // a check-in after the close
+const LATER = "2026-10-10T11:48:30.000Z";            // a check-in after the close
 
 const TB = (id: string, over: Partial<TrackedBalance> = {}): TrackedBalance => ({
   id, name: id, paymentMethod: "card", cardId: id,
@@ -162,7 +162,7 @@ describe("3. a close's correction row is left standing if a later one was built 
   function closedWithEfRow() {
     const base = efData();
     const ef = planEfClose(base, 2_530.75);                       // derived 2,575.50 -> -44.75
-    const row = { ...ef.transaction!, createdAt: "2026-09-10T09:47:51.648Z" };
+    const row = { ...ef.transaction!, createdAt: "2026-10-10T09:47:51.648Z" };
     const record = buildPeriodClose({
       cycleKey: CUR, startDay: START_DAY, closedAt: NOW, lbpRate: DEFAULT_LBP_RATE,
       accounts: [], emergencyFund: { ...ef.entry, transactionId: row.id },
@@ -192,7 +192,7 @@ describe("3. a close's correction row is left standing if a later one was built 
     // computed against a balance INCLUDING the close's row — removing it
     // would move the fund away from the figure stated most recently.
     const { closed, row } = closedWithEfRow();
-    const later = { ...buildEfAdjustmentTx(38.2), createdAt: "2026-09-10T10:07:13.457Z" };
+    const later = { ...buildEfAdjustmentTx(38.2), createdAt: "2026-10-10T10:07:13.457Z" };
     const withLater = { ...closed, transactions: [later, ...closed.transactions] } as LocalFinancials;
     const stated = derivedEfBalance(withLater);                   // 2,568.95
     expect(stated).toBe(2_568.95);
@@ -209,7 +209,7 @@ describe("3. a close's correction row is left standing if a later one was built 
     const { closed } = closedWithEfRow();
     // A debt payment partly drawn from the fund: amount > 0, efAmount set.
     const payment = { id: "e10", amount: 60, currency: "USD", bucket: "NEEDS", description: "x",
-      date: "2026-09-12", paymentMethod: "other", efAmount: -60, createdAt: "2026-09-12T08:30:00.000Z" } as StoredTransaction;
+      date: "2026-10-12", paymentMethod: "other", efAmount: -60, createdAt: "2026-10-12T08:30:00.000Z" } as StoredTransaction;
     const withIt = { ...closed, transactions: [payment, ...closed.transactions] } as LocalFinancials;
     expect(planReopen(withIt, CUR, NOW)!.keptTransactionIds).toEqual([]);
   });
