@@ -824,10 +824,13 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   const enc: string[] = [];
   if (data.income === 0) {
     enc.push("Set your monthly income in the panel. That one number unlocks everything else.");
-  } else if (savingsRatePct >= 20) {
-    enc.push(`${savingsRatePct.toFixed(1)}% savings rate: you've cleared the 20% bar. Every extra dollar is compounding quietly in the background.`);
-  } else if (savingsRatePct >= 10) {
-    enc.push(`Saving ${savingsRatePct.toFixed(1)}% this ${noun}. You're ${(20 - savingsRatePct).toFixed(1)} points from the ideal 20%, closer than you think.`);
+  } else if (netCashFlow < -0.5) {
+    // Spending and saving went past the income: no cheer about saving, and no first-entry prompt either.
+    enc.push(`Spending and saving went past your income this ${noun}. What's left after spending is what can be saved.`);
+  } else if (targetSavingsPct > 0 && savingsRatePct >= targetSavingsPct) {
+    enc.push(`${savingsRatePct.toFixed(1)}% saved this ${noun}: at or above your ${targetSavingsPct}% target. Every extra dollar is compounding quietly in the background.`);
+  } else if (targetSavingsPct > 0 && savingsRatePct >= targetSavingsPct / 2) {
+    enc.push(`Saving ${savingsRatePct.toFixed(1)}% this ${noun}. You're ${(targetSavingsPct - savingsRatePct).toFixed(1)} points from your ${targetSavingsPct}% target, closer than you think.`);
   } else if (savingsRatePct > 0) {
     enc.push(`${savingsRatePct.toFixed(1)}% saved this ${noun}. Small, but it's real. The habit matters more than the amount right now.`);
   }
@@ -1506,7 +1509,7 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
         // which is rollover-adjusted and floored at 0) -- the two can
         // legitimately disagree (100/100 here, $0 there), and previously said
         // nothing to indicate they're different numbers.
-        { key: "savings", label: "Savings rate", score: Math.round(savingsScore), weight: Math.round(W.savings * 100), detail: `${coveredSavingsPct.toFixed(1)}% of income saved (target ${targetSavingsPct}% of income)${savingPastIncome >= 0.5 ? `; $${Math.round(savingPastIncome).toLocaleString("en-US")} of saving went past your income` : ""}` },
+        { key: "savings", label: "Savings against target", score: Math.round(savingsScore), weight: Math.round(W.savings * 100), detail: `${coveredSavingsPct.toFixed(1)}% of income saved (target ${targetSavingsPct}% of income)${savingPastIncome >= 0.5 ? `; $${Math.round(savingPastIncome).toLocaleString("en-US")} of saving went past your income` : ""}` },
         { key: "needs",   label: "Needs discipline", score: Math.round(needsScore), weight: Math.round(W.needs * 100), detail: `Essentials take ${Math.round(needsPct * 100)}% of income (target ≤${budgetTargetPct.needs}%)` },
         { key: "ef",      label: "Safety net", score: Math.round(efScore), weight: Math.round(W.ef * 100), detail: `Safety net ${Math.round(efPct)}% funded` },
         { key: "debt",    label: "Debt pressure", score: Math.round(debtScore), weight: Math.round(W.debt * 100), detail: `Debt payments are ${Math.round(debtPressurePct * 100)}% of income` },
