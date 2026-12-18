@@ -253,7 +253,7 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
       {
         "detail": "4.6% of income saved (target 20% of income)",
         "key": "savings",
-        "label": "Savings rate",
+        "label": "Savings against target",
         "score": 23,
         "weight": 25,
       },
@@ -615,7 +615,7 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
       {
         "detail": "4.6% of income saved (target 20% of income)",
         "key": "savings",
-        "label": "Savings rate",
+        "label": "Savings against target",
         "score": 23,
         "weight": 25,
       },
@@ -977,7 +977,7 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
       {
         "detail": "4.6% of income saved (target 20% of income)",
         "key": "savings",
-        "label": "Savings rate",
+        "label": "Savings against target",
         "score": 23,
         "weight": 25,
       },
