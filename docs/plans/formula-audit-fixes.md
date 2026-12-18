@@ -14,9 +14,9 @@
 | 11 | The savings score counts only saving that income covered (overspend shows) | Medium | Merged (PR 117) |
 | 12 | The Spent card shows its exact share of income and what's left after saving | Low | Merged (PR 118) |
 | 13 | The encouragement line uses the owner's own savings target and doesn't cheer while overspending | Low | Merged (PR 119) |
-| 14 | The health line "Savings rate" is named "Savings against target" | Info | In review |
-| 5 | A lira or other-currency balance adds up in its own currency | Low | Not started |
-| 6 | Goals "paid this period" uses each payment's own day's rate | Low | Not started |
+| 14 | The health line "Savings rate" is named "Savings against target" | Info | Merged (PR 123) |
+| 5 | A lira or other-currency balance adds up in its own currency | Low | Merged (PR 126) |
+| 6 | Goals "paid this period" uses each payment's own day's rate | Low | In review |
 | 7 | Another currency's period total uses each row's own day's rate, and names a row with no rate | Low | Not started |
 | 8 | Custom split: Needs can't go above 90%, so Savings keeps its 5% floor | Low | Not started |
 | 9 | Money rounding gets half cents right (1.005 rounds to 1.01) | Low | Not started |
