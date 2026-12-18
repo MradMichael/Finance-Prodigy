@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { LocalFinancials, PaymentMethod, StoredCard } from "../../lib/localData";
-import { todayISO, applyGoalContribution, makeToUSDLive, countedTransactions, paydayOf, edited, saveCard as storeCard, cardRef, lbpRateOf, moneyMaxFor } from "../../lib/localData";
+import { todayISO, applyGoalContribution, paydayOf, edited, saveCard as storeCard, cardRef, lbpRateOf, moneyMaxFor } from "../../lib/localData";
 import { looksLikeMistypedIn } from "../../lib/entryGuards";
 import LbpMistypeDialog from "../LbpMistypeDialog";
 import type { computeDashboard } from "../../lib/computeDashboard";
@@ -10,7 +10,8 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money, fmtCur, currencySign } from "./shared";
 import { PaymentMethodPicker, Label, DateFieldDMY, MoneyInput } from "../form/Primitives";
 import FutureDateNote from "../form/FutureDateNote";
-import { paydayToday, currentCycleKey, isInCycle, periodNoun } from "../../lib/period";
+import { paydayToday, periodNoun } from "../../lib/period";
+import { goalPaymentsThisPeriod, paidTowardGoalsUSD } from "../../lib/goalsPaid";
 import { parseAmount, orZero, overLimit } from "../../lib/amount";
 import { MISSING_EDIT } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
@@ -50,32 +51,9 @@ export default function GoalsScreen({
 
   const lbpRate = lbpRateOf(financials);
   const startDay = paydayOf(financials);
-  const prefix = currentCycleKey(new Date(), startDay);
   const noun = periodNoun(paydayToday(startDay));
-  // 2.4.122 -- two tiers, in this order:
-  //
-  //   1. goalId, the key buildGoalContributionTx now stamps. Survives a
-  //      rename of the transaction, of the goal, and any future translation
-  //      of the description.
-  //   2. the "Goal:" prefix, for rows written before the key existed. This
-  //      tier is PERMANENT and the literal is stored-data format, not copy:
-  //      nothing distinguishes a pre-2.4.122 contribution from any other
-  //      Savings row except that sentence, so dropping it would silently
-  //      zero every existing account's contribution history.
-  //
-  // The cost of tier 2, accepted deliberately and pinned by a test: a
-  // user-typed Savings row beginning "Goal:" is counted. Dropping real
-  // history is the worse of the two errors.
-  // TODO 152, PR B: a payment whose amount is missing is left out of this sum and its count.
-  const goalTxThisMonth = countedTransactions(financials.transactions ?? []).filter(
-    (t) => t.bucket === "SAVINGS" && isInCycle(t.date, prefix, startDay)
-      && (t.goalId !== undefined || t.description.startsWith("Goal:"))
-  );
-  // Converted per-transaction before summing -- a contribution is always
-  // in its own goal's currency (see buildGoalContributionTx), so this sum
-  // is mixed-currency the moment any goal is LBP, not just a display nit.
-  const toUSDLive = makeToUSDLive(financials); // 9-N phase 2: any currency, at today's rate as before
-  const totalPaidThisMonth = goalTxThisMonth.reduce((s, t) => s + toUSDLive(t.amount, t.currency), 0);
+  const goalTxThisMonth = goalPaymentsThisPeriod(financials, new Date());
+  const totalPaidThisMonth = paidTowardGoalsUSD(financials, new Date());
 
   // Parameterized like InputPanel.tsx's own saveCard (Phase 2.6.4) -- this
   // screen owns financials.cards/onChange independently, so it needs its
