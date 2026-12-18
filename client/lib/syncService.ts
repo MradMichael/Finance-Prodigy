@@ -118,6 +118,7 @@ export interface SyncResult {
   credentialsRefused?: boolean;
   // TODO 137 (D2's guard): the upload sent as the page went away found no copy on the server and created none. If the
   // page is still here, the caller's ordinary upload creates it, with the recovery code.
+  // DD-14: a relink found no copy on the server for the address; nothing was written.
   noCopy?: boolean;
   // TODO 137 (A): not sent as the page went away (an empty copy, whose check asks the server); it goes the ordinary way.
   notSent?: boolean;
@@ -425,6 +426,8 @@ export async function relinkSync(
       signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
     });
     const json = await parseJsonSafe(res);
+    // DD-14: the server holds no copy for this address, so there was nothing to relink.
+    if (res.status === 404 && json?.code === "no_copy") return { ok: false, noCopy: true, error: errorText(json, serverTrouble(res.status)) };
     if (!res.ok) return { ok: false, error: errorText(json, serverTrouble(res.status)) };
     return { ok: true };
   } catch {
