@@ -108,5 +108,6 @@ it("Journey's month mix", () => {
 });
 
 it("the PDF report's ledger total", () => {
-  expect(buildReportHtml("Quartz", D, dash(), { detailed: true })).toContain("&middot; $465</h2>");
+  // All of it is spending (no Savings rows), so the header's spent part is the same $465 (docs/plans/pdf-spent-saved.md).
+  expect(buildReportHtml("Quartz", D, dash(), { detailed: true })).toContain("&middot; $465 spent &middot; $0 saved</h2>");
 });

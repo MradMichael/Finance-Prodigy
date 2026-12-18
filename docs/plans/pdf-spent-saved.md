@@ -21,6 +21,8 @@ too.
   saving went past income).
 - The ledger header gives the two parts: "$X spent · $Y saved" (`spentByBucket`).
 - Tests first: `lib/printReport.spent-saved.test.ts` (red on main), and `monthSummary` unit tests.
+- Tests that read the old ledger total (`volume`, `wants-totals-agree`) now read spent and saved; the 9-N golden copy
+  is rewritten for its report text only (every other figure in it is unchanged, checked in all three zones).
 - One What's new line, a draft for the owner's word.
 
 No schema change, no data change.

@@ -7,6 +7,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { buildReportHtml } from "./printReport";
 import { computeDashboard, monthSummary } from "./computeDashboard";
 import { DEFAULT_DATA, type LocalFinancials, type StoredTransaction } from "./localData";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 const NOW = new Date(2026, 7, 15); // 15 Aug 2026; payday 1, so the month is August
 beforeEach(() => { vi.useFakeTimers({ now: NOW, toFake: ["Date"] }); });
@@ -32,6 +34,17 @@ describe("monthSummary: Home's month arithmetic, stated once", () => {
     expect(s.left).toBe(2771);
     expect(s.spentPastIncome).toBe(179 - 3150);
     expect(s.spentPctOfIncome).toBe(6);
+  });
+});
+
+describe("Home and the report read the one summary", () => {
+  it("Home's month cards and Left line call monthSummary and its two lines, as printReport does", () => {
+    const src = (p: string) => readFileSync(join(__dirname, "..", p), "utf8");
+    for (const file of ["components/FinancialDashboard.tsx", "lib/printReport.ts"]) {
+      expect(src(file)).toMatch(/monthSummary\((dash\.)?month\)/);
+      expect(src(file)).toMatch(/monthSpentLine\(glance, money\)/);
+      expect(src(file)).toMatch(/monthLeftLine\(glance, money\)/);
+    }
   });
 });
 
@@ -67,6 +80,16 @@ describe("the report's This month card matches Home", () => {
     expect(card(html, "Saved")).toBe("$500 · 50.0%");
     expect(html).toContain("Spending and saving went $200 past your income");
     expect(html).not.toContain("more than your income");
+  });
+});
+
+describe("with no income, as Home shows nothing to compare against", () => {
+  it("the lines are left out rather than printing a share of nothing", () => {
+    const html = report(data(0, [tx("Rent", "NEEDS", 100)]));
+    expect(card(html, "Spent")).toBe("$100");
+    expect(html).not.toMatch(/NaN|Infinity/);
+    expect(html).not.toContain("of income, before saving");
+    expect(html).not.toContain("past your income");
   });
 });
 
