@@ -10,8 +10,8 @@
 |---|---|---|---|
 | 2 | A finished goal's monthly share goes to the next goal in the goal plan | Medium | Merged (PR 107) |
 | 3 | The debt-free date uses a steady monthly figure, not 30% of what is left so far this period | Medium | Merged (PR 110) |
-| 4 | A capped bill schedules its last, smaller payment | Medium | In review |
-| 11 | The savings score counts only saving that income covered (overspend shows) | Medium | Not started |
+| 4 | A capped bill schedules its last, smaller payment | Medium | Merged (PR 115) |
+| 11 | The savings score counts only saving that income covered (overspend shows) | Medium | In review |
 | 12 | The Spent card shows its exact share of income and what's left after saving | Low | Not started |
 | 13 | The encouragement line uses the owner's own savings target and doesn't cheer while overspending | Low | Not started |
 | 14 | The health line "Savings rate" is named "Savings against target" | Info | Not started |
