@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import type { LocalFinancials, TrackedBalance, PaymentMethod, StoredCard, Currency, StoredDebt } from "../../lib/localData";
+import type { LocalFinancials, TrackedBalance, PaymentMethod, StoredCard, Currency } from "../../lib/localData";
 import {
-  uid, todayISO, fmtDate, fmtLocalDay, withRate, reanchorTrackedBalance, moneyMaxFor, toUSDAtClose, rateAtCloseFor,
-  buildPeriodClose, paydayOf, unclosedCycles, isCycleClosedBySpan,
+  uid, todayISO, fmtDate, fmtLocalDay, withRate, reanchorTrackedBalance, moneyMaxFor, toUSDAtClose,
+  paydayOf, unclosedCycles, closableCycleKey, planClose,
   closeMovesBaselineBackwards, canReopen, reopenCycle, planReopen, activeCloseForCycle, rateForMonth,
-  derivedEfBalance, derivedDebtBalance, planEfClose, planDebtClose, recordDeletion, closeHistoryFor, saveCard as storeCard, rateOn, isoLocalDay, lbpRateOf, ledgerCodes } from "../../lib/localData";
+  derivedEfBalance, derivedDebtBalance, recordDeletion, closeHistoryFor, saveCard as storeCard, rateOn, isoLocalDay, lbpRateOf, ledgerCodes } from "../../lib/localData";
 import { balanceCheckReconciliation, trackedBalanceExpectedAsOf, trackedBalanceLeftOutAsOf, type computeDashboard } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
 import CloseCycleModal, { type CloseRow, type AdjustmentRow } from "../CloseCycleModal";
@@ -56,113 +56,45 @@ export default function BalanceCheckScreen({
 
   // ── Period close (docs/PERIOD_CLOSE_PLAN.md Phase 2) ──
   // Phase 3: holds the cycle KEY being closed, so the same dialog serves the
-  // current cycle and any past one. null = shut.
+  // button's cycle and any past one. null = shut.
   const [closing, setClosing] = useState<CycleKey | null>(null);
   const startDay = paydayOf(financials);
   const currentKey = currentCycleKey(new Date(), startDay);
-  const closingKey = closing ?? currentKey;
+  // 2.4.143 Fix A: the button closes the most recent cycle that has ENDED,
+  // never the one you're in. Null when the account has nothing that old.
+  const closableKey = closableCycleKey(financials, new Date());
+  const closingKey = closing ?? closableKey ?? currentKey;
   const unclosed = unclosedCycles(financials, new Date());
   // The cycle's last LOCAL day, formatted (fmtLocalDay: the UTC day of a
   // 23:59:59.999 local instant can name the day either side of the real one).
   const closingRangeEnd = fmtLocalDay(new Date(cycleBounds(closingKey, startDay).end.getTime() - 1));
+  // A close can be reopened until the cycle you're in ends (canReopen).
+  const reopenUntil = fmtLocalDay(new Date(cycleBounds(currentKey, startDay).end.getTime() - 1));
 
   /**
-   * ONE write for every account. Not a loop of per-account updates: the
-   * reanchors and the record land in a single onChange, so there is no
-   * partway state to recover from -- either the whole close happened or
-   * none of it did. saveData is likewise one setItem.
-   *
-   * Pinned to the cycle's END INSTANT, not today. reanchorTrackedBalance
-   * takes that instant for `startingAt` and derives a bare `startingDate`
-   * from it -- passing the instant straight through used to break
-   * isAfterBalanceBaseline's tier 3 for every boundary-day transaction.
+   * ONE write for every account, planned by planClose: the reanchors, the
+   * fund and debt corrections and the record land in a single onChange, so
+   * there is no partway state to recover from. planClose refuses a cycle that
+   * hasn't ended and one already closed, and writes nothing then.
    */
   function commitClose(
     entries: Parameters<React.ComponentProps<typeof CloseCycleModal>["onConfirm"]>[0],
     adjustments: Parameters<React.ComponentProps<typeof CloseCycleModal>["onConfirm"]>[1],
   ) {
-    const key = closingKey;
-    // Phase 3: re-closing an already-closed cycle is REFUSED, not replaced.
-    // A re-close with the same asOf mints an IDENTICAL startingAt, so a
-    // silent replace could re-attach an old acknowledgement to a new figure.
-    // The way back is Phase 4's reopen, which is why the copy promises none.
-    if (isCycleClosedBySpan(financials, key, startDay).closed) { setClosing(null); return; }
-
-    const at = cycleCloseInstant(key, startDay);
-    const now = new Date();
-    // An account whose baseline is already NEWER than this cycle's end is
-    // recorded but not reanchored -- see closeMovesBaselineBackwards.
-    const backwards = (tb: TrackedBalance) => closeMovesBaselineBackwards(tb, at);
-
-    // Phase 5a: plan every adjustment BEFORE writing anything, so the close
-    // stays one write. A zero delta plans no transaction at all, which is
-    // what makes confirming an unchanged fund or debt free.
-    const countedOf = (k: string) => adjustments.find((a) => a.key === k)?.counted;
-    const efCounted = countedOf("ef");
-    const efPlan = efCounted != null && !isNaN(efCounted) ? planEfClose(financials, efCounted) : null;
-    const debtPlans = openDebts
-      .map(({ d }) => ({ d, counted: countedOf(d.id) }))
-      .filter((x): x is { d: StoredDebt; counted: number } => x.counted != null && !isNaN(x.counted))
-      .map(({ d, counted }) => planDebtClose(d, financials.transactions ?? [], counted, financials));
-    const newTransactions = [
-      ...(efPlan?.transaction ? [efPlan.transaction] : []),
-      ...debtPlans.flatMap((p) => (p.transaction ? [p.transaction] : [])),
-    ];
-
-    const record = buildPeriodClose({
-      cycleKey: key, startDay, closedAt: now,
-      ...(efPlan ? { emergencyFund: efPlan.entry } : {}),
-      ...(debtPlans.length ? { debts: debtPlans.map((p) => p.entry) } : {}),
-      // The rate the figures were actually converted at, so the record's
-      // lbpRateAtClose names the rate its own arithmetic used.
-      lbpRate: lbpRateAtClose,
-      accounts: entries.map((e) => ({
-        tb: e.tb, actual: e.actual, actualUSD: e.actualUSD, expectedAtClose: e.expectedAtClose,
-        rateAtClose: rateAtCloseFor(financials, e.tb.currency, key, lbpRateAtClose), // 9-N phase 6: kept for a third currency only
-        // 2.4.144: the startingAt this close actually writes, so a later
-        // reopen can tell an untouched account from one checked in since.
-        ...(backwards(e.tb) ? {} : { anchoredAt: at }),
-        // `!backwards` here is a SECOND layer and no test can redden it:
-        // the dialog already withholds the acknowledgement control from a
-        // recorded-only row, so nothing reachable through the UI arrives
-        // here with one. Kept because this is the persistence boundary and
-        // the dialog is a different layer -- recorded as NOT load-bearing
-        // rather than counted as covered (same call as Phase 2's
-        // !tb.startingAt early return).
-        ...(e.acknowledgement && !backwards(e.tb)
-          ? { acknowledgement: { ...e.acknowledgement, acknowledgedAt: now.toISOString(), startingAt: at } }
-          : {}),
-      })),
-    });
-    update({
-      trackedBalances: tracked.map((t) => {
-        const e = entries.find((x) => x.tb.id === t.id);
-        if (!e || backwards(t)) return t;
-        return reanchorTrackedBalance(t, e.actual, e.expectedAtClose, lbpRate, at);
-      }),
-      // The reanchors, the adjustments and the record land together. Phase
-      // 2 made this one write so there is no partway state to recover from;
-      // adding a second account type must not quietly make it two.
-      ...(newTransactions.length
-        ? { transactions: [...newTransactions, ...(financials.transactions ?? [])] }
-        : {}),
-      periodCloses: [...(financials.periodCloses ?? []), record],
-    });
+    const patch = planClose(financials, closingKey, entries, adjustments, new Date());
+    if (patch) update(patch);
     setClosing(null);
   }
 
-  // Expected AS OF the cycle end, not the live figure. For the current cycle
-  // the two coincide; for a late close they do not, and comparing a stated
-  // balance against today's expected would subtract one moment from another.
   // ── Phase 4: reopen ──
   // Rendered from canReopen and acted on through canReopen -- the same
-  // call, not two conditions that could disagree. The line only appears
-  // for the CURRENT cycle: reopen restores anchors, not the transactions
-  // logged since, so it is exact immediately after a close and steadily
-  // less so afterwards. Past cycles in the unclosed list are a different
-  // question and stay closed.
-  const activeClose = activeCloseForCycle(financials, currentKey, startDay);
-  const reopenVerdict = canReopen(financials, currentKey, new Date());
+  // call, not two conditions that could disagree. The line is for the
+  // button's cycle: reopen restores anchors, not the transactions logged
+  // since, so it is exact immediately after a close and steadily less so
+  // afterwards. Past cycles in the unclosed list are a different question
+  // and stay closed.
+  const activeClose = closableKey ? activeCloseForCycle(financials, closableKey, startDay) : null;
+  const reopenVerdict = closableKey ? canReopen(financials, closableKey, new Date()) : null;
   // closedAt (and every other instant shown here) by its local day, through
   // the same formatter as closingRangeEnd above.
   const instantDay = (iso: string) => fmtLocalDay(new Date(iso));
@@ -180,9 +112,10 @@ export default function BalanceCheckScreen({
     // reopenCycle already returns null on the same condition. Nothing is
     // written until update(), so computing the result before confirming
     // costs nothing.
+    if (!closableKey) return;
     const now = new Date();
-    const plan = planReopen(financials, currentKey, now);
-    const next = reopenCycle(financials, currentKey, now);
+    const plan = planReopen(financials, closableKey, now);
+    const next = reopenCycle(financials, closableKey, now);
     if (!plan || !next) return;
     // 2.4.144: an account checked in since the close keeps its newer figure,
     // and the owner is told which -- nothing is kept silently.
@@ -363,14 +296,14 @@ export default function BalanceCheckScreen({
             cycle, so the gate is no longer about tracked balances alone --
             this was the last place the feature still assumed they were the
             only kind of account. */}
-        {(tracked.length > 0 || adjustmentRows.length > 0) && (
+        {closableKey && (tracked.length > 0 || adjustmentRows.length > 0) && (
           <div className="flex justify-end items-center gap-2 px-1">
             {activeClose ? (
               <>
                 <span className="text-[10px]" style={{ color: T.mute }}>
                   Closed on {closedOnLabel}
                 </span>
-                {reopenVerdict.ok ? (
+                {reopenVerdict?.ok ? (
                   <button
                     onClick={commitReopen}
                     className="text-[10px] font-semibold px-2.5 py-1 rounded-lg transition-all"
@@ -392,11 +325,11 @@ export default function BalanceCheckScreen({
               </>
             ) : (
               <button
-                onClick={() => setClosing(currentKey)}
+                onClick={() => setClosing(closableKey)}
                 className="text-[10px] font-semibold px-2.5 py-1 rounded-lg transition-all"
                 style={{ color: T.jade, border: `1px solid ${T.jade}40` }}
               >
-                Close this cycle
+                Close {fmtCycle(closableKey, startDay)}
               </button>
             )}
           </div>
@@ -710,7 +643,8 @@ export default function BalanceCheckScreen({
           rows={closeRows}
           daysLate={Math.max(0, Math.floor((Date.now() - new Date(cycleCloseInstant(closingKey, startDay)).getTime()) / 86_400_000))}
           rangeEnd={closingRangeEnd}
-          reopenable={closingKey === currentKey}
+          reopenable={closingKey === closableKey}
+          reopenUntil={reopenUntil}
           lbpRateAtClose={lbpRateAtClose}
           rates={financials.rates}
           toUSDAtClose={(amount, currency) => toUSDAtClose(financials, amount, currency, closingKey, lbpRateAtClose)}

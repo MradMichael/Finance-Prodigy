@@ -7,7 +7,9 @@ import { render, screen, cleanup, fireEvent, within } from "@testing-library/rea
 import BalanceCheckScreen from "./BalanceCheckScreen";
 import { computeDashboard } from "../../lib/computeDashboard";
 import { DEFAULT_DATA, type LocalFinancials, type TrackedBalance } from "../../lib/localData";
-import { currentCycleKey } from "../../lib/period";
+import { currentCycleKey, periodBefore } from "../../lib/period";
+/** 2.4.143 Fix A: the close button names the cycle that just ended ("Close 27 Oct – 26 Nov"). */
+const CLOSE_BUTTON = /^Close (?!cycle$|the cycle )/;
 
 afterEach(() => { cleanup(); });
 
@@ -20,11 +22,11 @@ const TB = (id: string, name: string, over: Partial<TrackedBalance> = {}): Track
 });
 function renderScreen(trackedBalances: TrackedBalance[]) {
   // Today's rate 100,000; the cycle being closed is at 89,500, the rate the close converts at.
-  const key = currentCycleKey(new Date(), 27);
+  const key = periodBefore(currentCycleKey(new Date(), 27), 27); // 2.4.143 Fix A: the button closes the cycle that has ended
   const data = { ...DEFAULT_DATA, income: 3000, cycleStartDay: 27, lbpRate: 100_000, lbpRateHistory: [{ ym: key, value: 89_500 }], trackedBalances } as LocalFinancials;
   const onChange = vi.fn();
   render(<BalanceCheckScreen financials={data} dashData={computeDashboard(data)} onChange={onChange} />);
-  fireEvent.click(screen.getByRole("button", { name: /close this cycle/i }));
+  fireEvent.click(screen.getByRole("button", { name: CLOSE_BUTTON }));
   return onChange;
 }
 // The screen behind the dialog has its own check-in fields; every query here is the dialog's.

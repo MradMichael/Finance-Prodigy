@@ -36,6 +36,8 @@ import {
   type LocalFinancials, type TrackedBalance,
 } from "../../lib/localData";
 import { asCycleKey, cycleCloseInstant, currentCycleKey } from "../../lib/period";
+/** 2.4.143 Fix A: the close button names the cycle that just ended ("Close 27 Oct – 26 Nov"). */
+const CLOSE_BUTTON = /^Close (?!cycle$|the cycle )/;
 
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
@@ -44,9 +46,10 @@ afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
 const outsideHistory = (els: HTMLElement[]) => els.filter((e) => !e.closest('ol[aria-label^="Close history"]'));
 
 const START_DAY = 27;
-// 10 Sep 2026 -> current cycle 2026-08 (27 Aug - 26 Sep). Reopen is only
-// offered for the current cycle, so the clock has to sit inside it.
-const NOW = new Date(2026, 8, 10, 12, 0, 0);
+// 10 Oct 2026 -> current cycle 2026-09, so 2026-08 (27 Aug - 26 Sep) is the
+// cycle that just ended. 2.4.143 Fix A: the close button closes that one and
+// reopen is offered for it until 26 Oct, so the clock sits in the cycle after.
+const NOW = new Date(2026, 9, 10, 12, 0, 0);
 const CUR = asCycleKey("2026-08");
 
 const TB = (over: Partial<TrackedBalance> = {}): TrackedBalance => ({
@@ -56,7 +59,7 @@ const TB = (over: Partial<TrackedBalance> = {}): TrackedBalance => ({
   expectedAtCheckUSD: 512, currency: "USD", ...over,
 });
 
-/** A blob whose current cycle is already closed, exactly as the screen writes one. */
+/** A blob whose just-ended cycle is already closed, exactly as the screen writes one. */
 function closedNow(tb = TB(), actual = 430, expectedAtClose = 461) {
   const at = cycleCloseInstant(CUR, START_DAY);
   return {
@@ -85,21 +88,21 @@ const written = (onChange: ReturnType<typeof vi.fn>): LocalFinancials =>
 // ───────── 1. the closure line ─────────
 
 describe("1. the closure line replaces the close button", () => {
-  it("an unclosed current cycle offers Close and says nothing about being closed", () => {
+  it("an unclosed cycle that just ended offers Close and says nothing about being closed", () => {
     renderScreen();
-    expect(screen.getByRole("button", { name: "Close this cycle" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: CLOSE_BUTTON })).toBeTruthy();
     expect(screen.queryByText(/Closed on/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Reopen" })).toBeNull();
   });
 
-  it("a closed current cycle shows the date and Reopen, and no longer offers Close", () => {
+  it("once that cycle is closed it shows the date and Reopen, and no longer offers Close", () => {
     renderScreen(closedNow());
     // Premise: the two are mutually exclusive, not merely both present.
-    expect(screen.queryByRole("button", { name: "Close this cycle" })).toBeNull();
+    expect(screen.queryByRole("button", { name: CLOSE_BUTTON })).toBeNull();
     expect(screen.getByRole("button", { name: "Reopen" })).toBeTruthy();
     const line = outsideHistory(screen.getAllByText(/Closed on/));
     expect(line).toHaveLength(1);
-    expect(line[0].textContent).toContain("10/09/2026");
+    expect(line[0].textContent).toContain("10/10/2026");
   });
 
   it("a record written before Phase 4 says why instead of offering the button", () => {
@@ -154,7 +157,7 @@ describe("2. reopening", () => {
     const out = written(onChange);
     cleanup();
     render(<BalanceCheckScreen financials={out} dashData={computeDashboard(out)} onChange={vi.fn()} />);
-    expect(screen.getByRole("button", { name: "Close this cycle" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: CLOSE_BUTTON })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Reopen" })).toBeNull();
   });
 });
@@ -162,11 +165,12 @@ describe("2. reopening", () => {
 // ───────── 3. the released sentence ─────────
 
 describe("3. the reopen promise is printed only where it holds", () => {
-  const SENTENCE = /You can reopen this cycle while it is still current\./;
+  // 2.4.143 Fix A: by date, the last day of the cycle you're in (27 Sep - 26 Oct).
+  const SENTENCE = /You can reopen it until 26\/10\/2026\./;
 
-  it("appears when closing the CURRENT cycle", () => {
+  it("appears when closing the cycle that just ended", () => {
     renderScreen();
-    fireEvent.click(screen.getByRole("button", { name: "Close this cycle" }));
+    fireEvent.click(screen.getByRole("button", { name: CLOSE_BUTTON }));
     expect(screen.getByText(SENTENCE, { exact: false })).toBeTruthy();
   });
 

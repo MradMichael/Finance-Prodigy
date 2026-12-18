@@ -53,6 +53,13 @@ describe("1. closableCycleKey: the most recent cycle that has ended", () => {
     // An account opened this cycle has nothing to close yet: the unclosed list's own activity rule.
     expect(closableCycleKey(data({ trackedBalances: [TB({ startingDate: "2026-12-01", startingAt: "2026-12-01T09:00:00.000Z" })] }), NOW)).toBeNull();
     expect(closableCycleKey(data({ trackedBalances: [TB({ startingDate: "2026-11-26", startingAt: "2026-11-26T09:00:00.000Z" })] }), NOW)).toBe(ENDED);
+    // Nothing dated at all (only a fund's opening balance): nothing says the account is newer, so it is offered.
+    expect(closableCycleKey(data({ trackedBalances: [], emergencyFundOpeningBalance: 500 }), NOW)).toBe(ENDED);
+    // Once closed it stays the button's cycle, though the close's own correction row is dated after it.
+    const efOnly = data({ trackedBalances: [], emergencyFundOpeningBalance: 500 });
+    const closedEf = { ...efOnly, ...planClose(efOnly, ENDED, [], [{ key: "ef", counted: 450 }], NOW)! } as LocalFinancials;
+    expect(closedEf.transactions).toHaveLength(1); // premise: the correction row, dated 18 Dec
+    expect(closableCycleKey(closedEf, NOW)).toBe(ENDED);
     // A transaction dated inside the ended cycle counts as activity too.
     expect(closableCycleKey(data({
       trackedBalances: [TB({ startingDate: "2026-12-01", startingAt: "2026-12-01T09:00:00.000Z" })],
@@ -134,7 +141,8 @@ describe("5. the unclosed list never lists the button's cycle", () => {
   it("starts at the cycle before it", () => {
     // A close two cycles back starts the list (nothing is listed before a first close).
     const twoBack = asCycleKey("2026-09");
-    const d = closedAt(data({ trackedBalances: [TB({ startingDate: "2026-08-01", startingAt: "2026-08-01T09:00:00.000Z" })] }), twoBack, NOW);
+    // A transaction in August opens the list's window there (a close moves the balance's own start date forward).
+    const d = closedAt(data({ transactions: [cash("t-aug", "2026-08-05", 5, "2026-08-05T09:00:00.000Z")] }), twoBack, NOW);
     const keys = unclosedCycles(d, NOW).rows.map((r) => r.cycleKey);
     expect(keys).not.toContain(ENDED);
     expect(keys).not.toContain(CURRENT);

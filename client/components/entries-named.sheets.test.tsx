@@ -10,6 +10,8 @@ import PayDebtSheet from "./PayDebtSheet";
 import BalanceCheckScreen from "./screens/BalanceCheckScreen";
 import { computeDashboard } from "../lib/computeDashboard";
 import { DEFAULT_DATA, type LocalFinancials, type StoredDebt } from "../lib/localData";
+/** 2.4.143 Fix A: the close button names the cycle that just ended ("Close 27 Oct – 26 Nov"). */
+const CLOSE_BUTTON = /^Close (?!cycle$|the cycle )/;
 
 afterEach(cleanup);
 const AT = "2026-11-20T09:00:00.000Z";
@@ -91,7 +93,7 @@ describe("closing a cycle: the fund's row and the debt's row", () => {
   it("each names what it leaves out, with E3's sentence", () => {
     const d = base({ trackedBalances: [CASH] });
     render(<ThemeProvider><BalanceCheckScreen financials={d} dashData={computeDashboard(d)} onChange={vi.fn()} /></ThemeProvider>);
-    fireEvent.click(screen.getAllByRole("button", { name: "Close this cycle" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: CLOSE_BUTTON })[0]);
     const fund = document.getElementById("close-adj-ef")!.closest<HTMLElement>("div.rounded-xl")!;
     expect(fund.textContent).toContain(ON_NET);
     expect(fund.textContent).toContain(FIX_JAR);
@@ -102,7 +104,7 @@ describe("closing a cycle: the fund's row and the debt's row", () => {
   it("nothing left out: neither", () => {
     const d = base({ trackedBalances: [CASH], transactions: [] });
     render(<ThemeProvider><BalanceCheckScreen financials={d} dashData={computeDashboard(d)} onChange={vi.fn()} /></ThemeProvider>);
-    fireEvent.click(screen.getAllByRole("button", { name: "Close this cycle" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: CLOSE_BUTTON })[0]);
     expect(document.getElementById("close-adj-ef")!.closest("div.rounded-xl")!.textContent).not.toMatch(/Not counted|Fix the missing/);
   });
 });

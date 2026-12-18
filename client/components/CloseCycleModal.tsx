@@ -75,21 +75,22 @@ export interface CloseRow {
  * schedule structurally impossible rather than merely discouraged.
  */
 export default function CloseCycleModal({
-  cycleLabel, rows, adjustmentRows, daysLate, rangeEnd, reopenable, lbpRateAtClose, toUSDAtClose, rates, onCancel, onConfirm,
+  cycleLabel, rows, adjustmentRows, daysLate, rangeEnd, reopenable, reopenUntil, lbpRateAtClose, toUSDAtClose, rates, onCancel, onConfirm,
 }: {
   cycleLabel: string;
   rows: CloseRow[];
-  /** Whole days between the cycle end and now. 0 for the current cycle. */
+  /** Whole days between the cycle end and now. 0 on the day after it ended. */
   daysLate: number;
   /** The cycle's last day, already formatted. */
   rangeEnd: string;
   /**
-   * Whether the cycle being closed is the CURRENT one, and so reopenable.
-   * Passed in rather than inferred from daysLate === 0: a past cycle closed
-   * on the very day it ended is also 0 days late and is NOT reopenable, so
-   * that inference would promise an undo this dialog cannot deliver.
+   * Whether the cycle being closed is the close button's (the most recent one that ended), and so reopenable.
+   * Passed in rather than inferred from daysLate: a cycle closed from the
+   * unclosed list is NOT reopenable, and only the screen knows which is which.
    */
   reopenable: boolean;
+  /** The last day it can be reopened, already formatted: the last day of the cycle you're in (canReopen). */
+  reopenUntil?: string;
   /**
    * The LBP rate in force for the cycle being closed, chosen by the screen
    * (rateForMonth against the closing key, not the live rate -- a late
@@ -243,7 +244,7 @@ export default function CloseCycleModal({
           )}
           {reopenable && (
             <>
-              {" "}You can reopen this cycle while it is still current.
+              {" "}{reopenUntil ? <>You can reopen it until {reopenUntil}.</> : "You can reopen it until your next payday."}
             </>
           )}
         </p>

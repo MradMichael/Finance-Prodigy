@@ -203,7 +203,7 @@ describe("6. reopen removes what the close wrote", () => {
   // have. Without this, reopening a cycle would leave the corrections
   // standing while the record said the close never happened.
   const SD = 27, CUR = asCycleKey("2026-08");
-  const NOW = new Date(2026, 8, 10, 12, 0, 0);
+  const NOW = new Date(2026, 9, 10, 12, 0, 0); // 2.4.143 Fix A: in the cycle after 2026-08, which has ended
 
   /** A close that corrected the fund down by 45.25 and a debt up by 222,500 lira. */
   function closedWithAdjustments() {

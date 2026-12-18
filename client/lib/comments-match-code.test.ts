@@ -28,7 +28,9 @@ const period = read("lib/period.ts");
 
 describe("CODE-04: comments match the code", () => {
   it("the period-close record is written and read, so it isn't called inert", () => {
-    expect(callers("buildPeriodClose", "lib/localData.ts").length).toBeGreaterThan(0);
+    // 2.4.143 Fix A: the screen writes it through planClose, which calls buildPeriodClose.
+    expect(callers("planClose", "lib/localData.ts").length).toBeGreaterThan(0);
+    expect(localData).toMatch(/const record = buildPeriodClose\(/);
     expect(localData).not.toMatch(/INERT AS OF PHASE 1\. Nothing writes it/);
     expect(localData).not.toMatch(/INERT: nothing writes this and nothing in the UI reads it/);
   });
