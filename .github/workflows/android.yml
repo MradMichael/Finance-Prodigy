@@ -1,9 +1,9 @@
 name: Android
 
-# App plan item 2 (owner, 2026-12-12): every change to the client builds the Android app in the cloud, so nobody
-# needs Android Studio to check it. The result is a debug APK, kept for 14 days as a download on the run's page.
-# It is unsigned for the store: a Play upload (an .aab signed with the owner's key) is a later step, and only he
-# makes the Play account it needs.
+# Every change to the client builds the Android app in the cloud, so nobody needs Android Studio to check it.
+# The result is a debug APK, kept for 14 days as a download on the run's page. The release bundle is built too,
+# unsigned, so a problem with the release build's code shrinking shows here and not at release time.
+# The signed bundle for Google Play comes from android-release.yml, started by hand.
 on:
   pull_request:
     paths:
@@ -41,6 +41,17 @@ jobs:
       - name: Build the debug APK
         working-directory: client/android
         run: ./gradlew assembleDebug --no-daemon
+      - name: Check the app carries the version from package.json
+        run: |
+          read code name < <(node scripts/android-version.mjs)
+          aapt2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)aapt2"
+          badging=$("$aapt2" dump badging android/app/build/outputs/apk/debug/*.apk | head -n 1)
+          echo "$badging"
+          grep -q "versionCode='$code' versionName='$name'" <<< "$badging" \
+            || { echo "::error::Expected versionCode $code and versionName $name"; exit 1; }
+      - name: Build the release bundle, unsigned
+        working-directory: client/android
+        run: ./gradlew bundleRelease --no-daemon
       - uses: actions/upload-artifact@v7
         with:
           name: essa-debug-apk

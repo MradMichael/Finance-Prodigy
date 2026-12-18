@@ -4,6 +4,8 @@ node_modules/
 # environment — secrets never enter the repo
 .env
 .env*.local
+*.jks
+*.keystore
 
 # builds
 dist/

@@ -111,6 +111,7 @@ describe("the cloud build (.github/workflows/android.yml)", () => {
   it("only reads the repository and touches no signing key or store", () => {
     expect(wf).toMatch(/permissions:\s*\n\s*contents:\s*read/);
     expect(wf).not.toMatch(/secrets\./);
-    expect(wf).not.toMatch(/bundleRelease|upload-google-play|fastlane/i);
+    expect(wf).not.toMatch(/ESSA_UPLOAD_/);
+    expect(wf).not.toMatch(/upload-google-play|fastlane/i);
   });
 });
