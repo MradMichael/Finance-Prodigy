@@ -487,6 +487,20 @@ describe("relinkSync", () => {
     const result = await relinkSync("a@test.com", "new-token", "new-recovery");
     expect(result.ok).toBe(false);
   });
+
+  // DD-14: the server has no copy for this address, so there was nothing to relink.
+  it("says noCopy when the server has no copy for the address (404 no_copy)", async () => {
+    mockFetchOnce(404, { code: "no_copy", error: "No backup found for this account." });
+    const result = await relinkSync("a@test.com", "new-token", "new-recovery", "old-recovery");
+    expect(result).toEqual({ ok: false, noCopy: true, error: "No backup found for this account." });
+  });
+
+  it("a 404 without that code is not noCopy", async () => {
+    mockFetchOnce(404, { error: "Not found" });
+    const result = await relinkSync("a@test.com", "new-token", "new-recovery", "old-recovery");
+    expect(result.ok).toBe(false);
+    expect(result.noCopy).toBeUndefined();
+  });
 });
 
 describe("deleteFromServer", () => {
