@@ -19,7 +19,7 @@ import Sidebar from "../components/shell/Sidebar";
 import BottomNav from "../components/shell/BottomNav";
 import TopBar from "../components/shell/TopBar";
 import { NAV, type Screen, type SyncStatus } from "../components/screens/shared";
-import { paydayOf, loadData, saveData, isEmptyFinancials, buildRecurringConfirmLog, nextConfirmTarget, autoPurgeExpired, syncAllowed, saveFailureKind, SAVE_FAILURE_REASON, lbpRateOf } from "../lib/localData";
+import { paydayOf, loadData, saveData, isEmptyFinancials, buildRecurringConfirmLog, recurringAmountDue, nextConfirmTarget, autoPurgeExpired, syncAllowed, saveFailureKind, SAVE_FAILURE_REASON, lbpRateOf } from "../lib/localData";
 import type { LocalFinancials } from "../lib/localData";
 import { computeDashboard } from "../lib/computeDashboard";
 import {currentCycleKey, calendarKeyForDate, type CycleKey, type CycleHistory } from "../lib/period";
@@ -645,7 +645,7 @@ export default function Home() {
     if (!rec) return false;
     const target = nextConfirmTarget(rec, financials.transactions, financials, todayCalendarDay());
     if (!target) return false; // nothing left to confirm
-    const result = buildRecurringConfirmLog(rec, lbpRateOf(financials), target.dueDate, paidDate);
+    const result = buildRecurringConfirmLog(rec, lbpRateOf(financials), target.dueDate, paidDate, recurringAmountDue(rec, financials.transactions, financials));
     if (!result) return false; // TODO 152: a missing amount writes no entry
     loggingRecurringRef.current.add(recurringId);
     setLoggingRecurringIds(new Set(loggingRecurringRef.current));
@@ -685,7 +685,7 @@ export default function Home() {
     if (backfillingRef.current.has(key)) return; // already in flight
     const rec = financials.recurring.find((r) => r.id === recurringId);
     if (!rec) return;
-    const result = buildRecurringConfirmLog(rec, lbpRateOf(financials), dueDate);
+    const result = buildRecurringConfirmLog(rec, lbpRateOf(financials), dueDate, dueDate, recurringAmountDue(rec, financials.transactions, financials));
     if (!result) return; // TODO 152: a missing amount writes no entry
     backfillingRef.current.add(key);
     setBackfillingIds(new Set(backfillingRef.current));

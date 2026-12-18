@@ -10,6 +10,8 @@ export const RELEASES: readonly Release[] = [
   {
     id: "2026-12-18",
     lines: [
+      "The debt-free date stays the same all month, instead of moving each time you spend.",
+      "A bill with a set total asks for its last, smaller payment, not another full one.",
       "Income history in Setup shows each past cycle with its own dates after you change your payday.",
     ],
   },

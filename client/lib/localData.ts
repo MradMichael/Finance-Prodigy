@@ -3679,8 +3679,10 @@ const MONTH_FREQ_LENGTH: Partial<Record<RecurringFrequency, number>> = {
 /**
  * Whether a computed occurrence is actually real -- not past endDate, and
  * not beyond the totalAmount cap. `cycleIndex` is 0 for `start` itself, 1
- * for the occurrence one period after it, etc.; "payments up to and
- * including this one" is therefore cycleIndex + 1. Deliberately an EXACT
+ * for the occurrence one period after it, etc.; the payments before this one
+ * come to cycleIndex x amount, and this one is real while that leaves
+ * something of the total owed (the last can be smaller: $1,000 at $300 is
+ * 300, 300, 300, 100). Deliberately an EXACT
  * cycle count, not recurringPaidSoFar's elapsed-real-time approximation --
  * that approximation underestimates real cycle counts by a full period or
  * more even for a monthly item at short horizons (e.g. 500/mo, 60 real
@@ -3692,7 +3694,7 @@ const MONTH_FREQ_LENGTH: Partial<Record<RecurringFrequency, number>> = {
  */
 function withinRecurringBounds(r: StoredRecurring, candidate: Date, cycleIndex: number): boolean {
   if (r.endDate && candidate > new Date(r.endDate)) return false;
-  if (r.totalAmount != null && r.totalAmount > 0 && r.amount !== null && r.amount > 0 && (cycleIndex + 1) * r.amount > r.totalAmount) return false;
+  if (r.totalAmount != null && r.totalAmount > 0 && r.amount !== null && r.amount > 0 && roundMoney(r.totalAmount - cycleIndex * r.amount) <= 0) return false;
   return true;
 }
 
@@ -4201,14 +4203,14 @@ export function isCycleOverdue(r: StoredRecurring, dueDate: Date, asOf: Calendar
  * `cycleDate` is always `dueDate`, so isCycleConfirmed can't lose track of
  * which cycle this is just because it was paid a few days late.
  */
-export function buildRecurringConfirmLog(r: StoredRecurring, lbpRate: number, dueDate: Date, paidDate: Date = dueDate): { tx: StoredTransaction; cycleYm: string } | null {
-  if (isMissing(r.amount)) return null; // TODO 152: no entry from a missing amount
+export function buildRecurringConfirmLog(r: StoredRecurring, lbpRate: number, dueDate: Date, paidDate: Date = dueDate, amount: number | null = r.amount): { tx: StoredTransaction; cycleYm: string } | null {
+  if (isMissing(r.amount) || isMissing(amount)) return null; // TODO 152: no entry from a missing amount
   const dueISO = dueDate.toISOString().slice(0, 10);
   const paidISO = paidDate.toISOString().slice(0, 10);
   const cycleYm = dueISO.slice(0, 7);
   const now = new Date().toISOString();
   const tx: StoredTransaction = {
-    id: uid(), amount: r.amount, currency: r.currency, bucket: r.bucket,
+    id: uid(), amount, currency: r.currency, bucket: r.bucket,
     ...(r.category ? { category: r.category } : {}),
     ...withRate(r.currency, lbpRate),
     description: r.name, date: paidISO, paymentMethod: "cash",
@@ -4216,6 +4218,17 @@ export function buildRecurringConfirmLog(r: StoredRecurring, lbpRate: number, du
     createdAt: now, updatedAt: now,
   };
   return { tx, cycleYm };
+}
+
+/**
+ * What the next payment of a recurring item is: its amount, or, when a total cap leaves less than that owed, what is
+ * left (from recurringPaidSoFar, the confirmed payments). $1,000 at $300 with $900 paid asks for $100. Null for a
+ * missing amount.
+ */
+export function recurringAmountDue(r: StoredRecurring, transactions: StoredTransaction[], data: LocalFinancials): number | null {
+  if (isMissing(r.amount)) return null;
+  if (r.totalAmount == null || r.totalAmount <= 0) return r.amount;
+  return Math.max(0, Math.min(r.amount, roundMoney(r.totalAmount - recurringPaidSoFar(r, transactions, data))));
 }
 
 /**
