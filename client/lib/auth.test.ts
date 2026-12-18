@@ -543,6 +543,56 @@ describe("recoverAccount", () => {
   });
 });
 
+// DD-14 (deep dive, 18 Dec 2026): backup is off unless turned on, so an account can have no server copy. The server
+// now answers such a relink with 404 no_copy (relinkSync: noCopy), not a 200 that registered whoever asked.
+describe("recovery on an account with no server copy (DD-14)", () => {
+  const NO_COPY = { ok: false as const, noCopy: true, error: "No backup found for this account." };
+  const USERS = "essa_users_v1";
+
+  it("a wrong code says 'Invalid recovery code.', and nothing on this device changes: no pull, no replace, no kept copy", async () => {
+    const reg = await signUp("never@test.com", "Nora", "password12345");
+    if (!reg.ok) throw new Error("setup failed");
+    const { saveData, DEFAULT_DATA } = await import("./localData");
+    const s = await signIn("never@test.com", "password12345");
+    if (!s.ok) throw new Error("sign-in failed");
+    await saveData({ ...DEFAULT_DATA, income: 2750 }, s.session.userId);
+    signOut();
+    const before = { users: localStorage.getItem(USERS), data: localStorage.getItem(`essa_data_${s.session.userId}`) };
+    vi.mocked(relinkSync).mockResolvedValue(NO_COPY);
+
+    const result = await recoverAccount("never@test.com", "WRNG-0000-0000-0000", "brandnewpassword1");
+    expect(result).toEqual({ ok: false, error: "Invalid recovery code." });
+    expect(pullFromServer).not.toHaveBeenCalled();
+    expect(confirmOverwriteIfNeeded).not.toHaveBeenCalled();
+    expect({ users: localStorage.getItem(USERS), data: localStorage.getItem(`essa_data_${s.session.userId}`) }).toEqual(before);
+    expect(Object.keys(localStorage).filter((k) => k.startsWith("essa_unreadable_"))).toEqual([]);
+    expect((await signIn("never@test.com", "password12345")).ok).toBe(true);
+  });
+
+  it("the right code resets the password: there was nothing on the server to move", async () => {
+    const reg = await signUp("never@test.com", "Nora", "password12345");
+    if (!reg.ok) throw new Error("setup failed");
+    vi.mocked(relinkSync).mockResolvedValue(NO_COPY);
+
+    const result = await recoverAccount("never@test.com", reg.recoveryCode, "brandnewpassword1");
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.newRecoveryCode).not.toBe(reg.recoveryCode);
+    expect(pullFromServer).not.toHaveBeenCalled();
+    signOut();
+    expect((await signIn("never@test.com", "brandnewpassword1")).ok).toBe(true);
+  });
+
+  it("on a new device, an address with no copy is 'No account found', and nothing is provisioned", async () => {
+    vi.mocked(relinkSync).mockResolvedValue(NO_COPY);
+    const result = await recoverAccount("nobackup@test.com", "ANYT-HING-0000-0000", "brandnewpassword1");
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toMatch(/No account found/);
+    expect(pullFromServer).not.toHaveBeenCalled();
+    expect(listUsers().some((u) => u.email === "nobackup@test.com")).toBe(false);
+  });
+});
+
 describe("session and admin helpers", () => {
   it("signOut clears the session", async () => {
     await signUp("a@test.com", "Alice", "password12345");
