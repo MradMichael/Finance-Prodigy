@@ -19,7 +19,7 @@ import Sidebar from "../components/shell/Sidebar";
 import BottomNav from "../components/shell/BottomNav";
 import TopBar from "../components/shell/TopBar";
 import { NAV, type Screen, type SyncStatus } from "../components/screens/shared";
-import { paydayOf, loadData, saveData, isEmptyFinancials, buildRecurringConfirmLog, recurringAmountDue, nextConfirmTarget, autoPurgeExpired, syncAllowed, saveFailureKind, SAVE_FAILURE_REASON, lbpRateOf } from "../lib/localData";
+import { paydayOf, loadData, saveData, isEmptyFinancials, buildRecurringConfirmLog, recurringAmountDue, nextConfirmTarget, autoPurgeExpired, syncAllowed, saveFailureKind, SAVE_FAILURE_REASON, lbpRateOf, watchStoredCopy } from "../lib/localData";
 import type { LocalFinancials } from "../lib/localData";
 import { computeDashboard } from "../lib/computeDashboard";
 import {currentCycleKey, calendarKeyForDate, type CycleKey, type CycleHistory } from "../lib/period";
@@ -199,6 +199,18 @@ export default function Home() {
     }
     return true;
   }, []);
+
+  // Two tabs (DD-04; docs/plans/two-tabs.md): another tab's save, or a save here that took one in, shows at once, so
+  // this tab's next change is made on the stored copy rather than an older one.
+  useEffect(() => {
+    if (!session) return;
+    return watchStoredCopy(session.userId, (copy) => {
+      const shown = { ...copy, userName: session.name };
+      lastSavedRef.current = shown;
+      financialsRef.current = shown;
+      setFinancials(shown);
+    });
+  }, [session]);
 
   // ERR-02 (owner, 2026-10-07): a failed upload stays shown, with Try again,
   // until the next successful one, and retries 1, 5 and 15 minutes after the
