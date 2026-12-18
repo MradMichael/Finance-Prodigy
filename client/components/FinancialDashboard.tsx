@@ -209,6 +209,8 @@ export default function FinancialDashboard({
   const startDay = paydayOf(financials ?? { });
   const currentYm = currentCycleKey(new Date(), startDay);
   const noun = periodNoun(paydayToday(startDay));
+  const spentPastIncome = month.needsSpend + month.wantsSpend - month.income;
+  const monthLeft = month.income - month.totalSpend;
   // TODO 171, PR 2: a change applies from a later period, so the note is for the first period under the new day: the
   // log's entry from this period. A copy with no log (a change made before it) still reads the stamp.
   const log = financials?.paydayLog;
@@ -386,7 +388,8 @@ export default function FinancialDashboard({
             {[
               { label: "Income",  value: money(month.income),        sub: `this ${noun}`,                       color: T.text  },
               // T3 (owner, session 33; subline approved): Needs and Wants, as the past-month card below counts.
-              { label: "Spent",   value: money(month.needsSpend + month.wantsSpend), sub: `${Math.round((month.needsSpend + month.wantsSpend) / month.income * 100)}% of income, before saving`, color: month.needsSpend + month.wantsSpend > month.income ? T.coral : T.mute },
+              // Past income, the share would round to 100% and hide the gap, so it says by how much.
+              { label: "Spent",   value: money(month.needsSpend + month.wantsSpend), sub: spentPastIncome >= 0.5 ? `${money(spentPastIncome)} more than your income` : `${Math.round((month.needsSpend + month.wantsSpend) / month.income * 100)}% of income, before saving`, color: spentPastIncome >= 0.5 ? T.coral : T.mute },
               { label: "Saved",   value: money(month.savingsContrib), sub: `${month.savingsRatePct.toFixed(1)}% rate`,                       color: T.jade  },
             ].map(({ label, value, sub, color }) => (
               <div key={label} className="rounded-2xl px-4 py-4" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
@@ -396,6 +399,10 @@ export default function FinancialDashboard({
               </div>
             ))}
           </div>
+          {/* Income minus Spent and Saved: what's left, or how far spending and saving went past the income. */}
+          <p data-testid="month-left" className="text-xs mt-2 px-1" style={{ color: monthLeft <= -0.5 ? T.coral : T.mute }}>
+            {monthLeft <= -0.5 ? `Spending and saving went ${money(-monthLeft)} past your income` : `Left after spending and saving: ${money(Math.max(0, monthLeft))}`}
+          </p>
           <NotCountedLine names={notCounted.month} />
         </div>)}
 
