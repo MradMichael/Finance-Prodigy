@@ -1,6 +1,6 @@
 import { spentByBucket, spendingEffect, totalSpent } from "./spending";
 import type { LocalFinancials, BudgetRuleKey, StoredDebt, StoredTransaction, StoredRecurring, TrackedBalance, Currency, PeriodCloseAcknowledgement, CountedTransaction } from "./localData";
-import { goalProgress, goalAchievement, goalPercent, acknowledgementFor, historizedRecurringContribution, nextConfirmTarget, BUDGET_RULES, paydayOf, salaryDayFor, SALARY_EARLY_MAX_DAYS, incomeForCycle, makeToUSDForMonth, makeToUSDOn, makeToUSDLive, fromUSDOn, liveRateFor, budgetPctForMonth, toUSD as toUSDShared, floorCustomSplit, derivedEfBalance, derivedDebtBalance, activeTransactions, countedTransactions, parseLocalDate, isRecurringActive, movesTrackedBalance, lbpRateOf, rateOn } from "./localData";
+import { goalProgress, goalAchievement, goalPercent, acknowledgementFor, historizedRecurringContribution, nextConfirmTarget, recurringAmountDue, BUDGET_RULES, paydayOf, salaryDayFor, SALARY_EARLY_MAX_DAYS, incomeForCycle, makeToUSDForMonth, makeToUSDOn, makeToUSDLive, fromUSDOn, liveRateFor, budgetPctForMonth, toUSD as toUSDShared, floorCustomSplit, derivedEfBalance, derivedDebtBalance, activeTransactions, countedTransactions, parseLocalDate, isRecurringActive, movesTrackedBalance, lbpRateOf, rateOn } from "./localData";
 import { paydayToday, currentCycleKey, calendarKeyForDate, transactionsInCycle, cycleProgress, cycleBounds, periodBefore, periodAfter, cycleKeyForISO, periodNoun, cycleLabel, type CycleKey, type CalendarKey, type CalendarHistory } from "./period";
 import { simulateDebtPayoff, type DebtInput } from "./debtEngine";
 import { calendarDayOf, dayStart, addDays } from "./calendarDay";
@@ -1405,8 +1405,9 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
       // Overdue never ages out of visibility -- only a plain (not yet due)
       // upcoming cycle is subject to the 7-day window.
       if (target.overdueCount === 0 && dueInDays > RENEWAL_WINDOW_DAYS) return null;
-      if (isMissing(r.amount)) return null; // TODO 152 (nextConfirmTarget gives none: here for the type)
-      return { id: r.id, name: r.name, emoji: r.emoji, amount: r.amount, currency: r.currency, dueDate: target.dueDate.toISOString().slice(0, 10), dueInDays, overdueCount: target.overdueCount };
+      const amount = recurringAmountDue(r, data.transactions, data); // the last payment of a capped bill can be smaller
+      if (isMissing(amount)) return null; // TODO 152 (nextConfirmTarget gives none: here for the type)
+      return { id: r.id, name: r.name, emoji: r.emoji, amount, currency: r.currency, dueDate: target.dueDate.toISOString().slice(0, 10), dueInDays, overdueCount: target.overdueCount };
     })
     .filter((x): x is NonNullable<typeof x> => x !== null)
     .sort((a, b) => a.dueInDays - b.dueInDays); // overdue items have negative dueInDays -- sort first for free, most-overdue first

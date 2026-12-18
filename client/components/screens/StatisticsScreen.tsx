@@ -1,7 +1,7 @@
 "use client";
 
 import type { LocalFinancials } from "../../lib/localData";
-import { nextOccurrence, dayAfter, isRecurringActive, paydayOf, makeToUSDLive, fmtDate } from "../../lib/localData";
+import { nextOccurrence, dayAfter, isRecurringActive, recurringPaidSoFar, paydayOf, makeToUSDLive, fmtDate } from "../../lib/localData";
 import { periodTotals, type computeDashboard } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
 import { useScrollFocus } from "../useScrollFocus";
@@ -92,10 +92,14 @@ export default function StatisticsScreen({
     if (isMissing(r.amount)) continue; // TODO 152: nothing to show for a missing amount
     if (!isRecurringActive(r, now)) continue;
     let cursor = calendarDayOf(now);
-    for (let i = 0; i < 6; i++) {
+    // A capped bill's payments come out of what is still owed, so its last one can be smaller.
+    let owed = r.totalAmount != null && r.totalAmount > 0 ? Math.max(0, r.totalAmount - recurringPaidSoFar(r, financials.transactions, financials)) : Infinity;
+    for (let i = 0; i < 6 && owed > 0; i++) {
       const next = nextOccurrence(r, cursor);
       if (!next || next > timelineEnd) break;
-      timeline.push({ key: `${r.id}-${i}`, name: r.name, emoji: r.emoji, amountUSD: toUSD(r.amount, r.currency), date: next });
+      const amount = Math.min(r.amount, owed);
+      owed -= amount;
+      timeline.push({ key: `${r.id}-${i}`, name: r.name, emoji: r.emoji, amountUSD: toUSD(amount, r.currency), date: next });
       cursor = dayAfter(next);
     }
   }
