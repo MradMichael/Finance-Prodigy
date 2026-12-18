@@ -14,6 +14,12 @@ export const RELEASES: readonly Release[] = [
     ],
   },
   {
+    id: "2026-12-20",
+    lines: [
+      "Home shows what's left after spending and saving, and by how much spending passed your income.",
+    ],
+  },
+  {
     id: "2026-12-19",
     lines: [
       "The savings score counts only what your income covered, so spending past it shows.",
