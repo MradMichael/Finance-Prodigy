@@ -145,16 +145,17 @@ describe("9-N phase 2: LBP reads exactly what it read before", () => {
 });
 
 describe("9-N phase 2: a tracked balance in another currency", () => {
-  it("shows in its own currency at its day's rate, with its own decimals, and in dollars at today's rate", () => {
+  it("shows in its own currency, with its own decimals, and in dollars at today's rate", () => {
     const d = withAedEur();
     const tb = { currency: "AED" as Currency, startingDate: "2026-12-01", actualBalanceDate: undefined };
-    // $100 expected on 1 Dec at 3.6725 is AED 367.25; today it is worth 367.25 ÷ 3.5.
-    const out = trackedBalanceNow(tb, 100, d);
+    // Formula audit fix 5: the figure comes in the balance's own currency (it adds up there). AED 367.254 keeps AED's
+    // two decimals, 367.25; today it is worth 367.25 ÷ 3.5.
+    const out = trackedBalanceNow(tb, 367.254, d);
     expect(out.native).toBe(367.25);
     expect(out.usdToday).toBeCloseTo(367.25 / 3.5, 10);
   });
   it("with no rate, it is left at its dollar figure's place: nothing, not 89,500", () => {
-    const out = trackedBalanceNow({ currency: "EUR" as Currency, startingDate: "2026-12-01" }, 100, data());
+    const out = trackedBalanceNow({ currency: "EUR" as Currency }, 100, data());
     expect(out).toEqual({ native: 0, usdToday: 0 });
   });
 });

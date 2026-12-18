@@ -1,6 +1,6 @@
 import { spentByBucket, spendingEffect, totalSpent } from "./spending";
 import type { LocalFinancials, BudgetRuleKey, StoredDebt, StoredTransaction, StoredRecurring, TrackedBalance, Currency, PeriodCloseAcknowledgement, CountedTransaction } from "./localData";
-import { goalProgress, goalAchievement, goalPercent, acknowledgementFor, historizedRecurringContribution, nextConfirmTarget, recurringAmountDue, BUDGET_RULES, paydayOf, salaryDayFor, SALARY_EARLY_MAX_DAYS, incomeForCycle, makeToUSDForMonth, makeToUSDOn, makeToUSDLive, fromUSDOn, liveRateFor, budgetPctForMonth, toUSD as toUSDShared, floorCustomSplit, derivedEfBalance, derivedDebtBalance, activeTransactions, countedTransactions, parseLocalDate, isRecurringActive, movesTrackedBalance, lbpRateOf, rateOn } from "./localData";
+import { goalProgress, goalAchievement, goalPercent, acknowledgementFor, historizedRecurringContribution, nextConfirmTarget, recurringAmountDue, BUDGET_RULES, paydayOf, salaryDayFor, SALARY_EARLY_MAX_DAYS, incomeForCycle, makeToUSDForMonth, makeToUSDOn, makeToUSDLive, inCurrencyOn, liveRateFor, budgetPctForMonth, toUSD as toUSDShared, floorCustomSplit, derivedEfBalance, derivedDebtBalance, activeTransactions, countedTransactions, parseLocalDate, isRecurringActive, movesTrackedBalance, lbpRateOf } from "./localData";
 import { paydayToday, currentCycleKey, calendarKeyForDate, transactionsInCycle, cycleProgress, cycleBounds, periodBefore, periodAfter, cycleKeyForISO, periodNoun, cycleLabel, type CycleKey, type CalendarKey, type CalendarHistory } from "./period";
 import { simulateDebtPayoff, type DebtInput } from "./debtEngine";
 import { calendarDayOf, dayStart, addDays } from "./calendarDay";
@@ -256,10 +256,15 @@ function expectedFromRelevantTx(
  * can leave it out.
  */
 export function salaryCreditUSD(tb: Pick<TrackedBalance, "id" | "startingDate">, data: LocalFinancials, throughDay: string): number {
-  if (!data.salaryIntoBalanceId || data.salaryIntoBalanceId !== tb.id) return 0;
+  return salaryCredits(tb, data, throughDay).reduce((s, c) => s + c.usd, 0);
+}
+
+/** salaryCreditUSD's credits one by one: the day each salary came and its amount in USD. */
+function salaryCredits(tb: Pick<TrackedBalance, "id" | "startingDate">, data: LocalFinancials, throughDay: string): { day: string; usd: number }[] {
+  if (!data.salaryIntoBalanceId || data.salaryIntoBalanceId !== tb.id) return [];
   const startDay = paydayOf(data);
   let key = cycleKeyForISO(tb.startingDate, startDay);
-  let totalUSD = 0;
+  const credits: { day: string; usd: number }[] = [];
   for (let i = 0; i < 1200; i++) {
     key = periodAfter(key, startDay);
     // TODO 171, A2: the day the salary came, when it came up to SALARY_EARLY_MAX_DAYS early; otherwise payday. Credited once, that day.
@@ -270,9 +275,26 @@ export function salaryCreditUSD(tb: Pick<TrackedBalance, "id" | "startingDate">,
     const payday = calendarDayOf(cycleBounds(key, startDay).start);
     if (addDays(payday, -SALARY_EARLY_MAX_DAYS) > throughDay) break;
     const day = salaryDayFor(data, key);
-    if (day <= throughDay && day > tb.startingDate) totalUSD += incomeForCycle(data.incomeHistory, key, data.income);
+    if (day <= throughDay && day > tb.startingDate) credits.push({ day, usd: incomeForCycle(data.incomeHistory, key, data.income) });
   }
-  return totalUSD;
+  return credits;
+}
+
+/**
+ * Fix 5 (formula audit): a tracked balance's ledger figure in its own currency. The starting balance as entered, a row
+ * in the balance's currency as it is, and a row or salary credit in another currency at its own day's rate. Added up in
+ * dollars and turned back at one day's rate, a lira balance drifted whenever the rate moved between its rows.
+ */
+function rawExpectedNative(
+  tb: Pick<TrackedBalance, "id" | "startingBalance" | "startingDate" | "currency">,
+  relevantTx: CountedTransaction[],
+  data: LocalFinancials,
+  throughDay: string,
+): number {
+  const cur = tb.currency ?? "USD";
+  const moved = relevantTx.reduce((s, t) => s + (t.bucket === "INCOME" || t.bucket === "TRANSFER" ? -1 : 1) * inCurrencyOn(data, t.amount, t.currency, cur, t.date), 0);
+  const salary = salaryCredits(tb, data, throughDay).reduce((s, c) => s + inCurrencyOn(data, c.usd, "USD", cur, c.day), 0);
+  return orZero(tb.startingBalance) - moved + salary;
 }
 
 /**
@@ -384,29 +406,27 @@ function relevantTxOf(tb: Pick<TrackedBalance, "paymentMethod" | "cardId" | "sta
  * 2.4.90's stock rule). A dollar balance is its figure in both.
  */
 export function trackedBalanceNow(
-  tb: Pick<TrackedBalance, "currency" | "actualBalanceDate" | "startingDate">,
-  expectedUSDRaw: number,
+  tb: Pick<TrackedBalance, "currency">,
+  nativeRaw: number,
   data: LocalFinancials,
 ): { native: number; usdToday: number } {
-  if (!tb.currency || tb.currency === "USD") { const usd = Math.round(expectedUSDRaw * 100) / 100; return { native: usd, usdToday: usd }; }
-  const day = tb.actualBalanceDate ? localDayOfInstant(tb.actualBalanceDate) : tb.startingDate;
+  if (!tb.currency || tb.currency === "USD") { const usd = Math.round(nativeRaw * 100) / 100; return { native: usd, usdToday: usd }; }
   if (tb.currency === "LBP") {
-    const native = Math.round(expectedUSDRaw * rateOn(data, day));
+    const native = Math.round(nativeRaw);
     return { native, usdToday: toUSDShared(native, "LBP", lbpRateOf(data)) };
   }
-  // 9-N phase 2: another currency at its day's rate, rounded to its own decimals, and in dollars at today's rate. With no
-  // rate on either day it is left out (0), never priced at 89,500.
-  const inNative = fromUSDOn(data, expectedUSDRaw, tb.currency, day);
+  // 9-N phase 2: another currency rounded to its own decimals, and in dollars at today's rate. With no rate today it is
+  // left out (0), never priced at 89,500.
   const live = liveRateFor(data, tb.currency);
-  if (inNative === null || live === null) return { native: 0, usdToday: 0 };
+  if (live === null) return { native: 0, usdToday: 0 };
   const scale = 10 ** currencyMeta(tb.currency).decimals;
-  const native = Math.round(inNative * scale) / scale;
+  const native = Math.round(nativeRaw * scale) / scale;
   return { native, usdToday: native / live };
 }
 
 /** trackedBalanceNow for a caller outside computeDashboard's loop (the currency screen's holdings). */
 export function trackedBalanceNowOf(tb: TrackedBalance, data: LocalFinancials): { native: number; usdToday: number } {
-  return trackedBalanceNow(tb, rawExpectedFromRelevantTx(tb, relevantTxOf(tb, data), makeToUSDOn(data), salaryCreditUSD(tb, data, calendarDayOf(new Date()))), data);
+  return trackedBalanceNow(tb, rawExpectedNative(tb, relevantTxOf(tb, data), data, calendarDayOf(new Date())), data);
 }
 
 /**
@@ -989,7 +1009,7 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
     const changeSinceCheck = Math.round((expected - expectedAsOfCheck) * 100) / 100;
     return {
       id: tb.id, name: tb.name, currency: tb.currency, expected,
-      nowNative: trackedBalanceNow(tb, expectedRaw, data).native,
+      nowNative: trackedBalanceNow(tb, rawExpectedNative(tb, relevantTx, data, calendarDayOf(now)), data).native,
       actual, actualDate: tb.actualBalanceDate ?? null,
       discrepancy: actual != null ? Math.round((actual - expectedAsOfCheck) * 100) / 100 : null,
       changeSinceCheck,
