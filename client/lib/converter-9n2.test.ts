@@ -155,7 +155,7 @@ describe("9-N phase 2: a tracked balance in another currency", () => {
     expect(out.usdToday).toBeCloseTo(367.25 / 3.5, 10);
   });
   it("with no rate, it is left at its dollar figure's place: nothing, not 89,500", () => {
-    const out = trackedBalanceNow({ currency: "EUR" as Currency, startingDate: "2026-12-01" }, 100, data());
+    const out = trackedBalanceNow({ currency: "EUR" as Currency }, 100, data());
     expect(out).toEqual({ native: 0, usdToday: 0 });
   });
 });
