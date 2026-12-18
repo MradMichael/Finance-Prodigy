@@ -584,6 +584,7 @@ export async function regenerateRecoveryCode(
   const current = await getRecoveryTokenForSync(user.email);
   if (!current) return { ok: false, error: REGENERATE.notOnThisDevice };
   const relinked = await relinkSync(user.email, syncToken, newToken, current);
+  if (!relinked.ok && relinked.noCopy) return keepHereOnly(syncAllowed(data) ? REGENERATE.noCopyYet : REGENERATE.noServerCopy);
   if (!relinked.ok) {
     return { ok: false, error: relinked.error?.includes("verify ownership") ? REGENERATE.notTheBackupsCode : REGENERATE.unreachable };
   }
@@ -676,7 +677,8 @@ async function recoverFromSync(
   const relinked = await relinkSync(normalizedEmail, newToken, newRecoveryToken, oldRecoveryToken);
   if (!relinked.ok) {
     dropKeptCopy(kept);
-    if (relinked.error?.includes("verify ownership")) {
+    // DD-14: with no copy on the server, nothing proves this code, and there is nothing to pull or replace.
+    if (relinked.noCopy || relinked.error?.includes("verify ownership")) {
       return { ok: false, error: "No account found with this email, or that recovery code doesn't match it." };
     }
     return { ok: false, error: resetFailed(relinked) };
@@ -800,7 +802,8 @@ export async function recoverAccount(
 
   const { relinkSync } = await import("./syncService");
   const relinked = await relinkSync(user.email, newToken, newRecoveryTokenForSync, oldRecoveryToken);
-  if (!relinked.ok) {
+  // DD-14: the code opened this device's own key; with no copy on the server there is nothing there to move.
+  if (!relinked.ok && !relinked.noCopy) {
     if (relinked.error?.includes("verify ownership")) {
       return { ok: false, error: "Invalid recovery code." };
     }
