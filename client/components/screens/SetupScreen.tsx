@@ -148,8 +148,9 @@ export default function SetupScreen({
   // incomeHistory is CYCLE-keyed (period.ts:50), so its keys are named by
   // cycleLabel, not by the month the key happens to carry -- "Aug 2026" for
   // 27 Aug - 26 Sep is label form (a), rejected in 2.4.98. Collapses to the
-  // plain month name at startDay 1.
-  const monthLabel = (ym: CycleKey) => cycleLabel(ym, startDay);
+  // plain month name at payday 1. Each cycle is named by its own payday (the log), so a change of payday leaves the
+  // past cycles' dates as they were, as on every other screen.
+  const monthLabel = (ym: CycleKey) => cycleLabel(ym, payday);
   const incomeHistoryDisplay = [...(financials.incomeHistory ?? [])]
     .sort((a, b) => b.ym.localeCompare(a.ym))
     .slice(0, 6)

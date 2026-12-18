@@ -159,3 +159,41 @@ describe("floorCustomSplit — tested for its own sake, not as a heal premise", 
     }
   });
 });
+
+// Owner, 17 Dec 2026: after changing the payday to the 26th, every past cycle here read "26 … – 25 …" though the
+// saved payday log keeps them on the 27th. The list labels each cycle from the log, like every other screen.
+describe("income-history display — each cycle keeps its own payday", () => {
+  const PAST = [
+    { ym: asCycleKey("2026-09"), value: 2000 },
+    { ym: asCycleKey("2026-10"), value: 2000 },
+    { ym: asCycleKey("2026-11"), value: 2500 },
+  ];
+
+  it("past cycles stay on the 27th when this cycle moved to the 26th", () => {
+    renderSetup({
+      incomeHistory: PAST,
+      cycleStartDay: 26,
+      paydayLog: [{ fromKey: asCycleKey("1970-01"), day: 27 }, { fromKey: asCycleKey("2026-11"), day: 26 }],
+    });
+    expect(screen.getByText("27 Sep – 26 Oct")).toBeTruthy();
+    expect(screen.getByText("27 Oct – 25 Nov")).toBeTruthy();
+    expect(screen.getByText("26 Nov – 25 Dec")).toBeTruthy();
+    expect(screen.queryByText("26 Sep – 25 Oct")).toBeNull();
+  });
+
+  it("a change still waiting for the next cycle leaves every listed cycle on the 27th", () => {
+    renderSetup({
+      incomeHistory: PAST,
+      cycleStartDay: 26,
+      paydayLog: [{ fromKey: asCycleKey("1970-01"), day: 27 }, { fromKey: asCycleKey("2026-12"), day: 26 }],
+    });
+    expect(screen.getByText("27 Sep – 26 Oct")).toBeTruthy();
+    expect(screen.getByText("27 Oct – 26 Nov")).toBeTruthy();
+    expect(screen.getByText("27 Nov – 25 Dec")).toBeTruthy();
+  });
+
+  it("with no log the list reads the chosen day, as before", () => {
+    renderSetup({ incomeHistory: PAST, cycleStartDay: 27 });
+    expect(screen.getByText("27 Oct – 26 Nov")).toBeTruthy();
+  });
+});
