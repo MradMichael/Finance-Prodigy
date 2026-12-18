@@ -7,14 +7,34 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// The app's version comes from client/package.json, the same rule as scripts/android-version.mjs:
+// versionName is the version as written, versionCode is major * 10000 + minor * 100 + patch.
+def essaVersion = new groovy.json.JsonSlurper().parse(file("../../package.json")).version
+def essaVersionParts = (essaVersion =~ /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/)
+if (!essaVersionParts.matches()) {
+    throw new GradleException("client/package.json version must be three numbers like 1.2.3, not \"${essaVersion}\"")
+}
+def (essaMajor, essaMinor, essaPatch) = (1..3).collect { essaVersionParts.group(it) as int }
+if (essaMinor > 99 || essaPatch > 99) {
+    throw new GradleException("Each part of the version after the first must be 0 to 99: \"${essaVersion}\"")
+}
+def essaVersionCode = essaMajor * 10000 + essaMinor * 100 + essaPatch
+if (essaVersionCode < 1) {
+    throw new GradleException("The version must be above 0.0.0")
+}
+
+// The upload key for Google Play, given only through the environment by the release workflow.
+// Without it the release build is left unsigned.
+def uploadKeystore = System.getenv("ESSA_UPLOAD_KEYSTORE")
+
 android {
     namespace = "com.mradmichael.essa"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "com.mradmichael.essa"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode essaVersionCode
+        versionName essaVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,8 +42,21 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (uploadKeystore) {
+                storeFile file(uploadKeystore)
+                storePassword System.getenv("ESSA_UPLOAD_STORE_PASSWORD")
+                keyAlias System.getenv("ESSA_UPLOAD_KEY_ALIAS")
+                keyPassword System.getenv("ESSA_UPLOAD_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
+            if (uploadKeystore) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
