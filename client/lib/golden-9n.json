@@ -19,7 +19,7 @@
     "components": [
      {
       "key": "savings",
-      "label": "Savings rate",
+      "label": "Savings against target",
       "score": 0,
       "weight": 25,
       "detail": "0.0% of income saved (target 20% of income)"
@@ -834,7 +834,7 @@
     "components": [
      {
       "key": "savings",
-      "label": "Savings rate",
+      "label": "Savings against target",
       "score": 0,
       "weight": 25,
       "detail": "0.0% of income saved (target 20% of income)"
@@ -1649,7 +1649,7 @@
     "components": [
      {
       "key": "savings",
-      "label": "Savings rate",
+      "label": "Savings against target",
       "score": 0,
       "weight": 25,
       "detail": "0.0% of income saved (target 20% of income)"

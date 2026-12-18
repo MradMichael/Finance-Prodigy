@@ -69,6 +69,10 @@
 //     $240 a month on $2,000 at 18% clears in 9 months. Layer 2's headline
 //     assertions passed untouched.
 //
+//   2026-12-18, formula audit fix 14. In each zone's baseline, one line:
+//   the health score's savings part is labelled "Savings against target"
+//   (was "Savings rate"); its score and detail are unchanged.
+//
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { computeDashboard } from "./computeDashboard";
 import { DEFAULT_DATA, type LocalFinancials, type StoredTransaction } from "./localData";
