@@ -13,13 +13,14 @@ import { clientAddress } from "../lib/clientKey";
 import { buildSchema, belowBuildFloor, minClientBuiltAt, pushedSchemaVersion, storedSchemaVersion, OUTDATED_BUILD_SENTENCE, OUTDATED_SCHEMA_SENTENCE } from "../lib/clientVersion";
 
 // SEC-07 (owner, session 25, item 4b; amended session 26; merged in session 28): pull, push, relink
-// and delete count wrong credentials per account (lib/accountLimit.ts). A client
+// and delete count wrong credentials per account and client address (lib/accountLimit.ts); an address that
+// signed in to the account lately gets through the account's lock. A client
 // refused for its credentials (code "credentials_refused") stops its automatic
 // requests until a sign-in, so a stale device fails once (client lib/syncRefused.ts).
 const accountLimit = (req: Request): AccountLimit => req.app.locals.accountLimit as AccountLimit;
 /** A locked account is refused here, before any lookup or comparison. True when refused. */
 function refuseIfLocked(req: Request, res: Response, email: string): boolean {
-  const ms = accountLimit(req).lockedFor(email);
+  const ms = accountLimit(req).lockedFor(email, clientAddress(req));
   if (!ms) return false;
   const seconds = Math.ceil(ms / 1000);
   logger.warn("sync_denied_account_locked", { emailRef: emailRef(email), userAgent: req.header("user-agent") ?? null, retryAfterSeconds: seconds });
@@ -284,7 +285,7 @@ router.post("/push", async (req, res, next) => {
       // Still racing after the retries: the same answer as a write conflict, try again.
       if (err instanceof WriteRaceError) return res.status(409).json({ error: "Sync is busy. Please try again." });
       if (err instanceof SyncAuthError) {
-        accountLimit(req).fail(normalizedEmail);
+        accountLimit(req).fail(normalizedEmail, clientAddress(req));
         return res.status(401).json({ error: "Invalid sync credentials for this account.", code: "credentials_refused" });
       }
       // Distinct `code` from the P2034 case just below -- both are 409s,
@@ -301,7 +302,7 @@ router.post("/push", async (req, res, next) => {
       throw err;
     }
 
-    accountLimit(req).succeed(normalizedEmail);
+    accountLimit(req).succeed(normalizedEmail, clientAddress(req));
 
     // 2.4.132 step 1 -- the analytics warehouse is no longer written.
     //
@@ -363,7 +364,7 @@ const pull: RequestHandler = async (req, res, next) => {
     }
     if (!hashesEqual(record.authTokenHash, hashToken(token))) {
       logger.warn("pull_denied_token_mismatch", { ...meta, tokenLength: token.length, lastSyncedAt: record.syncedAt });
-      accountLimit(req).fail(email);
+      accountLimit(req).fail(email, clientAddress(req));
       return res.status(401).json({ error: "Invalid sync credentials for this account.", code: "credentials_refused" });
     }
 
@@ -371,7 +372,7 @@ const pull: RequestHandler = async (req, res, next) => {
     // has a recovery code registered elsewhere, so it can skip surfacing
     // the fresh one it must still generate locally -- otherwise every new
     // device shows a "save your recovery code" modal forever, not just once.
-    accountLimit(req).succeed(email);
+    accountLimit(req).succeed(email, clientAddress(req));
     res.json({ ok: true, data: JSON.parse(record.dataJson), syncedAt: record.syncedAt, hasRecoveryCode: !!record.recoveryTokenHash });
   } catch (err) {
     next(err);
@@ -433,7 +434,7 @@ router.post("/relink", async (req, res, next) => {
       }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }));
     } catch (err) {
       if (err instanceof SyncAuthError) {
-        if (guessed) accountLimit(req).fail(email);
+        if (guessed) accountLimit(req).fail(email, clientAddress(req));
         return res.status(401).json({ error: "Could not verify ownership of this account's sync data." });
       }
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2034") {
@@ -442,7 +443,7 @@ router.post("/relink", async (req, res, next) => {
       throw err;
     }
 
-    accountLimit(req).succeed(email);
+    accountLimit(req).succeed(email, clientAddress(req));
     res.json({ ok: true });
   } catch (err) {
     next(err);
@@ -495,7 +496,7 @@ router.delete("/", async (req, res, next) => {
     }
     if (!hashesEqual(record.authTokenHash, tokenHash)) {
       logger.warn("delete_denied_token_mismatch", meta);
-      accountLimit(req).fail(email);
+      accountLimit(req).fail(email, clientAddress(req));
       return res.status(401).json({ error: "Invalid sync credentials for this account." });
     }
 
@@ -510,7 +511,7 @@ router.delete("/", async (req, res, next) => {
       if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2025")) throw err;
     }
 
-    accountLimit(req).succeed(email);
+    accountLimit(req).succeed(email, clientAddress(req));
     await deleteAllDataForEmail(email);
 
     res.json({ ok: true });
