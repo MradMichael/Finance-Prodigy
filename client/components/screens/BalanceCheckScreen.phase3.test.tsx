@@ -28,6 +28,8 @@ import {
   type LocalFinancials, type TrackedBalance, type StoredTransaction, type PeriodClose,
 } from "../../lib/localData";
 import { asCycleKey, cycleBounds, cycleCloseInstant, currentCycleKey } from "../../lib/period";
+/** 2.4.143 Fix A: the close button names the cycle that just ended ("Close 27 Oct – 26 Nov"). */
+const CLOSE_BUTTON = /^Close (?!cycle$|the cycle )/;
 
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
@@ -255,8 +257,9 @@ describe("4. re-closing an already-closed cycle", () => {
     // defends is a close arriving from another device while the dialog sits
     // open. That race cannot be driven from a render test, so it is named
     // here rather than asserted with a fixture that fakes it.
-    renderScreen({ periodCloses: [closeOf("2026-10", START_DAY)] });
-    expect(screen.queryByRole("button", { name: /close this cycle/i })).toBeNull();
+    // 2.4.143 Fix A: the button's cycle is the one that has ended, 2026-09 on 5 Nov.
+    renderScreen({ periodCloses: [closeOf("2026-09", START_DAY)] });
+    expect(screen.queryByRole("button", { name: CLOSE_BUTTON })).toBeNull();
     expect(screen.getByText(/Closed on/)).toBeTruthy();
   });
 });

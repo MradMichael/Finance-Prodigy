@@ -30,6 +30,8 @@ import {
   type LocalFinancials, type TrackedBalance,
 } from "../../lib/localData";
 import { asCycleKey } from "../../lib/period";
+/** 2.4.143 Fix A: the close button names the cycle that just ended ("Close 27 Oct – 26 Nov"). */
+const CLOSE_BUTTON = /^Close (?!cycle$|the cycle )/;
 
 afterEach(() => { cleanup(); });
 
@@ -58,7 +60,7 @@ function renderScreen(tbs: TrackedBalance[]) {
 const written = (onChange: ReturnType<typeof vi.fn>): LocalFinancials =>
   onChange.mock.calls[onChange.mock.calls.length - 1][0] as LocalFinancials;
 
-const openDialog = () => fireEvent.click(screen.getByRole("button", { name: /close this cycle/i }));
+const openDialog = () => fireEvent.click(screen.getByRole("button", { name: CLOSE_BUTTON }));
 const amountFor = (name: string) => screen.getByLabelText(new RegExp(`what ${name} actually holds`, "i"));
 const confirmClose = () => fireEvent.click(screen.getByRole("button", { name: /^close cycle$/i }));
 /** The dialog offers exactly one of these per flagged row. */

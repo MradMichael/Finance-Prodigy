@@ -23,7 +23,7 @@ import {
   reanchorTrackedBalance, buildPeriodClose, reopenCycle, cycleStartDayOf, periodCloseKey,
   type LocalFinancials,
 } from "../../client/lib/localData";
-import { currentCycleKey, cycleCloseInstant } from "../../client/lib/period";
+import { currentCycleKey, cycleCloseInstant, periodBefore } from "../../client/lib/period";
 import { buildTrip, editTrip, deleteTrip } from "../../client/lib/trips";
 import { buildForeignEntry, editForeignEntry } from "../../client/lib/foreignCash";
 import { stableStringify } from "../../client/lib/canonical";
@@ -229,7 +229,8 @@ const KINDS: Kind[] = [
     // BalanceCheckScreen.commitClose: the current cycle, every account re-anchored at its end, and the record, in one write
     add: (d, at) => {
       const startDay = cycleStartDayOf(d);
-      const cycleKey = currentCycleKey(at, startDay);
+      // BalanceCheckScreen's close: the cycle that has just ended (2.4.143 Fix A), so it can be reopened until the next payday.
+      const cycleKey = periodBefore(currentCycleKey(at, startDay), startDay);
       const end = cycleCloseInstant(cycleKey, startDay);
       const tbs = d.trackedBalances ?? [];
       const record = buildPeriodClose({
