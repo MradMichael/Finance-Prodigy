@@ -30,6 +30,8 @@ import {
   DEFAULT_DATA, DEFAULT_LBP_RATE, derivedEfBalance, derivedDebtBalance,
   type LocalFinancials, type StoredDebt, type StoredTransaction, type TrackedBalance,
 } from "../../lib/localData";
+/** 2.4.143 Fix A: the close button names the cycle that just ended ("Close 27 Oct – 26 Nov"). */
+const CLOSE_BUTTON = /^Close (?!cycle$|the cycle )/;
 
 afterEach(() => { cleanup(); });
 
@@ -71,7 +73,7 @@ function renderScreen(over: Partial<LocalFinancials> = {}) {
 const written = (onChange: ReturnType<typeof vi.fn>): LocalFinancials =>
   onChange.mock.calls[onChange.mock.calls.length - 1][0] as LocalFinancials;
 
-const openDialog = () => fireEvent.click(screen.getByRole("button", { name: /close this cycle/i }));
+const openDialog = () => fireEvent.click(screen.getByRole("button", { name: CLOSE_BUTTON }));
 const confirmClose = () => fireEvent.click(screen.getByRole("button", { name: /^close cycle$/i }));
 const fundInput = () => screen.getByLabelText(/what the fund actually holds/i) as HTMLInputElement;
 const debtInput = () => screen.getByLabelText(/what Family loan says is owed/i) as HTMLInputElement;
@@ -83,14 +85,14 @@ describe("1. a fund or an open debt is reason enough to close", () => {
     // `tracked.length > 0` gated this until Phase 5a -- the last place the
     // feature assumed tracked balances were the only kind of account.
     renderScreen();
-    expect(screen.getByRole("button", { name: /close this cycle/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: CLOSE_BUTTON })).toBeTruthy();
   });
 
   it("and is still not offered when there is genuinely nothing to state", () => {
     // The premise for the test above: the gate is doing work, not just
     // always true now.
     renderScreen({ emergencyFundOpeningBalance: 0, debts: [], transactions: [] });
-    expect(screen.queryByRole("button", { name: /close this cycle/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: CLOSE_BUTTON })).toBeNull();
   });
 
   it("a debt that is fully paid off is not asked about", () => {

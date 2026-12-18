@@ -21,11 +21,13 @@ import {
   type LocalFinancials, type TrackedBalance,
 } from "../../lib/localData";
 import { asCycleKey, cycleCloseInstant } from "../../lib/period";
+/** 2.4.143 Fix A: the close button names the cycle that just ended ("Close 27 Oct – 26 Nov"). */
+const CLOSE_BUTTON = /^Close (?!cycle$|the cycle )/;
 
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
 const START_DAY = 27;
-const NOW = new Date(2026, 8, 10, 12, 0, 0);
+const NOW = new Date(2026, 9, 10, 12, 0, 0); // 2.4.143 Fix A: in 2026-09, so 2026-08 has ended
 const CUR = asCycleKey("2026-08");
 const AT = cycleCloseInstant(CUR, START_DAY);
 
@@ -52,7 +54,7 @@ function closedThenVisaCheckedIn() {
   const record = buildPeriodClose({ cycleKey: CUR, startDay: START_DAY, closedAt: NOW, lbpRate: DEFAULT_LBP_RATE,
     accounts: [e(visa, 540.8, 571.35), e(cash, 61.9, 74.6)] });
   const visaClosed = reanchorTrackedBalance(visa, 540.8, 571.35, DEFAULT_LBP_RATE, AT);
-  const visaChecked = reanchorTrackedBalance(visaClosed, 505.35, 540.8, DEFAULT_LBP_RATE, "2026-09-10T11:48:30.000Z");
+  const visaChecked = reanchorTrackedBalance(visaClosed, 505.35, 540.8, DEFAULT_LBP_RATE, "2026-10-10T11:48:30.000Z");
   const data = { ...DEFAULT_DATA, income: 3000, cycleStartDay: START_DAY, transactions: [], periodCloses: [record],
     trackedBalances: [visaChecked, reanchorTrackedBalance(cash, 61.9, 74.6, DEFAULT_LBP_RATE, AT)] } as LocalFinancials;
   return { data, cash, visaChecked };
@@ -96,6 +98,8 @@ describe("2. the reopen write carries transactions", () => {
     // Until this fix, the screen dropped `transactions` from the write, so
     // this row stayed live in storage while the record said "reopened".
     vi.spyOn(window, "confirm").mockReturnValue(true);
+    // The correction row is dated on the day of the close, inside the cycle after the one closed.
+    vi.useFakeTimers(); vi.setSystemTime(NOW);
     const base = { ...DEFAULT_DATA, income: 3000, cycleStartDay: START_DAY, emergencyFundOpeningBalance: 2_400,
       trackedBalances: [], transactions: [] } as unknown as LocalFinancials;
     const ef = planEfClose(base, 2_361.4);
@@ -114,7 +118,7 @@ describe("3. a close records the anchor it wrote", () => {
     const data = { ...DEFAULT_DATA, income: 3000, cycleStartDay: START_DAY, transactions: [],
       trackedBalances: [TB("visa", "Visa")] } as LocalFinancials;
     const onChange = renderScreen(data);
-    fireEvent.click(screen.getByRole("button", { name: /close this cycle/i }));
+    fireEvent.click(screen.getByRole("button", { name: CLOSE_BUTTON }));
     fireEvent.change(screen.getByLabelText(/what Visa actually holds/i), { target: { value: "540.80" } });
     fireEvent.click(screen.getByRole("button", { name: /^close cycle$/i }));
     const out = written(onChange);

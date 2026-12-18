@@ -12,6 +12,8 @@ import BalanceCheckScreen from "./screens/BalanceCheckScreen";
 import { ThemeProvider } from "../contexts/ThemeContext";
 import { computeDashboard } from "../lib/computeDashboard";
 import { DEFAULT_DATA, migrateFinancials, addCurrency, type Currency, type LocalFinancials, type TrackedBalance } from "../lib/localData";
+/** 2.4.143 Fix A: the close button names the cycle that just ended ("Close 27 Oct – 26 Nov"). */
+const CLOSE_BUTTON = /^Close (?!cycle$|the cycle )/;
 
 const NOW = new Date(2026, 11, 12, 10);
 beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(NOW); });
@@ -100,7 +102,7 @@ describe("closing a period with a euro account", () => {
     const d = addCurrency(base({ cycleStartDay: 1, trackedBalances: [EUR_CASH] }), "EUR", 0.92, new Date(2026, 9, 1, 9));
     const onChange = vi.fn<(u: LocalFinancials) => void>();
     render(<ThemeProvider><BalanceCheckScreen financials={d} dashData={computeDashboard(d)} onChange={onChange} /></ThemeProvider>);
-    fireEvent.click(screen.getByRole("button", { name: /close this cycle/i }));
+    fireEvent.click(screen.getByRole("button", { name: CLOSE_BUTTON }));
     fireEvent.change(screen.getByLabelText(/what Euro jar actually holds/i), { target: { value: "92" } });
     fireEvent.click(screen.getByRole("button", { name: /^close cycle$/i }));
     const closes = onChange.mock.calls[onChange.mock.calls.length - 1][0].periodCloses ?? [];
