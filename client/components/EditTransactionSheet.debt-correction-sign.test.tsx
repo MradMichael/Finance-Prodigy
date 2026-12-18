@@ -96,7 +96,7 @@ it("the minus sign stays a leading sign: one, in front", async () => {
   fireEvent.change(field, { target: { value: "1-2-3" } });
   expect(field.value).toBe("123");
   fireEvent.change(field, { target: { value: "--1,250" } });
-  expect(field.value).toBe("-1250");
+  expect(field.value).toBe("-1,250"); // as typed while focused, one minus in front
   fireEvent.blur(field);
   expect(field.value).toBe("-1,250");
   // The field's ceiling bounds a negative too (USD: 100,000,000).
