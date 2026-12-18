@@ -14,6 +14,12 @@ export const RELEASES: readonly Release[] = [
     ],
   },
   {
+    id: "2026-12-23",
+    lines: [
+      "Amounts and rates typed with a comma, like 12,50, now save as 12.50.",
+    ],
+  },
+  {
     id: "2026-12-22",
     lines: [
       'The health score\'s savings line is now called "Savings against target", which is what it scores.',

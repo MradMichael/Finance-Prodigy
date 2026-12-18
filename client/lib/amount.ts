@@ -16,7 +16,23 @@ export function settleAmount(text: string, max: number, allowNegative = false): 
   return text;
 }
 
-const read = (text: string) => parseFloat(text.replace(/,/g, ""));
+const read = (text: string) => parseFloat(withDecimalPoint(text));
+
+/**
+ * The text with a point for its decimal mark and no thousands commas (plan docs/plans/decimal-comma.md). A comma is the
+ * decimal mark unless it plainly groups thousands: with a point in the text, every comma groups; with none, commas group
+ * only when the part before the first is 1 to 3 digits not starting with 0 and every part after one is exactly 3 digits.
+ * Otherwise the last comma is the decimal mark and any earlier one is dropped. "12,50" is "12.50"; "1,000" is "1000".
+ */
+export function withDecimalPoint(text: string): string {
+  if (!text.includes(",")) return text;
+  if (text.includes(".")) return text.replace(/,/g, "");
+  const parts = text.trim().split(",");
+  const lead = parts[0].replace(/^-/, "");
+  if (/^[1-9]\d{0,2}$/.test(lead) && parts.slice(1).every((p) => /^\d{3}$/.test(p))) return text.replace(/,/g, "");
+  const last = text.lastIndexOf(",");
+  return text.slice(0, last).replace(/,/g, "") + "." + text.slice(last + 1);
+}
 
 /**
  * TODO 152, PR C (owner: M8, M9): whether what a box holds is past its limit (either way, for a box that takes a minus). Such
