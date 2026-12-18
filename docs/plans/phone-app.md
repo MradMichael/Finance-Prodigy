@@ -60,7 +60,7 @@ owner checks it on a phone.
   signing in (sync) or importing an export.
 - `.github/workflows/android.yml` builds a debug APK on every pull request that touches `client/`, and by hand.
   The server address comes from the repository variable `ESSA_API_BASE`, a placeholder until the owner sets it.
-  No signing key and no store upload: a signed `.aab` for Play comes after he opens the Play account.
+  No signing key and no store upload here: the signed `.aab` for Play is `play-release.md`.
 - The launcher icon and splash are Capacitor's defaults until ESSA's are made (on the improvements list).
 - Commands need Node 24 (Capacitor's command line refuses older): `npm run build:app`, `npx cap sync android`.
 
