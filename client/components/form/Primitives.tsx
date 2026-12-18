@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useId } from "react";
 import { flushSync } from "react-dom";
 import type { Currency, PaymentMethod, StoredCard } from "../../lib/localData";
 import { useTheme } from "../../contexts/ThemeContext";
-import { settleAmount, overLimit, limitLine, cutLine } from "../../lib/amount";
+import { settleAmount, overLimit, limitLine, cutLine, withDecimalPoint } from "../../lib/amount";
 import { currencyMeta } from "../../lib/currencyBook";
 
 export function Label({ children, htmlFor }: { children: React.ReactNode; htmlFor?: string }) {
@@ -70,6 +70,10 @@ export function MoneyInput({
   // reader hears it change (aria-live) and an empty one takes no room; the box is described by it while it says something.
   const lineId = useId();
   const [cutTo, setCutTo] = useState<string | null>(null);
+  // What is typed while the box has focus, beside the figure it was read as. A comma may be a decimal mark or group
+  // thousands, and only the whole text tells which ("1,0" on the way to "1,000"), so the typed text is kept and read again.
+  const [draft, setDraft] = useState<{ text: string; read: string } | null>(null);
+  const typedNow = draft !== null && draft.read === value ? draft.text : value;
   const over = overLimit(value, max, allowNegative);
   const line = over ? limitLine(max) : cutTo !== null && cutTo === value ? cutLine(Number(cutTo)) : "";
   const described = [describedBy, line ? lineId : null].filter(Boolean).join(" ") || undefined;
@@ -85,9 +89,11 @@ export function MoneyInput({
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const typed = e.target.value.trimStart();
     const sign = allowNegative && typed.startsWith("-") ? "-" : "";
-    const raw = typed.replace(/,/g, "").replace(/[^\d.]/g, "");
+    const kept = typed.replace(/[^\d.,]/g, "");
+    const raw = withDecimalPoint(kept).replace(/,/g, "");
     const parts = raw.split(".");
     const clean = parts[0] + (parts.length > 1 ? "." + parts.slice(1).join("") : "");
+    setDraft({ text: sign + kept, read: sign + clean });
     setCutTo(null);
     onChange(sign + clean);
   }
@@ -99,7 +105,7 @@ export function MoneyInput({
       aria-describedby={described}
       type="text"
       inputMode="decimal"
-      value={focused ? value : fmt(value)}
+      value={focused ? typedNow : fmt(value)}
       onChange={handleChange}
       // Session 10, item 6 (merged as built, session 11): replacing an input's value throws its
       // selection away. The swap to the bare figure was the re-render after
@@ -132,6 +138,7 @@ export function MoneyInput({
       onBlur={() => {
         focusTurn.current++;
         setFocused(false);
+        setDraft(null);
         const settled = settleAmount(value, max, allowNegative); // TODO 150: and cleared when it isn't a number
         if (settled !== value) {
           if (overLimit(value, max, allowNegative)) setCutTo(settled); // PR C: cut, and said

@@ -34,7 +34,7 @@ const CASES: { event: string; seed?: () => void; send: () => PromiseLike<unknown
   { event: "pull_denied_no_record", send: () => pull("any") },
   { event: "pull_denied_no_token_registered", seed: seed({ authTokenHash: null }), send: () => pull("any") },
   { event: "pull_denied_token_mismatch", seed: seed({ authTokenHash: hash("right") }), send: () => pull("wrong") },
-  { event: "relink_registered_fresh", send: () => relink({ token: "t", recoveryToken: "r" }) },
+  { event: "relink_denied_no_copy", send: () => relink({ token: "t", recoveryToken: "r", oldRecoveryToken: "any" }) },
   { event: "relink_denied_no_recovery_token_registered", seed: seed({ authTokenHash: hash("s"), recoveryTokenHash: null }),
     send: () => relink({ token: "t", recoveryToken: "r", oldRecoveryToken: "any" }) },
   { event: "relink_denied_old_recovery_token_mismatch", seed: seed({ authTokenHash: hash("s"), recoveryTokenHash: hash("old") }),

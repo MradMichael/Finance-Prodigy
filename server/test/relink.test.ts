@@ -5,12 +5,19 @@
 // Relink is how that works after a password reset: the new sync token is
 // accepted only with proof of the PREVIOUS recovery token.
 //
-// Two current behaviours are pinned and cited, not endorsed:
-//   * a row with neither hash is registered fresh by whoever relinks first --
-//     the same registration class as 2.4.160, covered by that plan;
+// DD-14 (deep dive, 18 Dec 2026; owner's ask "Add it to that task"): with
+// nothing registered for an address, /relink used to register whoever asked
+// and answer 200, whatever recovery code they typed. On an account that was
+// never backed up, a wrong code then led the app to replace the person's data
+// with an empty copy. Now it writes nothing and answers 404 { code: "no_copy" }:
+// push is the one way a copy is first registered, under the copy limit (SEC-05).
+//
+// One current behaviour is pinned and cited, not endorsed:
 //   * a row with a sync token but no recovery token is refused even with a
 //     correct code -- 2.2.16, deferred by owner decision.
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import request from "supertest";
+import { createApp } from "../src/app";
 import { store } from "./support/fakePrisma";
 import { api, hash, storedData } from "./support/http";
 
@@ -49,13 +56,63 @@ describe("a relink needs proof of the previous recovery code", () => {
   });
 });
 
-describe("PINNED, cited, not endorsed", () => {
-  it("CURRENT BEHAVIOUR (2.4.160's class): a row with neither hash is registered by the first relink", async () => {
-    store.seedUserSync({ email: A, authTokenHash: null, recoveryTokenHash: null });
-    const res = await relink({ email: A, token: "first", recoveryToken: "first-recovery" });
-    expect(res.status).toBe(200);
-    expect(store.userSync.get(A)!.authTokenHash).toBe(hash("first"));
+describe("DD-14: nothing registered, so nothing to relink", () => {
+  it("no copy, with an old recovery token: 404 no_copy, and no row is created", async () => {
+    const res = await relink({ email: A, token: "new-sync", recoveryToken: "new-recovery", oldRecoveryToken: "any-code" });
+    expect(res.status).toBe(404);
+    expect(res.body.code).toBe("no_copy");
+    expect(store.userSync.has(A)).toBe(false);
+    expect(store.writes).toEqual([]);
   });
+
+  it("no copy, without an old recovery token: the same, nothing created", async () => {
+    const res = await relink({ email: A, token: "new-sync", recoveryToken: "new-recovery" });
+    expect(res.status).toBe(404);
+    expect(res.body.code).toBe("no_copy");
+    expect(store.userSync.has(A)).toBe(false);
+    expect(store.writes).toEqual([]);
+  });
+
+  it("a row with neither hash: 404 no_copy, and the row is left as it was", async () => {
+    store.seedUserSync({ email: A, authTokenHash: null, recoveryTokenHash: null, dataJson: storedData() });
+    const res = await relink({ email: A, token: "first", recoveryToken: "first-recovery", oldRecoveryToken: "any-code" });
+    expect(res.status).toBe(404);
+    expect(res.body.code).toBe("no_copy");
+    const row = store.userSync.get(A)!;
+    expect(row.authTokenHash).toBeNull();
+    expect(row.recoveryTokenHash).toBeNull();
+    expect(row.dataJson).toBe(storedData());
+    expect(store.writes).toEqual([]);
+  });
+});
+
+describe("DD-14: a no_copy answer claims nothing and guesses nothing", () => {
+  let app: ReturnType<typeof createApp>;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.parse("2026-12-18T10:00:00.000Z"));
+    app = createApp(); // the account and copy counts live on the app, as in production
+  });
+  afterEach(() => { vi.useRealTimers(); });
+  const HOME = "203.0.113.5";
+  const relinkFrom = (email: string) => request(app).post("/api/sync/relink").set("X-Forwarded-For", HOME)
+    .send({ email, token: "t", recoveryToken: "r", oldRecoveryToken: "guess" });
+  const pushFrom = (email: string) => request(app).post("/api/sync/push").set("X-Forwarded-For", HOME)
+    .send({ email, token: `token-of-${email}`, data: { income: 1 } });
+
+  it("many relinks to addresses with no copy create none, and use none of the copy limit", async () => {
+    for (let i = 0; i < 10; i++) expect((await relinkFrom(`claim-${i}@example.com`)).status).toBe(404);
+    expect([...store.userSync.keys()]).toEqual([]);
+    expect((await pushFrom("new-1@example.com")).status).toBe(200);
+    expect((await pushFrom("new-2@example.com")).status).toBe(200);
+  });
+
+  it("doesn't count toward the account's lock", async () => {
+    for (let i = 0; i < 10; i++) expect((await relinkFrom(A)).status).toBe(404);
+  });
+});
+
+describe("PINNED, cited, not endorsed", () => {
 
   it("CURRENT BEHAVIOUR (2.2.16, deferred): sync token but no recovery token -- refused even with a code", async () => {
     store.seedUserSync({ email: A, authTokenHash: hash("old-sync"), recoveryTokenHash: null });

@@ -401,15 +401,10 @@ router.post("/relink", async (req, res, next) => {
         const existing = await tx.userSync.findUnique({ where: { email } });
 
         if (!existing || (!existing.authTokenHash && !existing.recoveryTokenHash)) {
-          // Nothing registered yet (this account has never actually synced) —
-          // safe to register fresh, the same trust-on-first-use logic push uses.
-          logger.info("relink_registered_fresh", { ...meta, hadExistingRow: !!existing });
-          await tx.userSync.upsert({
-            where: { email },
-            create: { email, dataJson: existing?.dataJson ?? "{}", authTokenHash: tokenHash, recoveryTokenHash },
-            update: { authTokenHash: tokenHash, recoveryTokenHash },
-          });
-          return;
+          // DD-14: nothing registered, so there is nothing to relink and nothing to prove. Nothing is written: push is
+          // the one way a copy is first registered (under the copy limit). Not a guess: it doesn't count.
+          logger.info("relink_denied_no_copy", { ...meta, hadExistingRow: !!existing });
+          throw new NoCopyError();
         }
 
         if (!existing.recoveryTokenHash) {
@@ -433,6 +428,8 @@ router.post("/relink", async (req, res, next) => {
         });
       }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }));
     } catch (err) {
+      // DD-14: the app tells a wrong code on this device from "no backup" by this code.
+      if (err instanceof NoCopyError) return res.status(404).json({ code: "no_copy", error: "No backup found for this account." });
       if (err instanceof SyncAuthError) {
         if (guessed) accountLimit(req).fail(email, clientAddress(req));
         return res.status(401).json({ error: "Could not verify ownership of this account's sync data." });

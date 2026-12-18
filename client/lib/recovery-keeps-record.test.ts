@@ -73,6 +73,16 @@ it("a code the server refuses changes nothing and leaves no copy", async () => {
   expect(kept()).toEqual([]);
 });
 
+it("DD-14: with no copy on the server, a code that doesn't open this device's key changes nothing and leaves no copy", async () => {
+  await staleDevice();
+  vi.mocked(relinkSync).mockResolvedValue({ ok: false, noCopy: true, error: "No backup found for this account." });
+  const before = snapshot();
+  expect(await recoverAccount(EMAIL, ACCOUNT_CODE, NEW)).toEqual({ ok: false, error: "Invalid recovery code." });
+  expect(pullFromServer).not.toHaveBeenCalled();
+  expect(snapshot()).toEqual(before);
+  expect(kept()).toEqual([]);
+});
+
 it("cancelling the confirm leaves no copy and nothing on this device changed", async () => {
   await staleDevice();
   vi.mocked(confirmOverwriteIfNeeded).mockResolvedValue(false);
