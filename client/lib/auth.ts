@@ -907,7 +907,23 @@ export function updateProfile(userId: string, name: string): void {
 // AbortSignal.timeout) server call even starts. This only reports whether
 // that server half also succeeded, so the caller can tell the user rather
 // than silently losing that information.
-export async function deleteAccount(userId: string): Promise<{ serverCleanupOk: boolean }> {
+export async function deleteAccount(userId: string): Promise<{ serverCleanupOk: boolean; everSynced: boolean }> {
+  // Read before anything is removed: the account's own sync time is written only after a successful exchange with
+  // the server (syncService's recordSyncTime), so it says whether this device ever put a copy there. Profile warns
+  // about a server copy only then (docs/plans/delete-clears-key.md).
+  const everSynced = localStorage.getItem(`essa_last_sync_${userId}`) !== null;
+  try {
+    return { ...(await deleteAccountLocallyThenServer(userId)), everSynced };
+  } finally {
+    // As signOut does. After the server delete, which needs the token; whatever it returned or threw.
+    try {
+      clearEncryptionKey();
+      clearSyncToken();
+    } catch { /* storage unavailable: nothing there to clear */ }
+  }
+}
+
+async function deleteAccountLocallyThenServer(userId: string): Promise<{ serverCleanupOk: boolean }> {
   const user = getUsers().find((u) => u.id === userId);
   // App plan item 3: and the phone's saved key for it.
   if (user) forgetDeviceUnlockFor(user.email);
@@ -933,6 +949,11 @@ export async function deleteAccount(userId: string): Promise<{ serverCleanupOk: 
   await clearPhoneReminders();
   // App plan item 8: and its flag for the app's first-open note (components/AppFirstOpenNote.tsx).
   localStorage.removeItem(`essa_app_intro_seen_${userId}`);
+  // And the one-time auto-pull mark (syncService), the stopped-backup mark (syncRefused) and the phone's declined
+  // fingerprint-unlock offer (deviceUnlock).
+  localStorage.removeItem(`essa_auto_pull_done_${userId}`);
+  localStorage.removeItem(`essa_sync_refused_${userId}`);
+  localStorage.removeItem(`essa_device_unlock_declined_${userId}`);
   // App plan item 5: and the copy in the app's own storage, before this resolves (lib/appStorage.ts).
   await appStorageSettled();
   // App plan item 6: and any file the share sheet was given, left in the app's cache.
@@ -942,7 +963,7 @@ export async function deleteAccount(userId: string): Promise<{ serverCleanupOk: 
   try {
     const { getSyncToken } = await import("./crypto");
     const token = getSyncToken();
-    if (!token) return { serverCleanupOk: true }; // never synced -- nothing on the server to remove
+    if (!token) return { serverCleanupOk: true }; // no credential here to ask the server with
     const { deleteFromServer } = await import("./syncService");
     const result = await deleteFromServer(user.email, token);
     return { serverCleanupOk: result.ok };

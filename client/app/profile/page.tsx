@@ -317,14 +317,15 @@ export default function ProfilePage() {
   async function handleDelete() {
     if (!session) return;
     if (deleteConfirm.toLowerCase() !== "delete") return;
-    const { serverCleanupOk } = await deleteAccount(session.userId);
+    const { serverCleanupOk, everSynced } = await deleteAccount(session.userId);
     // 2.2.18: local deletion has already happened by this point regardless
     // -- this only decides whether to also warn about the server half, not
     // whether to proceed. alert() (not a styled inline message) because
     // this page navigates away immediately after; a message left in
     // component state would never be seen once unmounted, and this file
     // already uses the same native-dialog pattern elsewhere.
-    if (!serverCleanupOk) {
+    // Owner's pick (18 Dec 2026): nothing for an account this device never synced, which has no server copy from it.
+    if (!serverCleanupOk && everSynced) {
       alert("Your local data has been deleted. We couldn't confirm your server backup was also removed -- this doesn't affect your device, but a copy may still exist on the server.");
     }
     router.push("/sign-in");

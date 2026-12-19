@@ -670,14 +670,14 @@ describe("deleteAccount (2.2.18 -- server-cleanup result is reported, not swallo
     }
   });
 
-  it("deletes the account locally and reports serverCleanupOk: true when there's no sync token (never synced)", async () => {
+  it("deletes the account locally and reports serverCleanupOk: true when there's no sync token", async () => {
     const reg = await signUp("a@test.com", "Alice", "password12345");
     if (!reg.ok) throw new Error("setup failed");
     const userId = listUsers()[0].id;
 
     const result = await deleteAccount(userId);
 
-    expect(result).toEqual({ serverCleanupOk: true });
+    expect(result).toEqual({ serverCleanupOk: true, everSynced: false });
     expect(listUsers()).toEqual([]);
     expect(deleteFromServer).not.toHaveBeenCalled();
   });
@@ -691,7 +691,7 @@ describe("deleteAccount (2.2.18 -- server-cleanup result is reported, not swallo
 
     const result = await deleteAccount(userId);
 
-    expect(result).toEqual({ serverCleanupOk: true });
+    expect(result).toEqual({ serverCleanupOk: true, everSynced: false });
     expect(deleteFromServer).toHaveBeenCalledWith("a@test.com", expect.any(String));
   });
 
@@ -704,7 +704,7 @@ describe("deleteAccount (2.2.18 -- server-cleanup result is reported, not swallo
 
     const result = await deleteAccount(userId);
 
-    expect(result).toEqual({ serverCleanupOk: false });
+    expect(result).toEqual({ serverCleanupOk: false, everSynced: false });
     expect(listUsers()).toEqual([]); // local deletion isn't gated on the server result
   });
 });
