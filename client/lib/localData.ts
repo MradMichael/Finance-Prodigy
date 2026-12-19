@@ -964,14 +964,15 @@ export const BUDGET_RULES: Record<BudgetRuleKey, { label: string; desc: string; 
 // perturbs a non-custom rule -- only ever the user-editable custom split.
 export const MIN_SPLIT_PCT = 5;
 
-/** Clamps a custom Needs/Wants split so neither can squeeze the other below
- * MIN_SPLIT_PCT (Needs floored first, Wants floored against the now-floored
- * Needs) -- the single source of truth for this invariant, applied both to
- * live input (BudgetScreen's slider heal) and to every computed/historized
- * read of the split (computeDashboard.ts), so a bad stored value can't leak
- * into any screen the user happens to open first. */
+/** Clamps a custom Needs/Wants split so no bucket, Savings included, goes
+ * below MIN_SPLIT_PCT (Needs first, leaving room for the other two; then
+ * Wants against the clamped Needs, leaving Savings its share) -- the single
+ * source of truth for this invariant, applied both to live input
+ * (BudgetScreen's slider heal) and to every computed/historized read of the
+ * split (computeDashboard.ts), so a bad stored value can't leak into any
+ * screen the user happens to open first. */
 export function floorCustomSplit(needs: number, wants: number): { needs: number; wants: number; savings: number } {
-  const flooredNeeds = Math.max(MIN_SPLIT_PCT, Math.min(needs, 100 - MIN_SPLIT_PCT));
+  const flooredNeeds = Math.max(MIN_SPLIT_PCT, Math.min(needs, 100 - 2 * MIN_SPLIT_PCT));
   const flooredWants = Math.max(MIN_SPLIT_PCT, Math.min(wants, 100 - MIN_SPLIT_PCT - flooredNeeds));
   return { needs: flooredNeeds, wants: flooredWants, savings: 100 - flooredNeeds - flooredWants };
 }
@@ -3649,9 +3650,14 @@ export function buildNewDebt(
  * re-introduces a smaller, compounding version of it on every step instead
  * of once at the end; debtEngine.ts's own simulation loop is the concrete
  * example this matters for.
+ *
+ * n * 100 is read back at 15 significant digits before rounding: a decimal
+ * like 1.005 is stored as 1.00499999..., so the plain product lands just
+ * under the half cent and rounds down. 15 digits is what a double holds
+ * exactly, so this only removes that storage error.
  */
 export function roundMoney(n: number): number {
-  return Math.round(n * 100) / 100;
+  return Math.round(Number((n * 100).toPrecision(15))) / 100;
 }
 
 /**
