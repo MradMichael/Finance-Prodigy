@@ -8,9 +8,15 @@ export type Release = { id: string; lines: readonly string[] };
 /** Releases, newest first. The id is the date the notes were written (YYYY-MM-DD); later ids sort later. */
 export const RELEASES: readonly Release[] = [
   {
-    id: "2026-12-29",
+    id: "2026-12-31",
     lines: [
       "The PDF report's Spent and Saved now match Home: money you save no longer counts as spending.",
+    ],
+  },
+  {
+    id: "2026-12-30",
+    lines: [
+      "Home says when an amount in another currency isn't counted because that currency has no rate yet.",
     ],
   },
   {
