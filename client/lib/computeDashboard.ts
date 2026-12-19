@@ -767,7 +767,8 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   // non-deleted transaction's efAmount, not read from the stored (and
   // previously directly-mutated) emergencyFundBalance field.
   const efBalance = derivedEfBalance(data);
-  const efPct     = efTarget > 0 ? Math.min(100, (efBalance / efTarget) * 100) : 0;
+  // 0 to 100: a balance below 0 reads, and scores, as an empty fund.
+  const efPct     = efTarget > 0 ? Math.max(0, Math.min(100, (efBalance / efTarget) * 100)) : 0;
   const efScore   = efPct;
 
   // Phase 2.6.3a: each debt's balance is derived once here (openingBalance

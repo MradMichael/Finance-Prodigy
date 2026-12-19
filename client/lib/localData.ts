@@ -4674,16 +4674,17 @@ export function goalAchievement(g: StoredGoal, d: LocalFinancials, asOf?: string
 
 /**
  * Phase 2.8.3 (owner, session 47): a goal's percent as every screen shows it.
- * 100 only when achieved (goalAchievement); otherwise rounded and at most 99,
- * so 99.5% saved reads 99%, not a 100% that isn't achieved. A target of 0 or
- * less is achieved, so 100. Unitless: saved and target in the goal's currency.
+ * 100 only when achieved (goalAchievement); otherwise rounded, from 0 to 99,
+ * so 99.5% saved reads 99%, not a 100% that isn't achieved, and a balance
+ * below 0 reads 0%. A target of 0 or less is achieved, so 100. Unitless: saved
+ * and target in the goal's currency.
  */
 export function goalPercent(saved: number, target: number, achieved: boolean): number {
   if (achieved) return 100;
   // TODO 152, PR B3a: a target of 0 or less is met, so it's not achieved only while an entry feeding it is left out: 99, the
   // most short of achieved, never a percent of nothing (NaN, or Infinity read as 99).
   if (!(target > 0)) return 99;
-  return Math.min(99, Math.round((saved / target) * 100));
+  return Math.max(0, Math.min(99, Math.round((saved / target) * 100)));
 }
 
 /**
