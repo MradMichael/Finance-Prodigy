@@ -85,8 +85,17 @@ describe("PR 2: a new payday applies from the next period", () => {
     expect(everyPastDay(after)).toEqual(everyPastDay(noLog));
   });
 
-  it("a new account (no log, no payday set) keeps calendar months until the change applies", () => {
+  // Owner, 2026-12-19 ("Apply at once"): with nothing logged before this period, a new account's payday applies at once.
+  it("a new account (no log, nothing logged) gets the new payday at once: the period in force starts on it last month", () => {
     const fresh = { ...DEFAULT_DATA, transactions: [] } as LocalFinancials;
+    const after = apply(fresh, 27); // 12 Dec: the 27th is still ahead this month, so this period starts 27 Nov
+    expect(after.paydayLog).toEqual([{ fromKey: PAYDAY_LOG_FROM_START, day: 1 }, { fromKey: k("2026-11"), day: 27 }]);
+    expect(bounds(after, "2026-11")).toEqual(["2026-11-27", "2026-12-26"]);
+    expect(bounds(after, "2026-12")).toEqual(["2026-12-27", "2027-01-26"]);
+  });
+
+  it("a new account with an entry before this period keeps calendar months until the change applies", () => {
+    const fresh = { ...DEFAULT_DATA, transactions: [{ id: "old", amount: 10, currency: "USD", bucket: "WANTS", description: "old", date: "2026-11-20", paymentMethod: "cash" }] } as LocalFinancials;
     const after = apply(fresh, 27); // 12 Dec, in December's calendar month: the 27th of January is the next new start
     expect(after.paydayLog).toEqual([{ fromKey: PAYDAY_LOG_FROM_START, day: 1 }, { fromKey: k("2027-01"), day: 27 }]);
     expect(bounds(after, "2026-11")).toEqual(["2026-11-01", "2026-11-30"]);

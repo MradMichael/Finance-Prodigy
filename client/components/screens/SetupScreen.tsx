@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { LocalFinancials } from "../../lib/localData";
-import { buildEfAdjustmentTx, roundMoney, cycleStartDayOf, settingsEdited, earlySalaryFor, notEarlyPatch, fmtDate, paydayOf, changePaydayPatch, pendingPayday, paydayThisCycle, isoLocalDay, paidToday, paidTodayPatch } from "../../lib/localData";
+import { buildEfAdjustmentTx, roundMoney, cycleStartDayOf, settingsEdited, earlySalaryFor, notEarlyPatch, fmtDate, paydayOf, changePaydayPatch, pendingPayday, paydayThisCycle, paydayAtOnce, isoLocalDay, paidToday, paidTodayPatch } from "../../lib/localData";
 import type { computeDashboard } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF } from "./shared";
@@ -110,6 +110,8 @@ export default function SetupScreen({
   // longer). No new entry means changing back to the day in force, which drops the change still waiting.
   const preview = pendingStartDay != null ? changePaydayPatch(financials, pendingStartDay).paydayLog ?? [] : [];
   const previewFrom = preview.find((e) => e.fromKey > currentCycleKey(new Date(), payday) && e.day > 0); // not a skipped month (day 0)
+  // Owner, 2026-12-19: with nothing logged before this period, a payday still ahead this month applies at once.
+  const atOnce = pendingStartDay != null ? paydayAtOnce(financials, pendingStartDay) : null;
   // Owner, 2026-12-14: the new day can also start the cycle you're in (paydayThisCycle), unless the cycle before is closed.
   const here = pendingStartDay != null ? paydayThisCycle(financials, pendingStartDay) : null;
   const hereLog = here && !here.prevClosed ? changePaydayPatch(financials, pendingStartDay!, new Date(), { thisCycle: true }).paydayLog ?? [] : [];
@@ -329,7 +331,9 @@ export default function SetupScreen({
                   Move payday to the {pendingStartDay}{ordinalSuffix(pendingStartDay)}?
                 </p>
                 <p className="text-[11px]" style={{ color: T.mute }}>
-                  {previewFrom
+                  {atOnce
+                    ? <>It applies at once: this {periodNoun(pendingStartDay)} runs {cycleLabel(currentCycleKey(new Date(), preview), preview)}. Nothing is logged before it, so no entry moves.</>
+                    : previewFrom
                     ? <>It applies from {fmtDate(isoLocalDay(cycleBounds(previewFrom.fromKey, preview).start))}. The {nounNow} before that runs {cycleLabel(periodBefore(previewFrom.fromKey, preview), preview)}. Past {nounNow}s keep their dates. Nothing is deleted, and you can change it back before then.</>
                     : <>The change still waiting is dropped, and nothing else moves.</>}
                 </p>

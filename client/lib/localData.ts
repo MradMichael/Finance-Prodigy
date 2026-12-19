@@ -1527,12 +1527,14 @@ function firstPeriodUnder(cur: CycleKey, day: number, now: Date): CycleKey {
  * holds the day chosen (Setup's field); the day in force for a period is the log's (paydayOf).
  */
 export function changePaydayPatch(
-  d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog" | "settingsUpdatedAt" | "periodCloses">, day: number, now: Date = new Date(),
+  d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog" | "settingsUpdatedAt" | "periodCloses"> & Partial<Pick<LocalFinancials, "transactions">>, day: number, now: Date = new Date(),
   opts: { thisCycle?: boolean } = {},
 ): Pick<LocalFinancials, "paydayLog" | "cycleStartDay" | "cycleStartDayChangedAt" | "settingsUpdatedAt"> {
   const at = now.toISOString();
   const log: PaydayEntry[] = logOf(d);
   const cur = currentCycleKey(now, log);
+  const atOnce = atOnceLog(d, day, now);
+  if (atOnce) return { paydayLog: atOnce, cycleStartDay: day, cycleStartDayChangedAt: at, ...settingsEdited(d, ["payday"], at) };
   const here = opts.thisCycle ? paydayThisCycle(d, day, now) : null;
   if (here && !here.prevClosed) {
     const before = log.filter((e) => e.fromKey < cur);
@@ -1547,6 +1549,38 @@ export function changePaydayPatch(
   for (let key = cycleKeyMinus(cur, -1); key < from; key = cycleKeyMinus(key, -1)) skippedMonths.push({ fromKey: key, day: 0 });
   const paydayLog = paydayFor(kept, from) === day && !skippedMonths.length ? kept : [...kept, ...skippedMonths, { fromKey: from, day }];
   return { paydayLog, cycleStartDay: day, cycleStartDayChangedAt: at, ...settingsEdited(d, ["payday"], at) };
+}
+
+/**
+ * Owner, 2026-12-19 ("Apply at once"): with nothing logged before the cycle in force and no close, a new payday still
+ * ahead this month starts the cycle in force at once, from its date last month: a new account on payday 1 moving to
+ * the 26th on 14 Dec runs 26 Nov to 25 Dec, not 1 Dec to 25 Jan. Nothing logged is before the new start, so no dates
+ * anyone has seen move. A day already passed this month goes through paydayThisCycle instead. Returns the cycle's new
+ * first and last day; null when it doesn't apply.
+ */
+export function paydayAtOnce(
+  d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog" | "periodCloses"> & Partial<Pick<LocalFinancials, "transactions">>, day: number, now: Date = new Date(),
+): { start: string; end: string } | null {
+  const log = atOnceLog(d, day, now);
+  if (!log) return null;
+  const b = cycleBounds(currentCycleKey(now, log), log);
+  return { start: isoLocalDay(b.start), end: isoLocalDay(new Date(b.end.getTime() - 1)) };
+}
+
+function atOnceLog(
+  d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog" | "periodCloses"> & Partial<Pick<LocalFinancials, "transactions">>, day: number, now: Date,
+): PaydayEntry[] | null {
+  const log = logOf(d);
+  const cur = currentCycleKey(now, log);
+  if (paydayFor(log, cur) === day || paydayThisCycle(d, day, now)) return null;
+  if ((d.periodCloses ?? []).length > 0) return null;
+  const start = isoLocalDay(cycleBounds(cur, log).start);
+  if (activeTransactions(d.transactions ?? []).some((t) => t.date.slice(0, 10) < start)) return null;
+  const key = cycleKeyMinus(cur, 1);
+  const tried = [...log.filter((e) => e.fromKey < key), { fromKey: key, day }];
+  const today = isoLocalDay(now);
+  if (currentCycleKey(now, tried) !== key || isoLocalDay(cycleBounds(key, tried).start) > today) return null;
+  return tried;
 }
 
 /** The payday log as stored, or, for an account with none, its day as it was from 1970-01. */
