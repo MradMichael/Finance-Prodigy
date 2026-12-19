@@ -2329,7 +2329,7 @@ export function dropOldClashRecords(d: LocalFinancials, now: Date): LocalFinanci
 export async function loadData(userId: string): Promise<LocalFinancials> {
   if (typeof window === "undefined") return DEFAULT_DATA;
   const raw = localStorage.getItem(storageKey(userId));
-  if (!raw) return DEFAULT_DATA;
+  if (!raw) { startTabView(storageKey(userId), null, null); return DEFAULT_DATA; }
 
   const { decryptJSON } = await import("./crypto");
   let plain: string;
@@ -2352,6 +2352,7 @@ export async function loadData(userId: string): Promise<LocalFinancials> {
     // The owner's clearing (2026-12-07): clash records older than CLASH_RECORD_DAYS go at every open, not only at a merge,
     // so a device with backup off doesn't keep them for ever. A copy from newer code is left as it is.
     const migrated = isFromNewerVersion(parsed) ? read : dropOldClashRecords(read, new Date());
+    startTabView(storageKey(userId), raw, migrated);
     // Starting at schema v2 (Phase 1.2's real transform), a load that
     // migrates must also persist the result immediately, not defer to the
     // next natural save (docs/ROADMAP.md's explicit Phase 1.2 requirement).
@@ -2421,15 +2422,116 @@ async function drainSaves(key: string, q: { running: boolean; next: { data: Loca
   }
 }
 
+/**
+ * Two tabs (DD-04; owner's "Do all three", 18 Dec 2026; docs/plans/two-tabs.md). Two signed-in tabs share one stored
+ * copy, and each used to write its whole copy over it, so the tab opened earlier wiped what the other had saved since.
+ * Per account key, this tab keeps what it knows of the stored copy: `raw`, the stored text it last read or wrote;
+ * `base`, the copy its saves are built on, which a merge compares both sides against; `combine`, set when a save took
+ * in another tab's changes that the copy it was given didn't hold, so the next save (perhaps built on that same older
+ * copy) combines too. Started at this tab's first read; after that only this tab's own writes move it, so a later read
+ * (a check, not taken by the screen) never puts `base` ahead of the copy the screen holds.
+ */
+type TabView = { raw: string | null; base: LocalFinancials | null; combine: boolean };
+const tabViews = new Map<string, TabView>();
+
+function startTabView(key: string, raw: string | null, base: LocalFinancials | null): void {
+  if (!tabViews.has(key)) tabViews.set(key, { raw, base, combine: false });
+}
+
+/** Saves of one account from every tab take turns where the browser has Web Locks. */
 async function writeEncrypted(data: LocalFinancials, key: string): Promise<void> {
+  const locks = typeof navigator !== "undefined" ? (navigator as Navigator & { locks?: LockManager }).locks : undefined;
+  if (locks?.request) await locks.request(`essa_save_${key}`, () => writeCombined(data, key));
+  else await writeCombined(data, key);
+}
+
+/** Without Web Locks another tab can write while this one combines and encrypts: then this save starts over. */
+const WRITE_TRIES = 5;
+
+async function writeCombined(data: LocalFinancials, key: string): Promise<void> {
   const { encryptJSON } = await import("./crypto");
   // Migrated here too, not just in loadData -- this is what makes the four
   // call sites that consume a server pull directly (auth.ts signInFromSync/
   // recoverFromSync, page.tsx's auto-pull, profile.tsx's manual pull) safe
   // without touching any of them: whatever they hand in gets normalized to
   // the current schema on the way to disk, regardless of caller.
-  const stored = await encryptJSON(JSON.stringify(migrateFinancials(data)));
-  localStorage.setItem(key, stored);
+  const ours = migrateFinancials(data);
+  for (let tries = 0; tries < WRITE_TRIES; tries++) {
+    const view = tabViews.get(key);
+    const current = localStorage.getItem(key);
+    // Another tab saved since this tab last read or wrote. With no record yet (a first write here) or nothing stored,
+    // the copy is written as given.
+    const otherSaved = view !== undefined && current !== null && (current !== view.raw || view.combine);
+    const copy = otherSaved ? await combineWithStored(ours, current, view.base) : ours;
+    const stored = await encryptJSON(JSON.stringify(copy));
+    if (localStorage.getItem(key) !== current) continue;
+    localStorage.setItem(key, stored);
+    const tookIn = otherSaved && stableStringify(copy) !== stableStringify(ours);
+    tabViews.set(key, { raw: stored, base: ours, combine: tookIn });
+    if (tookIn) tellWatchers(key, copy);
+    return;
+  }
+  throw new Error("STORED_COPY_BUSY");
+}
+
+/**
+ * This tab's copy and the stored one another tab saved, combined by the merge two devices use, with this tab's base
+ * as the point both started from. A field the merge leaves as this tab's (the backup choice, for one) takes the other
+ * tab's value when only the other tab changed it. A copy written by a newer ESSA is never written over.
+ */
+async function combineWithStored(ours: LocalFinancials, raw: string, base: LocalFinancials | null): Promise<LocalFinancials> {
+  const { decryptJSON } = await import("./crypto");
+  const parsed: unknown = JSON.parse(await decryptJSON(raw));
+  if (isFromNewerVersion(parsed)) throw new Error("NEWER_COPY_ELSEWHERE");
+  const theirs = migrateFinancials(parsed);
+  const [{ mergeFinancials }, { seenOf }] = await Promise.all([import("./syncMerge"), import("./syncSeen")]);
+  const merged = mergeFinancials(ours, theirs, new Date(), base ? seenOf(base) : null).data;
+  if (!base) return merged;
+  const same = (x: unknown, y: unknown) => stableStringify(x) === stableStringify(y);
+  const out: Record<string, unknown> = { ...merged };
+  const fields = new Set([...Object.keys(theirs), ...Object.keys(base), ...Object.keys(ours)]) as Set<keyof LocalFinancials>;
+  for (const f of fields) {
+    if (!same(merged[f], ours[f]) || !same(ours[f], base[f]) || same(theirs[f], base[f])) continue;
+    if (theirs[f] === undefined) delete out[f]; else out[f] = theirs[f];
+  }
+  return out as unknown as LocalFinancials;
+}
+
+type CopyWatcher = (copy: LocalFinancials) => void;
+const copyWatchers = new Map<string, Set<CopyWatcher>>();
+
+function tellWatchers(key: string, copy: LocalFinancials): void {
+  for (const w of copyWatchers.get(key) ?? []) {
+    try { w(copy); } catch { /* one screen's trouble doesn't stop the save */ }
+  }
+}
+
+/**
+ * Two tabs: tells the screen when the stored copy is newer than the one it shows: another tab saved (the browser's
+ * `storage` event), or a save here took in another tab's changes. `onCopy` gets the stored copy. A copy this tab wrote
+ * itself, one a newer ESSA wrote, or one that can't be opened here is not passed on. Returns the way to stop.
+ */
+export function watchStoredCopy(userId: string, onCopy: CopyWatcher): () => void {
+  if (typeof window === "undefined") return () => {};
+  const key = storageKey(userId);
+  let mine = copyWatchers.get(key);
+  if (!mine) copyWatchers.set(key, (mine = new Set()));
+  const set = mine;
+  set.add(onCopy);
+  const onStorage = (e: StorageEvent) => {
+    const raw = e.newValue;
+    if (e.key !== key || raw === null || raw === tabViews.get(key)?.raw) return;
+    void (async () => {
+      try {
+        const { decryptJSON } = await import("./crypto");
+        const parsed: unknown = JSON.parse(await decryptJSON(raw));
+        if (isFromNewerVersion(parsed) || localStorage.getItem(key) !== raw) return;
+        if (set.has(onCopy)) onCopy(migrateFinancials(parsed));
+      } catch { /* can't be opened here: the next save says why */ }
+    })();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => { set.delete(onCopy); window.removeEventListener("storage", onStorage); };
 }
 
 /**
@@ -2441,10 +2543,11 @@ async function writeEncrypted(data: LocalFinancials, key: string): Promise<void>
  * blocked). ENCRYPTION_KEY_MISSING is encryptJSON's own throw for a session that
  * outlived its per-tab key.
  */
-export type SaveFailureKind = "full" | "blocked" | "signed-out" | "unknown";
+export type SaveFailureKind = "full" | "blocked" | "signed-out" | "newer-elsewhere" | "unknown";
 
 export function saveFailureKind(err: unknown): SaveFailureKind {
   if (err instanceof Error && err.message === "ENCRYPTION_KEY_MISSING") return "signed-out";
+  if (err instanceof Error && err.message === "NEWER_COPY_ELSEWHERE") return "newer-elsewhere";
   const { name, code } = (err ?? {}) as { name?: unknown; code?: unknown };
   if (name === "QuotaExceededError" || name === "NS_ERROR_DOM_QUOTA_REACHED" || code === 22 || code === 1014) return "full";
   if (name === "SecurityError") return "blocked";
@@ -2456,6 +2559,7 @@ export const SAVE_FAILURE_REASON: Record<SaveFailureKind, string> = {
   full: "This browser has run out of storage space for ESSA.",
   blocked: "This browser isn't letting ESSA store data. Private browsing or a privacy setting can do this.",
   "signed-out": "Your session has ended. Sign in again to keep making changes.",
+  "newer-elsewhere": "ESSA was updated in another tab. Reload this page to keep making changes.",
   unknown: "Something went wrong while writing to this device's storage.",
 };
 
