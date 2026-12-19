@@ -14,6 +14,7 @@ import {
   parseNeoStatement, normalizeDescription, guessAccountLast4,
   type ParsedTransaction, type Bucket,
 } from "../lib/statementImport/neoBankAudiParser";
+import { looksLikeLiraStatement } from "../lib/statementImport/currencyGuess";
 import { guessBucket } from "../lib/statementImport/categorize";
 import CategoryOptions from "./form/CategoryOptions";
 import { suggestedTripId } from "../lib/trips";
@@ -111,6 +112,13 @@ export default function ImportStatement({
       }
       if (result.transactions.length === 0) {
         setError("This statement parsed fine, but it has no purchases to import for this period. Nothing to do here.");
+        setStep("error");
+        return;
+      }
+      // DD-15, part A (owner's pick, 18 Dec 2026: refuse): every row is written in dollars, so a lira statement would
+      // record L£4,475,000 as $4,475,000. Refused until lira statements can be imported properly.
+      if (looksLikeLiraStatement(result.transactions)) {
+        setError("These amounts look like Lebanese lira. ESSA can only import dollar statements for now, so nothing was imported.");
         setStep("error");
         return;
       }
