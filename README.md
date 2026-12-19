@@ -111,8 +111,8 @@ Then in the app: Profile → Push (uploads your local data) or Pull (restores fr
 
 | Variable | Where | Example | Purpose |
 |---|---|---|---|
-| `DATABASE_URL` | `server/.env` | `postgresql://USER:PASSWORD@HOST-pooler/DBNAME?sslmode=require&pgbouncer=true` | Pooled Postgres connection (Prisma) — what the running app uses |
-| `DIRECT_URL` | `server/.env` | `postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require` | Non-pooled connection — Prisma Migrate needs this because PgBouncer's transaction pooling mode doesn't support the prepared statements migrations use |
+| `DATABASE_URL` | `server/.env` | `postgresql://USER:PASSWORD@HOST-pooler/DBNAME?sslmode=require&pgbouncer=true` | Pooled Postgres connection — what the running app uses, through Prisma's `pg` driver adapter (`server/src/lib/prisma.ts`) |
+| `DIRECT_URL` | `server/.env` | `postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require` | Non-pooled connection, read by `server/prisma.config.ts` — Prisma Migrate needs this because PgBouncer's transaction pooling mode doesn't support the prepared statements migrations use |
 | `PORT` | `server/.env` | `4000` | Express listen port |
 | `CLIENT_ORIGIN` | `server/.env` | `http://localhost:3000` | CORS allow-origin |
 | `APP_ORIGINS` | `server/.env` | unset (or `https://localhost,capacitor://localhost`) | Extra origins allowed to call the API, comma-separated: the phone app's own (Android serves its pages from `https://localhost`, iPhone from `capacitor://localhost`). Only bare `https://` or `capacitor://` origins count; anything else is ignored. Unset, only `CLIENT_ORIGIN` is allowed, as before |

@@ -15,7 +15,7 @@
  * between warehouse tables; database collation. `$transaction` here runs
  * the callback against the same store, one request at a time.
  */
-import { Prisma } from "@prisma/client";
+import { Prisma } from "../../src/generated/prisma/client";
 
 /**
  * The standing constraint, enforced in the fixture layer too: no test may
