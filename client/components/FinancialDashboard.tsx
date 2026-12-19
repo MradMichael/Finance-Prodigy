@@ -35,6 +35,7 @@ import { fmtCur, type Screen } from "./screens/shared";
 import { useLoggedLink, LinkedNotice, FoundLine, foundLineId, choiceStyles, type LinkLogged } from "./LoggedLink";
 import { LOGGED_TEXT, type LoggedEntry } from "../lib/alreadyLogged";
 import AppFirstOpenNote from "./AppFirstOpenNote";
+import { currenciesLeftOut, leftOutLine } from "../lib/ratesLeftOut";
 import { paydayToday,currentCycleKey, cycleKeyForISO, cycleLabel, cycleBounds, periodNoun, asCycleKey, type CycleKey } from "../lib/period";
 const SERIF: React.CSSProperties = { fontFamily: "Georgia, 'Times New Roman', serif" };
 const NUMS: React.CSSProperties = { fontVariantNumeric: "tabular-nums" };
@@ -211,6 +212,7 @@ export default function FinancialDashboard({
   const noun = periodNoun(paydayToday(startDay));
   const spentPastIncome = month.needsSpend + month.wantsSpend - month.income;
   const monthLeft = month.income - month.totalSpend;
+  const ratesLeftOut = financials ? currenciesLeftOut(financials, new Date()) : [];
   // TODO 171, PR 2: a change applies from a later period, so the note is for the first period under the new day: the
   // log's entry from this period. A copy with no log (a change made before it) still reads the stamp.
   const log = financials?.paydayLog;
@@ -404,6 +406,7 @@ export default function FinancialDashboard({
             {monthLeft <= -0.5 ? `Spending and saving went ${money(-monthLeft)} past your income` : `Left after spending and saving: ${money(Math.max(0, monthLeft))}`}
           </p>
           <NotCountedLine names={notCounted.month} />
+          {ratesLeftOut.length > 0 && <p data-testid="rates-left-out" className="text-xs mt-2 px-1" style={{ color: T.mute }}>{leftOutLine(ratesLeftOut)}</p>}
         </div>)}
 
         {/* Past-month review (2.4.55 sub-phase 3) -- a closed month's own
