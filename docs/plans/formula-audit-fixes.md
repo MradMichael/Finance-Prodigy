@@ -18,8 +18,8 @@
 | 5 | A lira or other-currency balance adds up in its own currency | Low | Merged (PR 126) |
 | 6 | Goals "paid this period" uses each payment's own day's rate | Low | Merged (PR 127) |
 | 7 | Home names a currency with no rate that leaves an entry or bill out of this period's totals (entries already use their own day's rate; owner chose this version on 18 Dec) | Low | Merged (PR 128) |
-| 8 | Custom split: Needs can't go above 90%, so Savings keeps its 5% floor | Low | In review |
-| 9 | Money rounding gets half cents right (1.005 rounds to 1.01) | Low | Not started |
+| 8 | Custom split: Needs can't go above 90%, so Savings keeps its 5% floor | Low | Merged (PR 131) |
+| 9 | Money rounding gets half cents right (1.005 rounds to 1.01) | Low | In review |
 | 10 | Safety-net % and goal % never show below 0 | Low | Not started |
 | 1 | A first payday set mid-month never makes a 56-day period | High | Waits for PR 103 to merge (same code) |
 
