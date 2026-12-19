@@ -142,7 +142,7 @@ describe("floorCustomSplit — tested for its own sake, not as a heal premise", 
 
   it("floors each bucket at MIN_SPLIT_PCT", () => {
     expect(floorCustomSplit(0, 0)).toEqual({ needs: 5, wants: 5, savings: 90 });
-    expect(floorCustomSplit(100, 100)).toEqual({ needs: 95, wants: 5, savings: 0 });
+    expect(floorCustomSplit(100, 100)).toEqual({ needs: 90, wants: 5, savings: 5 });
   });
 
   it("is idempotent — healing an already-healed split changes nothing", () => {
