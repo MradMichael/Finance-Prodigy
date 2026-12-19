@@ -964,14 +964,15 @@ export const BUDGET_RULES: Record<BudgetRuleKey, { label: string; desc: string; 
 // perturbs a non-custom rule -- only ever the user-editable custom split.
 export const MIN_SPLIT_PCT = 5;
 
-/** Clamps a custom Needs/Wants split so neither can squeeze the other below
- * MIN_SPLIT_PCT (Needs floored first, Wants floored against the now-floored
- * Needs) -- the single source of truth for this invariant, applied both to
- * live input (BudgetScreen's slider heal) and to every computed/historized
- * read of the split (computeDashboard.ts), so a bad stored value can't leak
- * into any screen the user happens to open first. */
+/** Clamps a custom Needs/Wants split so no bucket, Savings included, goes
+ * below MIN_SPLIT_PCT (Needs first, leaving room for the other two; then
+ * Wants against the clamped Needs, leaving Savings its share) -- the single
+ * source of truth for this invariant, applied both to live input
+ * (BudgetScreen's slider heal) and to every computed/historized read of the
+ * split (computeDashboard.ts), so a bad stored value can't leak into any
+ * screen the user happens to open first. */
 export function floorCustomSplit(needs: number, wants: number): { needs: number; wants: number; savings: number } {
-  const flooredNeeds = Math.max(MIN_SPLIT_PCT, Math.min(needs, 100 - MIN_SPLIT_PCT));
+  const flooredNeeds = Math.max(MIN_SPLIT_PCT, Math.min(needs, 100 - 2 * MIN_SPLIT_PCT));
   const flooredWants = Math.max(MIN_SPLIT_PCT, Math.min(wants, 100 - MIN_SPLIT_PCT - flooredNeeds));
   return { needs: flooredNeeds, wants: flooredWants, savings: 100 - flooredNeeds - flooredWants };
 }
@@ -1526,12 +1527,14 @@ function firstPeriodUnder(cur: CycleKey, day: number, now: Date): CycleKey {
  * holds the day chosen (Setup's field); the day in force for a period is the log's (paydayOf).
  */
 export function changePaydayPatch(
-  d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog" | "settingsUpdatedAt" | "periodCloses">, day: number, now: Date = new Date(),
+  d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog" | "settingsUpdatedAt" | "periodCloses"> & Partial<Pick<LocalFinancials, "transactions">>, day: number, now: Date = new Date(),
   opts: { thisCycle?: boolean } = {},
 ): Pick<LocalFinancials, "paydayLog" | "cycleStartDay" | "cycleStartDayChangedAt" | "settingsUpdatedAt"> {
   const at = now.toISOString();
   const log: PaydayEntry[] = logOf(d);
   const cur = currentCycleKey(now, log);
+  const atOnce = atOnceLog(d, day, now);
+  if (atOnce) return { paydayLog: atOnce, cycleStartDay: day, cycleStartDayChangedAt: at, ...settingsEdited(d, ["payday"], at) };
   const here = opts.thisCycle ? paydayThisCycle(d, day, now) : null;
   if (here && !here.prevClosed) {
     const before = log.filter((e) => e.fromKey < cur);
@@ -1546,6 +1549,38 @@ export function changePaydayPatch(
   for (let key = cycleKeyMinus(cur, -1); key < from; key = cycleKeyMinus(key, -1)) skippedMonths.push({ fromKey: key, day: 0 });
   const paydayLog = paydayFor(kept, from) === day && !skippedMonths.length ? kept : [...kept, ...skippedMonths, { fromKey: from, day }];
   return { paydayLog, cycleStartDay: day, cycleStartDayChangedAt: at, ...settingsEdited(d, ["payday"], at) };
+}
+
+/**
+ * Owner, 2026-12-19 ("Apply at once"): with nothing logged before the cycle in force and no close, a new payday still
+ * ahead this month starts the cycle in force at once, from its date last month: a new account on payday 1 moving to
+ * the 26th on 14 Dec runs 26 Nov to 25 Dec, not 1 Dec to 25 Jan. Nothing logged is before the new start, so no dates
+ * anyone has seen move. A day already passed this month goes through paydayThisCycle instead. Returns the cycle's new
+ * first and last day; null when it doesn't apply.
+ */
+export function paydayAtOnce(
+  d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog" | "periodCloses"> & Partial<Pick<LocalFinancials, "transactions">>, day: number, now: Date = new Date(),
+): { start: string; end: string } | null {
+  const log = atOnceLog(d, day, now);
+  if (!log) return null;
+  const b = cycleBounds(currentCycleKey(now, log), log);
+  return { start: isoLocalDay(b.start), end: isoLocalDay(new Date(b.end.getTime() - 1)) };
+}
+
+function atOnceLog(
+  d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog" | "periodCloses"> & Partial<Pick<LocalFinancials, "transactions">>, day: number, now: Date,
+): PaydayEntry[] | null {
+  const log = logOf(d);
+  const cur = currentCycleKey(now, log);
+  if (paydayFor(log, cur) === day || paydayThisCycle(d, day, now)) return null;
+  if ((d.periodCloses ?? []).length > 0) return null;
+  const start = isoLocalDay(cycleBounds(cur, log).start);
+  if (activeTransactions(d.transactions ?? []).some((t) => t.date.slice(0, 10) < start)) return null;
+  const key = cycleKeyMinus(cur, 1);
+  const tried = [...log.filter((e) => e.fromKey < key), { fromKey: key, day }];
+  const today = isoLocalDay(now);
+  if (currentCycleKey(now, tried) !== key || isoLocalDay(cycleBounds(key, tried).start) > today) return null;
+  return tried;
 }
 
 /** The payday log as stored, or, for an account with none, its day as it was from 1970-01. */
@@ -3753,9 +3788,14 @@ export function buildNewDebt(
  * re-introduces a smaller, compounding version of it on every step instead
  * of once at the end; debtEngine.ts's own simulation loop is the concrete
  * example this matters for.
+ *
+ * n * 100 is read back at 15 significant digits before rounding: a decimal
+ * like 1.005 is stored as 1.00499999..., so the plain product lands just
+ * under the half cent and rounds down. 15 digits is what a double holds
+ * exactly, so this only removes that storage error.
  */
 export function roundMoney(n: number): number {
-  return Math.round(n * 100) / 100;
+  return Math.round(Number((n * 100).toPrecision(15))) / 100;
 }
 
 /**
@@ -4772,16 +4812,17 @@ export function goalAchievement(g: StoredGoal, d: LocalFinancials, asOf?: string
 
 /**
  * Phase 2.8.3 (owner, session 47): a goal's percent as every screen shows it.
- * 100 only when achieved (goalAchievement); otherwise rounded and at most 99,
- * so 99.5% saved reads 99%, not a 100% that isn't achieved. A target of 0 or
- * less is achieved, so 100. Unitless: saved and target in the goal's currency.
+ * 100 only when achieved (goalAchievement); otherwise rounded, from 0 to 99,
+ * so 99.5% saved reads 99%, not a 100% that isn't achieved, and a balance
+ * below 0 reads 0%. A target of 0 or less is achieved, so 100. Unitless: saved
+ * and target in the goal's currency.
  */
 export function goalPercent(saved: number, target: number, achieved: boolean): number {
   if (achieved) return 100;
   // TODO 152, PR B3a: a target of 0 or less is met, so it's not achieved only while an entry feeding it is left out: 99, the
   // most short of achieved, never a percent of nothing (NaN, or Infinity read as 99).
   if (!(target > 0)) return 99;
-  return Math.min(99, Math.round((saved / target) * 100));
+  return Math.max(0, Math.min(99, Math.round((saved / target) * 100)));
 }
 
 /**

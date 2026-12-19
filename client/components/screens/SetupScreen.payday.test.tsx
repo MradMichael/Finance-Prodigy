@@ -50,7 +50,8 @@ describe("the payday field", () => {
 
   it("states what will move before it moves, then saves both the day and the stamp", async () => {
     const user = userEvent.setup();
-    const { onChange } = renderSetup();
+    // An entry long before this period, so the change waits for the next period (with nothing logged it applies at once).
+    const { onChange } = renderSetup({ transactions: [{ id: "old", amount: 10, currency: "USD", bucket: "WANTS", description: "old", date: "2000-01-15", paymentMethod: "cash" }] });
     await user.clear(field());
     await user.type(field(), "27");
     // Premise: the confirm actually appeared, so the click below is not a

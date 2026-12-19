@@ -122,10 +122,10 @@ describe("each goal's contributions: the same sum as the scan", () => {
     expect(goalContributions(g, d)).toBe(oldContributions(g, d));
   });
 
-  it("rows are added in list order: these three round to 395.58 in order and 395.59 backwards", () => {
-    expect(roundMoney([390.602, 4.53, 0.453].reduce((s, x) => s + x, 0))).toBe(395.58);
-    expect(roundMoney([0.453, 4.53, 390.602].reduce((s, x) => s + x, 0))).toBe(395.59); // premise: order shows
-    expect(goalContributions(goals[3], d)).toBe(395.58);
+  it("the order rows are added in no longer moves the cent: these three make 395.585, which rounds to 395.59 either way", () => {
+    expect(roundMoney([390.602, 4.53, 0.453].reduce((s, x) => s + x, 0))).toBe(395.59);
+    expect(roundMoney([0.453, 4.53, 390.602].reduce((s, x) => s + x, 0))).toBe(395.59);
+    expect(goalContributions(goals[3], d)).toBe(395.59);
   });
 
   it("the premise: the hand-made sums are what they say", () => {

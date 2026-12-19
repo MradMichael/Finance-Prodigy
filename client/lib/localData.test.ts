@@ -1609,15 +1609,10 @@ describe("roundMoney", () => {
     expect(roundMoney(0.1 + 0.2)).toBe(0.3); // the textbook 0.30000000000000004 case
   });
 
-  it("known, accepted limitation: an exact .005 can round down, because 1.005 itself isn't exactly representable in a float", () => {
-    // 1.005 is actually stored as ~1.00499999999999989 -- Math.round(100.4999...)
-    // is 100, not 101. This is the same behavior the codebase's pre-existing
-    // debtEngine round2 and computeDashboard's inline (n*100)/100 spots
-    // already had; consolidating them here doesn't change it, and a more
-    // "correct" epsilon-nudged version would trade this documented,
-    // consistent behavior for a different, less-obvious one at some other
-    // boundary. Documented, not silently relied on.
-    expect(roundMoney(1.005)).toBe(1);
+  it("an exact half cent rounds up as written, though 1.005 isn't exactly representable in a float", () => {
+    // 1.005 is stored as ~1.00499999999999989; roundMoney reads n * 100 back at
+    // 15 significant digits, so the storage error doesn't decide the cent.
+    expect(roundMoney(1.005)).toBe(1.01);
   });
 
   it("handles negative amounts the same way", () => {
