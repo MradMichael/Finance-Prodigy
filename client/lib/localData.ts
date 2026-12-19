@@ -3650,9 +3650,14 @@ export function buildNewDebt(
  * re-introduces a smaller, compounding version of it on every step instead
  * of once at the end; debtEngine.ts's own simulation loop is the concrete
  * example this matters for.
+ *
+ * n * 100 is read back at 15 significant digits before rounding: a decimal
+ * like 1.005 is stored as 1.00499999..., so the plain product lands just
+ * under the half cent and rounds down. 15 digits is what a double holds
+ * exactly, so this only removes that storage error.
  */
 export function roundMoney(n: number): number {
-  return Math.round(n * 100) / 100;
+  return Math.round(Number((n * 100).toPrecision(15))) / 100;
 }
 
 /**
