@@ -1,8 +1,8 @@
-import { totalSpent } from "./spending";
+import { spentByBucket } from "./spending";
 import type { LocalFinancials, StoredRecurring } from "./localData";
 import { paydayOf, BUDGET_RULES, nominalMonthlyEquivalent, nextConfirmTarget, isCycleConfirmed, categoryLabel, derivedDebtBalance, debtPayoff, activeTransactions, makeToUSDOn, makeToUSDLive } from "./localData";
 import { paydayToday, currentCycleKey, cycleLabelLong, periodNoun, dayLabel } from "./period";
-import type { computeDashboard } from "./computeDashboard";
+import { monthSummary, monthSpentLine, monthLeftLine, type computeDashboard } from "./computeDashboard";
 import { todayCalendarDay } from "./calendarDay";
 import { AMOUNT_MISSING, isMissing } from "./amount";
 import { notCountedLine, debtBalanceMissing, incompleteMonthLine } from "./missing";
@@ -78,14 +78,12 @@ export function buildReportHtml(userName: string, data: LocalFinancials, dash: D
         .filter((t) => (!options.dateFrom || t.date >= options.dateFrom) && (!options.dateTo || t.date <= options.dateTo))
         .sort((a, b) => b.date.localeCompare(a.date))
     : [];
-  // Excludes INCOME, matching what "Spent" means in the summary card above
-  // (dash.month.totalSpend) -- otherwise a range containing a logged INCOME
-  // transaction shows two different, contradicting totals in the same report.
-  // TRANSFER (2.4.55) excluded for the same reason -- it isn't spend, and its
-  // amount can be negative (an incoming leg), which would otherwise corrupt
-  // this total rather than just under/over-counting it.
-  // Session 19: the shared spending rule (lib/spending.ts): a change-back nets against Wants; income, transfers and other reimbursements stay out.
-  const ledgerTotal = totalSpent(ledgerTx, (t) => toUSDOn(t.amount, t.currency, t.date));
+  // The range's spent (Needs + Wants) and saved, apart, as the summary card above gives them (owner's pick, 18 Dec
+  // 2026). The shared spending rule (lib/spending.ts): a change-back nets against Wants; income, transfers and
+  // other reimbursements stay out.
+  const ledgerBuckets = spentByBucket(ledgerTx, (t) => toUSDOn(t.amount, t.currency, t.date));
+  // Home's month figures and lines, read from the one place both use.
+  const glance = monthSummary(dash.month);
   const ledgerRows = ledgerTx.map((t) => `
     <tr>
       <td>${day(t.date)}</td>
@@ -180,9 +178,10 @@ export function buildReportHtml(userName: string, data: LocalFinancials, dash: D
   <h2>This ${h(periodNoun(paydayToday(startDay)))}${paydayToday(startDay) > 1 ? ` &middot; ${h(cycleLabelLong(reportPeriod, startDay))}` : ""}</h2>
   <div class="grid">
     <div class="card"><div class="label">Income</div><div class="value">${money(dash.month.income)}</div></div>
-    <div class="card"><div class="label">Spent</div><div class="value">${money(dash.month.totalSpend)}</div></div>
-    <div class="card"><div class="label">Saved</div><div class="value">${money(dash.month.income - dash.month.totalSpend)} &middot; ${h(Number(dash.month.savingsRatePct).toFixed(1))}%</div></div>
-  </div>${notCounted(dash.notCounted.month)}
+    <div class="card"><div class="label">Spent</div><div class="value">${money(glance.spent)}</div>${dash.month.income > 0 ? `<div class="label">${h(monthSpentLine(glance, money))}</div>` : ""}</div>
+    <div class="card"><div class="label">Saved</div><div class="value">${money(glance.saved)} &middot; ${h(Number(glance.savedPct).toFixed(1))}%</div></div>
+  </div>
+  ${dash.month.income > 0 ? `<p class="sub">${h(monthLeftLine(glance, money))}</p>` : ""}${notCounted(dash.notCounted.month)}
 
   <h2>Budget &middot; ${escapeHtml(ruleLabel)}</h2>
   <table>
@@ -221,7 +220,7 @@ export function buildReportHtml(userName: string, data: LocalFinancials, dash: D
   </table>${notCounted(dash.notCounted.goals)}` : ""}
 
   ${options.detailed ? `
-  <h2>Transaction ledger &middot; ${escapeHtml(rangeLabel)} &middot; ${ledgerTx.length} entries &middot; ${money(ledgerTotal)}</h2>
+  <h2>Transaction ledger &middot; ${escapeHtml(rangeLabel)} &middot; ${ledgerTx.length} entries &middot; ${money(ledgerBuckets.needs + ledgerBuckets.wants)} spent &middot; ${money(ledgerBuckets.savings)} saved</h2>
   <table>
     <tr><th>Date</th><th>Description</th><th>Bucket</th><th>Category</th><th class="num">Amount</th></tr>
     ${ledgerRows || `<tr><td colspan="5" style="color:#8a958f;">No transactions in this range.</td></tr>`}

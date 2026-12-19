@@ -67,14 +67,16 @@ describe("at 15,000 transactions", () => {
     expect(out.filter((t) => t.deletedAt != null && t.purgedAt == null).length).toBe(N / 5);
   }, LIMIT);
 
-  it("the detailed print report lists every live transaction, with the total of what was spent", () => {
+  it("the detailed print report lists every live transaction, with what was spent and what was saved", () => {
     const txs = many().map((t, i) => (i % 50 === 7 ? { ...t, deletedAt: "2026-10-15T09:00:00.000Z" } : t));
     const live = txs.filter((t) => t.deletedAt == null);
     const data = { ...DEFAULT_DATA, income: 3000, transactions: txs } as LocalFinancials;
     const html = buildReportHtml("U", data, computeDashboard(data), { detailed: true });
     expect(html).toContain(`${live.length} entries`);
-    const spent = sum(live.filter((t) => t.bucket !== "INCOME"));
-    expect(html).toContain(`$${spent.toLocaleString("en-US")}`);
+    // The header gives spent (Needs + Wants) and saved apart (docs/plans/pdf-spent-saved.md).
+    const spent = sum(live.filter((t) => t.bucket === "NEEDS" || t.bucket === "WANTS"));
+    const saved = sum(live.filter((t) => t.bucket === "SAVINGS"));
+    expect(html).toContain(`$${spent.toLocaleString("en-US")} spent &middot; $${saved.toLocaleString("en-US")} saved`);
     expect(html.split("<tr>").length - 1).toBeGreaterThanOrEqual(live.length);
     expect(html).toContain(">row-0<");
     expect(html).toContain(`>row-${N - 1}<`);
