@@ -255,6 +255,38 @@ function expectedFromRelevantTx(
  * Required by rawExpectedFromRelevantTx, so no entry point
  * can leave it out.
  */
+/**
+ * The month at a glance, stated once (docs/plans/pdf-spent-saved.md): Home's month cards and its "Left" line, and the
+ * PDF report's "This month", read these figures, so the two can't drift apart.
+ *   spent            Needs + Wants (T3, session 33): what was spent, before saving.
+ *   saved            what went to savings, with its rate (savings over income).
+ *   spentPastIncome  spent minus income: positive when spending alone went past the income.
+ *   spentPctOfIncome spent as a share of income, rounded (meaningful only while spending is within income).
+ *   left             income minus spending and saving: negative when the two together went past the income.
+ */
+export function monthSummary(month: Pick<DashboardPayload["month"], "income" | "needsSpend" | "wantsSpend" | "savingsContrib" | "savingsRatePct" | "totalSpend">) {
+  const spent = month.needsSpend + month.wantsSpend;
+  return {
+    spent,
+    saved: month.savingsContrib,
+    savedPct: month.savingsRatePct,
+    spentPastIncome: spent - month.income,
+    spentPctOfIncome: Math.round(spent / month.income * 100),
+    left: month.income - month.totalSpend,
+  };
+}
+export type MonthSummary = ReturnType<typeof monthSummary>;
+
+/** The line under Spent (T3, owner's subline): by how much spending passed the income, or its share of income. */
+export function monthSpentLine(s: MonthSummary, money: (n: number) => string): string {
+  return s.spentPastIncome >= 0.5 ? `${money(s.spentPastIncome)} more than your income` : `${s.spentPctOfIncome}% of income, before saving`;
+}
+
+/** Income minus Spent and Saved: what's left, or how far spending and saving went past the income. */
+export function monthLeftLine(s: MonthSummary, money: (n: number) => string): string {
+  return s.left <= -0.5 ? `Spending and saving went ${money(-s.left)} past your income` : `Left after spending and saving: ${money(Math.max(0, s.left))}`;
+}
+
 export function salaryCreditUSD(tb: Pick<TrackedBalance, "id" | "startingDate">, data: LocalFinancials, throughDay: string): number {
   return salaryCredits(tb, data, throughDay).reduce((s, c) => s + c.usd, 0);
 }
