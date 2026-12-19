@@ -13,7 +13,7 @@ import type { LocalFinancials, StoredTransaction } from "../../lib/localData";
 const SESSION = { userId: "u1", email: "u1@example.test", name: "Quartz Lantern" };
 const ROUTER = { replace: vi.fn(), push: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => ROUTER }));
-const deleteAccount = vi.fn(async () => ({ serverCleanupOk: true }));
+const deleteAccount = vi.fn(async () => ({ serverCleanupOk: true, everSynced: false }));
 vi.mock("../../lib/auth", () => ({
   getSession: () => SESSION, hasValidSession: () => true, signOut: vi.fn(), updateProfile: vi.fn(),
   deleteAccount: (...a: unknown[]) => deleteAccount(...(a as [])), ensureFirstUserIsAdmin: vi.fn(), regenerateRecoveryCode: vi.fn(),
