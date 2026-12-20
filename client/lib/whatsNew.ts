@@ -14,6 +14,12 @@ export const RELEASES: readonly Release[] = [
     ],
   },
   {
+    id: "2027-01-08",
+    lines: [
+      "Moving your payday later now ends the cycle you're in the day before the new payday.",
+    ],
+  },
+  {
     id: "2027-01-07",
     lines: [
       '"My salary came early" is now in Setup too, beside your payday.',

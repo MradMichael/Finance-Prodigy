@@ -96,11 +96,13 @@ describe("PR 2: a new payday applies from the next period", () => {
 
   it("a new account with an entry before this period keeps calendar months until the change applies", () => {
     const fresh = { ...DEFAULT_DATA, transactions: [{ id: "old", amount: 10, currency: "USD", bucket: "WANTS", description: "old", date: "2026-11-20", paymentMethod: "cash" }] } as LocalFinancials;
-    const after = apply(fresh, 27); // 12 Dec, in December's calendar month: the 27th of January is the next new start
-    expect(after.paydayLog).toEqual([{ fromKey: PAYDAY_LOG_FROM_START, day: 1 }, { fromKey: k("2027-01"), day: 27 }]);
+    // 12 Dec, in December's calendar month. Since the month-before payday (2026-12-20, PR B), January's period starts
+    // on 27 Dec, so December ends on the 26th, not on 26 Jan.
+    const after = apply(fresh, 27);
+    expect(after.paydayLog).toEqual([{ fromKey: PAYDAY_LOG_FROM_START, day: 1 }, { fromKey: k("2027-01"), day: 27, before: true }]);
     expect(bounds(after, "2026-11")).toEqual(["2026-11-01", "2026-11-30"]);
-    expect(bounds(after, "2026-12")).toEqual(["2026-12-01", "2027-01-26"]);
-    expect(bounds(after, "2027-01")).toEqual(["2027-01-27", "2027-02-26"]);
+    expect(bounds(after, "2026-12")).toEqual(["2026-12-01", "2026-12-26"]);
+    expect(bounds(after, "2027-01")).toEqual(["2026-12-27", "2027-01-26"]);
   });
 
   it("a second change before the first applies replaces it, and earlier changes stay", () => {

@@ -34,10 +34,11 @@ it("a deleted entry before this period doesn't count as logged", () => {
   expect(period(after(d, 26))).toBe("2026-11-26 to 2026-12-25");
 });
 
-it("anything logged before this period: the change waits as before", () => {
+it("anything logged before this period: the change waits, and this period ends the day before the new payday", () => {
+  // The month-before payday (2026-12-20, PR B) ends it on 25 Dec, not 25 Jan.
   const d = acct(1, [row("old", "2026-11-20"), row("a", "2026-12-03")]);
   expect(paydayAtOnce(d, 26, NOW)).toBeNull();
-  expect(period(after(d, 26))).toBe("2026-12-01 to 2027-01-25");
+  expect(period(after(d, 26))).toBe("2026-12-01 to 2026-12-25");
 });
 
 it("a closed period: the change waits as before", () => {
