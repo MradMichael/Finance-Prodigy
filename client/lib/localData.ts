@@ -2,7 +2,7 @@
 
 import type { CycleKey, CycleHistory, CalendarHistory, PaydayEntry, Payday } from "./period";
 import type { ClashRecord } from "./syncMerge";
-import {CYCLE_START_DAY, paydayFor, cycleKeyForISO, cycleLabel, cycleBounds, cycleKeyMinus, periodBefore, periodAfter, currentCycleKey, cycleCloseInstant, paydayToday } from "./period";
+import {CYCLE_START_DAY, paydayFor, cycleKeyForISO, cycleLabel, cycleBounds, cycleKeyMinus, periodBefore, periodAfter, currentCycleKey, cycleCloseInstant, paydayToday, startsBefore } from "./period";
 import { stableStringify, tieBreak } from "./canonical";
 import { type CalendarDay, asCalendarDay, storedDay, calendarDayOf, todayCalendarDay, dayStart, occurrenceDay, addDays } from "./calendarDay";
 export type { CycleKey, CalendarKey, CycleHistory, CalendarHistory, PaydayEntry, Payday } from "./period";
@@ -1553,7 +1553,9 @@ export function changePaydayPatch(
   const here = opts.thisCycle ? paydayThisCycle(d, day, now) : null;
   if (here && !here.prevClosed) {
     const before = log.filter((e) => e.fromKey < cur);
-    const paydayLog = paydayFor(before, cur) === day ? before : [...before, { fromKey: cur, day }];
+    const paydayLog: PaydayEntry[] = here.before
+      ? [...before, { fromKey: cur, day, before: true }]
+      : paydayFor(before, cur) === day ? before : [...before, { fromKey: cur, day }];
     return { paydayLog, cycleStartDay: day, cycleStartDayChangedAt: at, ...settingsEdited(d, ["payday"], at) };
   }
   const kept = log.filter((e) => e.fromKey <= cur);
@@ -1562,8 +1564,31 @@ export function changePaydayPatch(
   // between start no period (day 0), so the current period runs on to the day before the new payday.
   const skippedMonths: PaydayEntry[] = [];
   for (let key = cycleKeyMinus(cur, -1); key < from; key = cycleKeyMinus(key, -1)) skippedMonths.push({ fromKey: key, day: 0 });
-  const paydayLog = paydayFor(kept, from) === day && !skippedMonths.length ? kept : [...kept, ...skippedMonths, { fromKey: from, day }];
+  const plain = paydayFor(kept, from) === day && !skippedMonths.length ? kept : [...kept, ...skippedMonths, { fromKey: from, day }];
+  const paydayLog = monthBeforeMove(kept, cur, day, now, plain) ?? plain;
   return { paydayLog, cycleStartDay: day, cycleStartDayChangedAt: at, ...settingsEdited(d, ["payday"], at) };
+}
+
+/** Owner, 2026-12-20 (docs/plans/payday-month-before.md): the longest cycle a payday change leaves before PR B's entry is used. */
+const PAYDAY_MOVE_MAX_DAYS = 45;
+/** The shortest cycle that entry, or From this cycle with it, may leave. */
+const PAYDAY_MOVE_MIN_DAYS = 15;
+const daysBetween = (a: Date, b: Date) => Math.round((b.getTime() - a.getTime()) / 86_400_000);
+
+/**
+ * Owner, 2026-12-20 ("Plan storage change"; docs/plans/payday-month-before.md, PR B): where the plain change leaves the
+ * cycle in force longer than PAYDAY_MOVE_MAX_DAYS (the 1st to the 26th on 19 Dec: 1 Dec to 25 Jan), the next cycle
+ * starts the month before its key instead, so this one ends the day before the new payday this month (1 Dec to 25
+ * Dec). Only when that day is still ahead, this cycle keeps at least PAYDAY_MOVE_MIN_DAYS and today stays in it.
+ */
+function monthBeforeMove(kept: PaydayEntry[], cur: CycleKey, day: number, now: Date, plain: PaydayEntry[]): PaydayEntry[] | null {
+  if (plain === kept) return null;
+  const b = cycleBounds(cur, plain);
+  if (daysBetween(b.start, b.end) <= PAYDAY_MOVE_MAX_DAYS) return null;
+  const tried: PaydayEntry[] = [...kept, { fromKey: cycleKeyMinus(cur, -1), day, before: true }];
+  const t = cycleBounds(cur, tried);
+  if (isoLocalDay(t.end) <= isoLocalDay(now) || daysBetween(t.start, t.end) < PAYDAY_MOVE_MIN_DAYS || currentCycleKey(now, tried) !== cur) return null;
+  return tried;
 }
 
 /**
@@ -1587,7 +1612,7 @@ function atOnceLog(
 ): PaydayEntry[] | null {
   const log = logOf(d);
   const cur = currentCycleKey(now, log);
-  if (paydayFor(log, cur) === day || paydayThisCycle(d, day, now)) return null;
+  if (paydayFor(log, cur) === day || thisCycleTry(d, day, now, false)) return null;
   if ((d.periodCloses ?? []).length > 0) return null;
   const start = isoLocalDay(cycleBounds(cur, log).start);
   if (activeTransactions(d.transactions ?? []).some((t) => t.date.slice(0, 10) < start)) return null;
@@ -1612,19 +1637,55 @@ function logOf(d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog">): PaydayE
  */
 export function paydayThisCycle(
   d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog" | "periodCloses">, day: number, now: Date = new Date(),
-): { start: string; end: string; prevKey: CycleKey; prevClosed: boolean } | null {
+): { start: string; end: string; prevKey: CycleKey; prevClosed: boolean; before?: true } | null {
+  return thisCycleTry(d, day, now, true);
+}
+
+/**
+ * paydayThisCycle. Owner, 2026-12-20 (docs/plans/payday-month-before.md, PR B): where the new day hasn't come yet this
+ * month (the 1st to the 26th on 19 Dec), it can start this cycle on that day last month, with an entry that has
+ * `before`, so the cycle before keeps at least PAYDAY_MOVE_MIN_DAYS. `withBefore` false keeps to plain entries.
+ */
+function thisCycleTry(
+  d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog" | "periodCloses">, day: number, now: Date, withBefore: boolean,
+): { start: string; end: string; prevKey: CycleKey; prevClosed: boolean; before?: true } | null {
   const log = logOf(d);
   const cur = currentCycleKey(now, log);
   if (paydayFor(log, cur) === day) return null;
   const before = log.filter((e) => e.fromKey < cur);
-  const tried = [...before, { fromKey: cur, day }];
-  const b = cycleBounds(cur, tried);
   const prevKey = periodBefore(cur, log);
+  const prevStart = cycleBounds(prevKey, log).start;
   const today = isoLocalDay(now);
-  const start = isoLocalDay(b.start);
-  if (start > today || b.start <= cycleBounds(prevKey, log).start || currentCycleKey(now, tried) !== cur) return null;
+  const fits = (tried: PaydayEntry[]) => {
+    const b = cycleBounds(cur, tried);
+    return isoLocalDay(b.start) <= today && b.start > prevStart && currentCycleKey(now, tried) === cur ? b : null;
+  };
   const prevClosed = (d.periodCloses ?? []).some((c) => c.cycleKey === prevKey && !c.reopenedAt);
-  return { start, end: isoLocalDay(new Date(b.end.getTime() - 1)), prevKey, prevClosed };
+  const plain = fits([...before, { fromKey: cur, day }]);
+  if (plain) return { start: isoLocalDay(plain.start), end: isoLocalDay(new Date(plain.end.getTime() - 1)), prevKey, prevClosed };
+  if (!withBefore) return null;
+  const b = fits([...before, { fromKey: cur, day, before: true }]);
+  if (!b || daysBetween(prevStart, b.start) < PAYDAY_MOVE_MIN_DAYS) return null;
+  return { start: isoLocalDay(b.start), end: isoLocalDay(new Date(b.end.getTime() - 1)), prevKey, prevClosed, before: true };
+}
+
+/**
+ * Owner, 2026-12-20 (PR B): how many entries already logged change cycle under `tried`: into `key`, or into `prevKey`,
+ * the cycle before it. Deleted entries don't count.
+ */
+export function paydayMoves(
+  d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog"> & Partial<Pick<LocalFinancials, "transactions">>, tried: readonly PaydayEntry[], key: CycleKey, prevKey: CycleKey,
+): { intoThis: number; intoBefore: number } {
+  const log = logOf(d);
+  let intoThis = 0, intoBefore = 0;
+  for (const t of activeTransactions(d.transactions ?? [])) {
+    const iso = t.date.slice(0, 10);
+    const was = cycleKeyForISO(iso, log), becomes = cycleKeyForISO(iso, tried);
+    if (was === becomes) continue;
+    if (becomes === key) intoThis++;
+    else if (becomes === prevKey) intoBefore++;
+  }
+  return { intoThis, intoBefore };
 }
 
 /**
@@ -1639,8 +1700,8 @@ export function paidToday(
   const log = logOf(d);
   const range = paidDayRange(d, now);
   if (day < range.min || day > range.max) return null;
-  const key = day.slice(0, 7) as CycleKey;
-  const tried = paidTodayLog(log, key, Number(day.slice(8, 10)));
+  const key = paidKey(log, day);
+  const tried = paidTodayLog(log, key, day);
   const b = cycleBounds(key, tried);
   const prevKey = periodBefore(key, tried);
   if (isoLocalDay(b.start) !== day || cycleBounds(prevKey, tried).start >= b.start || currentCycleKey(now, tried) !== key) return null;
@@ -1662,10 +1723,26 @@ export function paidDayRange(d: Pick<LocalFinancials, "cycleStartDay" | "paydayL
   return { min: afterStart > back ? afterStart : back, max: today };
 }
 
-/** The log with `key`'s month at `day`: earlier entries kept, later ones (a change still waiting) dropped. */
-function paidTodayLog(log: PaydayEntry[], key: CycleKey, day: number): PaydayEntry[] {
+/**
+ * The cycle a salary on `day` (YYYY-MM-DD) starts: the one keyed by its month, or, where the log's cycles start the
+ * month before their key (PR B), the next month's.
+ */
+function paidKey(log: PaydayEntry[], day: string): CycleKey {
+  const month = day.slice(0, 7) as CycleKey;
+  const next = cycleKeyMinus(month, -1);
+  return startsBefore(log, next) ? next : month;
+}
+
+/**
+ * The log with cycle `key` starting on `day` (YYYY-MM-DD): earlier entries kept, later ones (a change still waiting)
+ * dropped. The entry has `before` when `day` is in the month before `key`.
+ */
+function paidTodayLog(log: PaydayEntry[], key: CycleKey, day: string): PaydayEntry[] {
   const before = log.filter((e) => e.fromKey < key);
-  return paydayFor(before, key) === day ? before : [...before, { fromKey: key, day }];
+  const n = Number(day.slice(8, 10));
+  const early = day.slice(0, 7) !== key;
+  if (paydayFor(before, key) === n && startsBefore(before, key) === early) return before;
+  return [...before, early ? { fromKey: key, day: n, before: true } : { fromKey: key, day: n }];
 }
 
 /**
@@ -1679,17 +1756,19 @@ export function paidTodayOneOff(
 ): { usual: number; end: string } | null {
   const here = paidToday(d, now, day);
   if (!here) return null;
-  const log = oneOffLog(logOf(d), here.key, Number(day.slice(8, 10)), now);
+  const log = oneOffLog(logOf(d), here.key, day, now);
   const b = cycleBounds(here.key, log);
   return { usual: paydayToday(logOf(d), now), end: isoLocalDay(new Date(b.end.getTime() - 1)) };
 }
 
-/** paidTodayLog, then next month back at the payday in force now. */
-function oneOffLog(log: PaydayEntry[], key: CycleKey, day: number, now: Date): PaydayEntry[] {
+/** paidTodayLog, then next month back at the payday in force now, starting in the month it does now. */
+function oneOffLog(log: PaydayEntry[], key: CycleKey, day: string, now: Date): PaydayEntry[] {
   const base = paidTodayLog(log, key, day);
   const next = cycleKeyMinus(key, -1);
   const usual = paydayToday(log, now);
-  return paydayFor(base, next) === usual ? base : [...base, { fromKey: next, day: usual }];
+  const early = startsBefore(log, currentCycleKey(now, log));
+  if (paydayFor(base, next) === usual && startsBefore(base, next) === early) return base;
+  return [...base, early ? { fromKey: next, day: usual, before: true } : { fromKey: next, day: usual }];
 }
 
 /**
@@ -1701,17 +1780,7 @@ export function paidDayMoves(
 ): { intoThis: number; intoBefore: number } {
   const here = paidToday(d, now, day);
   if (!here) return { intoThis: 0, intoBefore: 0 };
-  const log = logOf(d);
-  const tried = paidTodayLog(log, here.key, Number(day.slice(8, 10)));
-  let intoThis = 0, intoBefore = 0;
-  for (const t of activeTransactions(d.transactions ?? [])) {
-    const iso = t.date.slice(0, 10);
-    const was = cycleKeyForISO(iso, log), becomes = cycleKeyForISO(iso, tried);
-    if (was === becomes) continue;
-    if (becomes === here.key) intoThis++;
-    else if (becomes === here.prevKey) intoBefore++;
-  }
-  return { intoThis, intoBefore };
+  return paydayMoves(d, paidTodayLog(logOf(d), here.key, day), here.key, here.prevKey);
 }
 
 /**
@@ -1726,12 +1795,11 @@ export function paidTodayPatch(
   const here = paidToday(d, now, picked);
   if (!here || here.prevClosed) return null;
   const at = now.toISOString();
-  const day = Number(picked.slice(8, 10));
   const log = logOf(d);
   if (opts.oneOff) {
-    return { paydayLog: oneOffLog(log, here.key, day, now), cycleStartDay: paydayToday(log, now), cycleStartDayChangedAt: at, ...settingsEdited(d, ["payday"], at) };
+    return { paydayLog: oneOffLog(log, here.key, picked, now), cycleStartDay: paydayToday(log, now), cycleStartDayChangedAt: at, ...settingsEdited(d, ["payday"], at) };
   }
-  return { paydayLog: paidTodayLog(log, here.key, day), cycleStartDay: day, cycleStartDayChangedAt: at, ...settingsEdited(d, ["payday"], at) };
+  return { paydayLog: paidTodayLog(log, here.key, picked), cycleStartDay: Number(picked.slice(8, 10)), cycleStartDayChangedAt: at, ...settingsEdited(d, ["payday"], at) };
 }
 
 /** PR 2: a payday change still waiting to apply: the new day, the day its first period starts, and the day until then. */
