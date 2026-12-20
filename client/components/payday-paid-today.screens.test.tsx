@@ -6,7 +6,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import SetupScreen from "./screens/SetupScreen";
 import { computeDashboard } from "../lib/computeDashboard";
-import { DEFAULT_DATA, PAYDAY_LOG_FROM_START, type LocalFinancials, type PeriodClose } from "../lib/localData";
+import { DEFAULT_DATA, PAYDAY_LOG_FROM_START, type LocalFinancials, type PeriodClose, type StoredTransaction } from "../lib/localData";
 import { asCycleKey } from "../lib/period";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ROUTER }));
@@ -84,5 +84,25 @@ describe("Setup: I got paid today", () => {
     const saved = onChange.mock.calls.at(-1)![0] as LocalFinancials;
     expect(saved.paydayLog).toEqual([...log26, { fromKey: asCycleKey("2026-12"), day: 15 }, { fromKey: asCycleKey("2027-01"), day: 26 }]);
     expect(saved.cycleStartDay).toBe(26);
+  });
+
+  // Owner, 2026-12-20 (docs/plans/payday-gaps.md, fix 2): the day the salary came, up to 14 days back.
+  it("logged on 19 Dec, paid on the 15th: the day picker moves the dates and names the entries that move", () => {
+    at(new Date(2026, 11, 19, 12));
+    const row = (id: string, date: string) =>
+      ({ id, amount: 10, currency: "USD", bucket: "WANTS", description: id, date, createdAt: `${date}T12:00:00.000Z`, paymentMethod: "cash" }) as StoredTransaction;
+    const onChange = renderSetup(base({ transactions: [row("a", "2026-12-14"), row("b", "2026-12-15"), row("c", "2026-12-18")] }));
+    fireEvent.click(screen.getByRole("button", { name: "I got paid today" }));
+    const picker = screen.getByLabelText("Paid on") as HTMLInputElement;
+    expect([picker.value, picker.min, picker.max]).toEqual(["2026-12-19", "2026-12-05", "2026-12-19"]);
+    fireEvent.change(picker, { target: { value: "2026-12-15" } });
+    expect(screen.getByText(/Start a new cycle/).textContent)
+      .toBe("Start a new cycle on 15/12/2026? The cycle before then runs 26 Nov – 14 Dec.");
+    expect(screen.getByText(/^Back to the 26th/).textContent).toBe("Back to the 26th next month: this cycle runs 15 Dec – 25 Jan.");
+    expect(screen.getByText(/already logged/).textContent).toBe("2 entries already logged move into this cycle.");
+    fireEvent.click(screen.getByRole("button", { name: "Start it, back to the 26th" }));
+    const saved = onChange.mock.calls.at(-1)![0] as LocalFinancials;
+    expect(saved.paydayLog).toEqual([...log26, { fromKey: asCycleKey("2026-12"), day: 15 }, { fromKey: asCycleKey("2027-01"), day: 26 }]);
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).not.toContain("Start it, keep the 19th");
   });
 });

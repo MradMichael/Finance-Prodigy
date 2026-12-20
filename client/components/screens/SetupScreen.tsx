@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { LocalFinancials } from "../../lib/localData";
-import { buildEfAdjustmentTx, roundMoney, cycleStartDayOf, settingsEdited, earlySalaryFor, notEarlyPatch, fmtDate, paydayOf, changePaydayPatch, pendingPayday, paydayThisCycle, paydayAtOnce, isoLocalDay, paidToday, paidTodayPatch, paidTodayOneOff } from "../../lib/localData";
+import { buildEfAdjustmentTx, roundMoney, cycleStartDayOf, settingsEdited, earlySalaryFor, notEarlyPatch, fmtDate, paydayOf, changePaydayPatch, pendingPayday, paydayThisCycle, paydayAtOnce, isoLocalDay, paidToday, paidTodayPatch, paidTodayOneOff, paidDayRange, paidDayMoves } from "../../lib/localData";
 import type { computeDashboard } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF } from "./shared";
@@ -118,12 +118,18 @@ export default function SetupScreen({
   // Owner, 2026-12-17: "I got paid today" makes today this month's payday; the confirm shows the dates first.
   const [paidOpen, setPaidOpen] = useState(false);
   const paid = dayNow > 1 ? paidToday(financials) : null; // calendar months (payday 1) have no payday to move
-  const paidPatch = paid && !paid.prevClosed ? paidTodayPatch(financials) : null;
+  // Owner, 2026-12-20 (docs/plans/payday-gaps.md, fix 2): the day the salary came, up to 14 days back; today by default.
+  const [paidDay, setPaidDay] = useState<string | null>(null);
+  const paidRange = paidDayRange(financials);
+  const paidOn = paid ? (paidToday(financials, new Date(), paidDay ?? paidRange.max) ?? paid) : null;
+  const paidPatch = paidOn && !paidOn.prevClosed ? paidTodayPatch(financials, new Date(), { day: paidOn.start }) : null;
   const paidLog = paidPatch?.paydayLog ?? [];
   // Owner, 2026-12-20 ("Build, one-off first"): next month back to the usual payday comes first.
-  const oneOff = paid && !paid.prevClosed ? paidTodayOneOff(financials) : null;
-  const oneOffPatch = oneOff ? paidTodayPatch(financials, new Date(), { oneOff: true }) : null;
-  const todayDay = new Date().getDate();
+  const oneOff = paidOn && !paidOn.prevClosed ? paidTodayOneOff(financials, new Date(), paidOn.start) : null;
+  const oneOffPatch = oneOff && paidOn ? paidTodayPatch(financials, new Date(), { oneOff: true, day: paidOn.start }) : null;
+  const pickedDay = paidOn ? Number(paidOn.start.slice(8, 10)) : 0;
+  const moves = paidOn && !paidOn.prevClosed ? paidDayMoves(financials, new Date(), paidOn.start) : { intoThis: 0, intoBefore: 0 };
+  const closePaid = () => { setPaidOpen(false); setPaidDay(null); setStartDayDraft(null); };
 
   function commitEfBalance(raw: string) {
     const parsed = parseAmount(raw);
@@ -302,16 +308,32 @@ export default function SetupScreen({
                 I got paid today
               </button>
             )}
-            {paid != null && paidOpen && (
+            {paidOn != null && paidOpen && (
               <div className="mt-3 rounded-xl px-3 py-3 space-y-2" style={{ background: T.ink, border: `1px solid ${T.brass}` }}>
-                {paid.prevClosed
-                  ? <p className="text-xs" style={{ color: T.text }}>{cycleLabel(paid.prevKey, payday)} is closed. Reopen it first to start a cycle today.</p>
+                <label className="flex items-center gap-2 text-[11px]" style={{ color: T.mute }}>
+                  Paid on
+                  <input
+                    type="date"
+                    className="rounded-lg px-2 py-1 text-xs tabular-nums"
+                    style={{ background: T.panel, border: `1px solid ${T.line}`, color: T.text, outline: "none" }}
+                    min={paidRange.min} max={paidRange.max} value={paidOn.start}
+                    onChange={(e) => setPaidDay(e.target.value || null)}
+                  />
+                </label>
+                {paidOn.prevClosed
+                  ? <p className="text-xs" style={{ color: T.text }}>{cycleLabel(paidOn.prevKey, payday)} is closed. Reopen it first to start a cycle {paidOn.start === paidRange.max ? "today" : "on that day"}.</p>
                   : <>
-                      <p className="text-xs" style={{ color: T.text }}>Start a new cycle today, {fmtDate(paid.start)}? The cycle before then runs {cycleLabel(paid.prevKey, paidLog)}.</p>
+                      <p className="text-xs" style={{ color: T.text }}>Start a new cycle {paidOn.start === paidRange.max ? "today, " : "on "}{fmtDate(paidOn.start)}? The cycle before then runs {cycleLabel(paidOn.prevKey, paidLog)}.</p>
                       {oneOff && oneOffPatch && (
-                        <p className="text-[11px]" style={{ color: T.mute }}>Back to the {oneOff.usual}{ordinalSuffix(oneOff.usual)} next month: this cycle runs {cycleLabel(paid.key, oneOffPatch.paydayLog ?? [])}.</p>
+                        <p className="text-[11px]" style={{ color: T.mute }}>Back to the {oneOff.usual}{ordinalSuffix(oneOff.usual)} next month: this cycle runs {cycleLabel(paidOn.key, oneOffPatch.paydayLog ?? [])}.</p>
                       )}
-                      <p className="text-[11px]" style={{ color: T.mute }}>Keep the {todayDay}{ordinalSuffix(todayDay)}: this cycle runs {cycleLabel(paid.key, paidLog)}, and later paydays are the {todayDay}{ordinalSuffix(todayDay)}.</p>
+                      <p className="text-[11px]" style={{ color: T.mute }}>Keep the {pickedDay}{ordinalSuffix(pickedDay)}: this cycle runs {cycleLabel(paidOn.key, paidLog)}, and later paydays are the {pickedDay}{ordinalSuffix(pickedDay)}.</p>
+                      {moves.intoThis > 0 && (
+                        <p className="text-[11px]" style={{ color: T.mute }}>{moves.intoThis === 1 ? "1 entry already logged moves" : `${moves.intoThis} entries already logged move`} into this cycle.</p>
+                      )}
+                      {moves.intoBefore > 0 && (
+                        <p className="text-[11px]" style={{ color: T.mute }}>{moves.intoBefore === 1 ? "1 entry already logged moves" : `${moves.intoBefore} entries already logged move`} into the cycle before.</p>
+                      )}
                     </>}
                 <div className="flex flex-wrap gap-2">
                   {oneOff && oneOffPatch && (
@@ -319,7 +341,7 @@ export default function SetupScreen({
                       type="button"
                       className="rounded-lg px-3 py-1.5 text-xs font-medium"
                       style={{ background: T.brass, color: T.ink }}
-                      onClick={() => { update(oneOffPatch); setPaidOpen(false); setStartDayDraft(null); }}
+                      onClick={() => { update(oneOffPatch); closePaid(); }}
                     >
                       Start it, back to the {oneOff.usual}{ordinalSuffix(oneOff.usual)}
                     </button>
@@ -329,16 +351,16 @@ export default function SetupScreen({
                       type="button"
                       className="rounded-lg px-3 py-1.5 text-xs font-medium"
                       style={oneOffPatch ? { background: "transparent", border: `1px solid ${T.brass}`, color: T.brass } : { background: T.brass, color: T.ink }}
-                      onClick={() => { update(paidPatch); setPaidOpen(false); setStartDayDraft(null); }}
+                      onClick={() => { update(paidPatch); closePaid(); }}
                     >
-                      Start it, keep the {todayDay}{ordinalSuffix(todayDay)}
+                      Start it, keep the {pickedDay}{ordinalSuffix(pickedDay)}
                     </button>
                   )}
                   <button
                     type="button"
                     className="rounded-lg px-3 py-1.5 text-xs"
                     style={{ background: "transparent", border: `1px solid ${T.line}`, color: T.mute }}
-                    onClick={() => setPaidOpen(false)}
+                    onClick={() => { setPaidOpen(false); setPaidDay(null); }}
                   >
                     Cancel
                   </button>
