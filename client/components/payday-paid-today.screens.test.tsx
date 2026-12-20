@@ -30,8 +30,8 @@ describe("Setup: I got paid today", () => {
     const onChange = renderSetup(base());
     fireEvent.click(screen.getByRole("button", { name: "I got paid today" }));
     expect(screen.getByText(/Start a new cycle today/).textContent)
-      .toBe("Start a new cycle today, 24/01/2027? It runs 24 Jan – 23 Feb, and the cycle before runs 26 Dec – 23 Jan.");
-    fireEvent.click(screen.getByRole("button", { name: "Start it" }));
+      .toBe("Start a new cycle today, 24/01/2027? The cycle before then runs 26 Dec – 23 Jan.");
+    fireEvent.click(screen.getByRole("button", { name: "Start it, keep the 24th" }));
     const saved = onChange.mock.calls.at(-1)![0] as LocalFinancials;
     expect(saved.paydayLog).toEqual([...log26, { fromKey: asCycleKey("2027-01"), day: 24 }]);
     expect(saved.cycleStartDay).toBe(24);
@@ -66,6 +66,23 @@ describe("Setup: I got paid today", () => {
     renderSetup(base({ periodCloses: [close] }));
     fireEvent.click(screen.getByRole("button", { name: "I got paid today" }));
     expect(screen.getByText(/is closed/).textContent).toBe("26 Dec – 25 Jan is closed. Reopen it first to start a cycle today.");
-    expect(screen.queryByRole("button", { name: "Start it" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Start it/ })).toBeNull();
+  });
+
+  // Owner, 2026-12-20 ("Build, one-off first"; docs/plans/payday-gaps.md, fix 1).
+  it("paid early on 15 Dec: one-off comes first, says both results, and keeps the payday field at the 26th", () => {
+    at(new Date(2026, 11, 15, 12));
+    const onChange = renderSetup(base());
+    fireEvent.click(screen.getByRole("button", { name: "I got paid today" }));
+    expect(screen.getByText(/^Back to the 26th/).textContent)
+      .toBe("Back to the 26th next month: this cycle runs 15 Dec – 25 Jan.");
+    expect(screen.getByText(/^Keep the 15th/).textContent)
+      .toBe("Keep the 15th: this cycle runs 15 Dec – 14 Jan, and later paydays are the 15th.");
+    const starts = screen.getAllByRole("button").filter((b) => b.textContent!.startsWith("Start it"));
+    expect(starts.map((b) => b.textContent)).toEqual(["Start it, back to the 26th", "Start it, keep the 15th"]);
+    fireEvent.click(starts[0]);
+    const saved = onChange.mock.calls.at(-1)![0] as LocalFinancials;
+    expect(saved.paydayLog).toEqual([...log26, { fromKey: asCycleKey("2026-12"), day: 15 }, { fromKey: asCycleKey("2027-01"), day: 26 }]);
+    expect(saved.cycleStartDay).toBe(26);
   });
 });

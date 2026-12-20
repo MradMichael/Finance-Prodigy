@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { LocalFinancials } from "../../lib/localData";
-import { buildEfAdjustmentTx, roundMoney, cycleStartDayOf, settingsEdited, earlySalaryFor, notEarlyPatch, fmtDate, paydayOf, changePaydayPatch, pendingPayday, paydayThisCycle, paydayAtOnce, isoLocalDay, paidToday, paidTodayPatch } from "../../lib/localData";
+import { buildEfAdjustmentTx, roundMoney, cycleStartDayOf, settingsEdited, earlySalaryFor, notEarlyPatch, fmtDate, paydayOf, changePaydayPatch, pendingPayday, paydayThisCycle, paydayAtOnce, isoLocalDay, paidToday, paidTodayPatch, paidTodayOneOff } from "../../lib/localData";
 import type { computeDashboard } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF } from "./shared";
@@ -120,6 +120,10 @@ export default function SetupScreen({
   const paid = dayNow > 1 ? paidToday(financials) : null; // calendar months (payday 1) have no payday to move
   const paidPatch = paid && !paid.prevClosed ? paidTodayPatch(financials) : null;
   const paidLog = paidPatch?.paydayLog ?? [];
+  // Owner, 2026-12-20 ("Build, one-off first"): next month back to the usual payday comes first.
+  const oneOff = paid && !paid.prevClosed ? paidTodayOneOff(financials) : null;
+  const oneOffPatch = oneOff ? paidTodayPatch(financials, new Date(), { oneOff: true }) : null;
+  const todayDay = new Date().getDate();
 
   function commitEfBalance(raw: string) {
     const parsed = parseAmount(raw);
@@ -302,16 +306,32 @@ export default function SetupScreen({
               <div className="mt-3 rounded-xl px-3 py-3 space-y-2" style={{ background: T.ink, border: `1px solid ${T.brass}` }}>
                 {paid.prevClosed
                   ? <p className="text-xs" style={{ color: T.text }}>{cycleLabel(paid.prevKey, payday)} is closed. Reopen it first to start a cycle today.</p>
-                  : <p className="text-xs" style={{ color: T.text }}>Start a new cycle today, {fmtDate(paid.start)}? It runs {cycleLabel(paid.key, paidLog)}, and the cycle before runs {cycleLabel(paid.prevKey, paidLog)}.</p>}
-                <div className="flex gap-2">
-                  {paidPatch && (
+                  : <>
+                      <p className="text-xs" style={{ color: T.text }}>Start a new cycle today, {fmtDate(paid.start)}? The cycle before then runs {cycleLabel(paid.prevKey, paidLog)}.</p>
+                      {oneOff && oneOffPatch && (
+                        <p className="text-[11px]" style={{ color: T.mute }}>Back to the {oneOff.usual}{ordinalSuffix(oneOff.usual)} next month: this cycle runs {cycleLabel(paid.key, oneOffPatch.paydayLog ?? [])}.</p>
+                      )}
+                      <p className="text-[11px]" style={{ color: T.mute }}>Keep the {todayDay}{ordinalSuffix(todayDay)}: this cycle runs {cycleLabel(paid.key, paidLog)}, and later paydays are the {todayDay}{ordinalSuffix(todayDay)}.</p>
+                    </>}
+                <div className="flex flex-wrap gap-2">
+                  {oneOff && oneOffPatch && (
                     <button
                       type="button"
                       className="rounded-lg px-3 py-1.5 text-xs font-medium"
                       style={{ background: T.brass, color: T.ink }}
+                      onClick={() => { update(oneOffPatch); setPaidOpen(false); setStartDayDraft(null); }}
+                    >
+                      Start it, back to the {oneOff.usual}{ordinalSuffix(oneOff.usual)}
+                    </button>
+                  )}
+                  {paidPatch && (
+                    <button
+                      type="button"
+                      className="rounded-lg px-3 py-1.5 text-xs font-medium"
+                      style={oneOffPatch ? { background: "transparent", border: `1px solid ${T.brass}`, color: T.brass } : { background: T.brass, color: T.ink }}
                       onClick={() => { update(paidPatch); setPaidOpen(false); setStartDayDraft(null); }}
                     >
-                      Start it
+                      Start it, keep the {todayDay}{ordinalSuffix(todayDay)}
                     </button>
                   )}
                   <button
