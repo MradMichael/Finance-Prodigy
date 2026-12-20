@@ -2,7 +2,7 @@
 
 import type { CycleKey, CycleHistory, CalendarHistory, PaydayEntry, Payday } from "./period";
 import type { ClashRecord } from "./syncMerge";
-import {CYCLE_START_DAY, paydayFor, cycleKeyForISO, cycleLabel, cycleBounds, cycleKeyMinus, periodBefore, periodAfter, currentCycleKey, cycleCloseInstant } from "./period";
+import {CYCLE_START_DAY, paydayFor, cycleKeyForISO, cycleLabel, cycleBounds, cycleKeyMinus, periodBefore, periodAfter, currentCycleKey, cycleCloseInstant, paydayToday } from "./period";
 import { stableStringify, tieBreak } from "./canonical";
 import { type CalendarDay, asCalendarDay, storedDay, calendarDayOf, todayCalendarDay, dayStart, occurrenceDay, addDays } from "./calendarDay";
 export type { CycleKey, CalendarKey, CycleHistory, CalendarHistory, PaydayEntry, Payday } from "./period";
@@ -1638,14 +1638,46 @@ function paidTodayLog(log: PaydayEntry[], key: CycleKey, day: number): PaydayEnt
   return paydayFor(before, key) === day ? before : [...before, { fromKey: key, day }];
 }
 
-/** The save for "I got paid today", or null where `paidToday` offers none or the cycle before is closed. */
+/**
+ * Owner, 2026-12-20 ("Build, one-off first"; docs/plans/payday-gaps.md, fix 1): "I got paid today" as a one-off. Today
+ * starts a cycle as with paidToday, and next month goes back to the payday in force now: on 15 Dec with payday the
+ * 26th, this cycle runs 15 Dec to 25 Jan and the next from 26 Jan. Returns that day and this cycle's last day; null
+ * where paidToday offers nothing.
+ */
+export function paidTodayOneOff(
+  d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog" | "periodCloses">, now: Date = new Date(),
+): { usual: number; end: string } | null {
+  const here = paidToday(d, now);
+  if (!here) return null;
+  const log = oneOffLog(logOf(d), here.key, now);
+  const b = cycleBounds(here.key, log);
+  return { usual: paydayToday(logOf(d), now), end: isoLocalDay(new Date(b.end.getTime() - 1)) };
+}
+
+/** paidTodayLog, then next month back at the payday in force now. */
+function oneOffLog(log: PaydayEntry[], key: CycleKey, now: Date): PaydayEntry[] {
+  const base = paidTodayLog(log, key, now.getDate());
+  const next = cycleKeyMinus(key, -1);
+  const usual = paydayToday(log, now);
+  return paydayFor(base, next) === usual ? base : [...base, { fromKey: next, day: usual }];
+}
+
+/**
+ * The save for "I got paid today", or null where `paidToday` offers none or the cycle before is closed. With
+ * `oneOff`, next month goes back to the payday in force now and Setup's field keeps it (paidTodayOneOff).
+ */
 export function paidTodayPatch(
   d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog" | "settingsUpdatedAt" | "periodCloses">, now: Date = new Date(),
+  opts: { oneOff?: boolean } = {},
 ): Pick<LocalFinancials, "paydayLog" | "cycleStartDay" | "cycleStartDayChangedAt" | "settingsUpdatedAt"> | null {
   const here = paidToday(d, now);
   if (!here || here.prevClosed) return null;
   const at = now.toISOString();
   const day = now.getDate();
+  if (opts.oneOff) {
+    const log = logOf(d);
+    return { paydayLog: oneOffLog(log, here.key, now), cycleStartDay: paydayToday(log, now), cycleStartDayChangedAt: at, ...settingsEdited(d, ["payday"], at) };
+  }
   return { paydayLog: paidTodayLog(logOf(d), here.key, day), cycleStartDay: day, cycleStartDayChangedAt: at, ...settingsEdited(d, ["payday"], at) };
 }
 
