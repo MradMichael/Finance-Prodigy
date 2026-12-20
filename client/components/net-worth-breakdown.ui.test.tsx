@@ -52,3 +52,17 @@ it("tapping Liabilities shows the debts instead, and tapping again closes it", (
   fireEvent.click(screen.getByRole("button", { name: /Liabilities/ }));
   expect(screen.queryByRole("list", { name: /liabilities/i })).toBeNull();
 });
+
+it("each item is its own row, with a faint line above every row but the first, so each amount reads beside its name", () => {
+  show();
+  fireEvent.click(screen.getByRole("button", { name: /Assets/ }));
+  const rows = within(screen.getByRole("list", { name: /assets/i })).getAllByRole("listitem");
+  expect(rows).toHaveLength(2);
+  expect(within(rows[0]).getByText("Car")).toBeTruthy();
+  expect(within(rows[0]).getByText("$1,000")).toBeTruthy();
+  expect(within(rows[1]).getByText("Gold")).toBeTruthy();
+  expect(within(rows[1]).getByText("$1,000")).toBeTruthy();
+  expect(rows[0].style.borderTopStyle).toBe("");
+  expect(rows[1].style.borderTopStyle).toBe("solid");
+  expect(rows[1].style.borderTopWidth).toBe("1px");
+});
