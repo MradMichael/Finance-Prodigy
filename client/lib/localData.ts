@@ -1375,7 +1375,7 @@ export function recordDeletion(
 // v13 (TODO 171, A, PR 1, 2026-12-11): the payday log. v14 (TODO 171, A, PR 3, A2): the early salary (salaryArrivals).
 // v15 (Phase 9-N, phase 1, 2026-12-12): the currency list and the rates map (lib/currencyBook.ts).
 // v16 (plan D, 2026-12-12): the planned categories (plannedCategories, lib/plannedCategories.ts).
-export const CURRENT_SCHEMA_VERSION = 17;
+export const CURRENT_SCHEMA_VERSION = 18;
 
 // The reference rate a new account starts with, and the fallback used
 // anywhere financials.lbpRate is momentarily absent. Single source of
@@ -2108,6 +2108,9 @@ export const MIGRATIONS: { fromVersion: number; migrate: (d: LocalFinancials) =>
   // PR 2 follow-up: nothing to move. A copy from before has no day-0 payday entry; the version says this copy can hold
   // one, so an older device takes the newer copy rather than reading a skipped month as a period.
   { fromVersion: 16, migrate: (d) => ({ ...d, schemaVersion: 17 }) },
+  // docs/plans/payday-month-before.md: nothing to move. A payday entry can now start its cycles in the month before
+  // (`before`); entries without it mean the same as before. The version stops an older build from misreading one.
+  { fromVersion: 17, migrate: (d) => ({ ...d, schemaVersion: 18 }) },
 ];
 
 /** TODO 171, v12 -> v13: the payday log's first entry, from 1970-01 (before any data), with the payday as it is. A copy that has a log keeps it. */

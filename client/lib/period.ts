@@ -100,16 +100,46 @@ export function calendarKeyForISO(iso: string): CalendarKey {
  * `fromKey` on, so a change applies from a period on and moves no period before it. Before the log, one number sliced
  * every period, past and present, and changing it re-sliced them all (2.4.102).
  */
-export type PaydayEntry = { fromKey: CycleKey; day: number };
+export type PaydayEntry = {
+  fromKey: CycleKey;
+  day: number;
+  /**
+   * Owner, 2026-12-20 ("Plan storage change"; docs/plans/payday-month-before.md): the cycles this entry covers start on
+   * `day` of the month before their key, so a move to a later payday needs no long cycle. Absent: their own month.
+   */
+  before?: true;
+};
 /** The payday every period function takes: one day for all periods (as before), or the log. */
 export type Payday = number | readonly PaydayEntry[];
 
 /** The day in force for a period: the log's latest entry from that period or before. Before its first entry, 1. */
 export function paydayFor(payday: Payday, key: string): number {
   if (typeof payday === "number") return payday;
+  return entryFor(payday, key)?.day ?? 1;
+}
+
+/** The log's entry in force for a period: its latest entry from that period or before. */
+function entryFor(log: readonly PaydayEntry[], key: string): PaydayEntry | null {
   let best: PaydayEntry | null = null;
-  for (const e of payday) if (e.fromKey <= key && (!best || e.fromKey >= best.fromKey)) best = e;
-  return best ? best.day : 1;
+  for (const e of log) if (e.fromKey <= key && (!best || e.fromKey >= best.fromKey)) best = e;
+  return best;
+}
+
+/** The period keyed `key` starts in the month before (its entry has `before`). */
+function startsBefore(payday: Payday, key: string): boolean {
+  return typeof payday !== "number" && entryFor(payday, key)?.before === true;
+}
+
+/** Any entry starts its cycles in the month before: the plain paths below don't apply. */
+function anyBefore(payday: Payday): boolean {
+  return typeof payday !== "number" && payday.some((e) => e.before === true);
+}
+
+/** A period's first day: `day` of its own month, or of the month before when its entry has `before`. */
+function keyStart(payday: Payday, key: string): Date {
+  const [y, m] = key.split("-").map(Number);
+  const mi = m - 1 - (startsBefore(payday, key) ? 1 : 0);
+  return new Date(y, mi, effectiveStartDay(y, mi, paydayFor(payday, key)));
 }
 
 /** The payday in force now: for the word for a period ("month" or "cycle") and whether a payday is set. */
@@ -120,7 +150,7 @@ export function paydayToday(payday: Payday, now: Date = new Date()): number {
 /** One day for every period from 1970 on (a number, or a log of one entry from then): the old, fast path. */
 function oneDay(payday: Payday): number | null {
   if (typeof payday === "number") return payday;
-  return payday.length === 1 && payday[0].fromKey <= "1970-01" ? payday[0].day : null;
+  return payday.length === 1 && payday[0].fromKey <= "1970-01" && !payday[0].before ? payday[0].day : null;
 }
 
 const nextKey = (key: string): string => {
@@ -168,7 +198,8 @@ export function periodAfter(key: CycleKey, payday: Payday): CycleKey {
 function isCalendarMonth(key: string, payday: Payday): boolean {
   // PR 2 follow-up: a month that starts no period (day 0) is no calendar month, nor is the period before it.
   const next = nextKey(key);
-  return !skipped(payday, key) && !skipped(payday, next) && paydayFor(payday, key) <= 1 && paydayFor(payday, next) <= 1;
+  return !skipped(payday, key) && !skipped(payday, next) && paydayFor(payday, key) <= 1 && paydayFor(payday, next) <= 1
+    && !startsBefore(payday, key) && !startsBefore(payday, next);
 }
 
 /**
@@ -182,6 +213,13 @@ export function cycleKeyForDate(d: Date, payday: Payday): CycleKey {
   const y = d.getFullYear();
   const m = d.getMonth();
   const own = `${y}-${pad(m + 1)}`;
+  // docs/plans/payday-month-before.md: with `before` the next month's period can start in this one. The latest period
+  // that starts on or before the date holds it.
+  if (anyBefore(payday)) {
+    let k = nextKey(own);
+    for (let i = 0; i < 4; i++, k = prevKey(k)) if (!skipped(payday, k) && keyStart(payday, k) <= d) return k as CycleKey;
+    return prevPeriodKey(own, payday) as CycleKey;
+  }
   // TODO 171: the day in force for the period keyed by the date's own month. A date before that period's start belongs
   // to the period before, which ends exactly where this one starts (cycleBounds), whatever day it began on.
   const startDay = oneDay(payday) ?? paydayFor(payday, own);
@@ -221,6 +259,10 @@ function parseISODateLocal(iso: string): Date {
 
 /** First and last instants of a cycle, as local dates. `end` is exclusive. */
 export function cycleBounds(key: CycleKey, payday: Payday): { start: Date; end: Date } {
+  if (anyBefore(payday)) {
+    const end = keyStart(payday, nextPeriodKey(key, payday));
+    return { start: skipped(payday, key) ? end : keyStart(payday, key), end };
+  }
   const [y, m] = key.split("-").map(Number);
   const mi = m - 1;
   // TODO 171: each end is the next period's start, under the day in force for it, so periods never overlap or gap.
