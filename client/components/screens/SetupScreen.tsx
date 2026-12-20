@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { LocalFinancials } from "../../lib/localData";
-import { buildEfAdjustmentTx, roundMoney, cycleStartDayOf, settingsEdited, earlySalaryFor, notEarlyPatch, fmtDate, paydayOf, changePaydayPatch, pendingPayday, paydayThisCycle, paydayAtOnce, isoLocalDay, paidToday, paidTodayPatch, paidTodayOneOff, paidDayRange, paidDayMoves } from "../../lib/localData";
+import { buildEfAdjustmentTx, roundMoney, cycleStartDayOf, settingsEdited, earlySalaryFor, notEarlyPatch, fmtDate, paydayOf, changePaydayPatch, pendingPayday, paydayThisCycle, paydayAtOnce, isoLocalDay, paidToday, paidTodayPatch, paidTodayOneOff, paidDayRange, paidDayMoves, earlySalaryRange, earlySalaryPatch } from "../../lib/localData";
 import type { computeDashboard } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF } from "./shared";
@@ -130,6 +130,11 @@ export default function SetupScreen({
   const pickedDay = paidOn ? Number(paidOn.start.slice(8, 10)) : 0;
   const moves = paidOn && !paidOn.prevClosed ? paidDayMoves(financials, new Date(), paidOn.start) : { intoThis: 0, intoBefore: 0 };
   const closePaid = () => { setPaidOpen(false); setPaidDay(null); setStartDayDraft(null); };
+  // Owner, 2026-12-20 ("Fix 4, then storage"): "My salary came early" here too, while the next payday is 1 to 14 days away.
+  const earlyRange = dayNow > 1 ? earlySalaryRange(financials) : null;
+  const earlySaved = earlyRange != null && (financials.salaryArrivals ?? []).some((a) => a.key === earlyRange.key);
+  const [earlyOpen, setEarlyOpen] = useState(false);
+  const [earlyDay, setEarlyDay] = useState<string | null>(null);
 
   function commitEfBalance(raw: string) {
     const parsed = parseAmount(raw);
@@ -299,14 +304,70 @@ export default function SetupScreen({
               <p className="text-[11px] mt-1 px-1" style={{ color: T.mute }}>Your cycle already starts today.</p>
             )}
             {paid != null && !paidOpen && (
-              <button
-                type="button"
-                className="mt-2 rounded-lg px-3 py-1.5 text-xs font-medium"
-                style={{ background: "transparent", border: `1px solid ${T.brass}`, color: T.brass }}
-                onClick={() => setPaidOpen(true)}
-              >
-                I got paid today
-              </button>
+              <div className="mt-2">
+                <button
+                  type="button"
+                  className="rounded-lg px-3 py-1.5 text-xs font-medium"
+                  style={{ background: "transparent", border: `1px solid ${T.brass}`, color: T.brass }}
+                  onClick={() => setPaidOpen(true)}
+                >
+                  I got paid today
+                </button>
+                <p className="text-[11px] mt-1 px-1" style={{ color: T.mute }}>Your new cycle starts that day.</p>
+              </div>
+            )}
+            {earlyRange != null && !earlySaved && !earlyOpen && (financials.salaryIntoBalanceId
+              ? (
+                <div className="mt-2">
+                  <button
+                    type="button"
+                    className="rounded-lg px-3 py-1.5 text-xs font-medium"
+                    style={{ background: "transparent", border: `1px solid ${T.brass}`, color: T.brass }}
+                    onClick={() => setEarlyOpen(true)}
+                  >
+                    My salary came early
+                  </button>
+                  <p className="text-[11px] mt-1 px-1" style={{ color: T.mute }}>Your cycle stays as it is; the money shows from that day.</p>
+                </div>
+              )
+              : <p className="text-[11px] mt-2 px-1" style={{ color: T.mute }}>Set &quot;Salary paid into&quot; above to log a salary that came early.</p>
+            )}
+            {earlyRange != null && !earlySaved && earlyOpen && financials.salaryIntoBalanceId && (
+              <div className="mt-3 rounded-xl px-3 py-3 space-y-2" style={{ background: T.ink, border: `1px solid ${T.brass}` }}>
+                <label className="flex items-center gap-2 text-[11px]" style={{ color: T.mute }}>
+                  Came on
+                  <input
+                    type="date"
+                    className="rounded-lg px-2 py-1 text-xs tabular-nums"
+                    style={{ background: T.panel, border: `1px solid ${T.line}`, color: T.text, outline: "none" }}
+                    min={earlyRange.min} max={earlyRange.max} value={earlyDay ?? earlyRange.max}
+                    onChange={(e) => setEarlyDay(e.target.value || null)}
+                  />
+                </label>
+                <p className="text-[11px]" style={{ color: T.mute }}>It counts as income from payday, {fmtDate(earlyRange.payday)}.</p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    className="rounded-lg px-3 py-1.5 text-xs font-medium"
+                    style={{ background: T.brass, color: T.ink }}
+                    onClick={() => {
+                      const patch = earlySalaryPatch(financials, earlyDay ?? earlyRange.max);
+                      if (patch) update(patch);
+                      setEarlyOpen(false); setEarlyDay(null);
+                    }}
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    className="rounded-lg px-3 py-1.5 text-xs"
+                    style={{ background: "transparent", border: `1px solid ${T.line}`, color: T.mute }}
+                    onClick={() => { setEarlyOpen(false); setEarlyDay(null); }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
             )}
             {paidOn != null && paidOpen && (
               <div className="mt-3 rounded-xl px-3 py-3 space-y-2" style={{ background: T.ink, border: `1px solid ${T.brass}` }}>

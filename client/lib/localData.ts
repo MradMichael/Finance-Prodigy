@@ -1485,6 +1485,21 @@ export function earlySalaryPatch(d: LocalFinancials, day: string, at: string = n
   return { salaryArrivals: [...others, { key, day }], ...settingsEdited(d, ["earlySalary"], at) };
 }
 
+/**
+ * Owner, 2026-12-20 ("Fix 4, then storage"; docs/plans/payday-gaps.md, fix 4): the days Setup's "My salary came early"
+ * offers: from SALARY_EARLY_MAX_DAYS days before the next payday to today, while that payday is 1 to
+ * SALARY_EARLY_MAX_DAYS days away; null otherwise. The same window as earlySalaryPatch.
+ */
+export function earlySalaryRange(
+  d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog">, now: Date = new Date(),
+): { key: CycleKey; payday: string; min: string; max: string } | null {
+  const today = isoLocalDay(now);
+  const { key, payday } = comingPeriod(d, today);
+  const min = shiftLocalDay(payday, -SALARY_EARLY_MAX_DAYS);
+  if (today >= payday || today < min) return null;
+  return { key, payday, min, max: today };
+}
+
 /** A2: "Not early": the period `key`'s early salary taken off, stamped as its own setting (earlySalary). */
 export function notEarlyPatch(d: LocalFinancials, key: CycleKey, at: string = new Date().toISOString()): Pick<LocalFinancials, "salaryArrivals" | "settingsUpdatedAt"> {
   return { salaryArrivals: (d.salaryArrivals ?? []).filter((a) => a.key !== key), ...settingsEdited(d, ["earlySalary"], at) };
