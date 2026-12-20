@@ -89,8 +89,8 @@ the difference is plain:
 
 ## Choices for the owner
 
-1. Fix 1's default button: one-off ("back to the 26th next month") or keep the new day. I suggest one-off first,
-   since an early or late salary is usually a one-off, but it reverses his 17 Dec default.
+1. Fix 1's default button: one-off ("back to the 26th next month") or keep the new day. Owner's pick, 20 Dec 2026:
+   "Build, one-off first".
 2. Fix 3 shortens the cycle before (1 Nov – 25 Nov) and moves its last entries into this cycle, as From this cycle
    already does for the 27th to 26th. Offer it, or keep the 56-day cycle.
 3. All wording above.
