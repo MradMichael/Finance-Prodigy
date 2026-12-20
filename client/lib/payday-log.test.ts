@@ -53,7 +53,7 @@ describe("the migration (schema 12 to 13)", () => {
   it("writes one entry, applying from the start of the data, with the payday as it is", () => {
     const after = migrateFinancials(history());
     expect(after.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
-    expect(CURRENT_SCHEMA_VERSION).toBe(17); // A2 took 14 after this migration; it moves nothing; the currency list's v15 (9-N phase 1); plan D's v16 (the planned categories); the skipped month's v17 (PR 2 follow-up)
+    expect(CURRENT_SCHEMA_VERSION).toBe(18); // A2 took 14 after this migration; it moves nothing; the currency list's v15 (9-N phase 1); plan D's v16 (the planned categories); the skipped month's v17 (PR 2 follow-up); the month-before payday's v18
     expect(after.paydayLog).toEqual([{ fromKey: PAYDAY_LOG_FROM_START, day: 27 }]);
     expect(PAYDAY_LOG_FROM_START).toBe("1970-01");
   });
@@ -66,7 +66,7 @@ describe("the migration (schema 12 to 13)", () => {
     const { paydayLog, schemaVersion, currencies: _c, rates: _r, ...rest } = migrateFinancials(before) as LocalFinancials & { paydayLog?: unknown }; // 9-N phase 1's v15 adds only these two
     const { schemaVersion: _v, currencies: _bc, rates: _br, ...restBefore } = before as LocalFinancials;
     expect(paydayLog).toBeDefined();
-    expect(schemaVersion).toBe(17); // through v13, then A2's v14 (nothing moved); the currency list's v15 (9-N phase 1); plan D's v16 (the planned categories); the skipped month's v17 (PR 2 follow-up)
+    expect(schemaVersion).toBe(18); // through v13, then A2's v14 (nothing moved); the currency list's v15 (9-N phase 1); plan D's v16 (the planned categories); the skipped month's v17 (PR 2 follow-up); the month-before payday's v18
     expect(rest).toEqual(restBefore);
   });
 });

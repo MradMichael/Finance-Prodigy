@@ -79,9 +79,9 @@ describe("at every open (loadData)", () => {
 });
 
 describe("the schema version (the owner's checklist)", () => {
-  it("is 17 (the payday log 13, the early salary 14, TODO 171; the currency list 15, 9-N phase 1)", () => expect(CURRENT_SCHEMA_VERSION).toBe(17)); // 9-N phase 1 took v15 (the currency list); plan D's v16 (the planned categories); the skipped month's v17 (PR 2 follow-up)
+  it("is 18 (the payday log 13, the early salary 14, TODO 171; the currency list 15, 9-N phase 1)", () => expect(CURRENT_SCHEMA_VERSION).toBe(18)); // 9-N phase 1 took v15 (the currency list); plan D's v16 (the planned categories); the skipped month's v17 (PR 2 follow-up); the month-before payday's v18
   it("a v11 copy becomes the current version with nothing else changed (v12; v13 adds only the payday log, TODO 171; v14 moves nothing, A2)", () => {
     const v11 = JSON.parse(JSON.stringify({ ...copy(), schemaVersion: 11 }));
-    expect(migrateFinancials(v11)).toEqual({ ...withCurrencyBook(v11), schemaVersion: 17, paydayLog: [{ fromKey: "1970-01", day: v11.cycleStartDay ?? 1 }] }); // v15 (9-N phase 1) only adds the currency list and rates; plan D's v16 (the planned categories); v17 only raises the version
+    expect(migrateFinancials(v11)).toEqual({ ...withCurrencyBook(v11), schemaVersion: 18, paydayLog: [{ fromKey: "1970-01", day: v11.cycleStartDay ?? 1 }] }); // v15 (9-N phase 1) only adds the currency list and rates; plan D's v16 (the planned categories); v17 only raises the version
   });
 });

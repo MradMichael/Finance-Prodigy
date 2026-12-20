@@ -86,19 +86,19 @@ describe("kept in the copy", () => {
 });
 
 describe("the schema version (the owner's rule, 2026-12-04)", () => {
-  it("is 17 (E3 took 11; the clearing at every open 12; the payday log 13; the early salary 14; the currency list 15, the planned categories 16)", () => expect(CURRENT_SCHEMA_VERSION).toBe(17)); // 9-N phase 1 took v15 (the currency list); plan D's v16 (the planned categories); the skipped month's v17 (PR 2 follow-up)
+  it("is 18 (E3 took 11; the clearing at every open 12; the payday log 13; the early salary 14; the currency list 15, the planned categories 16)", () => expect(CURRENT_SCHEMA_VERSION).toBe(18)); // 9-N phase 1 took v15 (the currency list); plan D's v16 (the planned categories); the skipped month's v17 (PR 2 follow-up); the month-before payday's v18
 
   it("a v10 copy becomes the current version with nothing else changed (its records keep no figures, and read in the plain form)", () => {
     const record: ClashRecord = { kind: "asset", name: "Car", later: true, key: "a1", at: "2026-12-01T10:00:00.000Z", id: "r1" };
     const v10 = { ...base, schemaVersion: 10, clashRecords: [record] } as LocalFinancials;
     const out = migrateFinancials(JSON.parse(JSON.stringify(v10)));
     // TODO 171 (v13): the payday log's one entry, from 1970-01 with the payday as it is, is the only other change.
-    expect(out).toEqual({ ...withCurrencyBook(JSON.parse(JSON.stringify(v10))), schemaVersion: 17, paydayLog: [{ fromKey: "1970-01", day: v10.cycleStartDay ?? 1 }] }); // v14 (A2) moves nothing; v15 (9-N phase 1) only adds the currency list and rates; plan D's v16 (the planned categories); v17 only raises the version
+    expect(out).toEqual({ ...withCurrencyBook(JSON.parse(JSON.stringify(v10))), schemaVersion: 18, paydayLog: [{ fromKey: "1970-01", day: v10.cycleStartDay ?? 1 }] }); // v14 (A2) moves nothing; v15 (9-N phase 1) only adds the currency list and rates; plan D's v16 (the planned categories); v17 only raises the version
     expect(out.clashRecords!.map(clashSentence)).toEqual(['Both devices changed the asset "Car". Kept the later change.']);
   });
 
-  it("a v17 copy isn't from newer code; a v18 one is", () => {
-    expect(isFromNewerVersion({ ...base, schemaVersion: 17 })).toBe(false);
-    expect(isFromNewerVersion({ ...base, schemaVersion: 18 })).toBe(true);
+  it("a v18 copy isn't from newer code; a v19 one is", () => {
+    expect(isFromNewerVersion({ ...base, schemaVersion: 18 })).toBe(false);
+    expect(isFromNewerVersion({ ...base, schemaVersion: 19 })).toBe(true);
   });
 });
