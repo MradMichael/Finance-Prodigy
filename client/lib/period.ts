@@ -126,7 +126,7 @@ function entryFor(log: readonly PaydayEntry[], key: string): PaydayEntry | null 
 }
 
 /** The period keyed `key` starts in the month before (its entry has `before`). */
-function startsBefore(payday: Payday, key: string): boolean {
+export function startsBefore(payday: Payday, key: string): boolean {
   return typeof payday !== "number" && entryFor(payday, key)?.before === true;
 }
 

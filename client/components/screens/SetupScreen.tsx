@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { LocalFinancials } from "../../lib/localData";
-import { buildEfAdjustmentTx, roundMoney, cycleStartDayOf, settingsEdited, earlySalaryFor, notEarlyPatch, fmtDate, paydayOf, changePaydayPatch, pendingPayday, paydayThisCycle, paydayAtOnce, isoLocalDay, paidToday, paidTodayPatch, paidTodayOneOff, paidDayRange, paidDayMoves, earlySalaryRange, earlySalaryPatch } from "../../lib/localData";
+import { buildEfAdjustmentTx, roundMoney, cycleStartDayOf, settingsEdited, earlySalaryFor, notEarlyPatch, fmtDate, paydayOf, changePaydayPatch, pendingPayday, paydayThisCycle, paydayAtOnce, isoLocalDay, paidToday, paidTodayPatch, paidTodayOneOff, paidDayRange, paidDayMoves, paydayMoves, earlySalaryRange, earlySalaryPatch } from "../../lib/localData";
 import type { computeDashboard } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF } from "./shared";
@@ -113,8 +113,10 @@ export default function SetupScreen({
   // Owner, 2026-12-19: with nothing logged before this period, a payday still ahead this month applies at once.
   const atOnce = pendingStartDay != null ? paydayAtOnce(financials, pendingStartDay) : null;
   // Owner, 2026-12-14: the new day can also start the cycle you're in (paydayThisCycle), unless the cycle before is closed.
-  const here = pendingStartDay != null ? paydayThisCycle(financials, pendingStartDay) : null;
+  // A payday applied at once has no "From this cycle" (PR B: the month-before entry could otherwise offer one).
+  const here = pendingStartDay != null && !atOnce ? paydayThisCycle(financials, pendingStartDay) : null;
   const hereLog = here && !here.prevClosed ? changePaydayPatch(financials, pendingStartDay!, new Date(), { thisCycle: true }).paydayLog ?? [] : [];
+  const hereMoves = here && !here.prevClosed ? paydayMoves(financials, hereLog, currentCycleKey(new Date(), payday), here.prevKey) : null;
   // Owner, 2026-12-17: "I got paid today" makes today this month's payday; the confirm shows the dates first.
   const [paidOpen, setPaidOpen] = useState(false);
   const paid = dayNow > 1 ? paidToday(financials) : null; // calendar months (payday 1) have no payday to move
@@ -448,6 +450,12 @@ export default function SetupScreen({
                   : <p className="text-[11px]" style={{ color: T.mute }}>
                       Or start this {nounNow} on {fmtDate(here.start)}: it then runs {cycleLabel(currentCycleKey(new Date(), payday), hereLog)}, and the {nounNow} before runs {cycleLabel(here.prevKey, hereLog)}.
                     </p>)}
+                {hereMoves && hereMoves.intoThis > 0 && (
+                  <p className="text-[11px]" style={{ color: T.mute }}>{hereMoves.intoThis === 1 ? "1 entry already logged moves" : `${hereMoves.intoThis} entries already logged move`} into this {nounNow}.</p>
+                )}
+                {hereMoves && hereMoves.intoBefore > 0 && (
+                  <p className="text-[11px]" style={{ color: T.mute }}>{hereMoves.intoBefore === 1 ? "1 entry already logged moves" : `${hereMoves.intoBefore} entries already logged move`} into the {nounNow} before.</p>
+                )}
                 <div className="flex gap-2">
                   <button
                     type="button"
