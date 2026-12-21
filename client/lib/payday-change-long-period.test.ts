@@ -154,11 +154,11 @@ describe("the early salary in the long period", () => {
 });
 
 describe("schema 17: the day-0 entry is new in a stored setting", () => {
-  it("is 18 (the month-before payday took 18 after it)", () => expect(CURRENT_SCHEMA_VERSION).toBe(18));
+  it("is 18 (the month-before payday took 18 after it)", () => expect(CURRENT_SCHEMA_VERSION).toBe(19));
   it("a schema-16 copy moves nothing and is stamped the current version", () => {
     const old = { ...data(), schemaVersion: 16 } as LocalFinancials;
     const out = migrateFinancials(old);
-    expect(out.schemaVersion).toBe(18);
+    expect(out.schemaVersion).toBe(19);
     expect(out.paydayLog).toEqual(log27);
   });
 });

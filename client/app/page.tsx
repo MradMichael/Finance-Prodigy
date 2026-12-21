@@ -13,7 +13,7 @@ import { usePhoneReminders } from "../components/usePhoneReminders";
 // R3 (owner, session 33): every screen but the Overview loads on first use (screens.lazy.tsx).
 import {
   InputPanel, TransactionsScreen, CategoriesScreen, GoalsScreen, DebtsScreen, BudgetScreen, SetupScreen, RecurringScreen,
-  ProjectionsScreen, JourneyScreen, CurrencyScreen, TripsScreen, BalanceCheckScreen, WishlistScreen, StatisticsScreen, MonthlyReportScreen, DailySpendScreen, preloadScreens,
+  ProjectionsScreen, JourneyScreen, CurrencyScreen, TripsScreen, BalanceCheckScreen, WishlistScreen, StatisticsScreen, MonthlyReportScreen, DailySpendScreen, LentScreen, preloadScreens,
 } from "./screens.lazy";
 import Sidebar from "../components/shell/Sidebar";
 import BottomNav from "../components/shell/BottomNav";
@@ -1209,6 +1209,7 @@ export default function Home() {
           {screen === "statistics"   && <StatisticsScreen financials={financials} dashData={dashboardData} />}
           {screen === "report"       && <MonthlyReportScreen financials={financials} />}
           {screen === "daily"        && <DailySpendScreen financials={financials} onChange={handleChange} />}
+          {screen === "lent"         && <LentScreen financials={financials} onChange={handleChange} />}
         </div>
 
       </div>

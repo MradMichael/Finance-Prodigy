@@ -7,6 +7,7 @@ import { stableStringify, tieBreak } from "./canonical";
 import { type CalendarDay, asCalendarDay, storedDay, calendarDayOf, todayCalendarDay, dayStart, occurrenceDay, addDays } from "./calendarDay";
 export type { CycleKey, CalendarKey, CycleHistory, CalendarHistory, PaydayEntry, Payday } from "./period";
 import type { StoredTrip } from "./trips";
+import type { StoredLent } from "./lent";
 import { parseAmount, orZero, isMissing } from "./amount";
 import { defaultCurrencies, withCurrencyBook, currencyMeta, isIsoCode, rateBoundsFor, CURRENCY_FROM_START, type CurrencyEntry, type RateBook } from "./currencyBook";
 import { debtBalanceMissing, goalMissing, goalSavedMissing } from "./missing";
@@ -1192,6 +1193,8 @@ export interface LocalFinancials {
   // Foreign cash, model 2 (merged in session 19, 15d791f): the sheets' entries that aren't ledger
   // rows (lib/foreignCash.ts), merged like trips.
   foreignEntries?: StoredForeignEntry[];
+  // Money you lent (docs/plans/money-lent.md; schema 19): who owes you (lib/lent.ts), merged like trips.
+  moneyLent?: StoredLent[];
   /**
    * Phase 9-N, phase 1 (schema 15): every currency the account uses, USD and LBP as ledger currencies and each foreign
    * cash code as a cash currency (lib/currencyBook.ts). Nothing reads it yet.
@@ -1240,6 +1243,7 @@ export interface DeletedKeys {
   cards?: Tombstone[];
   trips?: Tombstone[];
   foreignEntries?: Tombstone[];
+  moneyLent?: Tombstone[];
 }
 
 /** The settings the fingerprint rule merges (plan H 5b), each as one key: the budget split is its rule and custom figures together. */
@@ -1287,7 +1291,7 @@ export function saveCard(
 /** Every collection the deletion registry covers, for code that walks them all. */
 export const DELETED_COLLECTIONS = [
   "wishlist", "customCategories", "categoryRules", "trackedBalances",
-  "transactions", "periodCloses", "goals", "debts", "recurring", "assets", "cards", "trips", "foreignEntries",
+  "transactions", "periodCloses", "goals", "debts", "recurring", "assets", "cards", "trips", "foreignEntries", "moneyLent",
 ] as const satisfies readonly (keyof DeletedKeys)[];
 
 /** A period close's identity: its cycle and the instant it was made. */
@@ -1311,6 +1315,7 @@ export function itemKeysByCollection(d: LocalFinancials): Record<(typeof DELETED
     cards: (d.cards ?? []).map((c) => c.id),
     trips: (d.trips ?? []).map((t) => t.id),
     foreignEntries: (d.foreignEntries ?? []).map((e) => e.id),
+    moneyLent: (d.moneyLent ?? []).map((l) => l.id),
   };
 }
 
@@ -1375,7 +1380,8 @@ export function recordDeletion(
 // v13 (TODO 171, A, PR 1, 2026-12-11): the payday log. v14 (TODO 171, A, PR 3, A2): the early salary (salaryArrivals).
 // v15 (Phase 9-N, phase 1, 2026-12-12): the currency list and the rates map (lib/currencyBook.ts).
 // v16 (plan D, 2026-12-12): the planned categories (plannedCategories, lib/plannedCategories.ts).
-export const CURRENT_SCHEMA_VERSION = 18;
+// v19 (docs/plans/money-lent.md, 2026-12-21): money you lent (moneyLent, lib/lent.ts).
+export const CURRENT_SCHEMA_VERSION = 19;
 
 // The reference rate a new account starts with, and the fallback used
 // anywhere financials.lbpRate is momentarily absent. Single source of
@@ -2179,6 +2185,9 @@ export const MIGRATIONS: { fromVersion: number; migrate: (d: LocalFinancials) =>
   // docs/plans/payday-month-before.md: nothing to move. A payday entry can now start its cycles in the month before
   // (`before`); entries without it mean the same as before. The version stops an older build from misreading one.
   { fromVersion: 17, migrate: (d) => ({ ...d, schemaVersion: 18 }) },
+  // docs/plans/money-lent.md: nothing to move. A copy can now hold money you lent (`moneyLent`); the version stops an
+  // older build from pushing a copy without it over one that has it.
+  { fromVersion: 18, migrate: (d) => ({ ...d, schemaVersion: 19 }) },
 ];
 
 /** TODO 171, v12 -> v13: the payday log's first entry, from 1970-01 (before any data), with the payday as it is. A copy that has a log keeps it. */
@@ -2350,7 +2359,8 @@ export function isEmptyFinancials(data: LocalFinancials): boolean {
     && (data.categoryRules ?? []).length === 0
     && (data.periodCloses ?? []).length === 0
     && (data.trips ?? []).length === 0 // travel slice 2: a trip is entered by hand too
-    && (data.foreignEntries ?? []).length === 0; // model 2: so is a sheet entry
+    && (data.foreignEntries ?? []).length === 0 // model 2: so is a sheet entry
+    && (data.moneyLent ?? []).length === 0; // money you lent: entered by hand too
 }
 
 /**
