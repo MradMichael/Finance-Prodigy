@@ -44,7 +44,7 @@ describe("Transfer between your own accounts", () => {
     fireEvent.click(go());
     const legs = latest.transactions.filter((t) => t.bucket === "TRANSFER");
     expect(legs).toHaveLength(2);
-    expect(legs.map((t) => t.amount).sort((a, b) => a - b)).toEqual([-300, 300]);
+    expect(legs.map((t) => t.amount ?? 0).sort((a, b) => a - b)).toEqual([-300, 300]);
     for (const t of legs) {
       expect(t.currency).toBe("EUR");
       expect(t.lbpRateAtEntry).toBeUndefined();
