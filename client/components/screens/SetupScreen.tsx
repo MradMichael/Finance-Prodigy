@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { LocalFinancials } from "../../lib/localData";
-import { buildEfAdjustmentTx, roundMoney, cycleStartDayOf, settingsEdited, earlySalaryFor, notEarlyPatch, fmtDate, paydayOf, changePaydayPatch, pendingPayday, paydayThisCycle, paydayAtOnce, isoLocalDay, paidToday, paidTodayPatch, paidTodayOneOff, paidDayRange, paidDayMoves, paydayMoves, earlySalaryRange, earlySalaryPatch } from "../../lib/localData";
+import { buildEfAdjustmentTx, roundMoney, cycleStartDayOf, settingsEdited, earlySalaryFor, notEarlyPatch, fmtDate, paydayOf, changePaydayPatch, pendingPayday, paydayThisCycle, paydayAtOnce, isoLocalDay, paidToday, paidTodayPatch, paidTodayOneOff, paidDayRange, paidDayMoves, paydayMoves, lastCycleRange, lastCycleLog, lastCyclePatch, earlySalaryRange, earlySalaryPatch } from "../../lib/localData";
 import type { computeDashboard } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF } from "./shared";
@@ -136,6 +136,12 @@ export default function SetupScreen({
   const earlyRange = dayNow > 1 ? earlySalaryRange(financials) : null;
   const earlySaved = earlyRange != null && (financials.salaryArrivals ?? []).some((a) => a.key === earlyRange.key);
   const [earlyOpen, setEarlyOpen] = useState(false);
+  // Owner, 2026-12-21 (docs/plans/payday-last-cycle.md): the day the last cycle started, up to 14 days either way.
+  const lastRange = dayNow > 1 ? lastCycleRange(financials) : null; // calendar months (payday 1) have no payday to move
+  const [lastOpen, setLastOpen] = useState(false);
+  const [lastDay, setLastDay] = useState<string | null>(null);
+  const lastLog = lastRange && lastDay ? lastCycleLog(financials, lastDay) : null;
+  const lastMoves = lastRange && lastLog ? paydayMoves(financials, lastLog, lastRange.key, lastRange.prevKey) : null;
   const [earlyDay, setEarlyDay] = useState<string | null>(null);
 
   function commitEfBalance(raw: string) {
@@ -424,6 +430,70 @@ export default function SetupScreen({
                     className="rounded-lg px-3 py-1.5 text-xs"
                     style={{ background: "transparent", border: `1px solid ${T.line}`, color: T.mute }}
                     onClick={() => { setPaidOpen(false); setPaidDay(null); }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+            {/* Wording drafted for the owner's word. */}
+            {lastRange != null && pendingStartDay == null && !lastOpen && (
+              <div className="mt-2">
+                <button
+                  type="button"
+                  className="text-[11px] underline px-1"
+                  style={{ color: T.mute }}
+                  onClick={() => setLastOpen(true)}
+                >
+                  Change when your last cycle started
+                </button>
+              </div>
+            )}
+            {lastRange != null && pendingStartDay == null && lastOpen && (
+              <div className="mt-3 rounded-xl px-3 py-3 space-y-2" style={{ background: T.ink, border: `1px solid ${T.brass}` }}>
+                {lastRange.closedKey
+                  ? <p className="text-[11px]" style={{ color: T.mute }}>{cycleLabel(lastRange.closedKey, payday)} is closed. Reopen it first to change when your last cycle started.</p>
+                  : <>
+                      <label className="flex items-center gap-2 text-[11px]" style={{ color: T.mute }}>
+                        Your last cycle started on
+                        <input
+                          type="date"
+                          className="rounded-lg px-2 py-1 text-xs tabular-nums"
+                          style={{ background: T.panel, border: `1px solid ${T.line}`, color: T.text, outline: "none" }}
+                          min={lastRange.min} max={lastRange.max} value={lastDay ?? lastRange.start}
+                          onChange={(e) => setLastDay(e.target.value || null)}
+                        />
+                      </label>
+                      {lastLog && (
+                        <p className="text-[11px]" style={{ color: T.mute }}>It then runs {cycleLabel(lastRange.key, lastLog)}, and the cycle before runs {cycleLabel(lastRange.prevKey, lastLog)}.</p>
+                      )}
+                      {lastMoves && lastMoves.intoThis > 0 && (
+                        <p className="text-[11px]" style={{ color: T.mute }}>{lastMoves.intoThis === 1 ? "1 entry already logged moves" : `${lastMoves.intoThis} entries already logged move`} into it.</p>
+                      )}
+                      {lastMoves && lastMoves.intoBefore > 0 && (
+                        <p className="text-[11px]" style={{ color: T.mute }}>{lastMoves.intoBefore === 1 ? "1 entry already logged moves" : `${lastMoves.intoBefore} entries already logged move`} into the cycle before.</p>
+                      )}
+                    </>}
+                <div className="flex gap-2">
+                  {lastLog && (
+                    <button
+                      type="button"
+                      className="rounded-lg px-3 py-1.5 text-xs font-medium"
+                      style={{ background: T.brass, color: T.ink }}
+                      onClick={() => {
+                        const patch = lastDay ? lastCyclePatch(financials, lastDay) : null;
+                        if (patch) update(patch);
+                        setLastOpen(false); setLastDay(null);
+                      }}
+                    >
+                      Save
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="rounded-lg px-3 py-1.5 text-xs"
+                    style={{ background: "transparent", border: `1px solid ${T.line}`, color: T.mute }}
+                    onClick={() => { setLastOpen(false); setLastDay(null); }}
                   >
                     Cancel
                   </button>
