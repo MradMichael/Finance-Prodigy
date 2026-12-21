@@ -1,6 +1,6 @@
 # Currencies, phase 7: finish what 9-N promised
 
-**Status (2026-12-21):** plan only, waiting for the owner's yes. Nothing built.
+**Status (2026-12-21):** the owner said "Build everything till the end" (21 Dec). 7a is built on `s106/currencies-7a-transfers-wishlist`; not merged.
 
 **Asked:** on 2026-12-21 the owner asked to "work on all" of the open ESSA items, including planning ESSA beyond USD and LBP.
 
@@ -30,10 +30,11 @@ No schema change, no server change, no new synced field. A USD/LBP account sees 
 
 ### 7a. Transfers and wishlist in any of your currencies
 
-- **Transfers:** the toggle offers `ledgerCodes(financials)`. Both legs keep the one currency, as today. The amount limit uses `moneyMaxFor(code, lbpRate, rates)`. The mistyped-entry question is asked for a currency of 1,000 or more per dollar, as the entry form does (LBP keeps L£500).
+- **Transfers:** the toggle offers `ledgerCodes(financials)`. Both legs keep the one currency, as today. The amount limit uses `moneyMaxFor(code, lbpRate, rates)`. Transfers have never asked the mistyped-entry question, not even for LBP, so they still don't (adding it would change what a USD/LBP account sees).
 - **Wishlist:** the toggle offers your currencies. The total counts each item at today's rate; an item in a currency with no rate is left out of the total and named (TODO 152's rule). The "≈ $" line shows for every non-USD item. "Save toward a goal" keeps the item's currency, as now.
 - **RED first:** a EUR transfer writes two EUR legs with no `lbpRateAtEntry`; an AED wishlist item counts at the live AED rate; a currency with no rate is left out and named; a USD/LBP account's transfer and wishlist output is unchanged (golden check).
-- **What's new line (draft):** "Transfers and the wishlist now take any currency you've added."
+- **What's new line (draft):** "Transfers and the wishlist now take any currency you've added, not only dollars and lira."
+- **Drafted wording:** "Not counted, no rate for its currency yet: Bag (EUR)."
 
 ### 7b. The Currency screen, one currency at a time
 
