@@ -60,9 +60,9 @@ describe("with euros and dirhams added", () => {
     show(withRates(base({ assets: [asset("savings", 920, "EUR")] })));
     const p = panel();
     expect(within(p).getByText("Worth today").nextElementSibling!.textContent).toBe("$979");
-    fireEvent.change(within(p).getByRole("slider", { name: "Hypothetical EUR exchange rate" }), { target: { value: "1.88" } });
-    expect(within(p).getByText("Worth at this rate").nextElementSibling!.textContent).toBe("$489");
-    expect(within(p).getByText("A loss of $489 in USD terms, with no change in your EUR balance itself.")).toBeTruthy();
+    fireEvent.change(within(p).getByRole("slider", { name: "Hypothetical EUR exchange rate" }), { target: { value: "1.876" } });
+    expect(within(p).getByText("Worth at this rate").nextElementSibling!.textContent).toBe("$490");
+    expect(within(p).getByText("A loss of $488 in USD terms, with no change in your EUR balance itself.")).toBeTruthy();
   });
 
   it("nothing held in the chosen currency: no stress test, just the history", () => {
