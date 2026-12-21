@@ -16,7 +16,10 @@ When two or more tracked balances share a payment method (and card), an entry mo
 
 1. the balance in the entry's own currency;
 2. if none is in that currency (a euro entry in Marseille, say), the dollar balance; if none is in dollars, the
-   first one added. **Decision for the owner** (my pick: the dollar one).
+   first one added. The owner left this open and said "Build everything till the end" (21 Dec), so it is built with the
+   dollar balance; switching to "first one added" is a one-line change.
+3. Two balances in the same currency on one method (two dollar wallets on cash): the first one added takes the entry.
+   Before, both took it.
 
 A payment method tracked by one balance works as today: every entry on it moves it, at its own day's rate.
 
@@ -48,9 +51,15 @@ pass them.
   (a withdrawal or cash income) wasn't logged. Idea: list it as "below zero, worth a recount" and keep it out of
   liabilities. Own plan and PR once he says.
 
+## The golden test
+
+`golden-9n.test.ts` pins every figure of a sample account that has two wallets on cash, one in lira and one in dollars,
+so it pinned the double count. Its file `golden-9n.json` is rewritten on purpose in this PR, in CI's three zones, and
+only the figures that come from the two wallets change.
+
 ## What's new (draft)
 
-"Cash in dollars and cash in lira no longer both drop when you log a cash entry."
+"Cash in dollars and cash in lira no longer both drop when you log a cash entry." (2027-01-11)
 
 ## Before merge
 
