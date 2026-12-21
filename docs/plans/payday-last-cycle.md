@@ -57,7 +57,7 @@ On 21 Dec his log reads 27th from the start, 18th from December's cycle, and 26t
 8. Three time zones (UTC, Beirut, Los Angeles).
 9. Screen: the button, the picker, the preview and the moved-entries line; Save writes the log; the closed line.
 
-## What's new (2027-01-09, draft)
+## What's new (2027-01-10, draft)
 
 "Setup can now change the day your last cycle started, up to 14 days either way."
 
