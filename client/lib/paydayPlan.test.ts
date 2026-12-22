@@ -1,0 +1,64 @@
+// Payday plan (owner, 22 Dec 2026: "Build Payday plan"; plan docs/plans/payday-plan.md).
+import { describe, it, expect } from "vitest";
+import { paydayPlan, type PaydayPlanInputs } from "./paydayPlan";
+
+const base: PaydayPlanInputs = {
+  income: 2000,
+  spentSoFar: 0,
+  savingsTarget: 400,
+  savedSoFar: 0,
+  bills: [
+    { name: "Rent", amountUSD: 600, dueDate: "2026-12-28" },
+    { name: "Internet", amountUSD: 30, dueDate: "2026-12-30" },
+    { name: "Generator", amountUSD: 70, dueDate: "2027-01-02" },
+    { name: "Gym", amountUSD: 40, dueDate: "2027-01-05" },
+  ],
+  dayOfCycle: 0,
+  daysLeft: 31,
+};
+const plan = (o: Partial<PaydayPlanInputs> = {}) => paydayPlan({ ...base, ...o });
+
+describe("the payday plan", () => {
+  it("salary, bills still due, still to save, and what's left to spend, a day", () => {
+    const p = plan();
+    expect(p.show).toBe(true);
+    expect(p.billsStillDue).toBe(740);
+    expect(p.stillToSave).toBe(400);
+    expect(p.leftToSpend).toBe(860); // 2000 - 740 - 400
+    expect(p.perDay).toBe(27.74); // 860 / 31
+    expect(p.short).toBe(0);
+  });
+
+  it("names the first three bills, soonest first, and counts the rest", () => {
+    const p = plan({ bills: [...base.bills].reverse() });
+    expect(p.billsNamed.map((b) => b.name)).toEqual(["Rent", "Internet", "Generator"]);
+    expect(p.billsMore).toBe(1);
+  });
+
+  it("takes off what's spent and saved so far, a few days in", () => {
+    const p = plan({ dayOfCycle: 3, daysLeft: 28, spentSoFar: 150, savedSoFar: 100 });
+    expect(p.stillToSave).toBe(300);
+    expect(p.leftToSpend).toBe(810); // 2000 - 150 - 740 - 300
+    expect(p.perDay).toBe(28.93);
+  });
+
+  it("saved more than the target: nothing still to save, never below 0", () => {
+    expect(plan({ savedSoFar: 500 }).stillToSave).toBe(0);
+  });
+
+  it("short of money: how much, and no figure a day", () => {
+    const p = plan({ income: 1000 });
+    expect(p.leftToSpend).toBe(-140);
+    expect(p.short).toBe(140);
+    expect(p.perDay).toBeNull();
+  });
+
+  it("shown for the first seven days of the cycle only", () => {
+    expect(plan({ dayOfCycle: 6 }).show).toBe(true);
+    expect(plan({ dayOfCycle: 7 }).show).toBe(false);
+  });
+
+  it("no income: not shown", () => {
+    expect(plan({ income: 0 }).show).toBe(false);
+  });
+});
