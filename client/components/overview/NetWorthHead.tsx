@@ -41,11 +41,17 @@ function ItemsList({ side, items, total }: { side: Side; items: NetWorthItem[]; 
       {items.length === 0 ? (
         <p className="text-sm" style={{ color: T.mute }}>Nothing here yet.</p>
       ) : (
-        <ul aria-label={`Your ${side}`} className="space-y-3">
-          {items.map((i) => {
+        <ul aria-label={`Your ${side}`}>
+          {items.map((i, n) => {
             const cur = currencyLine(i);
+            // A faint line between rows: on a wide screen the amount sits far from its name, and the line keeps the two
+            // reading as one row.
             return (
-              <li key={`${i.kind}-${i.id}`} className="flex items-start justify-between gap-3 text-sm">
+              <li
+                key={`${i.kind}-${i.id}`}
+                className="flex items-start justify-between gap-3 text-sm py-2.5"
+                style={n > 0 ? { borderTop: `1px solid ${T.line}` } : { paddingTop: 0 }}
+              >
                 <div className="min-w-0">
                   <p style={{ color: T.text }}>{i.name}</p>
                   <p className="text-xs" style={{ color: T.mute }}>{kindLine(i, side)}</p>

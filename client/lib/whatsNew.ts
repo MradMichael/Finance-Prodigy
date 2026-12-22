@@ -14,6 +14,12 @@ export const RELEASES: readonly Release[] = [
     ],
   },
   {
+    id: "2027-01-09",
+    lines: [
+      "Net worth's lists now have a line between rows, so each amount reads beside its name.",
+    ],
+  },
+  {
     id: "2027-01-08",
     lines: [
       "Moving your payday later now ends the cycle you're in the day before the new payday.",
