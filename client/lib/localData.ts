@@ -5281,12 +5281,33 @@ export function isAfterBalanceBaseline(
  * as-of figure at a late close) and for the entries named as left out of it, so the two can't disagree.
  */
 export function movesTrackedBalance(
-  t: Pick<StoredTransaction, "paymentMethod" | "cardId" | "date" | "createdAt" | "statementImportId">,
-  tb: Pick<TrackedBalance, "paymentMethod" | "cardId" | "startingDate" | "startingAt" | "startingImportId">,
+  t: Pick<StoredTransaction, "paymentMethod" | "cardId" | "date" | "createdAt" | "statementImportId" | "currency">,
+  tb: Pick<TrackedBalance, "id" | "paymentMethod" | "cardId" | "startingDate" | "startingAt" | "startingImportId" | "currency">,
+  all: readonly Pick<TrackedBalance, "id" | "paymentMethod" | "cardId" | "currency">[] | undefined,
 ): boolean {
   const key = `${tb.paymentMethod}|${tb.paymentMethod === "card" ? (tb.cardId ?? "") : ""}`;
   const tKey = `${t.paymentMethod ?? ""}|${t.paymentMethod === "card" ? (t.cardId ?? "") : ""}`;
-  return tKey === key && isAfterBalanceBaseline(t, tb);
+  if (tKey !== key) return false;
+  return entryOwnerId(t, tb, all) === tb.id && isAfterBalanceBaseline(t, tb);
+}
+
+/**
+ * Plan cash-double-count (owner, 20 Dec 2026): which of the balances on one payment method an entry belongs to. With one
+ * balance, that one. With several, the one in the entry's currency; else the dollar one; else the first added. So two
+ * cash balances, one in dollars and one in lira, never both take the same entry.
+ */
+function entryOwnerId(
+  t: Pick<StoredTransaction, "paymentMethod" | "cardId" | "currency">,
+  tb: Pick<TrackedBalance, "id" | "paymentMethod" | "cardId" | "currency">,
+  all: readonly Pick<TrackedBalance, "id" | "paymentMethod" | "cardId" | "currency">[] | undefined,
+): string {
+  const keyOf = (b: Pick<TrackedBalance, "paymentMethod" | "cardId">) => `${b.paymentMethod}|${b.paymentMethod === "card" ? (b.cardId ?? "") : ""}`;
+  const same = (all ?? []).filter((b) => keyOf(b) === keyOf(tb));
+  if (!same.some((b) => b.id === tb.id)) same.push(tb);
+  if (same.length === 1) return tb.id;
+  const cur = (c: string | undefined) => c || "USD";
+  const owner = same.find((b) => cur(b.currency) === cur(t.currency)) ?? same.find((b) => cur(b.currency) === "USD") ?? same[0];
+  return owner.id;
 }
 
 /**
