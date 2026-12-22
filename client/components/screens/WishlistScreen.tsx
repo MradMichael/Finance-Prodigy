@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { LocalFinancials, WishlistItem, Currency } from "../../lib/localData";
-import { uid, withRate, buildNewGoal, moneyMaxFor, recordDeletion, isoLocalDay, edited, lbpRateOf, makeToUSDLive } from "../../lib/localData";
+import { uid, withRate, buildNewGoal, moneyMaxFor, recordDeletion, isoLocalDay, edited, lbpRateOf, makeToUSDLive, ledgerCodes, liveRateFor } from "../../lib/localData";
 import { addMonths } from "../../lib/debtEngine";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money, fmtCur } from "./shared";
@@ -45,6 +45,11 @@ export default function WishlistScreen({
   // TODO 152, PR B (M6): a wish whose price is missing is left out of the total, and named under it.
   const activeTotal = wishlist.filter((w) => !w.boughtAt).reduce((s, w) => s + (isMissing(w.price) ? 0 : toUSD(w.price, w.currency)), 0);
   const priceMissing = wishlist.filter((w) => !w.boughtAt && isMissing(w.price)).map((w) => w.name);
+  // Currencies phase 7a: an item in a currency with no rate today counts 0 in the total, so it is named, never silent.
+  const hasRate = (code: string | undefined) => liveRateFor(financials, code ?? "USD") !== null;
+  const rateMissing = wishlist.filter((w) => !w.boughtAt && !isMissing(w.price) && !hasRate(w.currency)).map((w) => `${w.name} (${w.currency})`);
+  const codes = ledgerCodes(financials);
+  const priceMax = moneyMaxFor(currency, lbpRate, financials.rates);
 
   function addItem() {
     const trimmed = name.trim();
@@ -116,9 +121,11 @@ export default function WishlistScreen({
             <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>Wishlist total</p>
             <p className="text-2xl font-medium tabular-nums mt-0.5" style={{ ...SERIF, color: T.text }}>{money(activeTotal)}</p>
             <NotCountedLine names={priceMissing} />
+            <NoRateLine names={rateMissing} />
           </div>
         )}
         {activeTotal <= 0 && <NotCountedLine names={priceMissing} className="text-sm" />}
+        {activeTotal <= 0 && <NoRateLine names={rateMissing} className="text-sm" />}
 
         {/* Add item */}
         <div className="rounded-2xl p-5 space-y-3" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
@@ -136,11 +143,11 @@ export default function WishlistScreen({
           <div className="grid grid-cols-2 gap-2">
             <div>
               <Label htmlFor="wish-price">Price</Label>
-              <MoneyInput id="wish-price" value={price} onChange={setPrice} placeholder="0" max={moneyMaxFor(currency, lbpRate)} />
+              <MoneyInput id="wish-price" value={price} onChange={setPrice} placeholder="0" max={priceMax} />
             </div>
             <div>
               <Label>Currency</Label>
-              <CurrencyToggle value={currency} onChange={setCurrency} />
+              <CurrencyToggle value={currency} onChange={setCurrency} codes={codes} />
             </div>
           </div>
           <div>
@@ -161,7 +168,7 @@ export default function WishlistScreen({
               ))}
             </div>
           </div>
-          <PrimaryBtn onClick={addItem} color={T.brass} disabled={!name.trim() || !price || overLimit(price, moneyMaxFor(currency, lbpRate))}>+ Add to wishlist</PrimaryBtn>
+          <PrimaryBtn onClick={addItem} color={T.brass} disabled={!name.trim() || !price || overLimit(price, priceMax)}>+ Add to wishlist</PrimaryBtn>
         </div>
 
         {/* List */}
@@ -193,7 +200,7 @@ export default function WishlistScreen({
                       {isMissing(w.price) ? <MissingRowLine text={MISSING_READD} className="text-xs mt-1" /> : (
                       <p className="text-xs mt-1 tabular-nums" style={{ color: T.mute }}>
                         {fmtCur(w.price, w.currency)}
-                        {w.currency === "LBP" && ` · ${money(toUSD(w.price, w.currency))}`}
+                        {w.currency && w.currency !== "USD" && hasRate(w.currency) && ` · ${money(toUSD(w.price, w.currency))}`}
                       </p>
                       )}
                     </div>
@@ -230,4 +237,11 @@ export default function WishlistScreen({
       </div>
     </main>
   );
+}
+
+/** Currencies phase 7a: wishes left out of the total because their currency has no rate yet. Drafted wording. */
+function NoRateLine({ names, className = "text-xs mt-2" }: { names: readonly string[]; className?: string }) {
+  const T = useTheme();
+  if (names.length === 0) return null;
+  return <p className={className} style={{ color: T.mute }}>Not counted, no rate for its currency yet: {names.join(", ")}.</p>;
 }

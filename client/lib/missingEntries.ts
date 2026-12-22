@@ -79,9 +79,10 @@ export function goalEntriesLeftOut(goalId: string, d: Ledger, asOf?: string): st
  * up to a day when one is given (a late close's figure is as of its cycle's end, trackedBalanceExpectedAsOf).
  */
 export function walletEntriesLeftOut(
-  tb: Pick<TrackedBalance, "paymentMethod" | "cardId" | "startingDate" | "startingAt" | "startingImportId">, d: Ledger, through?: string,
+  tb: Pick<TrackedBalance, "id" | "paymentMethod" | "cardId" | "startingDate" | "startingAt" | "startingImportId" | "currency">,
+  d: Ledger & Partial<Pick<LocalFinancials, "trackedBalances">>, through?: string,
 ): string[] {
-  return named(entriesLeftOut(d).filter((t) => movesTrackedBalance(t, tb) && (through === undefined || t.date <= through)), d.customCategories);
+  return named(entriesLeftOut(d).filter((t) => movesTrackedBalance(t, tb, d.trackedBalances) && (through === undefined || t.date <= through)), d.customCategories);
 }
 
 /** M1: the entries left out of a period's figures: any type, dated in one of the periods given (a month; a chart's range). */
@@ -113,6 +114,6 @@ export function foreignEntriesLeftOut(d: Pick<LocalFinancials, "foreignEntries" 
 export function holdingsEntriesLeftOut(d: Pick<LocalFinancials, "transactions" | "customCategories" | "goals" | "trackedBalances">): string[] {
   const goals = new Set((d.goals ?? []).filter((g) => !goalSavedMissing(g)).map((g) => g.id));
   const balances = (d.trackedBalances ?? []).filter((b) => !isMissing(b.startingBalance));
-  const rows = entriesLeftOut(d).filter((t) => (t.goalId != null && goals.has(t.goalId)) || balances.some((b) => movesTrackedBalance(t, b)));
+  const rows = entriesLeftOut(d).filter((t) => (t.goalId != null && goals.has(t.goalId)) || balances.some((b) => movesTrackedBalance(t, b, d.trackedBalances)));
   return named(rows, d.customCategories);
 }

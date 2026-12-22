@@ -566,6 +566,20 @@ Phase 1 (1.1–1.5) took multiple sub-phases to introduce exactly *one* addition
 
 ---
 
+## Phase 10 — New sections (owner, 2026-12-21)
+
+**Status:** Can I afford it? built on branch `s104/can-i-afford-it` (PR open, merge waits on the owner's yes); Yearly costs set aside and Money you lent not started.
+
+The owner asked for a new section that would help, then, on three ideas, "Build everything till the end". In that order, one plan and one pull request each:
+
+- **Can I afford it?** (`docs/plans/can-i-afford-it.md`): a screen after Projections; a price, one payment or every month, against what's free this cycle, your usual month, your monthly savings and your safety net. Reads the data, saves nothing. 🟡 **Built on `s104/can-i-afford-it`, not merged.** Wording drafted, waiting for the owner.
+- **Yearly costs set aside**: yearly bills from Recurring as a monthly amount to put aside. Not started.
+- **Money you lent**: who owes you, in which currency, paybacks kept out of income. New stored records (backup and sync affected). Not started.
+
+**SAFE STOP.**
+
+---
+
 ## Deferred backlog
 
 Not scheduled. Each requires an explicit decision to activate.
@@ -607,6 +621,7 @@ Phase 6    Spending intelligence     — built: your usual month (session 61); b
 Phase 7    PWA / offline             — partly built: offline shell, P1/P2/P3/P5 (f5b82bc); P4 not started; store app (Capacitor) items 1-9 draft PRs, docs/plans/phone-app.md
 Phase 8    Arabic / RTL              — not started; last, to avoid translating twice
 Phase 9    Generalized currency      — 9-N approved 2026-09-01; sub-phases 1 to 3, 4a, 4b, 5 and 6 built on draft branches 2026-12-12, not merged
+Phase 10   New sections              — Can I afford it? built on a branch, not merged; the other two not started
 ```
 
 **Critical path to the cohort:** Phase 2's preconditions (Phase 2 section, below Phase 2.8). Everything after Phase 2 waits on evidence from real users.

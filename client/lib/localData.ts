@@ -1802,6 +1802,69 @@ export function paidTodayPatch(
   return { paydayLog: paidTodayLog(log, here.key, picked), cycleStartDay: Number(picked.slice(8, 10)), cycleStartDayChangedAt: at, ...settingsEdited(d, ["payday"], at) };
 }
 
+/**
+ * Owner, 2026-12-21 ("Plan it", then "Can you work on all"; docs/plans/payday-last-cycle.md): the days Setup's "Change
+ * when your last cycle started" offers. Up to SALARY_EARLY_MAX_DAYS either way from the last cycle's first day, within
+ * the month of its key or the month before (where a log entry can start it), and so that it and the cycle before keep
+ * at least PAYDAY_MOVE_MIN_DAYS. `closedKey`: the last cycle or the one before is closed, so nothing moves. Null when
+ * no other day fits.
+ */
+export function lastCycleRange(
+  d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog" | "periodCloses">, now: Date = new Date(),
+): { key: CycleKey; prevKey: CycleKey; start: string; min: string; max: string; closedKey: CycleKey | null } | null {
+  const log = logOf(d);
+  const cur = currentCycleKey(now, log);
+  const key = periodBefore(cur, log);
+  const prevKey = periodBefore(key, log);
+  const start = isoLocalDay(cycleBounds(key, log).start);
+  const curStart = isoLocalDay(cycleBounds(cur, log).start);
+  const prevStart = isoLocalDay(cycleBounds(prevKey, log).start);
+  const [y, m] = key.split("-").map(Number);
+  const monthBefore = isoLocalDay(new Date(y, m - 2, 1));
+  const monthEnd = isoLocalDay(new Date(y, m, 0));
+  const latest = (...days: string[]) => days.reduce((a, b) => (a > b ? a : b));
+  const earliest = (...days: string[]) => days.reduce((a, b) => (a < b ? a : b));
+  const min = latest(shiftLocalDay(start, -SALARY_EARLY_MAX_DAYS), shiftLocalDay(prevStart, PAYDAY_MOVE_MIN_DAYS), monthBefore);
+  const max = earliest(shiftLocalDay(start, SALARY_EARLY_MAX_DAYS), shiftLocalDay(curStart, -PAYDAY_MOVE_MIN_DAYS), monthEnd);
+  if (min > max || (min === start && max === start)) return null;
+  const closes = (d.periodCloses ?? []).filter((c) => !c.reopenedAt);
+  const closedKey = [key, prevKey].find((x) => closes.some((c) => c.cycleKey === x)) ?? null;
+  return { key, prevKey, start, min, max, closedKey };
+}
+
+/**
+ * The payday log with the last cycle starting on `day` (YYYY-MM-DD): one entry for its key, with `before` when `day`
+ * is in the month before. The cycle you're in gets an entry of its own when it took its day from an earlier one, so
+ * its dates don't move. Null outside lastCycleRange, on the day it starts now, or while a cycle that moves is closed.
+ */
+export function lastCycleLog(
+  d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog" | "periodCloses">, day: string, now: Date = new Date(),
+): PaydayEntry[] | null {
+  const r = lastCycleRange(d, now);
+  if (!r || r.closedKey || day === r.start || day < r.min || day > r.max) return null;
+  const log = logOf(d);
+  const cur = currentCycleKey(now, log);
+  const n = Number(day.slice(8, 10));
+  const entry: PaydayEntry = day.slice(0, 7) < r.key ? { fromKey: r.key, day: n, before: true } : { fromKey: r.key, day: n };
+  const pin: PaydayEntry[] = log.some((e) => e.fromKey === cur) ? []
+    : [startsBefore(log, cur) ? { fromKey: cur, day: paydayFor(log, cur), before: true } : { fromKey: cur, day: paydayFor(log, cur) }];
+  const tried = [...log.filter((e) => e.fromKey !== r.key), entry, ...pin].sort((a, b) => a.fromKey.localeCompare(b.fromKey));
+  const was = cycleBounds(cur, log), after = cycleBounds(cur, tried);
+  if (isoLocalDay(cycleBounds(r.key, tried).start) !== day || after.start.getTime() !== was.start.getTime() || after.end.getTime() !== was.end.getTime()) return null;
+  if (currentCycleKey(now, tried) !== cur || periodBefore(r.key, tried) !== r.prevKey) return null;
+  return tried;
+}
+
+/** The save for "Change when your last cycle started", or null where lastCycleLog gives none. Setup's payday field keeps its day. */
+export function lastCyclePatch(
+  d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog" | "settingsUpdatedAt" | "periodCloses">, day: string, now: Date = new Date(),
+): Pick<LocalFinancials, "paydayLog" | "settingsUpdatedAt"> | null {
+  const paydayLog = lastCycleLog(d, day, now);
+  if (!paydayLog) return null;
+  const at = now.toISOString();
+  return { paydayLog, ...settingsEdited(d, ["payday"], at) };
+}
+
 /** PR 2: a payday change still waiting to apply: the new day, the day its first period starts, and the day until then. */
 export function pendingPayday(
   d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog">, now: Date = new Date(),
@@ -5281,12 +5344,33 @@ export function isAfterBalanceBaseline(
  * as-of figure at a late close) and for the entries named as left out of it, so the two can't disagree.
  */
 export function movesTrackedBalance(
-  t: Pick<StoredTransaction, "paymentMethod" | "cardId" | "date" | "createdAt" | "statementImportId">,
-  tb: Pick<TrackedBalance, "paymentMethod" | "cardId" | "startingDate" | "startingAt" | "startingImportId">,
+  t: Pick<StoredTransaction, "paymentMethod" | "cardId" | "date" | "createdAt" | "statementImportId" | "currency">,
+  tb: Pick<TrackedBalance, "id" | "paymentMethod" | "cardId" | "startingDate" | "startingAt" | "startingImportId" | "currency">,
+  all: readonly Pick<TrackedBalance, "id" | "paymentMethod" | "cardId" | "currency">[] | undefined,
 ): boolean {
   const key = `${tb.paymentMethod}|${tb.paymentMethod === "card" ? (tb.cardId ?? "") : ""}`;
   const tKey = `${t.paymentMethod ?? ""}|${t.paymentMethod === "card" ? (t.cardId ?? "") : ""}`;
-  return tKey === key && isAfterBalanceBaseline(t, tb);
+  if (tKey !== key) return false;
+  return entryOwnerId(t, tb, all) === tb.id && isAfterBalanceBaseline(t, tb);
+}
+
+/**
+ * Plan cash-double-count (owner, 20 Dec 2026): which of the balances on one payment method an entry belongs to. With one
+ * balance, that one. With several, the one in the entry's currency; else the dollar one; else the first added. So two
+ * cash balances, one in dollars and one in lira, never both take the same entry.
+ */
+function entryOwnerId(
+  t: Pick<StoredTransaction, "paymentMethod" | "cardId" | "currency">,
+  tb: Pick<TrackedBalance, "id" | "paymentMethod" | "cardId" | "currency">,
+  all: readonly Pick<TrackedBalance, "id" | "paymentMethod" | "cardId" | "currency">[] | undefined,
+): string {
+  const keyOf = (b: Pick<TrackedBalance, "paymentMethod" | "cardId">) => `${b.paymentMethod}|${b.paymentMethod === "card" ? (b.cardId ?? "") : ""}`;
+  const same = (all ?? []).filter((b) => keyOf(b) === keyOf(tb));
+  if (!same.some((b) => b.id === tb.id)) same.push(tb);
+  if (same.length === 1) return tb.id;
+  const cur = (c: string | undefined) => c || "USD";
+  const owner = same.find((b) => cur(b.currency) === cur(t.currency)) ?? same.find((b) => cur(b.currency) === "USD") ?? same[0];
+  return owner.id;
 }
 
 /**

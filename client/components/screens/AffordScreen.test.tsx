@@ -1,0 +1,95 @@
+// Can I afford it? (owner, 21 Dec 2026: "Build everything till the end"; plan docs/plans/can-i-afford-it.md).
+// The figures are tested in lib/affordability.test.ts. Here: where the screen sits, what it says, and that it saves nothing.
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import AffordScreen from "./AffordScreen";
+import { ThemeProvider } from "../../contexts/ThemeContext";
+import { DEFAULT_DATA, type LocalFinancials, type StoredTransaction } from "../../lib/localData";
+import { computeDashboard } from "../../lib/computeDashboard";
+import { NAV } from "./shared";
+
+let n = 0;
+const tx = (o: Partial<StoredTransaction>): StoredTransaction =>
+  ({ id: `a${n++}`, amount: 10, currency: "USD", bucket: "NEEDS", description: "x", date: "2026-11-02", paymentMethod: "cash", createdAt: "2026-11-02T10:00:00.000Z", ...o }) as StoredTransaction;
+
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-11-10T12:00:00")); });
+afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+const show = (extra: Partial<LocalFinancials> = {}) => {
+  const d = { ...DEFAULT_DATA, income: 2000, transactions: [tx({ amount: 300, category: "groceries" })], ...extra } as LocalFinancials;
+  const before = JSON.stringify(d);
+  render(<ThemeProvider><AffordScreen financials={d} dashData={computeDashboard(d)} /></ThemeProvider>);
+  return { d, before };
+};
+const typePrice = (v: string) => fireEvent.change(screen.getByLabelText("Price"), { target: { value: v } });
+const answer = () => screen.queryByRole("region", { name: "Answer" });
+const src = (p: string) => readFileSync(join(__dirname, "..", "..", p), "utf8");
+
+describe("Can I afford it?", () => {
+  it("is in the menu as \"Can I afford it?\", after Projections", () => {
+    const keys = NAV.map((x) => x.key);
+    expect(NAV.find((x) => x.key === "afford")?.label).toBe("Can I afford it?");
+    expect(keys.indexOf("afford")).toBe(keys.indexOf("projections") + 1);
+  });
+
+  it("loads on first use and is preloaded with the others; the page shows it", () => {
+    const lazy = src("app/screens.lazy.tsx");
+    expect(lazy).toMatch(/export const AffordScreen = lazyScreen\(\(\) => import\("\.\.\/components\/screens\/AffordScreen"\)\);/);
+    expect(lazy).toMatch(/const ALL = \[[^\]]*\bAffordScreen\b[^\]]*\]/);
+    expect(src("app/screens.sync.tsx")).toMatch(/export \{ default as AffordScreen \} from "\.\.\/components\/screens\/AffordScreen";/);
+    expect(src("app/page.tsx")).toMatch(/\{screen === "afford" +&& <AffordScreen financials=\{financials\} dashData=\{dashboardData\} \/>\}/);
+  });
+
+  it("shows no answer before a price is typed", () => {
+    show();
+    expect(screen.getByRole("heading", { level: 1, name: "Can I afford it?" })).toBeTruthy();
+    expect(answer()).toBeNull();
+  });
+
+  it("a price that fits this cycle says so, with what's left after it", () => {
+    show();
+    typePrice("100");
+    expect(answer()!.textContent).toContain("Yes. It fits in what's left this cycle.");
+    expect(answer()!.textContent).toContain("Left after it");
+  });
+
+  it("a price past what's free says to save for it first, with the months it takes", () => {
+    show();
+    typePrice("5000");
+    expect(answer()!.textContent).toContain("Not from this cycle. You'd need to save for it first.");
+    expect(answer()!.textContent).toContain("Months of your savings to put it aside");
+  });
+
+  it("every month shows a year of it and its share of income", () => {
+    show();
+    typePrice("100");
+    fireEvent.click(screen.getByRole("button", { name: "Every month" }));
+    expect(answer()!.textContent).toContain("A year of it");
+    expect(answer()!.textContent).toContain("$1,200");
+    expect(answer()!.textContent).toContain("5%");
+  });
+
+  it("a lira price is checked in dollars at the current rate", () => {
+    show({ lbpRate: 89500 });
+    fireEvent.click(screen.getByRole("button", { name: "L£ LBP" }));
+    typePrice("107400000"); // $1,200 a month
+    fireEvent.click(screen.getByRole("button", { name: "Every month" }));
+    expect(answer()!.textContent).toContain("$14,400");
+  });
+
+  it("with no income set, it asks for it in Setup and gives no answer", () => {
+    show({ income: 0 });
+    typePrice("100");
+    expect(screen.getByText("Set your monthly income in Setup to check a price here.")).toBeTruthy();
+    expect(answer()).toBeNull();
+  });
+
+  it("saves nothing: your data is the same after checking a price", () => {
+    const { d, before } = show();
+    typePrice("100");
+    fireEvent.click(screen.getByRole("button", { name: "Every month" }));
+    expect(JSON.stringify(d)).toBe(before);
+  });
+});
