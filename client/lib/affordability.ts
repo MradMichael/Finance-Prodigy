@@ -1,0 +1,132 @@
+// Can I afford it? (owner, 21 Dec 2026: "Build everything till the end"; plan docs/plans/can-i-afford-it.md).
+// Pure figures for the screen's one sentence: nothing here reads or writes stored data. Every amount is in dollars.
+
+import { roundMoney } from "./localData";
+
+export type AffordKind = "once" | "monthly";
+
+export interface AffordInputs {
+  /** The price, in dollars (a lira price converted by the caller at the current rate). */
+  priceUSD: number;
+  kind: AffordKind;
+  /** Monthly income (Setup); 0 when none is set. */
+  income: number;
+  /** This cycle's income minus spending and saving (monthSummary's `left`); negative when they went past it. */
+  leftThisCycle: number;
+  /** Recurring bills still due before this cycle ends, overdue ones included (billsDueBefore). */
+  billsStillDue: number;
+  /** What goes to savings each month (Budget's savings target). */
+  monthlySavings: number;
+  /** A usual month's income minus spending and saving (usualMonthLeft). */
+  usualMonthLeft: number;
+  /** True when usualMonthLeft is this cycle's figure, no cycle having finished yet. */
+  usualFromThisCycle: boolean;
+  safetyNet: { balance: number; targetAmount: number; targetMonths: number };
+  /** Goals still being saved for (not paused, not reached, not missing a figure). */
+  goalsActive: number;
+}
+
+export type AffordVerdict =
+  | "no_income" | "no_price"
+  // one payment
+  | "fits" | "save_first" | "no_plan"
+  // every month ("fits" too)
+  | "save_less" | "doesnt_fit";
+
+export interface AffordResult {
+  verdict: AffordVerdict;
+  /** One payment: what's free this cycle (left minus bills still due), signed. Every month: the usual month's left-over. */
+  free: number;
+  /** What's left after the price, when it fits (0 otherwise). */
+  leftAfter: number;
+  /** How much the price goes past what's free (0 when it fits). */
+  shortBy: number;
+  /** One payment: months of your monthly savings to put the whole price aside; null when nothing is saved each month. */
+  monthsToSave: number | null;
+  /** One payment: saving for it first moves goals back (there are goals and a months figure). */
+  goalsMoveBack: boolean;
+  /** One payment with a safety net target: months of essentials it covers now and after the price, and whether it holds the price. */
+  safetyNet: { monthsNow: number; monthsAfter: number; holdsIt: boolean } | null;
+  /** Every month: what's left to save each month after the price, when it fits only by saving less. */
+  savingsAfter: number | null;
+  /** Every month: the gap still left after saving nothing at all. */
+  shortAfterSavings: number | null;
+  /** Every month: the price times 12. */
+  perYear: number;
+  /** Every month: the price as a whole percent of income; null with no income. */
+  shareOfIncomePct: number | null;
+}
+
+const cents = roundMoney;
+const oneDecimal = (n: number) => Math.round(n * 10) / 10;
+
+export function checkAffordability(i: AffordInputs): AffordResult {
+  const price = i.priceUSD;
+  const out: AffordResult = {
+    verdict: "no_price", free: 0, leftAfter: 0, shortBy: 0, monthsToSave: null, goalsMoveBack: false,
+    safetyNet: null, savingsAfter: null, shortAfterSavings: null,
+    perYear: 0, shareOfIncomePct: null,
+  };
+  if (!(i.income > 0)) return { ...out, verdict: "no_income" };
+  if (!Number.isFinite(price) || price <= 0) return out;
+
+  if (i.kind === "once") {
+    const free = cents(i.leftThisCycle - i.billsStillDue);
+    out.free = free;
+    const { balance, targetAmount, targetMonths } = i.safetyNet;
+    const essentials = targetMonths > 0 ? targetAmount / targetMonths : 0;
+    if (essentials > 0) {
+      out.safetyNet = {
+        monthsNow: oneDecimal(Math.max(0, balance) / essentials),
+        monthsAfter: oneDecimal(Math.max(0, balance - price) / essentials),
+        holdsIt: balance >= price,
+      };
+    }
+    if (price <= free) {
+      return { ...out, verdict: "fits", leftAfter: cents(free - price) };
+    }
+    out.shortBy = cents(price - Math.max(0, free));
+    if (i.monthlySavings > 0) {
+      out.monthsToSave = Math.ceil(price / i.monthlySavings);
+      out.goalsMoveBack = i.goalsActive > 0;
+      return { ...out, verdict: "save_first" };
+    }
+    return { ...out, verdict: "no_plan" };
+  }
+
+  // Every month.
+  const usual = cents(i.usualMonthLeft);
+  out.free = usual;
+  out.perYear = cents(price * 12);
+  out.shareOfIncomePct = Math.round((price / i.income) * 100);
+  if (price <= usual) return { ...out, verdict: "fits", leftAfter: cents(usual - price) };
+  const gap = cents(price - Math.max(0, usual));
+  out.shortBy = gap;
+  const savings = Math.max(0, i.monthlySavings);
+  if (gap <= savings) return { ...out, verdict: "save_less", savingsAfter: cents(savings - gap) };
+  return { ...out, verdict: "doesnt_fit", shortAfterSavings: cents(gap - savings) };
+}
+
+/**
+ * A usual month's left-over: income minus spending and saving (the cash flow chart's figures, whose `spend` already
+ * holds saving), averaged over the last three FINISHED cycles that had income. The trend's last row is the cycle
+ * you're in and is left out, since it's only part way through. With none finished, this cycle's figure, said so.
+ */
+export function usualMonthLeft(
+  trend: readonly { income: number; spend: number }[],
+  thisCycleLeft: number,
+): { left: number; fromThisCycle: boolean } {
+  const finished = trend.slice(0, -1).filter((r) => r.income > 0).slice(-3);
+  if (finished.length === 0) return { left: cents(thisCycleLeft), fromThisCycle: true };
+  const sum = finished.reduce((s, r) => s + (r.income - r.spend), 0);
+  return { left: cents(sum / finished.length), fromThisCycle: false };
+}
+
+/** The recurring bills dated before `endISO` (the next payday, exclusive), overdue ones included, in dollars. */
+export function billsDueBefore(
+  renewals: readonly { amount: number; currency: string; dueDate: string }[],
+  endISO: string,
+  toUSD: (amount: number, currency: string) => number,
+): number {
+  return cents(renewals.filter((r) => r.dueDate < endISO).reduce((s, r) => s + toUSD(r.amount, r.currency), 0));
+}
