@@ -23,6 +23,8 @@ export const SEEN_KINDS = [
   "trips",
   // Foreign cash, model 2 (merged in session 19, 15d791f): the sheets' entries, by id, like trips.
   "foreignEntries",
+  // Money you lent (docs/plans/money-lent.md): by id, like trips.
+  "moneyLent",
   // Plan J (merged in session 23, bafa688): the rate log, by its day.
   "lbpRateLog",
   // Session 38 (approved, session 39): tracked balances, by id, so a check-in on both devices is told.
@@ -100,6 +102,7 @@ export function keyedRecords(d: LocalFinancials, kind: SeenKind): Map<string, un
     case "wishlist": return byId(d.wishlist);
     case "trips": return byId(d.trips);
     case "foreignEntries": return byId(d.foreignEntries);
+    case "moneyLent": return byId(d.moneyLent);
     case "trackedBalances": return byId(d.trackedBalances);
     case "categoryRules": return byId(d.categoryRules);
     case "customCategories": return new Map((d.customCategories ?? []).map((c) => [c.value, c as unknown]));

@@ -83,16 +83,16 @@ describe("edges", () => {
 
 describe("schema 18", () => {
   it("the version is 18; a copy at 17 moves up with its payday log as it was", () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(18);
+    expect(CURRENT_SCHEMA_VERSION).toBe(19);
     const log = [{ fromKey: k("1970-01"), day: 26 }];
     const old = { ...DEFAULT_DATA, schemaVersion: 17, paydayLog: log } as LocalFinancials;
     const after = migrateIfOlder(old) as LocalFinancials;
-    expect(after.schemaVersion).toBe(18);
+    expect(after.schemaVersion).toBe(19);
     expect(after.paydayLog).toEqual(log);
   });
 
-  it("a copy at 18 isn't from a newer version; one at 19 is, so an older build stops", () => {
-    expect(isFromNewerVersion({ schemaVersion: 18 })).toBe(false);
-    expect(isFromNewerVersion({ schemaVersion: 19 })).toBe(true);
+  it("a copy at 19 isn't from a newer version; one at 20 is, so an older build stops", () => {
+    expect(isFromNewerVersion({ schemaVersion: 19 })).toBe(false);
+    expect(isFromNewerVersion({ schemaVersion: 20 })).toBe(true);
   });
 });

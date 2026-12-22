@@ -26,6 +26,7 @@ import {
 import { currentCycleKey, cycleCloseInstant, periodBefore } from "../../client/lib/period";
 import { buildTrip, editTrip, deleteTrip } from "../../client/lib/trips";
 import { buildForeignEntry, editForeignEntry } from "../../client/lib/foreignCash";
+import { buildLent, addLent, addRepayment, deleteLent } from "../../client/lib/lent";
 import { stableStringify } from "../../client/lib/canonical";
 
 type D = LocalFinancials;
@@ -300,6 +301,25 @@ const KINDS: Kind[] = [
     },
     // ForeignCashPanel.removeEntry
     del: (d, key, at) => ({ ...d, foreignEntries: (d.foreignEntries ?? []).filter((e) => e.id !== key), deletedKeys: recordDeletion(d, "foreignEntries", key, at) }),
+  },
+  {
+    name: "money you lent",
+    list: (d) => d.moneyLent ?? [],
+    key: (l) => l.id,
+    told: (l) => `"${l.person}"`,
+    // LentScreen: buildLent
+    add: (d, at) => {
+      const l = buildLent({ person: "Rami", amount: 200, currency: "USD", date: isoLocalDay(at) }, rate(d), at);
+      return { data: addLent(d, l), key: l.id };
+    },
+    // LentScreen: a repayment
+    edit: (d, key, v, at) => {
+      const r = addRepayment(d, key, { amount: 10 * v, date: isoLocalDay(at) }, at);
+      if (!r.ok) throw new Error("repayment refused");
+      return r.data;
+    },
+    // LentScreen: deleteLent
+    del: (d, key, at) => deleteLent(d, key, at),
   },
   {
     name: "settings",

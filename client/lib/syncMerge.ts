@@ -302,7 +302,7 @@ function applyMergedUndos(side: LocalFinancials, merged: PeriodClose[]): LocalFi
 /** The fields mergeFinancials combines; every other field is this device's copy. */
 export const MERGED_FIELDS = [
   "transactions", "trackedBalances", "wishlist", "customCategories", "categoryRules", "periodCloses", "deletedKeys", "revivedKeys",
-  "clashRecords", "transactionClashRecords", "balanceClashRecords", "correctionClashRecords", "trips", "foreignEntries",
+  "clashRecords", "transactionClashRecords", "balanceClashRecords", "correctionClashRecords", "trips", "foreignEntries", "moneyLent",
 ] as const satisfies readonly (keyof LocalFinancials)[];
 
 /**
@@ -368,7 +368,7 @@ function withResetSettings(merged: LocalFinancials, local: LocalFinancials, serv
 /** The kind of this device's record that fingerprints each collection a reset clears (where there is one). */
 const RESET_SEEN_KIND: Partial<Record<(typeof DELETED_COLLECTIONS)[number], SeenKind>> = {
   transactions: "transactions", goals: "goals", debts: "debts", recurring: "recurring", assets: "assets",
-  wishlist: "wishlist", customCategories: "customCategories", categoryRules: "categoryRules", trips: "trips", foreignEntries: "foreignEntries",
+  wishlist: "wishlist", customCategories: "customCategories", categoryRules: "categoryRules", trips: "trips", foreignEntries: "foreignEntries", moneyLent: "moneyLent",
 };
 
 /**
@@ -458,7 +458,7 @@ function withoutDeleted(d: LocalFinancials, deleted: DeletedKeys | undefined, re
 
 /** A two-sided change the fingerprint rule settled by edit time (plan H 5b), for the notice to name. */
 export type MergeClash =
-  | { kind: "goal" | "debt" | "recurring" | "wishlist" | "trip" | "foreignEntry" | "category" | "rule" | "trackedBalance"; name: string; later: boolean }
+  | { kind: "goal" | "debt" | "recurring" | "wishlist" | "trip" | "foreignEntry" | "lent" | "category" | "rule" | "trackedBalance"; name: string; later: boolean }
   // TODO 145's E3 (owner-decided 2026-12-01; schema v11): an asset's value lives only in the asset, so when the two values
   // differ (both figures) the record keeps them and the asset's currency, and the notice says them. Older records have none.
   | { kind: "asset"; name: string; later: boolean; kept?: number; other?: number; currency?: Currency }
@@ -768,6 +768,9 @@ function mergeUnderRule(local: LocalFinancials, server: LocalFinancials, deleted
   // Foreign cash, model 2 (merged in session 19, 15d791f): the sheets' entries, as trips; named by their description.
   const foreignEntries = mergeBySeen(live(local.foreignEntries, (e) => e.id, "foreignEntries"), live(server.foreignEntries, (e) => e.id, "foreignEntries"), (e) => e.id, s("foreignEntries"), stamp);
   settle(foreignEntries, (c) => ({ kind: "foreignEntry", name: c.winner.description, later: c.later }));
+  // Money you lent (docs/plans/money-lent.md): as trips; named by the person.
+  const moneyLent = mergeBySeen(live(local.moneyLent, (l) => l.id, "moneyLent"), live(server.moneyLent, (l) => l.id, "moneyLent"), (l) => l.id, s("moneyLent"), stamp);
+  settle(moneyLent, (c) => ({ kind: "lent", name: c.winner.person, later: c.later }));
   const categories = mergeBySeen(live(local.customCategories, (c) => c.value, "customCategories"), live(server.customCategories, (c) => c.value, "customCategories"), (c) => c.value, s("customCategories"), stamp);
   settle(categories, (c) => ({ kind: "category", name: c.winner.label, later: c.later }));
   const rules = mergeBySeen(live(local.categoryRules, (r) => r.id, "categoryRules"), live(server.categoryRules, (r) => r.id, "categoryRules"), (r) => r.id, s("categoryRules"), stamp);
@@ -790,6 +793,7 @@ function mergeUnderRule(local: LocalFinancials, server: LocalFinancials, deleted
       wishlist: wishlist.items, customCategories: categories.items, categoryRules: rules.items,
       ...(local.trips || server.trips ? { trips: trips.items } : {}),
       ...(local.foreignEntries || server.foreignEntries ? { foreignEntries: foreignEntries.items } : {}),
+      ...(local.moneyLent || server.moneyLent ? { moneyLent: moneyLent.items } : {}),
       incomeHistory: hist(local.incomeHistory, server.incomeHistory, "incomeHistory"),
       lbpRateHistory: hist(local.lbpRateHistory, server.lbpRateHistory, "lbpRateHistory"),
       // Plan J (merged in session 23, bafa688): the rate log merges by its day under the fingerprint rule, a two-sided clash on one day
@@ -828,7 +832,7 @@ const KNOWN_FIELDS = {
   cycleStartDayChangedAt: true, paydayLog: true, budgetRule: true, budgetCustomNeeds: true, budgetSplitHealedAt: true,
   budgetSplitHealedFrom: true, budgetCustomWants: true, customCategories: true, categoryRules: true, wishlist: true,
   recurringModelNoticeSeen: true, syncChoice: true, periodCloses: true, deletedKeys: true, resetAt: true,
-  revivedKeys: true, clashRecords: true, transactionClashRecords: true, balanceClashRecords: true, correctionClashRecords: true, trips: true, foreignEntries: true,
+  revivedKeys: true, clashRecords: true, transactionClashRecords: true, balanceClashRecords: true, correctionClashRecords: true, trips: true, foreignEntries: true, moneyLent: true,
   lbpRateLog: true, salaryIntoBalanceId: true, salaryArrivals: true, freedMoneyTo: true, billHintsSetAside: true, plannedCategories: true,
   // Phase 9-N, phase 1: this device's copy for now (rates.LBP is rebuilt from the merged LBP fields at the next
   // migration; the list is rebuilt from the merged rows). Phase 4 adds their own merge before a currency can be added.
@@ -958,6 +962,8 @@ export function mergeFinancials(localIn: LocalFinancials, serverIn: LocalFinanci
     ...(local.trips || server.trips ? { trips: mergeByKey(local.trips ?? [], server.trips ?? [], (t) => t.id, deletedKeys?.trips, revivedKeys?.trips) } : {}),
     // Foreign cash, model 2: likewise for the sheets' entries.
     ...(local.foreignEntries || server.foreignEntries ? { foreignEntries: mergeByKey(local.foreignEntries ?? [], server.foreignEntries ?? [], (e) => e.id, deletedKeys?.foreignEntries, revivedKeys?.foreignEntries) } : {}),
+    // Money you lent: likewise.
+    ...(local.moneyLent || server.moneyLent ? { moneyLent: mergeByKey(local.moneyLent ?? [], server.moneyLent ?? [], (l) => l.id, deletedKeys?.moneyLent, revivedKeys?.moneyLent) } : {}),
     customCategories: mergeByKey(local.customCategories ?? [], server.customCategories ?? [], (c) => c.value, deletedKeys?.customCategories, revivedKeys?.customCategories),
     categoryRules: mergeByKey(local.categoryRules ?? [], server.categoryRules ?? [], (r) => r.id, deletedKeys?.categoryRules, revivedKeys?.categoryRules),
     periodCloses: closes,
