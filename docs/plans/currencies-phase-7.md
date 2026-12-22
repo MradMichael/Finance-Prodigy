@@ -1,6 +1,6 @@
 # Currencies, phase 7: finish what 9-N promised
 
-**Status (2026-12-21):** the owner said "Build everything till the end" (21 Dec). 7a is built on `s106/currencies-7a-transfers-wishlist`; not merged.
+**Status (2026-12-21):** the owner said "Build everything till the end" (21 Dec). 7a is built on `s106/currencies-7a-transfers-wishlist` (PR 146) and 7b on `s107/currencies-7b-currency-screen`, stacked on 7a; neither merged.
 
 **Asked:** on 2026-12-21 the owner asked to "work on all" of the open ESSA items, including planning ESSA beyond USD and LBP.
 
@@ -38,12 +38,12 @@ No schema change, no server change, no new synced field. A USD/LBP account sees 
 
 ### 7b. The Currency screen, one currency at a time
 
-- A row of chips at the top: LBP plus each currency you added (none shown when you only have LBP, so a USD/LBP account looks the same).
-- **Rate history** for the chosen currency: LBP keeps its per-cycle history exactly as now. Another currency shows its dated rate log, one line per month (the last rate in effect that month), with the change against the month before. Coral when it weakened against the dollar (more units per $1), jade when it strengthened, as today.
-- **Stress test** for the chosen currency: what your accounts, assets and goals held in it would be worth in dollars at a worse rate. Slider from today's rate to 3x, step scaled to the rate (LBP keeps 500).
-- **Copy:** the header and the holdings line name the chosen currency instead of "Lebanese Pounds" and "LBP or USD".
+- LBP's own rate box, rate history and stress test stay exactly as they are. Below them, a new section, "Your other currencies", shows only once a currency beyond USD and LBP is added, with one chip per added currency (it opens on the first).
+- **Rate history** for the chosen currency: its dated rate log, one line per month (the last rate in effect that month; the first rate, which covers the days before it, shows in the month the currency was added), with the change against the month before. Coral when it weakened against the dollar (more units per $1), jade when it strengthened, as LBP's.
+- **Stress test** for the chosen currency, when you hold anything in it: what your accounts, assets and goals held in it would be worth in dollars at a worse rate. Slider from today's rate to 3x, step about a hundredth of the rate (0.92 → 0.009).
+- **Copy:** once a currency is added, the heading reads "How much of your money moves in each of your currencies, and what a further devaluation would mean for it." (drafted).
 - **RED first:** EUR history built from a log with three rates over two months shows two lines and the right percentage; the EUR stress test at 2x halves the EUR holdings in dollars; a direction test (EUR at 0.92 moving to 1.10 is a weakening); LBP history and stress figures byte-identical.
-- **What's new line (draft):** "The Currency screen now shows rate history and a stress test for each currency you hold."
+- **What's new line (draft):** "The Currency screen now shows rate history and a stress test for each currency you've added."
 
 ## 3. Left out on purpose
 
@@ -54,7 +54,7 @@ No schema change, no server change, no new synced field. A USD/LBP account sees 
 ## 4. Decisions for the owner
 
 1. Build 7a then 7b, one PR each, stopping before every merge?
-2. Non-LBP rate history by month (last rate of the month), since only LBP has per-cycle history?
+2. Non-LBP rate history by month (last rate of the month), since only LBP has per-cycle history? LBP's sections stay where they are rather than moving under the chips.
 3. The two What's new lines and the copy above are drafts.
 
 ## 5. Size and risk

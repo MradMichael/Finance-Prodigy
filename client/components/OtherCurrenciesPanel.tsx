@@ -16,7 +16,7 @@ import { useTheme } from "../contexts/ThemeContext";
 import { PrimaryBtn } from "./form/Primitives";
 
 /** A rate for showing: up to 4 significant decimals, as typed rates are (0.92, 1.087, 3.6725). */
-const showRate = (r: number) => r.toLocaleString("en-US", { maximumFractionDigits: r >= 100 ? 0 : 4 });
+export const showRate = (r: number) => r.toLocaleString("en-US", { maximumFractionDigits: r >= 100 ? 0 : 4 });
 
 /** "1 USD = 0.92 EUR · 1 EUR = 1.087 USD": a rate (units per 1 USD) both ways round. */
 export function bothWays(code: string, ratePerUSD: number): string {
