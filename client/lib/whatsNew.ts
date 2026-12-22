@@ -8,9 +8,51 @@ export type Release = { id: string; lines: readonly string[] };
 /** Releases, newest first. The id is the date the notes were written (YYYY-MM-DD); later ids sort later. */
 export const RELEASES: readonly Release[] = [
   {
-    id: "2027-01-11",
+    id: "2027-01-17",
     lines: [
       "New: Money you lent keeps track of who owes you, and what they've paid back.",
+    ],
+  },
+  {
+    id: "2027-01-16",
+    lines: [
+      "New: Yearly costs spreads bills that come every few months into a monthly amount to put aside.",
+    ],
+  },
+  {
+    id: "2027-01-15",
+    lines: [
+      "New: Can I afford it? Type a price and see what it does to your month.",
+    ],
+  },
+  {
+    id: "2027-01-14",
+    lines: [
+      "The Currency screen now shows rate history and a stress test for each currency you've added.",
+    ],
+  },
+  {
+    id: "2027-01-13",
+    lines: [
+      "Transfers and the wishlist now take any currency you've added, not only dollars and lira.",
+    ],
+  },
+  {
+    id: "2027-01-12",
+    lines: [
+      "Setup can now change the day your last cycle started, up to 14 days either way.",
+    ],
+  },
+  {
+    id: "2027-01-11",
+    lines: [
+      "Cash in dollars and cash in lira no longer both drop when you log a cash entry.",
+    ],
+  },
+  {
+    id: "2027-01-09",
+    lines: [
+      "Net worth's lists now have a line between rows, so each amount reads beside its name.",
     ],
   },
   {

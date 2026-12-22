@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { LocalFinancials } from "../../lib/localData";
-import { moneyEquals, paydayOf, recordRateEdit, confirmRate, lbpRateOf, makeToUSDLive } from "../../lib/localData";
+import { moneyEquals, paydayOf, recordRateEdit, confirmRate, lbpRateOf, makeToUSDLive, ledgerCodes } from "../../lib/localData";
 import { computeHoldingsByCurrency, computeSpendByCurrency } from "../../lib/computeDashboard";
 import { rateAge } from "../../lib/rateAge";
 import { rateBoundsFor } from "../../lib/currencyBook";
@@ -11,6 +11,7 @@ import { SERIF, money, fmtCur } from "./shared";
 import Donut from "../charts/Donut";
 import ForeignCashPanel from "../ForeignCashPanel";
 import OtherCurrenciesPanel from "../OtherCurrenciesPanel";
+import CurrencyTrendsPanel from "../CurrencyTrendsPanel";
 import { paydayToday,currentCycleKey, periodNoun, cycleLabel, type CycleKey } from "../../lib/period";
 import { parseAmount, limitLine, cutLine } from "../../lib/amount";
 import { LimitLine } from "../form/Primitives";
@@ -168,7 +169,12 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
         <div>
           <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>ESSA</p>
           <h1 className="text-3xl mt-1" style={SERIF}>Currency</h1>
-          <p className="text-sm mt-2" style={{ color: T.mute }}>How much of your money moves in Lebanese Pounds, and what a further devaluation would mean for it.</p>
+          <p className="text-sm mt-2" style={{ color: T.mute }}>
+            {/* Currencies phase 7b: drafted wording once a currency beyond USD and LBP is added. */}
+            {ledgerCodes(financials).length > 2
+              ? "How much of your money moves in each of your currencies, and what a further devaluation would mean for it."
+              : "How much of your money moves in Lebanese Pounds, and what a further devaluation would mean for it."}
+          </p>
         </div>
 
         {/* Reference rate — moved from Setup 2026-09-13, behaviour unchanged */}
@@ -398,6 +404,9 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
             )}
           </div>
         )}
+
+        {/* Currencies phase 7b: rate history and stress test for each currency added beyond USD and LBP */}
+        <CurrencyTrendsPanel financials={financials} lbpRate={lbpRate} />
 
       </div>
     </main>

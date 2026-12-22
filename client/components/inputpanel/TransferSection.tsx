@@ -4,7 +4,7 @@
 // header stays in InputPanel; a closed section doesn't build this at all.
 import { useState } from "react";
 import type { LocalFinancials, Currency, PaymentMethod, StoredCard } from "../../lib/localData";
-import { todayISO, lbpRateOf, buildTransferTx, moneyMaxFor } from "../../lib/localData";
+import { todayISO, lbpRateOf, buildTransferTx, moneyMaxFor, ledgerCodes } from "../../lib/localData";
 import { useTheme } from "../../contexts/ThemeContext";
 import { fmtCur } from "../screens/shared";
 import { Label, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY, PaymentMethodPicker } from "../form/Primitives";
@@ -143,11 +143,11 @@ export default function TransferSection({ financials, update, lbpRate, cards, sa
         <div className="grid grid-cols-2 gap-2">
           <div>
             <Label htmlFor="new-transfer-amount">Amount</Label>
-            <MoneyInput id="new-transfer-amount" value={trAmt} onChange={setTrAmt} placeholder="0" max={moneyMaxFor(trCurrency, lbpRate)} />
+            <MoneyInput id="new-transfer-amount" value={trAmt} onChange={setTrAmt} placeholder="0" max={moneyMaxFor(trCurrency, lbpRate, financials.rates)} />
           </div>
           <div>
             <Label>Currency</Label>
-            <CurrencyToggle value={trCurrency} onChange={setTrCurrency} />
+            <CurrencyToggle value={trCurrency} onChange={setTrCurrency} codes={ledgerCodes(financials)} />
           </div>
         </div>
         <div>
@@ -157,7 +157,7 @@ export default function TransferSection({ financials, update, lbpRate, cards, sa
         <PrimaryBtn
           onClick={addTransfer}
           color={T.jade}
-          disabled={parseAmount(trAmt) === null || overLimit(trAmt, moneyMaxFor(trCurrency, lbpRate)) || (trFromMethod === "card" && !trFromCardId) || (trToMethod === "card" && !trToCardId) || transferSamePool()}
+          disabled={parseAmount(trAmt) === null || overLimit(trAmt, moneyMaxFor(trCurrency, lbpRate, financials.rates)) || (trFromMethod === "card" && !trFromCardId) || (trToMethod === "card" && !trToCardId) || transferSamePool()}
         >
           ⇄ Transfer
         </PrimaryBtn>
