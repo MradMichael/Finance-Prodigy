@@ -395,7 +395,7 @@ export function trackedBalanceExpectedAsOf(
   asOfInstant: string,
 ): number {
   const cutoff = localDayOfInstant(asOfInstant);
-  const relevantTx = countedTransactions(data.transactions ?? []).filter((t) => movesTrackedBalance(t, tb) && t.date <= cutoff);
+  const relevantTx = countedTransactions(data.transactions ?? []).filter((t) => movesTrackedBalance(t, tb, data.trackedBalances) && t.date <= cutoff);
   return expectedFromRelevantTx(tb, relevantTx, makeToUSDOn(data), salaryCreditUSD(tb, data, cutoff));
 }
 
@@ -404,7 +404,7 @@ export function trackedBalanceExpectedAsOf(
  * instant's local day (the same cut-off), whose amount is missing.
  */
 export function trackedBalanceLeftOutAsOf(
-  tb: Pick<TrackedBalance, "paymentMethod" | "cardId" | "startingDate" | "startingAt" | "startingImportId">,
+  tb: Pick<TrackedBalance, "id" | "paymentMethod" | "cardId" | "startingDate" | "startingAt" | "startingImportId" | "currency">,
   data: LocalFinancials,
   asOfInstant: string,
 ): string[] {
@@ -423,8 +423,8 @@ export function trackedBalanceExpected(
   return expectedFromRelevantTx(tb, relevantTxOf(tb, data), makeToUSDOn(data), salaryCreditUSD(tb, data, calendarDayOf(new Date())));
 }
 
-function relevantTxOf(tb: Pick<TrackedBalance, "paymentMethod" | "cardId" | "startingDate" | "startingAt">, data: LocalFinancials): CountedTransaction[] {
-  return countedTransactions(data.transactions ?? []).filter((t) => movesTrackedBalance(t, tb)); // TODO 152, PR B3a: the one rule
+function relevantTxOf(tb: Pick<TrackedBalance, "id" | "paymentMethod" | "cardId" | "startingDate" | "startingAt" | "currency">, data: LocalFinancials): CountedTransaction[] {
+  return countedTransactions(data.transactions ?? []).filter((t) => movesTrackedBalance(t, tb, data.trackedBalances)); // TODO 152, PR B3a: the one rule
 }
 
 /**
@@ -1014,7 +1014,7 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   // Check says so on its row.
   const balanceChecks: DashboardPayload["balanceChecks"] = data.trackedBalances.filter((tb) => !isMissing(tb.startingBalance)).map((tb) => {
     const key = `${tb.paymentMethod}|${tb.paymentMethod === "card" ? (tb.cardId ?? "") : ""}`;
-    const relevantTx = (txByPaymentKey.get(key) ?? []).filter((t) => movesTrackedBalance(t, tb)); // TODO 152, PR B3a: the one rule, on its group
+    const relevantTx = (txByPaymentKey.get(key) ?? []).filter((t) => movesTrackedBalance(t, tb, data.trackedBalances)); // TODO 152, PR B3a: the one rule, on its group
     const expectedRaw = rawExpectedFromRelevantTx(tb, relevantTx, toUSDOn, salaryCreditUSD(tb, data, calendarDayOf(now)));
     const expected = Math.round(expectedRaw * 100) / 100;
     const actual = tb.actualBalance != null
@@ -1080,8 +1080,8 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   const onGoals = leftOut.filter((t) => t.goalId != null && goalsCounted.has(t.goalId));
   const balancesCounted = data.trackedBalances.filter((b) => !balanceMissing(b));
   const walletEntries: Record<string, string[]> = {};
-  for (const b of balancesCounted) { const on = leftOut.filter((t) => movesTrackedBalance(t, b)); if (on.length > 0) walletEntries[b.id] = on.map(plain); }
-  const onWallets = leftOut.filter((t) => balancesCounted.some((b) => movesTrackedBalance(t, b)));
+  for (const b of balancesCounted) { const on = leftOut.filter((t) => movesTrackedBalance(t, b, data.trackedBalances)); if (on.length > 0) walletEntries[b.id] = on.map(plain); }
+  const onWallets = leftOut.filter((t) => balancesCounted.some((b) => movesTrackedBalance(t, b, data.trackedBalances)));
   const eachOnce = (...lists: StoredTransaction[][]) => [...new Set(lists.flat())]; // first-seen order
   const netWorthEntries = eachOnce(onDebts, onNet, onGoals, onWallets).map(asShown);
   const notCounted: DashboardPayload["notCounted"] = {

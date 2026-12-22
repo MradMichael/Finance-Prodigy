@@ -8,9 +8,27 @@ export type Release = { id: string; lines: readonly string[] };
 /** Releases, newest first. The id is the date the notes were written (YYYY-MM-DD); later ids sort later. */
 export const RELEASES: readonly Release[] = [
   {
-    id: "2027-01-10",
+    id: "2027-01-13",
     lines: [
       "Transfers and the wishlist now take any currency you've added, not only dollars and lira.",
+    ],
+  },
+  {
+    id: "2027-01-12",
+    lines: [
+      "Setup can now change the day your last cycle started, up to 14 days either way.",
+    ],
+  },
+  {
+    id: "2027-01-11",
+    lines: [
+      "Cash in dollars and cash in lira no longer both drop when you log a cash entry.",
+    ],
+  },
+  {
+    id: "2027-01-09",
+    lines: [
+      "Net worth's lists now have a line between rows, so each amount reads beside its name.",
     ],
   },
   {
