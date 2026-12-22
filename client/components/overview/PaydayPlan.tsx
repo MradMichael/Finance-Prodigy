@@ -1,0 +1,79 @@
+"use client";
+
+// Payday plan (owner, 22 Dec 2026: "Build Payday plan"; plan docs/plans/payday-plan.md). A card on Home for the
+// first days of each pay cycle: where the salary goes. "Got it" hides it for the cycle, on this device. Every sentence
+// here is a draft for the owner's word.
+import { useEffect, useState } from "react";
+import type { LocalFinancials } from "../../lib/localData";
+import { makeToUSDLive, paydayOf } from "../../lib/localData";
+import type { DashboardPayload } from "../../lib/computeDashboard";
+import { currentCycleKey, cycleBounds } from "../../lib/period";
+import { paydayPlan } from "../../lib/paydayPlan";
+import { useTheme } from "../../contexts/ThemeContext";
+import { SERIF, money } from "../screens/shared";
+
+export const PAYDAY_PLAN_KEY = "essa_payday_plan_hidden";
+const DAY_MS = 86_400_000;
+const localISO = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+export default function PaydayPlanCard({ data, financials }: { data: DashboardPayload; financials: LocalFinancials }) {
+  const T = useTheme();
+  const payday = paydayOf(financials);
+  const key = currentCycleKey(data.anchor, payday);
+  const [hidden, setHidden] = useState(true);
+  useEffect(() => {
+    let h: string | null = null;
+    try { h = localStorage.getItem(PAYDAY_PLAN_KEY); } catch { /* blocked: shown */ }
+    setHidden(h === key);
+  }, [key]);
+
+  const { start, end } = cycleBounds(key, payday);
+  const today = midnight(data.anchor);
+  const dayOfCycle = Math.round((today.getTime() - midnight(start).getTime()) / DAY_MS);
+  const daysLeft = Math.round((midnight(end).getTime() - today.getTime()) / DAY_MS);
+  const toUSD = makeToUSDLive(financials);
+  const endISO = localISO(end);
+  const p = paydayPlan({
+    income: data.month.income,
+    spentSoFar: data.month.needsSpend + data.month.wantsSpend,
+    savingsTarget: Math.max(0, data.budgetTargets.savings),
+    savedSoFar: data.month.savingsContrib,
+    bills: data.upcomingRenewals.filter((r) => r.dueDate < endISO).map((r) => ({ name: r.name, amountUSD: toUSD(r.amount, r.currency), dueDate: r.dueDate })),
+    dayOfCycle,
+    daysLeft,
+  });
+  if (!p.show || hidden) return null;
+
+  function gotIt() {
+    try { localStorage.setItem(PAYDAY_PLAN_KEY, key); } catch { /* blocked: it shows again next time */ }
+    setHidden(true);
+  }
+
+  const row = (label: string, value: string, sub?: string) => (
+    <div className="flex items-baseline justify-between gap-3 py-1.5" style={{ borderTop: `1px solid ${T.line}` }}>
+      <span className="text-sm" style={{ color: T.mute }}>{label}{sub && <span className="block text-xs">{sub}</span>}</span>
+      <span className="text-sm tabular-nums" style={{ color: T.text }}>{value}</span>
+    </div>
+  );
+  const billNames = p.billsNamed.map((b) => b.name).join(", ") + (p.billsMore > 0 ? ` and ${p.billsMore} more` : "");
+
+  return (
+    <section aria-label="Payday plan" className="rounded-2xl px-5 py-4" style={{ background: T.panel, border: `1px solid ${T.jade}` }}>
+      <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>Payday plan</p>
+      {p.perDay !== null ? (
+        <p className="text-xl mt-1 tabular-nums" style={{ ...SERIF, color: T.jade }}>{money(p.perDay)} a day to spend</p>
+      ) : (
+        <p className="text-xl mt-1 tabular-nums" style={{ ...SERIF, color: T.coral }}>{p.short > 0 ? `Your plan is ${money(p.short)} short this cycle.` : "Nothing left to spend this cycle."}</p>
+      )}
+      <div className="mt-3">
+        {row("Salary", money(p.income))}
+        {p.spentSoFar > 0 && row("Spent so far", `-${money(p.spentSoFar)}`)}
+        {row("Bills still due", `-${money(p.billsStillDue)}`, p.billsNamed.length ? billNames : undefined)}
+        {row("Still to save", `-${money(p.stillToSave)}`)}
+        {row("Left to spend", money(p.leftToSpend))}
+      </div>
+      <button onClick={gotIt} className="mt-3 text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.line}`, color: T.mute }}>Got it</button>
+    </section>
+  );
+}
