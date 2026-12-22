@@ -13,7 +13,7 @@ import { currencyMeta } from "../../lib/currencyBook";
 // believes it's online -- is "unreachable", "Couldn't reach backup".
 export type SyncStatus = "idle" | "syncing" | "synced" | "offline" | "unreachable" | "conflict";
 
-export type Screen = "overview" | "budget" | "setup" | "finances" | "transactions" | "categories" | "goals" | "debts" | "recurring" | "projections" | "journey" | "currency" | "trips" | "balancecheck" | "wishlist" | "statistics" | "report" | "daily" | "afford";
+export type Screen = "overview" | "budget" | "setup" | "finances" | "transactions" | "categories" | "goals" | "debts" | "recurring" | "projections" | "journey" | "currency" | "trips" | "balancecheck" | "wishlist" | "statistics" | "report" | "daily" | "afford" | "yearly";
 
 export const NAV: { key: Screen; label: string; icon: string }[] = [
   { key: "overview",     label: "Overview",     icon: "◉" },
@@ -26,6 +26,7 @@ export const NAV: { key: Screen; label: string; icon: string }[] = [
   { key: "wishlist",     label: "Wishlist",     icon: "✧" },
   { key: "debts",        label: "Debts",        icon: "⌁" },
   { key: "recurring",    label: "Recurring",    icon: "↻" },
+  { key: "yearly",       label: "Yearly costs", icon: "▣" }, // docs/plans/yearly-set-aside.md (owner, 2026-12-21): label drafted, waiting for the owner
   { key: "projections",  label: "Projections",  icon: "↗" },
   { key: "afford",       label: "Can I afford it?", icon: "?" }, // docs/plans/can-i-afford-it.md (owner, 2026-12-21): label drafted, waiting for the owner
   { key: "daily",        label: "Day by day",   icon: "▮" }, // plan D (approved 2026-12-11): label drafted, waiting for the owner
