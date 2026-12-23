@@ -4,9 +4,10 @@
 //   1. The Next.js version is client/package.json's.
 //   2. The analytics warehouse: server/src/routes/sync.ts no longer writes it
 //      (2.4.132), so the README must not say every push fills it.
-//   3. Why the backup copy isn't encrypted: the README gives the reason the
-//      Security page gives (a second device has its own key), not the old one
-//      (the analytics decomposition reading field values).
+//   3. The backup copy: encrypted on the device since the encrypted server
+//      backup (owner, 23 Dec 2026; docs/plans/encrypted-backup.md). The README
+//      says so as the Security page does, with the same round count, and no
+//      longer says the copy is plain.
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -62,10 +63,12 @@ describe("the README matches the code", () => {
     expect(flat(README)).toMatch(/app\/api\/\[\.\.\.path\]\/route\.ts/);
   });
 
-  it("gives the Security page's reason the backup copy isn't encrypted", () => {
-    const reason = "generates its own independent key";
-    expect(flat(read("app", "security", "page.tsx"))).toContain(reason); // premise: the page's wording
-    expect(flat(README)).toContain(reason);
-    expect(flat(README)).not.toMatch(/because the analytics decomposition/);
+  it("says, as the Security page does, that the backup copy is encrypted on the device", () => {
+    const page = flat(read("app", "security", "page.tsx"));
+    expect(page).toContain("encrypted on your device before it is sent"); // premise: the page's wording
+    expect(page).toContain("600,000");
+    expect(flat(README)).toContain("The uploaded blob is encrypted on the device");
+    expect(flat(README)).toContain("600,000");
+    expect(flat(README)).not.toMatch(/not client-side-encrypted|plain, readable data|because the analytics decomposition/);
   });
 });

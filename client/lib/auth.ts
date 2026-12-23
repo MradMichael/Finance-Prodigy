@@ -1,6 +1,7 @@
 "use client";
 
-import { clearSyncRefused, isSyncRefused } from "./syncRefused";
+import { clearSyncRefused, isSyncRefused, clearBackupSealedStop } from "./syncRefused";
+import { storeBackupSecrets, adoptBackupKey, forgetBackupKeys, type BackupWraps } from "./backupKey";
 import { appStorageSettled } from "./appStorage";
 import { clearSharedFiles } from "./phoneShare";
 import { forgetDeviceUnlockFor } from "./deviceUnlock";
@@ -62,6 +63,21 @@ function withoutLegacyToken(u: StoredUser): StoredUser {
  * write that stores it. Any failure leaves the record exactly as it was, so
  * the token is never lost and the next unlock tries again.
  */
+/**
+ * Encrypted server backup (owner, 23 Dec 2026; docs/plans/encrypted-backup.md): while a password or a recovery code is
+ * in hand, this device keeps the wrap keys made from it (and a backup key a read just opened), sealed under its data
+ * key, so it can open and seal the server copy later. Never fails the step it rides on: without them the next upload
+ * goes as before, and the server refuses it over a sealed copy, which asks for a sign-in here.
+ */
+async function keepBackupKeys(
+  userId: string, dek: Uint8Array, email: string, s: { password?: string; recoveryCode?: string }, opened?: { bk: Uint8Array; wraps: BackupWraps },
+): Promise<void> {
+  try {
+    await storeBackupSecrets(userId, dek, email, s);
+    if (opened) await adoptBackupKey(userId, dek, opened.bk, opened.wraps);
+  } catch { /* storage refused: the next sign-in tries again */ }
+}
+
 async function migrateLegacyRecoveryToken(userId: string, dek: Uint8Array): Promise<void> {
   const user = getUsers().find((u) => u.id === userId);
   const legacy = user?.recoveryTokenForSync;
@@ -183,6 +199,7 @@ export async function signUp(
     wrappedDekRecovery: wrappedRecovery,
     recoveryTokenEnc,
   }]);
+  await keepBackupKeys(id, dek, normalizedEmail, { password, recoveryCode });
   return { ok: true, recoveryCode };
 }
 
@@ -215,10 +232,11 @@ async function signInFromSync(
   const { initSyncToken, createEnvelopes, activateSessionKey } = await import("./crypto");
   await initSyncToken(password, normalizedEmail);
   const { pullFromServer } = await import("./syncService");
-  const pulled = await pullFromServer(normalizedEmail);
+  const pulled = await pullFromServer(normalizedEmail, { unlock: { password } });
   if (!pulled.ok) {
     // SEC-07 (session 25, item 4b; merged in session 28): a locked account's sentence, as the server words it.
     if (pulled.accountLocked) return { ok: false, error: pulled.error };
+    if (pulled.cannotOpen) return { ok: false, error: pulled.error }; // encrypted server backup: its own sentence
     // Distinguish the three real cases instead of one blanket message: the
     // server's /pull already tells them apart (404 = nothing registered
     // for this email at all, 401 = registered but this token, i.e. this
@@ -272,6 +290,8 @@ async function signInFromSync(
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
   clearSyncRefused(session.userId); // SEC-07 amended (session 26): the server accepted this sign-in or recovery
   activateSessionKey(dek);
+  // Encrypted server backup: this device's code becomes the server's only when the server has none.
+  await keepBackupKeys(id, dek, normalizedEmail, { password, ...(pulled.hasRecoveryCode ? {} : { recoveryCode }) }, pulled.opened);
 
   const { saveData } = await import("./localData");
   await saveData({ ...pulled.data, userName: name }, id);
@@ -378,6 +398,10 @@ export async function signIn(
   // FB-1b: this device's first unlock since the change -- move any plaintext
   // recovery token into its encrypted form while the key is here to do it.
   await migrateLegacyRecoveryToken(user.id, dek);
+  // Encrypted server backup: the password's wrap key, while the password is here; a stop that was only for the
+  // encrypted copy lifts, since this device can open it now.
+  await keepBackupKeys(user.id, dek, user.email, { password });
+  clearBackupSealedStop(user.id);
   return { ok: true, session, recoveryCode };
 }
 
@@ -399,7 +423,7 @@ async function serverAccepts(email: string, password: string): Promise<ServerChe
   const { initSyncToken, clearSyncToken } = await import("./crypto");
   await initSyncToken(password, email);
   const { pullFromServer } = await import("./syncService");
-  const pulled = await pullFromServer(email);
+  const pulled = await pullFromServer(email, { unlock: { password } });
   if (!pulled.ok) clearSyncToken();
   return pulled;
 }
@@ -408,6 +432,7 @@ async function serverAccepts(email: string, password: string): Promise<ServerChe
 function staleCheckFailed(r: Exclude<ServerCheck, { ok: true }>): string {
   if (r.unreachable) return verifyFailed(r);
   if (r.accountLocked) return r.error; // SEC-07's approved sentence
+  if (r.cannotOpen) return r.error; // encrypted server backup: its own sentence
   if (r.credentialsRefused || r.notFound || r.error.includes("Invalid sync credentials")) return "Incorrect password.";
   return verifyFailed(r);
 }
@@ -448,6 +473,7 @@ export async function updateDevicePassword(
   clearSyncRefused(session.userId); // the server accepted the new password
   activateSessionKey(dek);
   await migrateLegacyRecoveryToken(user.id, dek);
+  await keepBackupKeys(user.id, dek, user.email, { password: newPassword }, check.opened);
   return { ok: true, session };
 }
 
@@ -482,6 +508,8 @@ export async function restartDeviceFromServer(
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
   clearSyncRefused(session.userId); // the server accepted the new password
   activateSessionKey(dek);
+  forgetBackupKeys(user.id); // sealed under the old data key, which this device no longer holds
+  await keepBackupKeys(user.id, dek, user.email, { password: newPassword, ...(check.hasRecoveryCode ? {} : { recoveryCode }) }, check.opened);
   const { saveData } = await import("./localData");
   await saveData({ ...check.data, userName: name }, user.id);
   await (await import("./syncSeen")).saveSeen(user.id, check.data);
@@ -566,8 +594,9 @@ export async function regenerateRecoveryCode(
   const keep = () => putUsers(getUsers().map((u) => (u.id === userId
     ? withoutLegacyToken({ ...u, wrappedDekRecovery: wrappedRecovery, recoveryTokenEnc })
     : u)));
-  const keepHereOnly = (note: string): { ok: true; recoveryCode: string; note: string } | { ok: false; error: string } => {
+  const keepHereOnly = async (note: string): Promise<{ ok: true; recoveryCode: string; note: string } | { ok: false; error: string }> => {
     try { keep(); } catch (err) { return { ok: false, error: REGENERATE.notStored(SAVE_FAILURE_REASON[saveFailureKind(err)]) }; }
+    await keepBackupKeys(userId, dek, user.email, { recoveryCode }); // encrypted server backup: the new code opens it too
     return { ok: true, recoveryCode, note };
   };
 
@@ -591,6 +620,7 @@ export async function regenerateRecoveryCode(
   // The server has it, and the old code is dead there. A failed write here
   // still shows the code, because it works (see acceptedNotStored).
   try { keep(); } catch { return { ok: true, recoveryCode, note: REGENERATE.acceptedNotStored }; }
+  await keepBackupKeys(userId, dek, user.email, { recoveryCode }); // encrypted server backup: the new code opens it too
   return { ok: true, recoveryCode };
 }
 
@@ -684,7 +714,7 @@ async function recoverFromSync(
     return { ok: false, error: resetFailed(relinked) };
   }
 
-  const pulled = await pullFromServer(normalizedEmail);
+  const pulled = await pullFromServer(normalizedEmail, { unlock: { recoveryCode } });
   if (!pulled.ok) {
     dropKeptCopy(kept);
     return { ok: false, error: `Your password was reset, but retrieving your data failed (${pulled.error}). Try signing in now — the new password should work.` };
@@ -724,6 +754,8 @@ async function recoverFromSync(
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
   clearSyncRefused(session.userId); // SEC-07 amended (session 26): the server accepted this sign-in or recovery
   activateSessionKey(dek);
+  if (existingId) forgetBackupKeys(id); // sealed under the replaced data key
+  await keepBackupKeys(id, dek, normalizedEmail, { password: newPassword, recoveryCode: newRecoveryCode }, pulled.opened);
 
   const { saveData } = await import("./localData");
   await saveData({ ...pulled.data, userName: name }, id);
@@ -819,6 +851,7 @@ export async function recoverAccount(
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
   clearSyncRefused(session.userId); // SEC-07 amended (session 26): the server accepted this sign-in or recovery
   activateSessionKey(dek);
+  await keepBackupKeys(user.id, dek, user.email, { password: newPassword, recoveryCode: newRecoveryCode });
   return { ok: true, session, newRecoveryCode };
 }
 
@@ -953,7 +986,10 @@ async function deleteAccountLocallyThenServer(userId: string): Promise<{ serverC
   // fingerprint-unlock offer (deviceUnlock).
   localStorage.removeItem(`essa_auto_pull_done_${userId}`);
   localStorage.removeItem(`essa_sync_refused_${userId}`);
+  localStorage.removeItem(`essa_backup_sealed_${userId}`);
   localStorage.removeItem(`essa_device_unlock_declined_${userId}`);
+  // Encrypted server backup: and the backup keys this device kept (lib/backupKey.ts).
+  forgetBackupKeys(userId);
   // App plan item 5: and the copy in the app's own storage, before this resolves (lib/appStorage.ts).
   await appStorageSettled();
   // App plan item 6: and any file the share sheet was given, left in the app's cache.

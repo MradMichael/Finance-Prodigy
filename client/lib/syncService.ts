@@ -7,6 +7,9 @@ import { isEmptyFinancials, isFromNewerVersion, migrateIfOlder, schemaVersionOf,
 import { mergeFinancials, stableStringify, unknownFieldsOf, MERGED_FIELDS, RULE_FIELDS, type MergeFinancialsResult, type MergeClash } from "./syncMerge";
 import { closeLabelLong, dayLabel } from "./period";
 import { getSyncToken } from "./crypto";
+import { isSealedCopy, sealCopy, openSealedCopy, adoptBackupKey, backupKeyForUpload, keepsBackupKeys, type BackupUnlock, type BackupWraps, type SealedCopy } from "./backupKey";
+import { markBackupSealedElsewhere, SEALED_ELSEWHERE_MESSAGE } from "./syncRefused";
+import { keysHere, sealAheadForServer, sealedAheadFor } from "./sealedAhead";
 import { getRecoveryTokenForSync, getSession } from "./auth";
 import { canSendWhenLeaving } from "./leavingUpload";
 import { loadSeen, saveSeen } from "./syncSeen";
@@ -122,6 +125,35 @@ export interface SyncResult {
   noCopy?: boolean;
   // TODO 137 (A): not sent as the page went away (an empty copy, whose check asks the server); it goes the ordinary way.
   notSent?: boolean;
+}
+
+// ── Encrypted server backup (owner, 23 Dec 2026: "Build it"; docs/plans/encrypted-backup.md) ──────────────────
+export { SEALED_ELSEWHERE_MESSAGE, sealAheadForServer };
+/** A sign-in that reached the copy but couldn't open it (a draft). */
+export const CANNOT_OPEN_COPY = "Your backup is encrypted, and this password or recovery code doesn't open it.";
+/** This device couldn't encrypt the copy (storage or the browser's encryption refused); nothing was sent (a draft). */
+export const SEAL_FAILED = "This device couldn't encrypt your backup, so nothing was sent. Try again in a minute.";
+
+/** The body's `data`: the copy sealed when this device has a backup key, else as before. */
+async function uploadBody(email: string, data: LocalFinancials): Promise<LocalFinancials | SealedCopy> {
+  const here = keysHere(email);
+  if (!here) return data;
+  const k = await backupKeyForUpload(here.userId, here.dek);
+  return k ? sealCopy(data, k.bk, k.wraps) : data;
+}
+
+/** A downloaded copy opened, when it's sealed. A key found here is kept for this account. */
+async function openDownloaded(
+  email: string, raw: unknown, unlock?: BackupUnlock,
+): Promise<{ data: LocalFinancials; opened?: { bk: Uint8Array; wraps: BackupWraps } } | null> {
+  if (!isSealedCopy(raw)) return { data: raw as LocalFinancials };
+  const here = keysHere(email);
+  const opened = await openSealedCopy(raw, email, here, unlock);
+  if (!opened) return null;
+  if (here) {
+    try { await adoptBackupKey(here.userId, here.dek, opened.bk, opened.wraps); } catch { /* opened; kept next time */ }
+  }
+  return { data: opened.data, opened: { bk: opened.bk, wraps: opened.wraps } };
 }
 
 /** COPY-11, owner-approved wording (session 3): the ask before an empty account replaces a backup that has data. */
@@ -286,9 +318,20 @@ export async function pushToServer(
   const syncing = syncingUserId(email);
   const baseSyncedAt = base ?? getLastSyncTime(syncing) ?? (syncing ? FIRST_PUSH_BASE : undefined);
   const build = clientBuild(); // TODO 154: the build this page came from
+  // Encrypted server backup: the copy goes sealed. Leaving, nothing may wait before the request, so only a copy sealed
+  // ahead goes; with a key here and none sealed, it isn't sent (the ordinary upload goes while the page is still here).
+  let body: LocalFinancials | SealedCopy = data;
+  if (leaving) {
+    const ahead = sealedAheadFor(data);
+    const id = syncingUserId(email);
+    if (ahead) body = ahead;
+    else if (id && keepsBackupKeys(id)) return { ok: false, notSent: true };
+  } else {
+    try { body = await uploadBody(email, data); } catch { return { ok: false, error: SEAL_FAILED }; }
+  }
   try {
     const res = await sendPush(JSON.stringify({
-      email, data, token, ...(recoveryToken ? { recoveryToken } : {}), ...(baseSyncedAt ? { baseSyncedAt } : {}), ...(build ? { build } : {}),
+      email, data: body, token, ...(recoveryToken ? { recoveryToken } : {}), ...(baseSyncedAt ? { baseSyncedAt } : {}), ...(build ? { build } : {}),
       ...(leaving ? { existingOnly: true } : {}),
     }));
     const json = await parseJsonSafe(res);
@@ -300,6 +343,13 @@ export async function pushToServer(
     }
     if (isSizeRefusal(res.status, json)) return { ok: false, tooLarge: true, error: BACKUP_TOO_LARGE };
     if (res.status === 401 && json?.code === "credentials_refused") return { ok: false, credentialsRefused: true, error: errorText(json, "Invalid sync credentials for this account.") };
+    // Encrypted server backup: the copy there is sealed and this device sent it plain (it has no backup key yet). The
+    // same stop as refused credentials, with its own sentence, until a sign-in here.
+    if (res.status === 409 && json?.code === "sealed_copy") {
+      const id = syncingUserId(email);
+      if (id) markBackupSealedElsewhere(id);
+      return { ok: false, credentialsRefused: true, error: SEALED_ELSEWHERE_MESSAGE };
+    }
     if (!res.ok) return { ok: false, error: errorText(json, serverTrouble(res.status)) };
     // TODO 137 (D2's guard): no copy on the server, so the leaving upload created none (the server's quiet answer).
     if (leaving && json?.ok === false && json.notFound === true) return { ok: false, noCopy: true };
@@ -450,8 +500,10 @@ const NO_COPY_TEXT = "No data on server yet.";
 
 export async function pullFromServer(
   email: string,
-  { timeoutMs = SYNC_TIMEOUT_MS }: { timeoutMs?: number } = {},
-): Promise<{ ok: true; data: LocalFinancials; syncedAt: string; hasRecoveryCode: boolean } | { ok: false; error: string; notFound?: true; unreachable?: true; accountLocked?: true; credentialsRefused?: true }> {
+  // Encrypted server backup: `unlock` is a secret typed for this read, before the account exists on this device (a
+  // new device's sign-in, recovery). The key it opens is returned as `opened`, for the caller to keep once it does.
+  { timeoutMs = SYNC_TIMEOUT_MS, unlock }: { timeoutMs?: number; unlock?: BackupUnlock } = {},
+): Promise<{ ok: true; data: LocalFinancials; syncedAt: string; hasRecoveryCode: boolean; opened?: { bk: Uint8Array; wraps: BackupWraps } } | { ok: false; error: string; notFound?: true; unreachable?: true; accountLocked?: true; credentialsRefused?: true; cannotOpen?: true }> {
   const token = getSyncToken();
   if (!token) return { ok: false, error: "Not signed in. Sign in again to sync." };
   try {
@@ -488,7 +540,16 @@ export async function pullFromServer(
     if (json === null || typeof json.syncedAt !== "string" || !("data" in json)) {
       return { ok: false, error: serverTrouble(res.status) }; // not our reply (session 41)
     }
-    return { ok: true, data: json.data as LocalFinancials, syncedAt: json.syncedAt, hasRecoveryCode: json.hasRecoveryCode === true };
+    // Encrypted server backup: a sealed copy is opened here, so every caller gets the data as before.
+    const copy = await openDownloaded(email, json.data, unlock);
+    if (!copy) {
+      // A sign-in or recovery says so in its own words; an automatic read stops sync until a sign-in here.
+      if (unlock) return { ok: false, cannotOpen: true, error: CANNOT_OPEN_COPY };
+      const id = syncingUserId(email);
+      if (id) markBackupSealedElsewhere(id);
+      return { ok: false, cannotOpen: true, credentialsRefused: true, error: SEALED_ELSEWHERE_MESSAGE };
+    }
+    return { ok: true, data: copy.data, syncedAt: json.syncedAt, hasRecoveryCode: json.hasRecoveryCode === true, ...(copy.opened ? { opened: copy.opened } : {}) };
   } catch {
     return { ok: false, unreachable: true, error: UNREACHABLE };
   }

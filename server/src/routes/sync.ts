@@ -10,7 +10,7 @@ import { emailSchema, tokenSchema } from "../lib/validation";
 import { lockedSentence, type AccountLimit } from "../lib/accountLimit";
 import { COPY_LIMIT_SENTENCE, type CopyCreationLimit } from "../lib/copyCreationLimit";
 import { clientAddress } from "../lib/clientKey";
-import { buildSchema, belowBuildFloor, minClientBuiltAt, pushedSchemaVersion, storedSchemaVersion, OUTDATED_BUILD_SENTENCE, OUTDATED_SCHEMA_SENTENCE } from "../lib/clientVersion";
+import { buildSchema, belowBuildFloor, minClientBuiltAt, pushedSchemaVersion, storedSchemaVersion, isSealedData, isSealedJson, OUTDATED_BUILD_SENTENCE, OUTDATED_SCHEMA_SENTENCE, SEALED_COPY_SENTENCE } from "../lib/clientVersion";
 
 // SEC-07 (owner, session 25, item 4b; amended session 26; merged in session 28): pull, push, relink
 // and delete count wrong credentials per account and client address (lib/accountLimit.ts); an address that
@@ -171,6 +171,8 @@ class OutdatedClientError extends Error {
 class WriteRaceError extends Error {}
 // TODO 137 (D2's guard): an existingOnly push found no copy. Nothing is created, and nothing of the copy limit is used.
 class NoCopyError extends Error {}
+/** Encrypted server backup: a plain copy sent over a sealed one. */
+class PlainOverSealedError extends Error {}
 
 // POST /api/sync/push  — body: { email, data, token, baseSyncedAt? }
 router.post("/push", async (req, res, next) => {
@@ -208,6 +210,9 @@ router.post("/push", async (req, res, next) => {
           logger.warn("push_denied_token_mismatch", { emailRef: emailRef(normalizedEmail), userAgent: req.header("user-agent") ?? null, lastSyncedAt: existing.syncedAt });
           throw new SyncAuthError();
         }
+        // Encrypted server backup (owner, 23 Dec 2026): after the token check, before the floors. A device without the
+        // backup key yet is told to sign in again, not to update.
+        if (existing && isSealedJson(existing.dataJson) && !isSealedData(data)) throw new PlainOverSealedError();
         // TODO 154 (owner, 2026-12-07): the floors, after the token check (nothing is said to an unknown caller) and
         // before the stale check (an outdated app is told to reload, not to pull). The build floor first: it holds
         // whatever is stored. A first copy has no schema floor.
@@ -270,6 +275,10 @@ router.post("/push", async (req, res, next) => {
       // TODO 137: the quiet "no copy" answer the pull gives (200, so a browser logs no error). It says no more than the
       // pull already says to any caller.
       if (err instanceof NoCopyError) return res.json({ ok: false, notFound: true });
+      if (err instanceof PlainOverSealedError) {
+        logger.warn("push_denied_plain_over_sealed", { emailRef: emailRef(normalizedEmail), userAgent: req.header("user-agent") ?? null });
+        return res.status(409).json({ code: "sealed_copy", error: SEALED_COPY_SENTENCE });
+      }
       if (err instanceof CopyLimitError) {
         logger.warn("push_denied_copy_limit", { emailRef: emailRef(normalizedEmail), userAgent: req.header("user-agent") ?? null });
         return res.status(429).json({ error: COPY_LIMIT_SENTENCE });

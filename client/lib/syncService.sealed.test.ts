@@ -1,0 +1,138 @@
+// Encrypted server backup (owner, 23 Dec 2026: "Build it"; plan docs/plans/encrypted-backup.md): what uploads and
+// downloads do with the sealed copy.
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { pushToServer, pullFromServer, sealAheadForServer, SEALED_ELSEWHERE_MESSAGE, CANNOT_OPEN_COPY } from "./syncService";
+import { getSyncToken, activateSessionKey } from "./crypto";
+import { getRecoveryTokenForSync } from "./auth";
+import { storeBackupSecrets, backupKeyForUpload, sealCopy, isSealedCopy, forgetBackupKeys } from "./backupKey";
+import { isBackupSealedElsewhere, isSyncRefused } from "./syncRefused";
+import { DEFAULT_DATA, type LocalFinancials } from "./localData";
+
+vi.mock("./crypto", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./crypto")>();
+  return { ...actual, getSyncToken: vi.fn() };
+});
+let session: { userId: string; email: string; name: string } | null = null;
+vi.mock("./auth", () => ({ getRecoveryTokenForSync: vi.fn(), getSession: () => session }));
+
+const EMAIL = "maya@example.test";
+const PW = "correct horse battery";
+const DEK = new Uint8Array(32).fill(9);
+const DATA: LocalFinancials = { ...DEFAULT_DATA, income: 3456.78, userName: "Maya" };
+
+function fetchAnswering(status: number, body: unknown) {
+  const spy = vi.fn().mockResolvedValue({ ok: status >= 200 && status < 300, status, json: async () => body });
+  vi.stubGlobal("fetch", spy);
+  return spy;
+}
+const sentData = (spy: ReturnType<typeof vi.fn>) => JSON.parse(spy.mock.calls[0][1].body).data;
+
+async function signedInWithKeys() {
+  session = { userId: "u1", email: EMAIL, name: "Maya" };
+  activateSessionKey(DEK);
+  await storeBackupSecrets("u1", DEK, EMAIL, { password: PW, recoveryCode: "K7QM-4XPZ-9RTL-2WJC" });
+}
+
+beforeEach(() => {
+  session = null;
+  localStorage.clear();
+  sessionStorage.clear();
+  vi.restoreAllMocks();
+  vi.mocked(getSyncToken).mockReset().mockReturnValue("token-abc");
+  vi.mocked(getRecoveryTokenForSync).mockReset().mockResolvedValue(undefined);
+});
+
+describe("an upload", () => {
+  it("goes sealed once the device keeps the password's wrap key, with nothing of the data readable", async () => {
+    await signedInWithKeys();
+    const spy = fetchAnswering(200, { syncedAt: "2026-12-23T10:00:00.000Z" });
+    expect((await pushToServer(EMAIL, DATA, { record: false })).ok).toBe(true);
+    const sent = sentData(spy);
+    expect(isSealedCopy(sent)).toBe(true);
+    expect(JSON.stringify(sent)).not.toContain("3456.78");
+    expect(JSON.stringify(sent)).not.toContain("Maya");
+  });
+
+  it("goes as before on a device that keeps no backup keys, or only the password's", async () => {
+    session = { userId: "u1", email: EMAIL, name: "Maya" };
+    activateSessionKey(DEK);
+    const spy = fetchAnswering(200, { syncedAt: "2026-12-23T10:00:00.000Z" });
+    await pushToServer(EMAIL, DATA, { record: false });
+    expect(sentData(spy).income).toBe(3456.78);
+    await storeBackupSecrets("u1", DEK, EMAIL, { password: PW });
+    const again = fetchAnswering(200, { syncedAt: "2026-12-23T10:00:00.000Z" });
+    await pushToServer(EMAIL, DATA, { record: false });
+    expect(sentData(again).income).toBe(3456.78);
+  });
+
+  it("refused over a sealed copy, stops sync here with its own sentence", async () => {
+    session = { userId: "u1", email: EMAIL, name: "Maya" };
+    fetchAnswering(409, { code: "sealed_copy", error: "server words" });
+    const r = await pushToServer(EMAIL, DATA, { record: false });
+    expect(r).toMatchObject({ ok: false, credentialsRefused: true, error: SEALED_ELSEWHERE_MESSAGE });
+    expect(isBackupSealedElsewhere("u1")).toBe(true);
+    expect(isSyncRefused("u1")).toBe(true);
+  });
+
+  it("as the page goes away, carries the copy sealed ahead, and isn't sent when none was", async () => {
+    await signedInWithKeys();
+    const none = fetchAnswering(200, { syncedAt: "2026-12-23T10:00:00.000Z" });
+    expect(await pushToServer(EMAIL, DATA, { leaving: true })).toMatchObject({ ok: false, notSent: true });
+    expect(none).not.toHaveBeenCalled();
+    await sealAheadForServer(EMAIL, DATA);
+    const spy = fetchAnswering(200, { syncedAt: "2026-12-23T10:00:00.000Z" });
+    await pushToServer(EMAIL, DATA, { leaving: true, record: false });
+    expect(isSealedCopy(sentData(spy))).toBe(true);
+  });
+});
+
+describe("a download", () => {
+  async function sealedCopy() {
+    const k = (await backupKeyForUpload("u1", DEK))!;
+    return sealCopy(DATA, k.bk, k.wraps);
+  }
+
+  it("opens a sealed copy with the key kept here, so every caller gets the data as before", async () => {
+    await signedInWithKeys();
+    fetchAnswering(200, { data: await sealedCopy(), syncedAt: "2026-12-23T10:00:00.000Z", hasRecoveryCode: false });
+    const r = await pullFromServer(EMAIL);
+    expect(r.ok && r.data).toEqual(DATA);
+  });
+
+  it("reads a plain copy as before", async () => {
+    await signedInWithKeys();
+    fetchAnswering(200, { data: DATA, syncedAt: "2026-12-23T10:00:00.000Z", hasRecoveryCode: false });
+    const r = await pullFromServer(EMAIL);
+    expect(r.ok && r.data).toEqual(DATA);
+  });
+
+  it("with the password typed at sign-in, opens it on a new device and hands back the key", async () => {
+    await signedInWithKeys();
+    const copy = await sealedCopy();
+    session = null;
+    localStorage.clear();
+    fetchAnswering(200, { data: copy, syncedAt: "2026-12-23T10:00:00.000Z", hasRecoveryCode: false });
+    const r = await pullFromServer(EMAIL, { unlock: { password: PW } });
+    expect(r.ok && r.data).toEqual(DATA);
+    expect(r.ok && r.opened?.bk).toHaveLength(32);
+  });
+
+  it("a wrong secret at sign-in says the copy doesn't open, and stops nothing", async () => {
+    await signedInWithKeys();
+    const copy = await sealedCopy();
+    session = null;
+    localStorage.clear();
+    fetchAnswering(200, { data: copy, syncedAt: "2026-12-23T10:00:00.000Z", hasRecoveryCode: false });
+    expect(await pullFromServer(EMAIL, { unlock: { password: "not it" } })).toMatchObject({ ok: false, cannotOpen: true, error: CANNOT_OPEN_COPY });
+    expect(isSyncRefused("u1")).toBe(false);
+  });
+
+  it("an automatic read this device can't open stops sync here until a sign-in", async () => {
+    await signedInWithKeys();
+    const copy = await sealedCopy();
+    forgetBackupKeys("u1");
+    fetchAnswering(200, { data: copy, syncedAt: "2026-12-23T10:00:00.000Z", hasRecoveryCode: false });
+    expect(await pullFromServer(EMAIL)).toMatchObject({ ok: false, cannotOpen: true, credentialsRefused: true, error: SEALED_ELSEWHERE_MESSAGE });
+    expect(isBackupSealedElsewhere("u1")).toBe(true);
+  });
+});
