@@ -6,13 +6,21 @@
 // - the export reminder (D3), 14 days after the later of the last download and its clock, with backup off.
 // Names, never amounts: a notification shows on the lock screen. The list covers the next HORIZON_DAYS and is
 // rebuilt whenever Home has the data, so a reminder for the following cycle is set the next time ESSA is opened.
+// Quick cash logging (owner, 23 Dec 2026; docs/plans/quick-cash.md): a fourth kind, its own switch, off by default:
+// at 8 PM each of the next CASH_NUDGE_DAYS evenings, "Spent any cash today?", left out today once a cash entry is
+// logged today. Tapping it opens the cash entry (LOG_CASH_EVENT).
 import { isAppBuild } from "./appTarget";
 import { calendarDayOf } from "./calendarDay";
 import { nextConfirmTarget, type LocalFinancials } from "./localData";
 import { cycleBounds, currentCycleKey } from "./period";
 import { EXPORT_REMINDER_DAYS } from "./exportReminder";
+import { askLogCash } from "./cashEntry";
 
 export const HORIZON_DAYS = 35;
+export const CASH_NUDGE_DAYS = 7;
+export const CASH_NUDGE_HOUR = 20;
+/** What the evening nudge's tap asks for (the notification's extra). */
+export const OPEN_LOG_CASH = "log-cash";
 const MAX_REMINDERS = 40;
 const HOUR = 9;
 const DAY_MS = 86_400_000;
@@ -24,9 +32,11 @@ export const REMINDER_TEXT = {
   paydayBody: "A new period starts in ESSA today.",
   exportTitle: "Download a copy of your ESSA data",
   exportBody: "Backup is off, so this phone holds the only copy. Profile has Download my data.",
+  cashTitle: "Spent any cash today?",
+  cashBody: "Tap to log it in ESSA.",
 } as const;
 
-export interface PhoneReminder { id: number; at: Date; title: string; body: string }
+export interface PhoneReminder { id: number; at: Date; title: string; body: string; extra?: { open: string } }
 
 /** 9 AM local time on a calendar day written YYYY-MM-DD. */
 function nineOn(ymd: string): Date {
@@ -39,12 +49,12 @@ function localYmd(d: Date): string {
 
 /** What should be scheduled now: future reminders within the horizon, earliest first. */
 export function planPhoneReminders(o: {
-  data: LocalFinancials; now: Date; backupOff: boolean; lastExportAt: string | null; clockAt: string | null;
+  data: LocalFinancials; now: Date; backupOff: boolean; lastExportAt: string | null; clockAt: string | null; cashNudge?: boolean;
 }): PhoneReminder[] {
   const until = o.now.getTime() + HORIZON_DAYS * DAY_MS;
   const out: Omit<PhoneReminder, "id">[] = [];
-  const add = (at: Date, title: string, body: string) => {
-    if (at.getTime() > o.now.getTime() && at.getTime() <= until) out.push({ at, title, body });
+  const add = (at: Date, title: string, body: string, extra?: { open: string }) => {
+    if (at.getTime() > o.now.getTime() && at.getTime() <= until) out.push({ at, title, body, ...(extra ? { extra } : {}) });
   };
 
   const today = calendarDayOf(o.now);
@@ -65,6 +75,15 @@ export function planPhoneReminders(o: {
     if (since.length) add(nineOn(localYmd(new Date(Math.max(...since) + EXPORT_REMINDER_DAYS * DAY_MS))), REMINDER_TEXT.exportTitle, REMINDER_TEXT.exportBody);
   }
 
+  if (o.cashNudge) {
+    const todayYmd = localYmd(o.now);
+    const cashToday = (o.data.transactions ?? []).some((t) => t.deletedAt == null && t.paymentMethod === "cash" && t.date === todayYmd);
+    for (let i = cashToday ? 1 : 0; i < CASH_NUDGE_DAYS + (cashToday ? 1 : 0); i++) {
+      const at = new Date(o.now.getFullYear(), o.now.getMonth(), o.now.getDate() + i, CASH_NUDGE_HOUR, 0, 0, 0);
+      add(at, REMINDER_TEXT.cashTitle, REMINDER_TEXT.cashBody, { open: OPEN_LOG_CASH });
+    }
+  }
+
   return out
     .sort((a, b) => a.at.getTime() - b.at.getTime())
     .slice(0, MAX_REMINDERS)
@@ -77,7 +96,9 @@ export interface ReminderPlugin {
   requestPermissions(): Promise<{ display: string }>;
   getPending(): Promise<{ notifications: { id: number }[] }>;
   cancel(o: { notifications: { id: number }[] }): Promise<void>;
-  schedule(o: { notifications: { id: number; title: string; body: string; schedule: { at: Date; allowWhileIdle: boolean } }[] }): Promise<unknown>;
+  schedule(o: { notifications: { id: number; title: string; body: string; schedule: { at: Date; allowWhileIdle: boolean }; extra?: { open: string } }[] }): Promise<unknown>;
+  /** A tap on a notification (quick cash logging). */
+  addListener?(event: "localNotificationActionPerformed", fn: (a: { notification: { extra?: { open?: string } | null } }) => void): Promise<{ remove: () => Promise<void> }>;
 }
 
 let override: ReminderPlugin | null = null;
@@ -92,6 +113,7 @@ async function plugin(): Promise<ReminderPlugin> {
     getPending: () => ln.getPending(),
     cancel: (o) => ln.cancel(o),
     schedule: (o) => ln.schedule(o),
+    addListener: (event, fn) => ln.addListener!(event, fn),
   };
 }
 
@@ -125,7 +147,7 @@ export async function syncPhoneReminders(userId: string, list: PhoneReminder[]):
     if ((await p.checkPermissions()).display !== "granted") return;
     await clearPhoneReminders();
     if (list.length) {
-      await p.schedule({ notifications: list.map((r) => ({ id: r.id, title: r.title, body: r.body, schedule: { at: r.at, allowWhileIdle: true } })) });
+      await p.schedule({ notifications: list.map((r) => ({ id: r.id, title: r.title, body: r.body, schedule: { at: r.at, allowWhileIdle: true }, ...(r.extra ? { extra: r.extra } : {}) })) });
     }
   } catch { /* a reminder: the in-app ones still show */ }
 }
@@ -138,4 +160,35 @@ export async function clearPhoneReminders(): Promise<void> {
     const { notifications } = await p.getPending();
     if (notifications.length) await p.cancel({ notifications: notifications.map((n) => ({ id: n.id })) });
   } catch { /* nothing scheduled, or no plugin */ }
+}
+
+const NUDGE = (userId: string) => `essa_cash_nudge_${userId}`;
+
+/** The evening nudge's own switch (quick cash logging): off unless turned on, and only with reminders on. */
+export function cashNudgeOn(userId: string): boolean {
+  if (!phoneRemindersOn(userId)) return false;
+  try { return localStorage.getItem(NUDGE(userId)) === "1"; } catch { return false; }
+}
+
+export function setCashNudgeOn(userId: string, on: boolean): boolean {
+  try {
+    if (on) localStorage.setItem(NUDGE(userId), "1");
+    else localStorage.removeItem(NUDGE(userId));
+  } catch { return false; }
+  return on;
+}
+
+/** A tap on the evening nudge opens the cash entry. Returns a function that stops listening. */
+export async function listenForCashNudgeTaps(): Promise<() => void> {
+  if (!isAppBuild() && !override) return () => {};
+  try {
+    const p = await plugin();
+    if (!p.addListener) return () => {};
+    const h = await p.addListener("localNotificationActionPerformed", (a) => {
+      if (a?.notification?.extra?.open === OPEN_LOG_CASH) askLogCash();
+    });
+    return () => { void h.remove(); };
+  } catch {
+    return () => {};
+  }
 }

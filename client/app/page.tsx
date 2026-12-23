@@ -49,6 +49,7 @@ import EditTransactionSheet from "../components/EditTransactionSheet";
 import { todayCalendarDay } from "../lib/calendarDay";
 import OfflineNotice, { backupRetriesOnReconnect } from "../components/OfflineNotice";
 import { linkLoggedEntry, loggedEntries, unlinkLoggedEntry } from "../lib/alreadyLogged";
+import { LOG_CASH_EVENT, takeLogCashFromAddress } from "../lib/cashEntry";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // HOME
@@ -79,6 +80,8 @@ export default function Home() {
   const [session,    setSession]    = useState<Session | null>(null);
   const [financials, setFinancials] = useState<LocalFinancials | null>(null);
   const [screen,     setScreen]     = useState<Screen>("overview");
+  // Quick cash logging (docs/plans/quick-cash.md): each ask opens My Finances' entry form with Cash picked.
+  const [cashEntrySignal, setCashEntrySignal] = useState(0);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>("idle");
   // Phase 2.7 sub-phase 3 -- what an automatic merge actually did, worded
   // for the user (buildMergeNoticeText). Deliberately NOT cleared by any
@@ -923,6 +926,14 @@ export default function Home() {
   // loading starts, and back off the moment loading actually finishes, so
   // a normal fast load never shows it.
   const loaded = !!(session && financials && dashboardData);
+  // Quick cash logging: Home's "Log cash", the evening nudge (an event) and the home-screen shortcut (/?log=cash).
+  useEffect(() => {
+    if (!loaded) return;
+    const open = () => { setScreen("finances"); setCashEntrySignal((n) => n + 1); };
+    if (takeLogCashFromAddress()) open();
+    window.addEventListener(LOG_CASH_EVENT, open);
+    return () => window.removeEventListener(LOG_CASH_EVENT, open);
+  }, [loaded]);
   const [loadingTooLong, setLoadingTooLong] = useState(false);
   useEffect(() => {
     if (loaded) { setLoadingTooLong(false); return; }
@@ -1194,7 +1205,7 @@ export default function Home() {
           {screen === "overview"     && <FinancialDashboard data={dashboardData} financials={financials ?? undefined} onNavigate={setScreen} onConfirmRecurring={handleConfirmRecurringPayment} loggingRecurringIds={loggingRecurringIds} justConfirmedIds={justConfirmedIds} found={loggedFound} onLink={handleLinkLoggedEntry} onUnlink={handleUnlinkLoggedEntry} />}
           {screen === "budget"       && <BudgetScreen financials={financials} dashData={dashboardData} onChange={handleChange} isLatest={(f) => financialsRef.current === f} />}
           {screen === "setup"        && <SetupScreen financials={financials} dashData={dashboardData} onChange={handleChange} />}
-          {screen === "finances"     && <InputPanel financials={financials} dashData={dashboardData} onChange={handleChange} session={session} onConfirmRecurring={handleConfirmRecurringPayment} loggingRecurringIds={loggingRecurringIds} justConfirmedIds={justConfirmedIds} onEdit={handleEdit} onPay={setPayingDebtId} onLinkLogged={handleLinkLoggedEntry} onUnlinkLogged={handleUnlinkLoggedEntry} />}
+          {screen === "finances"     && <InputPanel financials={financials} dashData={dashboardData} onChange={handleChange} session={session} onConfirmRecurring={handleConfirmRecurringPayment} loggingRecurringIds={loggingRecurringIds} justConfirmedIds={justConfirmedIds} onEdit={handleEdit} onPay={setPayingDebtId} onLinkLogged={handleLinkLoggedEntry} onUnlinkLogged={handleUnlinkLoggedEntry} cashEntrySignal={cashEntrySignal} />}
           {screen === "transactions" && <TransactionsScreen financials={financials} onChange={handleChange} onEdit={(id) => handleEdit("transaction", id)} />}
           {screen === "categories"   && <CategoriesScreen financials={financials} onChange={handleChange} />}
           {screen === "goals"        && <GoalsScreen dashData={dashboardData} financials={financials} onChange={handleChange} onEdit={(id) => handleEdit("goal", id)} />}
