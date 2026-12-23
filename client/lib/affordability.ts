@@ -4,6 +4,8 @@
 import { roundMoney, makeToUSDLive, paydayOf, type LocalFinancials } from "./localData";
 import { monthSummary, type DashboardPayload } from "./computeDashboard";
 import { currentCycleKey, cycleBounds } from "./period";
+import { billsBeforePayday } from "./billsBeforePayday";
+import { calendarDayOf } from "./calendarDay";
 
 export type AffordKind = "once" | "monthly";
 
@@ -148,7 +150,8 @@ export function affordInputsFor(financials: LocalFinancials, dash: DashboardPayl
   return {
     priceUSD, kind, income: financials.income ?? 0,
     leftThisCycle: left,
-    billsStillDue: billsDueBefore(dash.upcomingRenewals, localISO(end), makeToUSDLive(financials)),
+    // Every bill before payday, not Renewing soon's 7 days (docs/plans/bills-before-payday.md).
+    billsStillDue: billsDueBefore(billsBeforePayday(financials, calendarDayOf(dash.anchor), localISO(end)), localISO(end), makeToUSDLive(financials)),
     monthlySavings: Math.max(0, dash.budgetTargets.savings),
     usualMonthLeft: usual.left, usualFromThisCycle: usual.fromThisCycle,
     safetyNet: { balance: dash.emergencyFund.balance, targetAmount: dash.emergencyFund.targetAmount, targetMonths: dash.emergencyFund.targetMonths },
