@@ -9,7 +9,7 @@ A section on Statistics, under "Your usual month", called "Your prices over time
 > What your usual categories cost a month: your first three months against your latest three, out of the last 12.
 > Groceries: from $100 to $130 a month, up 30%.
 > Transport: from $80 to $72 a month, down 10%.
-> Phone: from $20 to $20 a month, about the same.
+> Utilities: from $20 to $20 a month, about the same.
 
 Each line has a small strip of bars, one per finished period, so the trend shows at a glance (the bars are decoration; the sentence carries the figures). "Month" follows the account's own period word, as "Your usual month" does.
 
