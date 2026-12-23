@@ -22,6 +22,7 @@ import { money } from "./overview/format";
 import NetWorthHead from "./overview/NetWorthHead";
 import { useTheme } from "../contexts/ThemeContext";
 import PaydayPlanCard from "./overview/PaydayPlan";
+import WeeklyRecapCard from "./overview/WeeklyRecap";
 import { moneyEquals, type LocalFinancials, paydayOf } from "../lib/localData";
 import { getLastSyncTime, serverCopyExists } from "../lib/syncService";
 import { getSession } from "../lib/auth";
@@ -476,6 +477,7 @@ export default function FinancialDashboard({
 
         {/* Payday plan (docs/plans/payday-plan.md): the first days of each cycle. */}
         {financials && <PaydayPlanCard data={data} financials={financials} />}
+        {financials && <WeeklyRecapCard financials={financials} />}
 
         {/* Encouragements */}
         <div className="rounded-2xl px-5 py-4 space-y-1.5" style={{ background: T.panelSoft, borderLeft: `3px solid ${T.brass}` }}>

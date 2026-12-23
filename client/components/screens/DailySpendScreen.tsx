@@ -14,10 +14,13 @@ import { cyclesEntriesLeftOut } from "../../lib/missingEntries";
 import { useTheme } from "../../contexts/ThemeContext";
 import { calendarOf, leftPerDay, shortMoney } from "../../lib/dailySpend";
 import { NotCountedLine } from "../MissingLines";
+import { noSpendDays, NO_SPEND_TEXT } from "../../lib/noSpendDays";
 import { SERIF, NUMS, money } from "./shared";
 
 const dateOf = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); };
 const cents = (x: number) => money(x, 2);
+
+const todayLocalISO = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 export default function DailySpendScreen({ financials, onChange }: { financials: LocalFinancials; onChange: (f: LocalFinancials) => void }) {
   const T = useTheme();
@@ -39,6 +42,10 @@ export default function DailySpendScreen({ financials, onChange }: { financials:
   const todayCell = cal.cells.find((c) => c.today);
   const selectedISO = picked?.key === key ? picked.iso : r.current ? todayCell?.iso ?? null : null;
   const selected: DayRow | undefined = r.days.find((d) => d.iso === selectedISO);
+  const ns = noSpendDays(r.days, todayLocalISO(now));
+  const noSpendLine = ns.of === 0 ? null : r.current
+    ? [NO_SPEND_TEXT.now(ns.count, ns.of), ns.run >= 2 ? NO_SPEND_TEXT.run(ns.run) : ""].filter(Boolean).join(" ")
+    : [NO_SPEND_TEXT.past(ns.count, ns.of), ns.longest >= 2 ? NO_SPEND_TEXT.longest(ns.longest) : ""].filter(Boolean).join(" ");
 
   const panel = { background: T.panel, border: `1px solid ${T.line}` };
   const mute = { color: T.mute };
@@ -78,6 +85,8 @@ export default function DailySpendScreen({ financials, onChange }: { financials:
             </div>
           ))}
         </div>
+
+        {noSpendLine && <p aria-label={NO_SPEND_TEXT.label} className="text-xs mb-3" style={{ ...NUMS, color: T.mute }}>{noSpendLine}</p>}
 
         <div className="grid grid-cols-7 gap-1 mb-1" aria-hidden="true">
           {DAILY_TEXT.weekdays.map((w) => (
