@@ -5,7 +5,9 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   planPhoneReminders, syncPhoneReminders, clearPhoneReminders, phoneRemindersOn, setPhoneRemindersOn,
   setReminderPluginForTests, REMINDER_TEXT, type ReminderPlugin,
+  cashNudgeOn, setCashNudgeOn, listenForCashNudgeTaps, CASH_NUDGE_DAYS, OPEN_LOG_CASH,
 } from "./phoneReminders";
+import { LOG_CASH_EVENT } from "./cashEntry";
 import { DEFAULT_DATA, type LocalFinancials, type StoredRecurring } from "./localData";
 
 const at9 = (y: number, m: number, d: number) => new Date(y, m - 1, d, 9, 0, 0, 0);
@@ -146,5 +148,71 @@ describe("on the phone", () => {
     await syncPhoneReminders("u1", list);
     expect(p.requestPermissions).not.toHaveBeenCalled();
     expect(p.schedule).not.toHaveBeenCalled();
+  });
+});
+
+// Quick cash logging (owner, 23 Dec 2026; docs/plans/quick-cash.md): the evening nudge.
+describe("the evening nudge to log cash", () => {
+  const at8 = (y: number, m: number, d: number) => new Date(y, m - 1, d, 20, 0, 0, 0);
+  const nudges = (r: ReturnType<typeof plan>) => r.filter((x) => x.title === REMINDER_TEXT.cashTitle);
+
+  it("none unless its switch is on", () => {
+    expect(nudges(plan())).toEqual([]);
+  });
+
+  it("at 8 PM on each of the next 7 evenings, today's included before 8 PM, opening the cash entry", () => {
+    const r = nudges(plan({ cashNudge: true }));
+    expect(CASH_NUDGE_DAYS).toBe(7);
+    expect(r.map((x) => x.at)).toEqual([12, 13, 14, 15, 16, 17, 18].map((d) => at8(2026, 12, d)));
+    expect(r.every((x) => x.body === "Tap to log it in ESSA." && x.extra?.open === OPEN_LOG_CASH)).toBe(true);
+  });
+
+  it("today's is left out once a cash entry is logged today, and after 8 PM", () => {
+    const cash = { id: "t", amount: 5, currency: "USD", bucket: "WANTS", description: "Coffee", date: "2026-12-12", paymentMethod: "cash", createdAt: "2026-12-12T08:00:00.000Z" };
+    const logged = nudges(plan({ cashNudge: true, data: data({ transactions: [cash] as LocalFinancials["transactions"] }) }));
+    expect(logged[0].at).toEqual(at8(2026, 12, 13));
+    expect(logged).toHaveLength(7);
+    const late = nudges(plan({ cashNudge: true, now: new Date(2026, 11, 12, 21, 0) }));
+    expect(late[0].at).toEqual(at8(2026, 12, 13));
+  });
+
+  it("a card entry today doesn't count as cash", () => {
+    const card = { id: "t", amount: 5, currency: "USD", bucket: "WANTS", description: "Coffee", date: "2026-12-12", paymentMethod: "card", createdAt: "2026-12-12T08:00:00.000Z" };
+    expect(nudges(plan({ cashNudge: true, data: data({ transactions: [card] as LocalFinancials["transactions"] }) }))[0].at).toEqual(at8(2026, 12, 12));
+  });
+});
+
+describe("the evening nudge's switch and its tap", () => {
+  const saved = process.env.NEXT_PUBLIC_ESSA_TARGET;
+  beforeEach(() => { localStorage.clear(); process.env.NEXT_PUBLIC_ESSA_TARGET = "app"; });
+  afterEach(() => { setReminderPluginForTests(null); if (saved === undefined) delete process.env.NEXT_PUBLIC_ESSA_TARGET; else process.env.NEXT_PUBLIC_ESSA_TARGET = saved; });
+
+  it("is off by default, and on only while reminders are on", () => {
+    expect(cashNudgeOn("u1")).toBe(false);
+    setCashNudgeOn("u1", true);
+    expect(cashNudgeOn("u1")).toBe(false); // reminders still off
+    localStorage.setItem("essa_phone_reminders_u1", "1");
+    expect(cashNudgeOn("u1")).toBe(true);
+    setCashNudgeOn("u1", false);
+    expect(cashNudgeOn("u1")).toBe(false);
+  });
+
+  it("a tap on the nudge asks the page for the cash entry; another notification's tap doesn't", async () => {
+    let tap: ((a: { notification: { extra?: { open?: string } | null } }) => void) | null = null;
+    const remove = vi.fn(async () => {});
+    setReminderPluginForTests({
+      checkPermissions: async () => ({ display: "granted" }), requestPermissions: async () => ({ display: "granted" }),
+      getPending: async () => ({ notifications: [] }), cancel: async () => {}, schedule: async () => {},
+      addListener: async (_e, fn) => { tap = fn; return { remove }; },
+    });
+    const asked = vi.fn();
+    window.addEventListener(LOG_CASH_EVENT, asked);
+    const stop = await listenForCashNudgeTaps();
+    tap!({ notification: { extra: { open: OPEN_LOG_CASH } } });
+    tap!({ notification: { extra: null } });
+    expect(asked).toHaveBeenCalledTimes(1);
+    stop();
+    expect(remove).toHaveBeenCalled();
+    window.removeEventListener(LOG_CASH_EVENT, asked);
   });
 });
