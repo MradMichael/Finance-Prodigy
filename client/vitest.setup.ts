@@ -19,6 +19,10 @@ if (!globalThis.crypto?.subtle) {
 // that proves a fix works today but provides no protection against it
 // silently regressing later.
 import "@testing-library/jest-dom/vitest";
+// Encrypted server backup (docs/plans/encrypted-backup.md): the backup wrap keys use 600,000 PBKDF2 rounds; the
+// suites that sign in many times use 1,000 so they stay quick. lib/backupKey.test.ts checks the real figure.
+import { setBackupKdfIterationsForTests } from "./lib/backupKey";
+setBackupKdfIterationsForTests(1_000);
 import { afterEach, afterAll, expect } from "vitest";
 import { cleanup } from "@testing-library/react";
 import path from "node:path";

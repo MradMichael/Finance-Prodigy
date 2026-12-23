@@ -31,6 +31,9 @@ const CASES: { event: string; seed?: () => void; send: () => PromiseLike<unknown
   { event: "push_denied_token_mismatch", seed: seed({ authTokenHash: hash("right") }), send: () => push({ token: "wrong", data: {} }) },
   { event: "push_denied_stale", seed: seed({ authTokenHash: hash("right"), syncedAt: new Date("2026-09-25T10:00:00.000Z") }),
     send: () => push({ token: "right", baseSyncedAt: "2026-09-01T00:00:00.000Z", data: {} }) },
+  // Encrypted server backup (owner, 23 Dec 2026): a plain copy sent over a sealed one.
+  { event: "push_denied_plain_over_sealed", seed: seed({ authTokenHash: hash("right"), dataJson: JSON.stringify({ format: "essa-sealed-v2", schemaVersion: 1012, iv: "x", ct: "y", wraps: {} }) }),
+    send: () => push({ token: "right", data: { schemaVersion: 12 } }) },
   { event: "pull_denied_no_record", send: () => pull("any") },
   { event: "pull_denied_no_token_registered", seed: seed({ authTokenHash: null }), send: () => pull("any") },
   { event: "pull_denied_token_mismatch", seed: seed({ authTokenHash: hash("right") }), send: () => pull("wrong") },
