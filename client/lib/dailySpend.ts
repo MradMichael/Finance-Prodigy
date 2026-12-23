@@ -112,7 +112,7 @@ const toMoney = (c: number) => c / 100;
 const live = (t: StoredTransaction): t is CountedTransaction => t.deletedAt == null && t.purgedAt == null && isCounted(t);
 
 /** A row's dollars at its own day's rate; null when its currency has no rate that day. */
-function usdOf(data: LocalFinancials, t: CountedTransaction, iso: string): number | null {
+export function usdOf(data: LocalFinancials, t: CountedTransaction, iso: string): number | null {
   if (t.currency === "LBP") return t.amount / rateOn(data, iso);
   return toUSDOn(data, t.amount, t.currency, iso);
 }
