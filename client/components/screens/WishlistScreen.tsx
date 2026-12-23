@@ -10,6 +10,9 @@ import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle } from "../fo
 import { parseAmount, isMissing, overLimit } from "../../lib/amount";
 import { MISSING_READD } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
+import type { DashboardPayload } from "../../lib/computeDashboard";
+import { affordInputsFor, checkAffordability } from "../../lib/affordability";
+import { affordHeadline } from "./AffordScreen";
 
 const PRIORITIES: { value: WishlistItem["priority"]; label: string }[] = [
   { value: "high", label: "High" },
@@ -20,9 +23,12 @@ const PRIORITIES: { value: WishlistItem["priority"]; label: string }[] = [
 export default function WishlistScreen({
   financials,
   onChange,
+  dashData,
 }: {
   financials: LocalFinancials;
   onChange: (f: LocalFinancials) => void;
+  /** Home's figures, for each item's Can I afford it? answer (docs/plans/wishlist-check.md); no button without them. */
+  dashData?: DashboardPayload;
 }) {
   const T = useTheme();
   const [emoji, setEmoji] = useState("✨");
@@ -31,6 +37,7 @@ export default function WishlistScreen({
   const [currency, setCurrency] = useState<Currency>("USD");
   const [priority, setPriority] = useState<WishlistItem["priority"]>("medium");
   const [savedGoalIds, setSavedGoalIds] = useState<Record<string, boolean>>({});
+  const [affordOpen, setAffordOpen] = useState<Record<string, boolean>>({});
 
   const lbpRate = lbpRateOf(financials);
   const toUSD = makeToUSDLive(financials);
@@ -50,6 +57,23 @@ export default function WishlistScreen({
   const rateMissing = wishlist.filter((w) => !w.boughtAt && !isMissing(w.price) && !hasRate(w.currency)).map((w) => `${w.name} (${w.currency})`);
   const codes = ledgerCodes(financials);
   const priceMax = moneyMaxFor(currency, lbpRate, financials.rates);
+
+  // Wishlist check: an open item with a price, a rate for its currency and an income set can be checked against the month.
+  const canCheck = (w: WishlistItem) =>
+    !!dashData && (financials.income ?? 0) > 0 && !w.boughtAt && !isMissing(w.price) && hasRate(w.currency);
+  function affordAnswer(w: WishlistItem) {
+    const r = checkAffordability(affordInputsFor(financials, dashData!, toUSD(w.price ?? 0, w.currency), "once"));
+    const tone = r.verdict === "fits" ? T.jade : r.verdict === "save_first" ? T.brass : T.coral;
+    return (
+      <div role="status" aria-label={`Can I afford ${w.name}?`} className="mt-2.5 pt-2.5 text-xs space-y-0.5" style={{ borderTop: `1px solid ${T.line}` }}>
+        <p style={{ color: tone }}>{affordHeadline(r, "once")}</p>
+        {r.verdict === "fits" && <p className="tabular-nums" style={{ color: T.mute }}>Left this cycle after it: {money(r.leftAfter)}</p>}
+        {r.verdict === "save_first" && r.monthsToSave !== null && (
+          <p style={{ color: T.mute }}>About {r.monthsToSave} {r.monthsToSave === 1 ? "month" : "months"} of your savings.</p>
+        )}
+      </div>
+    );
+  }
 
   function addItem() {
     const trimmed = name.trim();
@@ -204,7 +228,16 @@ export default function WishlistScreen({
                       </p>
                       )}
                     </div>
-                    <div className="flex gap-1.5 flex-shrink-0">
+                    <div className="flex gap-1.5 flex-shrink-0 flex-wrap justify-end">
+                      {canCheck(w) && (
+                        <button
+                          onClick={() => setAffordOpen((o) => ({ ...o, [w.id]: !o[w.id] }))}
+                          aria-label={`Can I afford it? ${w.name}`}
+                          aria-expanded={!!affordOpen[w.id]}
+                          className="text-[10px] px-2 py-1 rounded-full transition-all"
+                          style={{ background: T.brass + "18", color: T.brass }}
+                        >Can I afford it?</button>
+                      )}
                       {!w.boughtAt && !isMissing(w.price) && (
                         <button
                           onClick={() => saveTowardGoal(w)}
@@ -228,6 +261,7 @@ export default function WishlistScreen({
                       >✕</button>
                     </div>
                   </div>
+                  {affordOpen[w.id] && canCheck(w) && affordAnswer(w)}
                 </div>
               );
             })}

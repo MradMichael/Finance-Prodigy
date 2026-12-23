@@ -5,11 +5,10 @@
 // Every sentence here is a draft for the owner's word.
 import { useState } from "react";
 import type { LocalFinancials, Currency } from "../../lib/localData";
-import { lbpRateOf, makeToUSDLive, moneyMaxFor, paydayOf } from "../../lib/localData";
+import { lbpRateOf, makeToUSDLive, moneyMaxFor } from "../../lib/localData";
 import type { DashboardPayload } from "../../lib/computeDashboard";
 import { monthSummary } from "../../lib/computeDashboard";
-import { currentCycleKey, cycleBounds } from "../../lib/period";
-import { checkAffordability, usualMonthLeft, billsDueBefore, type AffordKind, type AffordResult } from "../../lib/affordability";
+import { checkAffordability, usualMonthLeft, affordInputsFor, type AffordKind, type AffordResult } from "../../lib/affordability";
 import { parseAmount } from "../../lib/amount";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money } from "./shared";
@@ -19,8 +18,6 @@ const KINDS: { value: AffordKind; label: string }[] = [
   { value: "once", label: "One payment" },
   { value: "monthly", label: "Every month" },
 ];
-
-const localISO = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 /** The one sentence at the top of the answer. */
 export function affordHeadline(r: AffordResult, kind: AffordKind): string {
@@ -45,21 +42,10 @@ export default function AffordScreen({ financials, dashData }: { financials: Loc
   const parsed = parseAmount(price);
   const priceUSD = parsed === null ? NaN : toUSD(parsed, currency);
 
-  const left = monthSummary(dashData.month).left;
-  const payday = paydayOf(financials);
-  const { end } = cycleBounds(currentCycleKey(dashData.anchor, payday), payday);
-  const billsStillDue = billsDueBefore(dashData.upcomingRenewals, localISO(end), toUSD);
-  const usual = usualMonthLeft(dashData.sixMonthTrend, left);
-  const goalsActive = dashData.goals.filter((g) => !g.paused && !g.achieved && !g.missing).length;
-
-  const r = checkAffordability({
-    priceUSD, kind, income: financials.income ?? 0,
-    leftThisCycle: left, billsStillDue,
-    monthlySavings: Math.max(0, dashData.budgetTargets.savings),
-    usualMonthLeft: usual.left, usualFromThisCycle: usual.fromThisCycle,
-    safetyNet: { balance: dashData.emergencyFund.balance, targetAmount: dashData.emergencyFund.targetAmount, targetMonths: dashData.emergencyFund.targetMonths },
-    goalsActive,
-  });
+  const inputs = affordInputsFor(financials, dashData, priceUSD, kind);
+  const r = checkAffordability(inputs);
+  const goalsActive = inputs.goalsActive;
+  const usual = usualMonthLeft(dashData.sixMonthTrend, monthSummary(dashData.month).left);
 
   const good = r.verdict === "fits";
   const tone = good ? T.jade : (r.verdict === "save_first" || r.verdict === "save_less") ? T.brass : T.coral;

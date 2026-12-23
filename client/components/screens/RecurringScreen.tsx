@@ -6,6 +6,7 @@ import { todayISO, capacityFreedFrom, committedMonthlyUSD, FREQ_MONTHLY, nominal
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money, fmtCur } from "./shared";
 import { calendarDayOf } from "../../lib/calendarDay";
+import { billWentUp } from "../../lib/billWentUp";
 import { billHints, addBillAsRecurring, setBillAside, undoBillAside, BILL_TEXT, type BillHint } from "../../lib/billHints";
 import type { computeDashboard } from "../../lib/computeDashboard";
 import { LOGGED_TEXT, type LoggedEntry } from "../../lib/alreadyLogged";
@@ -164,6 +165,7 @@ export default function RecurringScreen({ financials, onEdit, renewals, onConfir
                     const overdue = (target?.overdueCount ?? 0) > 0;
                     const paidThisCycle = target ? isCycleConfirmed(r, target.dueDate, financials.transactions) : false;
                     const remaining = remainingInstallments(r, financials.transactions, financials, today);
+                    const rise = billWentUp(r, financials.transactions);
                     const due = renewals?.find((x) => x.id === r.id);
                     // TODO 124: an entry logged by hand for the due cycle: "Already logged" leads, Confirm is outlined (the reminder's rule).
                     const entry = due && onLink ? found?.[r.id] : undefined;
@@ -198,6 +200,11 @@ export default function RecurringScreen({ financials, onEdit, renewals, onConfir
                             {remaining && ` · ${remaining.count} left, ends ${fmtDate(remaining.endsOn.toISOString().slice(0, 10))}`}
                           </p>
                           {isMissing(r.amount) && <MissingRowLine text={MISSING_EDIT} className="text-[11px] mt-1" />}
+                          {rise && (
+                            <p className="text-[11px] mt-1 tabular-nums" style={{ color: T.brass }}>
+                              {`Went up: ${fmtCur(rise.last, r.currency)} last time, ${fmtCur(rise.before, r.currency)} the time before.`}
+                            </p>
+                          )}
                           {due && (
                             <p className="text-[11px] flex flex-wrap items-center gap-2 mt-1">
                               <span className="whitespace-nowrap" style={{ color: due.overdueCount > 0 || due.dueInDays <= 2 ? T.coral : T.brass, fontWeight: due.overdueCount > 0 ? 600 : undefined }}>
