@@ -1,7 +1,9 @@
 // Can I afford it? (owner, 21 Dec 2026: "Build everything till the end"; plan docs/plans/can-i-afford-it.md).
 // Pure figures for the screen's one sentence: nothing here reads or writes stored data. Every amount is in dollars.
 
-import { roundMoney } from "./localData";
+import { roundMoney, makeToUSDLive, paydayOf, type LocalFinancials } from "./localData";
+import { monthSummary, type DashboardPayload } from "./computeDashboard";
+import { currentCycleKey, cycleBounds } from "./period";
 
 export type AffordKind = "once" | "monthly";
 
@@ -129,4 +131,27 @@ export function billsDueBefore(
   toUSD: (amount: number, currency: string) => number,
 ): number {
   return cents(renewals.filter((r) => r.dueDate < endISO).reduce((s, r) => s + toUSD(r.amount, r.currency), 0));
+}
+
+const localISO = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/**
+ * Everything checkAffordability needs for one price, from the account and Home's figures: this cycle's left-over, the
+ * bills due before the next payday, the usual month, savings, the safety net and the goals still being saved for.
+ * Shared by the Can I afford it? screen and the wishlist's button (docs/plans/wishlist-check.md).
+ */
+export function affordInputsFor(financials: LocalFinancials, dash: DashboardPayload, priceUSD: number, kind: AffordKind): AffordInputs {
+  const left = monthSummary(dash.month).left;
+  const payday = paydayOf(financials);
+  const { end } = cycleBounds(currentCycleKey(dash.anchor, payday), payday);
+  const usual = usualMonthLeft(dash.sixMonthTrend, left);
+  return {
+    priceUSD, kind, income: financials.income ?? 0,
+    leftThisCycle: left,
+    billsStillDue: billsDueBefore(dash.upcomingRenewals, localISO(end), makeToUSDLive(financials)),
+    monthlySavings: Math.max(0, dash.budgetTargets.savings),
+    usualMonthLeft: usual.left, usualFromThisCycle: usual.fromThisCycle,
+    safetyNet: { balance: dash.emergencyFund.balance, targetAmount: dash.emergencyFund.targetAmount, targetMonths: dash.emergencyFund.targetMonths },
+    goalsActive: dash.goals.filter((g) => !g.paused && !g.achieved && !g.missing).length,
+  };
 }
