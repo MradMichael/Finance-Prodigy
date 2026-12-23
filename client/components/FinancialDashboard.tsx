@@ -22,6 +22,7 @@ import { money } from "./overview/format";
 import NetWorthHead from "./overview/NetWorthHead";
 import { useTheme } from "../contexts/ThemeContext";
 import PaydayPlanCard from "./overview/PaydayPlan";
+import WeeklyRecapCard from "./overview/WeeklyRecap";
 import { moneyEquals, type LocalFinancials, paydayOf } from "../lib/localData";
 import { getLastSyncTime, serverCopyExists } from "../lib/syncService";
 import { getSession } from "../lib/auth";
@@ -36,6 +37,7 @@ import { fmtCur, type Screen } from "./screens/shared";
 import { useLoggedLink, LinkedNotice, FoundLine, foundLineId, choiceStyles, type LinkLogged } from "./LoggedLink";
 import { LOGGED_TEXT, type LoggedEntry } from "../lib/alreadyLogged";
 import AppFirstOpenNote from "./AppFirstOpenNote";
+import { askLogCash } from "../lib/cashEntry";
 import { currenciesLeftOut, leftOutLine } from "../lib/ratesLeftOut";
 import { paydayToday,currentCycleKey, cycleKeyForISO, cycleLabel, cycleBounds, periodNoun, asCycleKey, type CycleKey } from "../lib/period";
 const SERIF: React.CSSProperties = { fontFamily: "Georgia, 'Times New Roman', serif" };
@@ -263,6 +265,16 @@ export default function FinancialDashboard({
                 : <>Spending exceeded income by <span style={{ color: T.coral }}>{money(month.needsSpend + month.wantsSpend - month.income)}</span> this {noun}, {user.name.split(" ")[0]}. The plan below shows the path.</>}
             </h1>
           </div>
+          {/* Quick cash logging (owner, 23 Dec 2026; docs/plans/quick-cash.md): one tap to the cash entry. Wording is a draft. */}
+          {onNavigate && financials && (
+            <button
+              type="button" onClick={askLogCash}
+              className="text-sm font-semibold px-4 rounded-xl hover:opacity-90 transition-opacity"
+              style={{ background: T.jade, color: T.ink, minHeight: 44 }}
+            >
+              + Log cash
+            </button>
+          )}
         </header>
 
         {/* Keeps showing until BOTH steps are actually done (not just "income
@@ -465,6 +477,7 @@ export default function FinancialDashboard({
 
         {/* Payday plan (docs/plans/payday-plan.md): the first days of each cycle. */}
         {financials && <PaydayPlanCard data={data} financials={financials} />}
+        {financials && <WeeklyRecapCard financials={financials} />}
 
         {/* Encouragements */}
         <div className="rounded-2xl px-5 py-4 space-y-1.5" style={{ background: T.panelSoft, borderLeft: `3px solid ${T.brass}` }}>

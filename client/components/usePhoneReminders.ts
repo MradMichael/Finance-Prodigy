@@ -6,7 +6,7 @@
 import { useEffect } from "react";
 import { isAppBuild } from "../lib/appTarget";
 import type { LocalFinancials } from "../lib/localData";
-import { planPhoneReminders, syncPhoneReminders } from "../lib/phoneReminders";
+import { planPhoneReminders, syncPhoneReminders, cashNudgeOn, listenForCashNudgeTaps } from "../lib/phoneReminders";
 import { lastExportKey, exportClockKey } from "../lib/exportReminder";
 
 const SETTLE_MS = 1500;
@@ -17,8 +17,16 @@ export function usePhoneReminders(userId: string | null, data: LocalFinancials |
     const t = setTimeout(() => {
       let lastExportAt: string | null = null, clockAt: string | null = null;
       try { lastExportAt = localStorage.getItem(lastExportKey(userId)); clockAt = localStorage.getItem(exportClockKey(userId)); } catch { /* none */ }
-      void syncPhoneReminders(userId, planPhoneReminders({ data, now: new Date(), backupOff: !backupOn, lastExportAt, clockAt }));
+      void syncPhoneReminders(userId, planPhoneReminders({ data, now: new Date(), backupOff: !backupOn, lastExportAt, clockAt, cashNudge: cashNudgeOn(userId) }));
     }, SETTLE_MS);
     return () => clearTimeout(t);
   }, [userId, data, backupOn]);
+
+  // Quick cash logging: a tap on the evening nudge opens the cash entry.
+  useEffect(() => {
+    if (!isAppBuild() || !userId) return;
+    let stop: (() => void) | null = null, gone = false;
+    void listenForCashNudgeTaps().then((s) => { if (gone) s(); else stop = s; });
+    return () => { gone = true; stop?.(); };
+  }, [userId]);
 }

@@ -575,7 +575,9 @@ The owner asked for a new section that would help, then, on three ideas, "Build 
 - **Can I afford it?** (`docs/plans/can-i-afford-it.md`): a screen after Projections; a price, one payment or every month, against what's free this cycle, your usual month, your monthly savings and your safety net. Reads the data, saves nothing. 🟡 **Built on `s104/can-i-afford-it`, not merged.** Wording drafted, waiting for the owner.
 - **Yearly costs set aside**: yearly bills from Recurring as a monthly amount to put aside. Not started.
 - **Money you lent**: who owes you, in which currency, paybacks kept out of income. New stored records (backup and sync affected). Not started.
-- **Encrypted server backup** (`docs/plans/encrypted-backup.md`): the server copy is sealed on the device under a backup key that the password or the recovery code opens; the server refuses a plain copy over a sealed one. 🟡 **Built on `s115/encrypted-backup-plan`, not merged.** Merge waits on the owner's data download and a fresh Neon backup branch.
+- **Bills before payday** (`docs/plans/bills-before-payday.md`): the Payday plan and Can I afford it count every bill before payday, not Renewing soon's 7 days. ✅ **Merged (PR 158).**
+- **Quick cash logging** (`docs/plans/quick-cash.md`): "+ Log cash" on Home, a home-screen shortcut and an optional evening nudge on the phone, each opening a cash entry for today. ✅ **Merged (PR 159).**
+- **Encrypted server backup** (`docs/plans/encrypted-backup.md`): the server copy is sealed on the device under a backup key that the password or the recovery code opens; the server refuses a plain copy over a sealed one. ✅ **Merged (PR 160)** on the owner's "Merge all eight" (23 Dec), after a fresh Neon backup branch. Switched on per account when a device has signed in with the password and made a new recovery code.
 
 **SAFE STOP.**
 

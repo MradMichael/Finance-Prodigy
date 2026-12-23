@@ -94,4 +94,4 @@ branch and a check on two devices.
 passphrase). 2 is not built: plain copies are still read, which keeps every account that hasn't made a new recovery
 code working. Retiring the plain format can come after the live check on two devices.
 
-**Status:** 🟡 Built on `s115/encrypted-backup-plan` (PR 160), not merged.
+**Status:** ✅ Merged (PR 160) on the owner's "Merge all eight" (23 Dec 2026), after the Neon backup branch `pre-merge-prs-153-160-2026-12-23`. Live check on two devices still to do.

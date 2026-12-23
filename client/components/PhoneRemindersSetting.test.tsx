@@ -3,9 +3,12 @@ import { it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent, act } from "@testing-library/react";
 
 const pr = { on: vi.fn((_u: string) => false), set: vi.fn(async (_u: string, on: boolean) => on) };
+const nudge = { on: vi.fn((_u: string) => false), set: vi.fn((_u: string, on: boolean) => on) };
 vi.mock("../lib/phoneReminders", () => ({
   phoneRemindersOn: (u: string) => pr.on(u),
   setPhoneRemindersOn: (u: string, on: boolean) => pr.set(u, on),
+  cashNudgeOn: (u: string) => nudge.on(u),
+  setCashNudgeOn: (u: string, on: boolean) => nudge.set(u, on),
 }));
 
 import PhoneRemindersSetting from "./PhoneRemindersSetting";
@@ -48,4 +51,19 @@ it("on: Turn off", async () => {
   await settle();
   expect(pr.set).toHaveBeenCalledWith("u1", false);
   expect(screen.getByText("Off")).toBeTruthy();
+});
+
+it("quick cash: with reminders on, the evening nudge has its own switch, off until ticked", () => {
+  pr.on.mockReturnValue(true);
+  show();
+  const box = screen.getByRole("checkbox", { name: /Evening nudge to log cash/ }) as HTMLInputElement;
+  expect(box.checked).toBe(false);
+  fireEvent.click(box);
+  expect(nudge.set).toHaveBeenCalledWith("u1", true);
+  expect(box.checked).toBe(true);
+});
+
+it("quick cash: no nudge switch while reminders are off", () => {
+  show();
+  expect(screen.queryByRole("checkbox", { name: /Evening nudge to log cash/ })).toBeNull();
 });
