@@ -14,6 +14,18 @@ export const RELEASES: readonly Release[] = [
     ],
   },
   {
+    id: "2027-01-20",
+    lines: [
+      "The Recurring screen now says when a bill cost more than the time before.",
+    ],
+  },
+  {
+    id: "2027-01-19",
+    lines: [
+      "Each wishlist item now has a Can I afford it? button.",
+    ],
+  },
+  {
     id: "2027-01-18",
     lines: [
       "New: on payday, Home shows a Payday plan: bills, savings and what's left to spend each day.",
