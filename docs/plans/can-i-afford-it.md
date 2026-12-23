@@ -12,8 +12,9 @@ Nothing is saved: it reads your data and changes none of it.
 ## One payment
 
 - **Free this cycle** = what's left of this cycle's income after spending and saving (Overview's "Left after spending
-  and saving") minus the recurring bills still due before the cycle ends (Overview's "Renewing soon" rows dated
-  before the next payday, overdue ones included). Mid-cycle, the left-over alone would count money the rent still
+  and saving") minus the recurring bills still due before the cycle ends (every one before the next payday, overdue
+  ones included: `lib/billsBeforePayday.ts`, docs/plans/bills-before-payday.md; until 23 Dec 2026 this read Overview's
+  "Renewing soon" rows, which stop 7 days ahead). Mid-cycle, the left-over alone would count money the rent still
   needs.
 - **Fits**: the price is at most what's free. "Yes. It fits in what's left this cycle." with what's left after it.
 - **Save for it first**: it doesn't fit and you save something each month (Budget's savings target). "Not from this

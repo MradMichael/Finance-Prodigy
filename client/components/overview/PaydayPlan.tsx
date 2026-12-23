@@ -9,6 +9,8 @@ import { makeToUSDLive, paydayOf } from "../../lib/localData";
 import type { DashboardPayload } from "../../lib/computeDashboard";
 import { currentCycleKey, cycleBounds } from "../../lib/period";
 import { paydayPlan } from "../../lib/paydayPlan";
+import { billsBeforePayday } from "../../lib/billsBeforePayday";
+import { calendarDayOf } from "../../lib/calendarDay";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money } from "../screens/shared";
 
@@ -39,7 +41,8 @@ export default function PaydayPlanCard({ data, financials }: { data: DashboardPa
     spentSoFar: data.month.needsSpend + data.month.wantsSpend,
     savingsTarget: Math.max(0, data.budgetTargets.savings),
     savedSoFar: data.month.savingsContrib,
-    bills: data.upcomingRenewals.filter((r) => r.dueDate < endISO).map((r) => ({ name: r.name, amountUSD: toUSD(r.amount, r.currency), dueDate: r.dueDate })),
+    // Every bill before payday, not Renewing soon's 7 days (docs/plans/bills-before-payday.md).
+    bills: billsBeforePayday(financials, calendarDayOf(data.anchor), endISO).map((r) => ({ name: r.name, amountUSD: toUSD(r.amount, r.currency), dueDate: r.dueDate })),
     dayOfCycle,
     daysLeft,
   });

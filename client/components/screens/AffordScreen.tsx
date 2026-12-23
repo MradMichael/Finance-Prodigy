@@ -11,6 +11,8 @@ import { monthSummary } from "../../lib/computeDashboard";
 import { currentCycleKey, cycleBounds } from "../../lib/period";
 import { checkAffordability, usualMonthLeft, billsDueBefore, type AffordKind, type AffordResult } from "../../lib/affordability";
 import { parseAmount } from "../../lib/amount";
+import { billsBeforePayday } from "../../lib/billsBeforePayday";
+import { calendarDayOf } from "../../lib/calendarDay";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money } from "./shared";
 import { Label, MoneyInput, CurrencyToggle } from "../form/Primitives";
@@ -48,7 +50,8 @@ export default function AffordScreen({ financials, dashData }: { financials: Loc
   const left = monthSummary(dashData.month).left;
   const payday = paydayOf(financials);
   const { end } = cycleBounds(currentCycleKey(dashData.anchor, payday), payday);
-  const billsStillDue = billsDueBefore(dashData.upcomingRenewals, localISO(end), toUSD);
+  // Every bill before payday, not Renewing soon's 7 days (docs/plans/bills-before-payday.md).
+  const billsStillDue = billsDueBefore(billsBeforePayday(financials, calendarDayOf(dashData.anchor), localISO(end)), localISO(end), toUSD);
   const usual = usualMonthLeft(dashData.sixMonthTrend, left);
   const goalsActive = dashData.goals.filter((g) => !g.paused && !g.achieved && !g.missing).length;
 

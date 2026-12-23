@@ -575,6 +575,7 @@ The owner asked for a new section that would help, then, on three ideas, "Build 
 - **Can I afford it?** (`docs/plans/can-i-afford-it.md`): a screen after Projections; a price, one payment or every month, against what's free this cycle, your usual month, your monthly savings and your safety net. Reads the data, saves nothing. 🟡 **Built on `s104/can-i-afford-it`, not merged.** Wording drafted, waiting for the owner.
 - **Yearly costs set aside**: yearly bills from Recurring as a monthly amount to put aside. Not started.
 - **Money you lent**: who owes you, in which currency, paybacks kept out of income. New stored records (backup and sync affected). Not started.
+- **Bills before payday** (`docs/plans/bills-before-payday.md`): the Payday plan and Can I afford it count every bill before payday, not Renewing soon's 7 days. 🟡 **Built on `s113/bills-before-payday`, not merged.**
 
 **SAFE STOP.**
 
