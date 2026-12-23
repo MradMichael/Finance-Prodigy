@@ -9,6 +9,7 @@ import { SERIF, NUMS, money } from "./shared";
 import { paydayToday,currentCycleKey, periodBefore, cycleBounds, cycleLabel, ymKeyToCycleKey, periodNoun } from "../../lib/period";
 import { calendarDayOf } from "../../lib/calendarDay";
 import { usualMonth, usualSentence, USUAL_TEXT } from "../../lib/usualMonth";
+import { pricesOverTime, priceSentence, PRICES_TEXT } from "../../lib/pricesOverTime";
 import { isMissing } from "../../lib/amount";
 import { cyclesEntriesLeftOut } from "../../lib/missingEntries";
 import { NotCountedLine } from "../MissingLines";
@@ -36,6 +37,7 @@ export default function StatisticsScreen({
   const toUSD = makeToUSDLive(financials);
   const now = new Date();
   const usual = usualMonth(financials, now); // F5 (session 60; approved session 61)
+  const prices = pricesOverTime(financials, now);
 
   // ── Cash flow trend + table (same underlying data, two views) ──────
   const trend = dashData.sixMonthTrend;
@@ -232,6 +234,38 @@ export default function StatisticsScreen({
           )}
           {/* This period and the three before it. */}
           <NotCountedLine names={cyclesEntriesLeftOut(financials, [0, 1, 2, 3].map((i) => periodBefore(thisYm, startDay, i)), startDay)} className="text-xs mt-3" />
+        </section>
+
+        {/* Your prices over time (docs/plans/prices-over-time.md): each usual category, the first three of the last 12
+            finished periods against the latest three. lib/pricesOverTime.ts has the rule. */}
+        <section aria-labelledby="prices-heading" className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
+          <h2 id="prices-heading" className="text-xs uppercase tracking-widest mb-1" style={{ color: T.mute }}>{PRICES_TEXT.heading}</h2>
+          {!prices.ready ? (
+            <p className="text-sm" style={{ color: T.mute }}>{PRICES_TEXT.empty(prices.nounPlural)}</p>
+          ) : (
+            <>
+              <p className="text-xs mb-3" style={{ color: T.mute }}>{PRICES_TEXT.lead(prices.noun, prices.nounPlural, prices.periods)}</p>
+              {prices.rows.length === 0 ? (
+                <p className="text-sm" style={{ color: T.mute }}>{PRICES_TEXT.none}</p>
+              ) : (
+                <ul className="space-y-2.5">
+                  {prices.rows.map((r) => {
+                    const top = Math.max(...r.values, 0.01);
+                    return (
+                      <li key={r.key} className="text-sm" style={{ ...NUMS, color: T.text }}>
+                        <p>{priceSentence(r, prices.noun)}</p>
+                        <div aria-hidden="true" className="flex items-end gap-0.5 h-5 mt-1">
+                          {r.values.map((v, i) => (
+                            <span key={i} className="flex-1 rounded-sm" style={{ height: `${Math.max(8, (v / top) * 100)}%`, background: i >= r.values.length - 3 ? T.brass : T.line }} />
+                          ))}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </>
+          )}
         </section>
 
         {/* Planned payments timeline */}
