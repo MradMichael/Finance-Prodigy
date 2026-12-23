@@ -33,13 +33,14 @@ import { isAppBuild } from "../lib/appTarget";
 import AppUpdateScreen from "../components/AppUpdateScreen";
 import WhatsNew from "../components/WhatsNew";
 import { pushToServer, pullFromServer, hasAutoPulled, markAutoPulled, mergeAndPush, recordMergeStored, recordRestoreStored, fetchAndMerge, buildMergeNoticeText, checkEmailExists, applyBackupChoice, getLastSyncTime, NEWER_BACKUP_MESSAGE, OUTDATED_BUILD_MESSAGE, type BackupChoice } from "../lib/syncService";
+import { sealAheadForServer } from "../lib/sealedAhead";
 import { saveSeen, loadSeen } from "../lib/syncSeen";
 import { takeUnseenClashes } from "../lib/clashNotice";
 import { useTheme } from "../contexts/ThemeContext";
 import { Signet } from "../components/EssaBrand";
 import RecurringModelNoticeModal from "../components/RecurringModelNoticeModal";
 import SyncChoicePrompt from "../components/SyncChoicePrompt";
-import { SYNC_REFUSED_MESSAGE, isSyncRefused, markSyncRefused } from "../lib/syncRefused";
+import { SYNC_REFUSED_MESSAGE, SEALED_ELSEWHERE_MESSAGE, isSyncRefused, markSyncRefused, isBackupSealedElsewhere } from "../lib/syncRefused";
 import EditDebtSheet from "../components/EditDebtSheet";
 import EditRecurringSheet from "../components/EditRecurringSheet";
 import EditGoalSheet from "../components/EditGoalSheet";
@@ -562,6 +563,8 @@ export default function Home() {
 
     // Debounced auto-sync: reset the timer on every change
     if (syncTimer.current) clearTimeout(syncTimer.current);
+    // Encrypted server backup: sealed now, so the upload sent if the page goes away can carry it.
+    if (session.email && syncAllowed(updated)) void sealAheadForServer(session.email, updated);
     if (!automatic) setSyncStatus("idle"); // clear stale status while user is still typing
     syncTimer.current = setTimeout(() => {
       // Cleared when it fires, so "an upload is pending" can be read off it (runFetch).
@@ -1115,7 +1118,7 @@ export default function Home() {
             style={{ background: T.panel, border: `1px solid ${T.brass}` }}
           >
             {/* SEC-07 amended (session 26, item 2): the owner's wording (session 27). */}
-            <span className="text-sm" style={{ color: T.text }}>{SYNC_REFUSED_MESSAGE}</span>
+            <span className="text-sm" style={{ color: T.text }}>{isBackupSealedElsewhere(session?.userId) ? SEALED_ELSEWHERE_MESSAGE : SYNC_REFUSED_MESSAGE}</span>
           </div>
         )}
         {backupTooLarge && (

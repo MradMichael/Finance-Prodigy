@@ -575,6 +575,7 @@ The owner asked for a new section that would help, then, on three ideas, "Build 
 - **Can I afford it?** (`docs/plans/can-i-afford-it.md`): a screen after Projections; a price, one payment or every month, against what's free this cycle, your usual month, your monthly savings and your safety net. Reads the data, saves nothing. 🟡 **Built on `s104/can-i-afford-it`, not merged.** Wording drafted, waiting for the owner.
 - **Yearly costs set aside**: yearly bills from Recurring as a monthly amount to put aside. Not started.
 - **Money you lent**: who owes you, in which currency, paybacks kept out of income. New stored records (backup and sync affected). Not started.
+- **Encrypted server backup** (`docs/plans/encrypted-backup.md`): the server copy is sealed on the device under a backup key that the password or the recovery code opens; the server refuses a plain copy over a sealed one. 🟡 **Built on `s115/encrypted-backup-plan`, not merged.** Merge waits on the owner's data download and a fresh Neon backup branch.
 
 **SAFE STOP.**
 

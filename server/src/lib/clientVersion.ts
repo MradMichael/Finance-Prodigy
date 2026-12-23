@@ -61,3 +61,22 @@ export function minClientBuiltAt(): number | null {
 export function belowBuildFloor(build: ClientBuild | undefined, floor: number): boolean {
   return !build || Date.parse(build.builtAt) < floor;
 }
+
+// Encrypted server backup (owner, 23 Dec 2026; docs/plans/encrypted-backup.md). A sealed copy is encrypted on the
+// device; the server can't read it and doesn't try. Its outside carries the format and a schemaVersion (the data's
+// own plus 1000), which the floors above compare like any copy's. The one rule here: a plain copy never replaces a
+// sealed one, so a device that can't seal yet can't undo the encryption.
+export const SEALED_FORMAT = "essa-sealed-v2";
+export const SEALED_COPY_SENTENCE = "Your backup is now encrypted, and this device needs your password once to open it. Sign out and sign in again here. Your data on this device is safe.";
+
+export function isSealedData(data: Record<string, unknown>): boolean {
+  return data.format === SEALED_FORMAT;
+}
+export function isSealedJson(dataJson: string): boolean {
+  try {
+    const parsed: unknown = JSON.parse(dataJson);
+    return parsed !== null && typeof parsed === "object" && (parsed as Record<string, unknown>).format === SEALED_FORMAT;
+  } catch {
+    return false;
+  }
+}

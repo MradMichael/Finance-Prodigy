@@ -63,24 +63,24 @@ export default function SecurityPage() {
           </p>
         </Section>
 
-        <Section title="Sync backup: not the same guarantee (read this if you use it)">
+        <Section title="Sync backup: encrypted before it leaves your device">
           <p>
-            If you turn on automatic backup, a copy of your data is uploaded to our server so you
-            can restore it on another device. <strong style={{ color: T.text }}>That copy is not encrypted the
-            way your local data is</strong>: it&apos;s stored as plain, readable data, because it has to be
-            restorable on a device that does not hold this device&apos;s key — a second device that joins by
-            pulling your data generates its own independent key, and could not read a copy encrypted under the
-            first one.
+            If you turn on automatic backup, a copy of your data is uploaded to our server so you can restore it
+            on another device. <strong style={{ color: T.text }}>That copy is encrypted on your device before it
+            is sent</strong> (AES-256-GCM), with a backup key of its own. The backup key is locked twice, once
+            under your password and once under your recovery code, each stretched with 600,000 rounds of PBKDF2,
+            so either one opens it on a new device. Our server stores the encrypted copy as it arrives and
+            can&apos;t read it.
           </p>
           <p>
-            What protects it instead: our database isn&apos;t publicly reachable outside its access controls,
-            all traffic to it runs over TLS, and reading your data back (pull) requires a token derived from
-            your password, or one derived from your recovery code, which can reset it. We never receive your
-            password or your recovery code themselves; we store only a one-way hash of the tokens derived from
-            them. That&apos;s a real, meaningful set of protections,
-            but it is a different, weaker guarantee than &quot;even if someone got into the database, they couldn&apos;t
-            read anything,&quot; which is only true for the copy that stays in your browser. If that distinction
-            matters to you, don&apos;t turn on sync. The app is fully functional locally without it.
+            Two limits are worth knowing. A copy is encrypted only once a device knows both your password and
+            your recovery code: on an account made before this change, that happens when you sign in with your
+            password and then tap Generate new recovery code in Profile, and until then the copy stays readable as
+            before. And a device that hasn&apos;t signed
+            in since the change stops backing up until you sign in on it again, so it can&apos;t replace the
+            encrypted copy with a readable one. Reading the copy back still also needs a token derived from your
+            password or recovery code, and all traffic runs over TLS. We never receive your password or your
+            recovery code themselves.
           </p>
         </Section>
 
