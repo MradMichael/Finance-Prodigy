@@ -7,12 +7,12 @@ Owner's ask (23 Dec 2026, "Continue with the improvements"), third of the five i
 A card on Home, "Last week", from Monday until he hides it or the week ends:
 
 > Last week, 14/12/2026 to 20/12/2026
-> You spent $310.00 day to day.
-> That's $45.00 less than your usual week ($355.00).
-> Planned payments, kept apart: $1,200.00.
+> You spent $310 day to day.
+> That's $45 less than your usual week ($355).
+> Planned payments, kept apart: $1,200.
 > [Hide until next week]
 
-When last week is within 5% (or $1) of the usual week: "About the same as your usual week ($355.00)." With fewer than two earlier full weeks: "Once you have a few full weeks, ESSA will compare them." The planned line shows only when there were planned payments.
+When last week is within 5% (or $1) of the usual week: "About the same as your usual week ($355)." With fewer than two earlier full weeks: "Once you have a few full weeks, ESSA will compare them." The planned line shows only when there were planned payments.
 
 ## Rules
 
