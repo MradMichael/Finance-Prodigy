@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import AffordScreen from "./AffordScreen";
 import { ThemeProvider } from "../../contexts/ThemeContext";
-import { DEFAULT_DATA, type LocalFinancials, type StoredTransaction } from "../../lib/localData";
+import { DEFAULT_DATA, type LocalFinancials, type StoredRecurring, type StoredTransaction } from "../../lib/localData";
 import { computeDashboard } from "../../lib/computeDashboard";
 import { NAV } from "./shared";
 
@@ -53,6 +53,17 @@ describe("Can I afford it?", () => {
     typePrice("100");
     expect(answer()!.textContent).toContain("Yes. It fits in what's left this cycle.");
     expect(answer()!.textContent).toContain("Left after it");
+  });
+
+  it("takes off a bill due 18 days ahead, before payday, not only the next 7 days (bills before payday)", () => {
+    const rent: StoredRecurring = {
+      id: "r1", name: "Rent", emoji: "R", amount: 1500, currency: "USD", frequency: "monthly", bucket: "NEEDS",
+      startDate: "2026-11-28", endDate: null, totalAmount: null, createdAt: "2026-11-01T00:00:00.000Z",
+    };
+    show({ recurring: [rent] });
+    typePrice("500");
+    expect(answer()!.textContent).toContain("Not from this cycle. You'd need to save for it first.");
+    expect(answer()!.textContent).toContain("Free this cycle, after the bills still due$200");
   });
 
   it("a price past what's free says to save for it first, with the months it takes", () => {

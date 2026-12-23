@@ -36,6 +36,16 @@ describe("the Payday plan card", () => {
     expect(c.textContent).toMatch(/\$[\d,]+ a day to spend/);
   });
 
+  it("counts a bill due 19 days after payday, not only the next 7 days (bills before payday)", () => {
+    at("2026-12-01T10:00:00");
+    const internet: StoredRecurring = { ...rent, id: "r2", name: "Internet", amount: 40, startDate: "2026-12-20" };
+    show({ recurring: [{ ...rent, startDate: "2026-12-05" }, internet] });
+    const c = card()!;
+    expect(c.textContent).toContain("Rent, Internet");
+    expect(c.textContent).toContain("Bills still due");
+    expect(c.textContent).toContain("-$640");
+  });
+
   it("isn't shown a week after payday", () => {
     at("2026-12-08T10:00:00");
     show();
