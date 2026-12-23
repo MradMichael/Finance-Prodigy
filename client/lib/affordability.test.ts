@@ -149,3 +149,24 @@ describe("bills still due this cycle", () => {
     expect(billsDueBefore(rows, "2026-12-26", toUSD)).toBe(110);
   });
 });
+
+describe("affordInputsFor: the figures the screen and the wishlist share", () => {
+  it("takes this cycle's left-over, the bills due before the next payday, savings, the safety net and active goals", async () => {
+    const { affordInputsFor } = await import("./affordability");
+    const { DEFAULT_DATA } = await import("./localData");
+    const { computeDashboard } = await import("./computeDashboard");
+    const d = {
+      ...DEFAULT_DATA, income: 2000,
+      recurring: [{ id: "r1", name: "Rent", emoji: "🏠", amount: 600, currency: "USD", frequency: "monthly", bucket: "NEEDS", startDate: "2026-01-20", endDate: null, totalAmount: null, createdAt: "2026-01-01T00:00:00.000Z" }],
+    } as unknown as import("./localData").LocalFinancials;
+    const dash = computeDashboard(d);
+    const i = affordInputsFor(d, dash, 100, "once");
+    expect(i.priceUSD).toBe(100);
+    expect(i.kind).toBe("once");
+    expect(i.income).toBe(2000);
+    expect(i.monthlySavings).toBe(Math.max(0, dash.budgetTargets.savings));
+    expect(i.safetyNet.targetMonths).toBe(dash.emergencyFund.targetMonths);
+    expect(i.goalsActive).toBe(0);
+    expect(i.billsStillDue).toBeGreaterThanOrEqual(0);
+  });
+});
