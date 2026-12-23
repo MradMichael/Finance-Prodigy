@@ -5,9 +5,13 @@ import { render, act, cleanup } from "@testing-library/react";
 const sync = vi.fn(async (_u: string, _l: unknown) => {});
 const planned = [{ id: 1001, at: new Date(2026, 11, 20, 9), title: "Rent is due today", body: "Open ESSA to mark it paid." }];
 const plan = vi.fn((_o: unknown) => planned);
+const nudge = { on: false };
+const listen = vi.fn(async () => () => {});
 vi.mock("../lib/phoneReminders", () => ({
   planPhoneReminders: (o: unknown) => plan(o),
   syncPhoneReminders: (u: string, l: unknown) => sync(u, l),
+  cashNudgeOn: () => nudge.on,
+  listenForCashNudgeTaps: () => listen(),
 }));
 
 import { usePhoneReminders } from "./usePhoneReminders";
@@ -44,4 +48,13 @@ it("does nothing without data, without a session, or on the website", async () =
   render(<Home userId="u1" data={DEFAULT_DATA as LocalFinancials} backupOn={false} />);
   await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
   expect(sync).not.toHaveBeenCalled();
+});
+
+it("quick cash: plans the evening nudge when its switch is on, and listens for a tap on it", async () => {
+  nudge.on = true;
+  render(<Home userId="u1" data={DEFAULT_DATA as LocalFinancials} backupOn={false} />);
+  await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+  expect(plan.mock.calls[0][0]).toMatchObject({ cashNudge: true });
+  expect(listen).toHaveBeenCalled();
+  nudge.on = false;
 });

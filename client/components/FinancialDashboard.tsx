@@ -37,6 +37,7 @@ import { fmtCur, type Screen } from "./screens/shared";
 import { useLoggedLink, LinkedNotice, FoundLine, foundLineId, choiceStyles, type LinkLogged } from "./LoggedLink";
 import { LOGGED_TEXT, type LoggedEntry } from "../lib/alreadyLogged";
 import AppFirstOpenNote from "./AppFirstOpenNote";
+import { askLogCash } from "../lib/cashEntry";
 import { currenciesLeftOut, leftOutLine } from "../lib/ratesLeftOut";
 import { paydayToday,currentCycleKey, cycleKeyForISO, cycleLabel, cycleBounds, periodNoun, asCycleKey, type CycleKey } from "../lib/period";
 const SERIF: React.CSSProperties = { fontFamily: "Georgia, 'Times New Roman', serif" };
@@ -264,6 +265,16 @@ export default function FinancialDashboard({
                 : <>Spending exceeded income by <span style={{ color: T.coral }}>{money(month.needsSpend + month.wantsSpend - month.income)}</span> this {noun}, {user.name.split(" ")[0]}. The plan below shows the path.</>}
             </h1>
           </div>
+          {/* Quick cash logging (owner, 23 Dec 2026; docs/plans/quick-cash.md): one tap to the cash entry. Wording is a draft. */}
+          {onNavigate && financials && (
+            <button
+              type="button" onClick={askLogCash}
+              className="text-sm font-semibold px-4 rounded-xl hover:opacity-90 transition-opacity"
+              style={{ background: T.jade, color: T.ink, minHeight: 44 }}
+            >
+              + Log cash
+            </button>
+          )}
         </header>
 
         {/* Keeps showing until BOTH steps are actually done (not just "income
