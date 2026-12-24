@@ -73,6 +73,20 @@
 //   the health score's savings part is labelled "Savings against target"
 //   (was "Savings rate"); its score and detail are unchanged.
 //
+//   2026-12-24, cash below zero (docs/plans/cash-recount.md). In each zone's
+//   baseline, DI-06's net worth lines go back: cash below zero is a count to
+//   redo, not money owed, so the fixture's -$1,160 cash pool leaves net worth
+//   (it shows as "worth a recount"; "nowNative" stays):
+//
+//       netWorth.liabilities  3160 -> 2000
+//       netWorth.total        -1660 -> -500
+//       tier "Closing the gap" -> "Almost positive" (max -0.5 -> 0), with
+//         that tier's three advice lines
+//       this month's netWorthTrend point  -1660 -> -500
+//
+//     Re-derived by hand: -500 with the pool left out; -0.17 months is
+//     "Almost positive". Layer 2's headline assertions passed untouched.
+//
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { computeDashboard } from "./computeDashboard";
 import { DEFAULT_DATA, type LocalFinancials, type StoredTransaction } from "./localData";
@@ -231,8 +245,10 @@ function payloadSnapshot() {
   const goals = dash.goals.map(({ achieved: _a, achievedOn: _o, storedId: _s, ...g }) => g);
   // Net worth breakdown (owner, 2026-12-12): netWorth.breakdown is ADDED, held out the same way; asserted below that its
   // figures add up to the card's two totals, which stay in the snapshot.
-  const { breakdown: netWorthBreakdown, ...netWorth } = dash.netWorth;
-  return { periodLabel, goalAchievements, goalStoredIds, netWorthBreakdown, netWorthTotals: { assets: dash.netWorth.assets, liabilities: dash.netWorth.liabilities }, serialisable: { ...rest, goals, netWorth, anchor: dash.anchor.toISOString() } };
+  // Rate gain or loss (24 Dec 2026, docs/plans/rate-gain-loss.md): netWorth.rateChange is ADDED, held out the same way;
+  // asserted below that the fixture (dollars and lira at one rate) has none.
+  const { breakdown: netWorthBreakdown, rateChange: netWorthRateChange, ...netWorth } = dash.netWorth;
+  return { periodLabel, goalAchievements, goalStoredIds, netWorthBreakdown, netWorthRateChange, netWorthTotals: { assets: dash.netWorth.assets, liabilities: dash.netWorth.liabilities }, serialisable: { ...rest, goals, netWorth, anchor: dash.anchor.toISOString() } };
 }
 
 describe("period primitive — zero-diff gate", () => {
@@ -244,7 +260,7 @@ describe("period primitive — zero-diff gate", () => {
 
   for (const zone of BASELINE_ZONES) {
     it.runIf(ZONE === zone)(`the entire computeDashboard payload is unchanged [${zone}]`, () => {
-      const { periodLabel, goalAchievements, goalStoredIds, netWorthBreakdown, netWorthTotals, serialisable } = payloadSnapshot();
+      const { periodLabel, goalAchievements, goalStoredIds, netWorthBreakdown, netWorthRateChange, netWorthTotals, serialisable } = payloadSnapshot();
       expect(serialisable).toMatchSnapshot();
       // At startDay 1 the label must still read as a plain month, or the
       // hold-out above would be hiding a real change to existing behaviour.
@@ -255,6 +271,7 @@ describe("period primitive — zero-diff gate", () => {
       expect(goalStoredIds).toEqual(["g1", "g2"]);
       expect(netWorthBreakdown.assets.reduce((t, i) => t + i.shown, 0)).toBe(netWorthTotals.assets);
       expect(netWorthBreakdown.liabilities.reduce((t, i) => t + i.shown, 0)).toBe(netWorthTotals.liabilities);
+      expect(netWorthRateChange).toBeNull();
     });
   }
 

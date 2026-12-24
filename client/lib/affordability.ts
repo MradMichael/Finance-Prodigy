@@ -45,7 +45,7 @@ export interface AffordResult {
   leftAfter: number;
   /** How much the price goes past what's free (0 when it fits). */
   shortBy: number;
-  /** One payment: months of your monthly savings to put the whole price aside; null when nothing is saved each month. */
+  /** One payment: months of your monthly savings to put aside what you're short by; null when nothing is saved each month. */
   monthsToSave: number | null;
   /** One payment: saving for it first moves goals back (there are goals and a months figure). */
   goalsMoveBack: boolean;
@@ -91,7 +91,7 @@ export function checkAffordability(i: AffordInputs): AffordResult {
     }
     out.shortBy = cents(price - Math.max(0, free));
     if (i.monthlySavings > 0) {
-      out.monthsToSave = Math.ceil(price / i.monthlySavings);
+      out.monthsToSave = Math.ceil(out.shortBy / i.monthlySavings); // what you're short by (docs/plans/months-to-save.md)
       out.goalsMoveBack = i.goalsActive > 0;
       return { ...out, verdict: "save_first" };
     }

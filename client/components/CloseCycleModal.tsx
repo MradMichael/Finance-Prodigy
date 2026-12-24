@@ -2,7 +2,7 @@
 
 import { useState, useRef } from "react";
 import { useDialogFocus } from "./useDialogFocus";
-import { toUSD, moneyMaxFor, type Currency, type LocalFinancials, type TrackedBalance, type PeriodCloseAcknowledgement } from "../lib/localData";
+import { toUSD, moneyMaxFor, roundMoney, type Currency, type LocalFinancials, type TrackedBalance, type PeriodCloseAcknowledgement } from "../lib/localData";
 import { currencyMeta } from "../lib/currencyBook";
 import { useTheme } from "../contexts/ThemeContext";
 import { MoneyInput, Label, FocusInput } from "./form/Primitives";
@@ -131,7 +131,7 @@ export default function CloseCycleModal({
   const [acked, setAcked] = useState<Record<string, boolean>>({});
   const [notes, setNotes] = useState<Record<string, string>>({});
 
-  const round2 = (x: number) => Math.round(x * 100) / 100;
+  const round2 = roundMoney;
   // Owner, session 35 (T6's close part; its note approved the same session). A dollar Cash balance also takes the lira you
   // have, added at the rate this close converts at (lbpRateAtClose, the closing period's own: 2.4.134), to the
   // cent. Either field may be empty, not both.
