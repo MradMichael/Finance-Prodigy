@@ -15,4 +15,4 @@ balances aren't included; nothing shows with no income set. A draft for the owne
 
 Reads only; the count itself is Balance Check's own. No data download needed.
 
-**Status:** 🟡 Built on `s122/payday-cash-count`, not merged.
+**Status:** ✅ Merged 2026-12-24 (PR 167).

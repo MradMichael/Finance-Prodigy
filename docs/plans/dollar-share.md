@@ -19,4 +19,4 @@ would need a stored figure, which this batch leaves out. A draft for the owner's
 
 Reads only; no data download needed.
 
-**Status:** 🟡 Built on `s127/dollar-share`, not merged.
+**Status:** ✅ Merged 2026-12-24 (PR 172).

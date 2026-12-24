@@ -17,4 +17,4 @@ draft for the owner's word.
 
 Reads only; no data download needed.
 
-**Status:** 🟡 Built on `s124/payday-exchange`, not merged.
+**Status:** ✅ Merged 2026-12-24 (PR 169).

@@ -17,4 +17,4 @@ A draft for the owner's word.
 
 No data download needed.
 
-**Status:** 🟡 Built on `s125/lent-reminder`, not merged.
+**Status:** ✅ Merged 2026-12-24 (PR 170).

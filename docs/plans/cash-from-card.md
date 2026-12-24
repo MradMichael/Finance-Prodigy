@@ -16,4 +16,4 @@ saved card, no button.
 
 No data download needed.
 
-**Status:** 🟡 Built on `s123/cash-from-card`, not merged.
+**Status:** ✅ Merged 2026-12-24 (PR 168).

@@ -18,4 +18,4 @@ Currency screen; Not now hides the card for the cycle, on this device. Nothing s
 
 Keep it writes only the check time the Currency screen already writes; no data download needed.
 
-**Status:** 🟡 Built on `s120/payday-rate-check`, not merged.
+**Status:** ✅ Merged 2026-12-24 (PR 165).

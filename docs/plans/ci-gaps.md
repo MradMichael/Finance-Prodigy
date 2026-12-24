@@ -27,4 +27,4 @@ Owner, 24 Dec 2026: "Continue the improvement i will check at the end". Fix 11 o
 
 Nothing in the app changes; no data download needed.
 
-**Status:** 🟡 Built on `s128/ci-gaps`, not merged.
+**Status:** ✅ Merged 2026-12-24 (PR 173).
