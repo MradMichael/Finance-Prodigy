@@ -94,7 +94,9 @@ function figures(): Record<string, unknown> {
   const trip = data.trips![0];
   // Net worth breakdown (owner, 2026-12-12): netWorth.breakdown is ADDED after the golden copy, so it is held out of the
   // comparison; the card's totals it adds up to stay in it (and net-worth-breakdown.test.ts pins the list).
-  const { breakdown: _breakdown, ...netWorth } = dash.netWorth;
+  // Rate gain or loss (owner, 24 Dec 2026; docs/plans/rate-gain-loss.md): netWorth.rateChange is added after it too, and
+  // lib/rateGainLoss.test.tsx pins it.
+  const { breakdown: _breakdown, rateChange: _rateChange, ...netWorth } = dash.netWorth;
   return {
     dashboard: { ...dash, netWorth },
     monthly: reportPeriods(data, now).map((k) => buildMonthlyReport(data, k, now)),

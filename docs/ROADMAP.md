@@ -578,6 +578,7 @@ The owner asked for a new section that would help, then, on three ideas, "Build 
 - **Bills before payday** (`docs/plans/bills-before-payday.md`): the Payday plan and Can I afford it count every bill before payday, not Renewing soon's 7 days. ✅ **Merged (PR 158).**
 - **Quick cash logging** (`docs/plans/quick-cash.md`): "+ Log cash" on Home, a home-screen shortcut and an optional evening nudge on the phone, each opening a cash entry for today. ✅ **Merged (PR 159).**
 - **Encrypted server backup** (`docs/plans/encrypted-backup.md`): the server copy is sealed on the device under a backup key that the password or the recovery code opens; the server refuses a plain copy over a sealed one. ✅ **Merged (PR 160)** on the owner's "Merge all eight" (23 Dec), after a fresh Neon backup branch. Switched on per account when a device has signed in with the password and made a new recovery code.
+- **Rate gain or loss** (`docs/plans/rate-gain-loss.md`): a line under net worth on what rate changes since payday did to what you hold outside dollars. 🟡 **Built on `s126/rate-gain-loss`, not merged.**
 
 **SAFE STOP.**
 

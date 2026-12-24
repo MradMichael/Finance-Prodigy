@@ -9,6 +9,7 @@ import { currencyMeta } from "./currencyBook";
 export { computeSpendByCurrency } from "./spendByCurrency"; // 9-N phase 4b: its own file, so this one keeps one pass over the rows per period
 import { orZero, isMissing } from "./amount";
 import { netWorthBreakdown, type NetWorthItem } from "./netWorthBreakdown";
+import { rateChangeSince, type RateChange } from "./rateGainLoss";
 import { achievedWhenFrom, type GoalAchievedWhen } from "./goalAchieved";
 import { debtBalanceMissing, debtTermsMissing, goalMissing, goalSavedMissing, holdingsNotCounted } from "./missing";
 import { entriesLeftOut, entryName, safetyNetName, shareWasSet, goalEntriesLeftOut, cyclesEntriesLeftOut, holdingsEntriesLeftOut, walletEntriesLeftOut } from "./missingEntries";
@@ -158,6 +159,8 @@ export interface DashboardPayload {
     suggestions: string[];
     /** Each item behind `assets` and `liabilities`; their `shown` figures add up exactly to those two totals. */
     breakdown: { assets: NetWorthItem[]; liabilities: NetWorthItem[] };
+    /** What rate changes since payday did to what's held outside dollars (docs/plans/rate-gain-loss.md); null for none. */
+    rateChange: RateChange | null;
   };
   /**
    * A prioritized, actionable subset of signals already computed above for
@@ -1115,6 +1118,11 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   const nwAssets      = nwBreakdown.assetsUSD;
   const nwLiabilities = nwBreakdown.liabilitiesUSD;
   const nwTotal       = nwAssets - nwLiabilities;
+  const cycleStart = cycleBounds(currentCycle, startDay).start;
+  const nwRateChange = rateChangeSince(input, [
+    ...nwBreakdown.assets.map((i) => ({ native: i.native, currency: i.currency, owed: false })),
+    ...nwBreakdown.liabilities.map((i) => ({ native: i.native, currency: i.currency, owed: true })),
+  ], `${cycleStart.getFullYear()}-${String(cycleStart.getMonth() + 1).padStart(2, "0")}-${String(cycleStart.getDate()).padStart(2, "0")}`);
 
   type NWColor = "jade" | "brass" | "coral" | "mute";
   // COPY-09 (session 22; approved and merged in session 23, b173718): the advice was fixed per tier and never read the data it
@@ -1604,7 +1612,7 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
     budgetPace,
     budgetRollover,
     effectiveBudgetTargets: { needs: bucketTargetAmt.NEEDS, wants: bucketTargetAmt.WANTS, savings: bucketTargetAmt.SAVINGS },
-    netWorth: { assets: Math.round(nwAssets), liabilities: Math.round(nwLiabilities), total: Math.round(nwTotal), ...nwData, breakdown: { assets: nwBreakdown.assets, liabilities: nwBreakdown.liabilities } },
+    netWorth: { assets: Math.round(nwAssets), liabilities: Math.round(nwLiabilities), total: Math.round(nwTotal), ...nwData, breakdown: { assets: nwBreakdown.assets, liabilities: nwBreakdown.liabilities }, rateChange: nwRateChange },
     anchor: now,
     budgetRule: ruleKey,
     budgetTargetPct,

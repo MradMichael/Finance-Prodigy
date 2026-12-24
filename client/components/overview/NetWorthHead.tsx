@@ -8,6 +8,7 @@ import type { DashboardPayload } from "../../lib/computeDashboard";
 import type { Currency } from "../../lib/localData";
 import type { NetWorthItem } from "../../lib/netWorthBreakdown";
 import { fmtCur } from "../screens/shared";
+import { rateChangeLine } from "../../lib/rateGainLoss";
 import { money } from "./format";
 
 const SERIF: React.CSSProperties = { fontFamily: "Georgia, 'Times New Roman', serif" };
@@ -98,6 +99,8 @@ export default function NetWorthHead({ netWorth, children }: { netWorth: Dashboa
           {figure("liabilities", "Liabilities", netWorth.liabilities, netWorth.liabilities > 0 ? T.coral : T.mute)}
         </div>
       </div>
+      {/* Rate changes since payday (docs/plans/rate-gain-loss.md). A draft for the owner's word. */}
+      {netWorth.rateChange && <p className="text-xs mb-3" style={{ color: T.mute }}>{rateChangeLine(netWorth.rateChange)}</p>}
       {open && (
         <ItemsList
           side={open}
