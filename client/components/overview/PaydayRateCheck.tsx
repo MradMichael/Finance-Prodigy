@@ -32,7 +32,6 @@ export default function PaydayRateCheck({ financials, onKeep, onChangeRate }: {
     setHidden(true);
   }
 
-  const btn = "text-sm font-semibold px-3 rounded-xl hover:opacity-90 transition-opacity";
   return (
     <section aria-label="Rate check" className="rounded-2xl px-5 py-4" style={{ background: T.panel, border: `1px solid ${T.brass}` }}>
       <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>Payday rate check</p>
@@ -40,8 +39,8 @@ export default function PaydayRateCheck({ financials, onKeep, onChangeRate }: {
         <div key={r.code} className="flex flex-wrap items-center justify-between gap-2 py-2" style={{ borderTop: `1px solid ${T.line}` }}>
           <p className="text-sm" style={{ color: T.text }}>{rateQuestion(r)}</p>
           <div className="flex gap-2">
-            <button type="button" className={btn} style={{ background: T.jade, color: T.ink, minHeight: 44 }} onClick={() => onKeep(r.code)}>Keep it</button>
-            <button type="button" className={btn} style={{ background: T.line, color: T.text, minHeight: 44 }} onClick={onChangeRate}>Change</button>
+            <button type="button" className="text-sm font-semibold px-3 rounded-xl hover:opacity-90 transition-opacity" style={{ background: T.jade, color: T.ink, minHeight: 44 }} onClick={() => onKeep(r.code)}>Keep it</button>
+            <button type="button" className="text-sm font-semibold px-3 rounded-xl hover:opacity-90 transition-opacity" style={{ background: T.line, color: T.text, minHeight: 44 }} onClick={onChangeRate}>Change</button>
           </div>
         </div>
       ))}
