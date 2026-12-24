@@ -18,8 +18,9 @@ describe("CI", () => {
     expect(triggers).toMatch(/push:\s*\n\s*branches: \[main\]/);
   });
 
-  it("reports coverage from the UTC leg as an artifact", () => {
-    expect(ci).toMatch(/if: matrix\.tz == 'UTC'\s*\n\s*run: npm run test:coverage/);
+  it("runs the plain tests in every leg, and reports coverage on a push to main as an artifact, not blocking", () => {
+    expect(ci).toMatch(/\n      - run: npm test\n/);
+    expect(ci).toMatch(/if: matrix\.tz == 'UTC' && github\.event_name == 'push'\s*\n\s*name: Coverage report\s*\n\s*continue-on-error: true\s*\n\s*run: npm run test:coverage/);
     expect(ci).toMatch(/uses: actions\/upload-artifact@v7[\s\S]*name: client-coverage/);
   });
 
