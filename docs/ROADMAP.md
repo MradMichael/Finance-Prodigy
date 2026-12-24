@@ -590,6 +590,7 @@ The owner asked for a new section that would help, then, on three ideas, "Build 
 - **Lent money reminder** (`docs/plans/lent-reminder.md`): a friendly message to edit, copy or open in WhatsApp and send yourself. 🟡 **Built on `s125/lent-reminder`, not merged.**
 - **Rate gain or loss** (`docs/plans/rate-gain-loss.md`): a line under net worth on what rate changes since payday did to what you hold outside dollars. 🟡 **Built on `s126/rate-gain-loss`, not merged.**
 - **Dollar share alert** (`docs/plans/dollar-share.md`): Home warns when less than half of what you own is in dollars. 🟡 **Built on `s127/dollar-share`, not merged.**
+- **CI gaps** (`docs/plans/ci-gaps.md`): CI checks a pull request into any branch, reports coverage and audits dependencies without blocking; `.nvmrc` 24. 🟡 **Built on `s128/ci-gaps`, not merged.**
 
 **SAFE STOP.**
 
