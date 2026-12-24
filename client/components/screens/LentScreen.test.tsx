@@ -102,4 +102,22 @@ describe("Money you lent", () => {
     expect(last(onChange).moneyLent).toEqual([]);
     expect(last(onChange).deletedKeys?.moneyLent?.map((t) => t.key)).toEqual(["l1"]);
   });
+
+  // A reminder for money you lent (owner, 24 Dec 2026; docs/plans/lent-reminder.md): words to edit, copy or open in
+  // WhatsApp. ESSA sends nothing and stores nothing.
+  it("Remind shows a message to edit, with Copy and Open WhatsApp, and changes nothing", () => {
+    const onChange = show([loan()]);
+    fireEvent.click(screen.getByRole("button", { name: "Remind" }));
+    const box = screen.getByRole("textbox", { name: "Reminder to Rami" }) as HTMLTextAreaElement;
+    expect(box.value).toBe("Hi Rami, just a friendly reminder about the $200 I lent you on 01/12/2026. Whenever suits you is fine.");
+    fireEvent.change(box, { target: { value: "Hey Rami!" } });
+    expect((screen.getByRole("link", { name: "Open WhatsApp" }) as HTMLAnchorElement).href).toBe("https://wa.me/?text=Hey%20Rami!");
+    expect(screen.getByRole("button", { name: "Copy" })).toBeTruthy();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("no Remind on a loan paid back", () => {
+    show([loan({ repayments: [{ id: "p1", amount: 200, date: "2026-12-10" }] })]);
+    expect(screen.queryByRole("button", { name: "Remind" })).toBeNull();
+  });
 });

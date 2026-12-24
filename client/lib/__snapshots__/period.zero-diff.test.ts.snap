@@ -301,16 +301,16 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
   },
   "netWorth": {
     "assets": 1500,
-    "liabilities": 3160,
-    "max": -0.5,
+    "liabilities": 2000,
+    "max": 0,
     "suggestions": [
-      "You're within reach of zero. A few focused months can get you there.",
-      "Direct any extra income straight at your smallest remaining debt to build momentum.",
-      "This is the home stretch, not the starting line.",
+      "You're close to zero: that milestone shifts your psychology entirely.",
+      "Focus on one debt at a time to cross into positive territory fast.",
+      "Celebrate each debt closed: that freed cash is your first wealth-building tool.",
     ],
-    "tier": "Closing the gap",
+    "tier": "Almost positive",
     "tierColor": "brass",
-    "total": -1660,
+    "total": -500,
   },
   "netWorthBase": {
     "earliest": {
@@ -342,7 +342,7 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
       "ym": "2026-08",
     },
     {
-      "value": -1660,
+      "value": -500,
       "ym": "2026-09",
     },
   ],
@@ -663,16 +663,16 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
   },
   "netWorth": {
     "assets": 1500,
-    "liabilities": 3160,
-    "max": -0.5,
+    "liabilities": 2000,
+    "max": 0,
     "suggestions": [
-      "You're within reach of zero. A few focused months can get you there.",
-      "Direct any extra income straight at your smallest remaining debt to build momentum.",
-      "This is the home stretch, not the starting line.",
+      "You're close to zero: that milestone shifts your psychology entirely.",
+      "Focus on one debt at a time to cross into positive territory fast.",
+      "Celebrate each debt closed: that freed cash is your first wealth-building tool.",
     ],
-    "tier": "Closing the gap",
+    "tier": "Almost positive",
     "tierColor": "brass",
-    "total": -1660,
+    "total": -500,
   },
   "netWorthBase": {
     "earliest": {
@@ -704,7 +704,7 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
       "ym": "2026-08",
     },
     {
-      "value": -1660,
+      "value": -500,
       "ym": "2026-09",
     },
   ],
@@ -1025,16 +1025,16 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
   },
   "netWorth": {
     "assets": 1500,
-    "liabilities": 3160,
-    "max": -0.5,
+    "liabilities": 2000,
+    "max": 0,
     "suggestions": [
-      "You're within reach of zero. A few focused months can get you there.",
-      "Direct any extra income straight at your smallest remaining debt to build momentum.",
-      "This is the home stretch, not the starting line.",
+      "You're close to zero: that milestone shifts your psychology entirely.",
+      "Focus on one debt at a time to cross into positive territory fast.",
+      "Celebrate each debt closed: that freed cash is your first wealth-building tool.",
     ],
-    "tier": "Closing the gap",
+    "tier": "Almost positive",
     "tierColor": "brass",
-    "total": -1660,
+    "total": -500,
   },
   "netWorthBase": {
     "earliest": {
@@ -1066,7 +1066,7 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
       "ym": "2026-08",
     },
     {
-      "value": -1660,
+      "value": -500,
       "ym": "2026-09",
     },
   ],
