@@ -578,6 +578,14 @@ The owner asked for a new section that would help, then, on three ideas, "Build 
 - **Bills before payday** (`docs/plans/bills-before-payday.md`): the Payday plan and Can I afford it count every bill before payday, not Renewing soon's 7 days. ✅ **Merged (PR 158).**
 - **Quick cash logging** (`docs/plans/quick-cash.md`): "+ Log cash" on Home, a home-screen shortcut and an optional evening nudge on the phone, each opening a cash entry for today. ✅ **Merged (PR 159).**
 - **Encrypted server backup** (`docs/plans/encrypted-backup.md`): the server copy is sealed on the device under a backup key that the password or the recovery code opens; the server refuses a plain copy over a sealed one. ✅ **Merged (PR 160)** on the owner's "Merge all eight" (23 Dec), after a fresh Neon backup branch. Switched on per account when a device has signed in with the password and made a new recovery code.
+- **Bills logged by hand** (`docs/plans/hand-logged-bills.md`): a bill already logged by hand before payday is counted once in the Payday plan and Can I afford it. 🟡 **Built on `s116/hand-logged-bills`, not merged.**
+- **Months to save** (`docs/plans/months-to-save.md`): Can I afford it? counts the months for what you're short by, not the whole price. 🟡 **Built on `s117/months-to-save`, not merged.**
+- **Cent rounding copies** (`docs/plans/rounding-copies.md`): the last six money figures round with roundMoney. 🟡 **Built on `s118/rounding-copies`, not merged.**
+- **Rate reminders** (`docs/plans/rate-reminders.md`): part 1, Home warns when an added currency's rate is 14 days old, as for the lira. 🟡 **Built on `s119/rate-reminders`, not merged.**
+- **Payday rate check** (`docs/plans/payday-rate-check.md`): in the first week of a cycle, Home asks about each rate not checked since payday. 🟡 **Built on `s120/payday-rate-check`, not merged.**
+- **Cash below zero** (`docs/plans/cash-recount.md`): a cash balance below zero leaves net worth and is listed for a recount, not as owed. 🟡 **Built on `s121/cash-recount`, not merged.**
+- **Payday cash count** (`docs/plans/payday-cash-count.md`): in the first week of a cycle, Home suggests counting cash not counted since payday. 🟡 **Built on `s122/payday-cash-count`, not merged.**
+- **Cash out from a card** (`docs/plans/cash-from-card.md`): one tap above Transfer sets from a card to Cash. 🟡 **Built on `s123/cash-from-card`, not merged.**
 - **Payday exchange plan** (`docs/plans/payday-exchange.md`): the Payday plan says how many dollars to change for the lira bills before payday. 🟡 **Built on `s124/payday-exchange`, not merged.**
 
 **SAFE STOP.**

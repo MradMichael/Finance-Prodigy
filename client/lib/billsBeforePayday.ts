@@ -7,6 +7,7 @@ import {
   type Currency, type LocalFinancials, type StoredRecurring,
 } from "./localData";
 import type { CalendarDay } from "./calendarDay";
+import { loggedEntryFor } from "./alreadyLogged";
 
 export interface BillBeforePayday {
   id: string;
@@ -28,15 +29,26 @@ const MAX_PER_BILL = 60;
  * - Then every later date of that bill before payday, each one not already confirmed.
  * - A bill with a total cap stops once the cap is paid, the last payment only what is left.
  * - A bill with a missing amount, or one that's finished, gives nothing.
+ * - A date already paid and logged by hand (the due reminder's "Already logged" entry, lib/alreadyLogged.ts) is left
+ *   out: that entry is already in this cycle's spending. Each entry covers one date at most
+ *   (docs/plans/hand-logged-bills.md).
  */
 export function billsBeforePayday(data: LocalFinancials, today: CalendarDay, endISO: string): BillBeforePayday[] {
   const out: BillBeforePayday[] = [];
+  const usedByHand = new Set<string>();
   for (const r of data.recurring ?? []) {
     const target = nextConfirmTarget(r, data.transactions, data, today);
     if (!target) continue;
     const first = recurringAmountDue(r, data.transactions, data);
     if (first === null || !(first > 0)) continue;
     const row = (amount: number, d: Date): BillBeforePayday => ({ id: r.id, name: r.name, amount, currency: r.currency, dueDate: iso(d) });
+    /** True when an entry logged by hand, not yet used for another date, already pays this one. */
+    const loggedByHand = (d: Date): boolean => {
+      const t = loggedEntryFor(r, iso(d), data.transactions ?? []);
+      if (!t || usedByHand.has(t.id)) return false;
+      usedByHand.add(t.id);
+      return true;
+    };
 
     const capped = r.totalAmount != null && r.totalAmount > 0;
     let left = capped ? roundMoney(r.totalAmount! - recurringPaidSoFar(r, data.transactions, data)) : Infinity;
@@ -56,7 +68,7 @@ export function billsBeforePayday(data: LocalFinancials, today: CalendarDay, end
     // The first row is what Renewing soon shows: the first overdue day, or the next one not yet confirmed.
     if (iso(target.dueDate) >= endISO) continue;
     seen.add(iso(target.dueDate));
-    out.push(row(roundMoney(first), target.dueDate));
+    if (!loggedByHand(target.dueDate)) out.push(row(roundMoney(first), target.dueDate));
     if (capped) left = roundMoney(left - first);
     if (capped && !(left > 0)) continue;
 
@@ -64,7 +76,7 @@ export function billsBeforePayday(data: LocalFinancials, today: CalendarDay, end
     const uncapped: StoredRecurring = capped ? { ...r, totalAmount: null } : r;
     let next = nextOccurrence(uncapped, target.overdueCount > 0 ? today : dayAfter(target.dueDate));
     for (let i = 0; next && i < MAX_PER_BILL; i++) {
-      if (!isCycleConfirmed(r, next, data.transactions) && !take(next)) break;
+      if (!isCycleConfirmed(r, next, data.transactions) && !loggedByHand(next) && !take(next)) break;
       if (iso(next) >= endISO) break;
       next = nextOccurrence(uncapped, dayAfter(next));
     }
