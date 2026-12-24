@@ -98,6 +98,12 @@ export default function NetWorthHead({ netWorth, children }: { netWorth: Dashboa
           {figure("liabilities", "Liabilities", netWorth.liabilities, netWorth.liabilities > 0 ? T.coral : T.mute)}
         </div>
       </div>
+      {/* Cash below zero (docs/plans/cash-recount.md): a recount, not money owed. A draft for the owner's word. */}
+      {netWorth.breakdown.recount.map((i) => (
+        <p key={`recount-${i.id}`} className="text-xs mb-3" style={{ color: T.brass }}>
+          {i.name} is below zero ({fmtCur(i.native, i.currency as Currency)}), which cash can&apos;t be, so net worth leaves it out. Worth a recount in Balance Check.
+        </p>
+      ))}
       {open && (
         <ItemsList
           side={open}
