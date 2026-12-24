@@ -22,6 +22,7 @@ import { money } from "./overview/format";
 import NetWorthHead from "./overview/NetWorthHead";
 import { useTheme } from "../contexts/ThemeContext";
 import PaydayPlanCard from "./overview/PaydayPlan";
+import PaydayCashCount from "./overview/PaydayCashCount";
 import WeeklyRecapCard from "./overview/WeeklyRecap";
 import { moneyEquals, type LocalFinancials, paydayOf } from "../lib/localData";
 import { getLastSyncTime, serverCopyExists } from "../lib/syncService";
@@ -477,6 +478,8 @@ export default function FinancialDashboard({
 
         {/* Payday plan (docs/plans/payday-plan.md): the first days of each cycle. */}
         {financials && <PaydayPlanCard data={data} financials={financials} />}
+        {/* Payday cash count (docs/plans/payday-cash-count.md): cash not counted since payday. */}
+        {financials && onNavigate && <PaydayCashCount financials={financials} onCount={() => onNavigate("balancecheck")} />}
         {financials && <WeeklyRecapCard financials={financials} />}
 
         {/* Encouragements */}
