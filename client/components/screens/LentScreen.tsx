@@ -9,6 +9,7 @@ import { lbpRateOf, makeToUSDLive, moneyMaxFor, isoLocalDay } from "../../lib/lo
 import { buildLent, addLent, lentOwed, lentRepaid, lentStatus, addRepayment, closeLent, reopenLent, deleteLent, lentTotals, type StoredLent } from "../../lib/lent";
 import { parseAmount, overLimit } from "../../lib/amount";
 import { MISSING_READD } from "../../lib/missing";
+import { lentReminderText, whatsappLink } from "../../lib/lentReminder";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money, fmtCur } from "./shared";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY } from "../form/Primitives";
@@ -35,6 +36,7 @@ function LoanRow({ l, today, lbpRate, onPay, onClose, onReopen, onDelete }: {
   const [amt, setAmt] = useState("");
   const [date, setDate] = useState(today);
   const [refused, setRefused] = useState<string | null>(null);
+  const [reminder, setReminder] = useState<string | null>(null);
   const status = lentStatus(l);
   const owed = lentOwed(l);
   const repaid = lentRepaid(l);
@@ -91,7 +93,30 @@ function LoanRow({ l, today, lbpRate, onPay, onClose, onReopen, onDelete }: {
           >Save repayment</PrimaryBtn>
         </div>
       )}
+      {/* A reminder you send yourself (docs/plans/lent-reminder.md): ESSA sends nothing and stores nothing. */}
+      {reminder !== null && status === "open" && (
+        <div className="space-y-2">
+          <textarea
+            aria-label={`Reminder to ${l.person}`}
+            value={reminder}
+            onChange={(e) => setReminder(e.target.value)}
+            rows={3}
+            className="w-full rounded-xl px-3 py-2 text-sm"
+            style={{ background: T.ink, color: T.text, border: `1px solid ${T.line}` }}
+          />
+          <div className="flex flex-wrap gap-1.5">
+            <button onClick={() => { void navigator.clipboard?.writeText(reminder).catch(() => {}); }} className="text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.line}`, color: T.text }}>Copy</button>
+            <a href={whatsappLink(reminder)} target="_blank" rel="noopener noreferrer" className="text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.jade}`, color: T.jade }}>Open WhatsApp</a>
+          </div>
+        </div>
+      )}
       <div className="flex flex-wrap gap-1.5">
+        {status === "open" && reminder === null && owed !== null && (
+          <button
+            onClick={() => setReminder(lentReminderText({ person: l.person, amount: fmtCur(l.amount, l.currency).replace(/\.00$/, ""), owed: fmtCur(owed, l.currency).replace(/\.00$/, ""), date: dmy(l.date), partly: repaid > 0 }))}
+            className="text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.line}`, color: T.text }}
+          >Remind</button>
+        )}
         {status === "open" && !paying && (
           <button onClick={() => setPaying(true)} className="text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.jade}`, color: T.jade }}>Paid back</button>
         )}
