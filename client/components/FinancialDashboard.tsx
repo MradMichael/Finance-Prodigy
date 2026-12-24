@@ -22,6 +22,7 @@ import { money } from "./overview/format";
 import NetWorthHead from "./overview/NetWorthHead";
 import { useTheme } from "../contexts/ThemeContext";
 import PaydayPlanCard from "./overview/PaydayPlan";
+import PaydayRateCheck from "./overview/PaydayRateCheck";
 import WeeklyRecapCard from "./overview/WeeklyRecap";
 import { moneyEquals, type LocalFinancials, paydayOf } from "../lib/localData";
 import { getLastSyncTime, serverCopyExists } from "../lib/syncService";
@@ -124,7 +125,7 @@ function Panel({ title, children, className = "" }: { title?: string; children: 
 // ---------------------------- screen ----------------------------- //
 
 export default function FinancialDashboard({
-  data, financials, onNavigate, onConfirmRecurring, loggingRecurringIds, justConfirmedIds, found, onLink, onUnlink,
+  data, financials, onNavigate, onKeepRate, onConfirmRecurring, loggingRecurringIds, justConfirmedIds, found, onLink, onUnlink,
 }: {
   data: DashboardPayload;
   /** 2.4.55 sub-phase 3 -- the raw ledger, needed only for the past-month
@@ -133,6 +134,8 @@ export default function FinancialDashboard({
       simply doesn't render without it. */
   financials?: LocalFinancials;
   onNavigate?: (screen: Screen) => void;
+  /** Payday rate check: "Keep it" for one currency's rate (the Currency screen's own confirm). */
+  onKeepRate?: (code: string) => void;
   /** Confirms a recurring item's oldest outstanding cycle -- see the "Confirm" button on Renewing soon. Quick-confirm only here (defaults to the due date); date-override lives in My Finances' Recurring section. */
   onConfirmRecurring?: (recurringId: string) => void;
   /** Recurring item ids whose confirm write is currently in flight -- disables that item's button so a second click can't create a duplicate transaction while the first is still saving. */
@@ -477,6 +480,8 @@ export default function FinancialDashboard({
 
         {/* Payday plan (docs/plans/payday-plan.md): the first days of each cycle. */}
         {financials && <PaydayPlanCard data={data} financials={financials} />}
+        {/* Payday rate check (docs/plans/payday-rate-check.md): rates not checked since payday. */}
+        {financials && onKeepRate && onNavigate && <PaydayRateCheck financials={financials} onKeep={onKeepRate} onChangeRate={() => onNavigate("currency" as Screen)} />}
         {financials && <WeeklyRecapCard financials={financials} />}
 
         {/* Encouragements */}
