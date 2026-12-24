@@ -37,11 +37,22 @@ describe("one payment", () => {
     expect(check({ priceUSD: 600 }).verdict).toBe("fits");
   });
 
-  it("not fitting, it takes the price over your monthly savings, rounded up, in months", () => {
+  // Fix 4 of the ESSA deep dive (owner, 24 Dec 2026: "Continue the improvement"): the months count what you're short
+  // by, not the whole price, since what's free this cycle already pays part of it.
+  it("not fitting, it takes what you're short by over your monthly savings, rounded up, in months", () => {
     const r = check({ priceUSD: 1300, leftThisCycle: 200 });
     expect(r.verdict).toBe("save_first");
-    expect(r.monthsToSave).toBe(4); // 1300 / 400 = 3.25
+    expect(r.shortBy).toBe(1100);
+    expect(r.monthsToSave).toBe(3); // 1100 / 400 = 2.75 (the whole price would say 4)
     expect(r.goalsMoveBack).toBe(true);
+  });
+
+  it("with nothing free this cycle, what you're short by is the whole price", () => {
+    expect(check({ priceUSD: 1300, leftThisCycle: -50 }).monthsToSave).toBe(4); // 1300 / 400 = 3.25
+  });
+
+  it("short by a few dollars is still one month", () => {
+    expect(check({ priceUSD: 610 }).monthsToSave).toBe(1); // short by 10
   });
 
   it("with no goals, nothing is said about goals moving back", () => {
