@@ -14,6 +14,36 @@ export const RELEASES: readonly Release[] = [
     ],
   },
   {
+    id: "2027-01-31",
+    lines: [
+      "Cash that comes out below zero is no longer counted as money you owe; Home asks for a recount.",
+    ],
+  },
+  {
+    id: "2027-01-30",
+    lines: [
+      "On payday, Home asks whether each of your rates is still right: keep it or change it.",
+    ],
+  },
+  {
+    id: "2027-01-29",
+    lines: [
+      "Home now warns when a currency you added hasn't had its rate checked in 14 days.",
+    ],
+  },
+  {
+    id: "2027-01-28",
+    lines: [
+      "Can I afford it? now counts the months to save from what you're short by, not the whole price.",
+    ],
+  },
+  {
+    id: "2027-01-27",
+    lines: [
+      "The Payday plan and Can I afford it? no longer count a bill twice when you logged it by hand.",
+    ],
+  },
+  {
     id: "2027-01-26",
     lines: [
       "Your backup on our server is now encrypted on your device first, so only you can read it.",
