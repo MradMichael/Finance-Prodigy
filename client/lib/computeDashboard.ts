@@ -1,6 +1,6 @@
 import { spentByBucket, spendingEffect, totalSpent } from "./spending";
 import type { LocalFinancials, BudgetRuleKey, StoredDebt, StoredTransaction, StoredRecurring, TrackedBalance, Currency, PeriodCloseAcknowledgement, CountedTransaction } from "./localData";
-import { goalProgress, goalAchievement, goalPercent, acknowledgementFor, historizedRecurringContribution, nextConfirmTarget, recurringAmountDue, BUDGET_RULES, paydayOf, salaryDayFor, SALARY_EARLY_MAX_DAYS, incomeForCycle, makeToUSDForMonth, makeToUSDOn, makeToUSDLive, inCurrencyOn, liveRateFor, budgetPctForMonth, toUSD as toUSDShared, floorCustomSplit, derivedEfBalance, derivedDebtBalance, activeTransactions, countedTransactions, parseLocalDate, isRecurringActive, movesTrackedBalance, lbpRateOf, roundMoney } from "./localData";
+import { goalProgress, goalAchievement, goalPercent, acknowledgementFor, historizedRecurringContribution, nextConfirmTarget, recurringAmountDue, BUDGET_RULES, paydayOf, salaryDayFor, SALARY_EARLY_MAX_DAYS, incomeForCycle, makeToUSDForMonth, makeToUSDOn, makeToUSDLive, inCurrencyOn, liveRateFor, budgetPctForMonth, toUSD as toUSDShared, floorCustomSplit, derivedEfBalance, derivedDebtBalance, activeTransactions, countedTransactions, parseLocalDate, isRecurringActive, movesTrackedBalance, lbpRateOf, ledgerCodes, roundMoney } from "./localData";
 import { paydayToday, currentCycleKey, calendarKeyForDate, transactionsInCycle, cycleProgress, cycleBounds, periodBefore, periodAfter, cycleKeyForISO, periodNoun, cycleLabel, type CycleKey, type CalendarKey, type CalendarHistory } from "./period";
 import { simulateDebtPayoff, type DebtInput } from "./debtEngine";
 import { calendarDayOf, dayStart, addDays } from "./calendarDay";
@@ -1530,6 +1530,12 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   const rateAgeNow = rateAge(data.lbpRateUpdatedAt, now);
   if (rateAgeNow?.level === "stale") {
     alerts.push({ id: "rate-stale", severity: "warning", message: `LBP rate hasn't been updated in ${rateAgeNow.ageDays} days`, screen: "currency" });
+  }
+  // Rate reminders (owner, 24 Dec 2026; docs/plans/rate-reminders.md): each added currency gets the lira's warning.
+  for (const code of ledgerCodes(data)) {
+    if (code === "USD" || code === "LBP") continue;
+    const age = rateAge(data.rates?.[code]?.updatedAt, now);
+    if (age?.level === "stale") alerts.push({ id: `rate-stale-${code}`, severity: "warning", message: `${code} rate hasn't been updated in ${age.ageDays} days`, screen: "currency" });
   }
   for (const bc of balanceChecks) {
     // Matches the same "meaningful" threshold as a rounding/timing blip vs

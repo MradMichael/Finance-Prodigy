@@ -581,6 +581,7 @@ The owner asked for a new section that would help, then, on three ideas, "Build 
 - **Bills logged by hand** (`docs/plans/hand-logged-bills.md`): a bill already logged by hand before payday is counted once in the Payday plan and Can I afford it. 🟡 **Built on `s116/hand-logged-bills`, not merged.**
 - **Months to save** (`docs/plans/months-to-save.md`): Can I afford it? counts the months for what you're short by, not the whole price. 🟡 **Built on `s117/months-to-save`, not merged.**
 - **Cent rounding copies** (`docs/plans/rounding-copies.md`): the last six money figures round with roundMoney. 🟡 **Built on `s118/rounding-copies`, not merged.**
+- **Rate reminders** (`docs/plans/rate-reminders.md`): part 1, Home warns when an added currency's rate is 14 days old, as for the lira. 🟡 **Built on `s119/rate-reminders`, not merged.**
 
 **SAFE STOP.**
 
