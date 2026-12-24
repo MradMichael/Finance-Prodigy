@@ -1531,6 +1531,12 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   if (rateAgeNow?.level === "stale") {
     alerts.push({ id: "rate-stale", severity: "warning", message: `LBP rate hasn't been updated in ${rateAgeNow.ageDays} days`, screen: "currency" });
   }
+  // Dollar share (owner, 24 Dec 2026; docs/plans/dollar-share.md): less than half of what you own in dollars.
+  if (nwBreakdown.assetsUSD > 0 && nwBreakdown.assets.some((i) => i.currency !== "USD" && !i.noRate)) {
+    const inDollars = nwBreakdown.assets.filter((i) => i.currency === "USD").reduce((s, i) => s + i.usd, 0);
+    const pct = Math.round((inDollars / nwBreakdown.assetsUSD) * 100);
+    if (inDollars / nwBreakdown.assetsUSD < 0.5) alerts.push({ id: "dollar-share", severity: "warning", message: `Only ${pct}% of what you own is in dollars`, screen: "currency" });
+  }
   for (const bc of balanceChecks) {
     // Matches the same "meaningful" threshold as a rounding/timing blip vs
     // a real mismatch worth flagging -- $5 is small enough to catch a real
