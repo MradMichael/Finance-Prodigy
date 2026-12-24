@@ -5,12 +5,13 @@
 // here is a draft for the owner's word.
 import { useEffect, useState } from "react";
 import type { LocalFinancials } from "../../lib/localData";
-import { makeToUSDLive, paydayOf } from "../../lib/localData";
+import { makeToUSDLive, paydayOf, lbpRateOf } from "../../lib/localData";
 import type { DashboardPayload } from "../../lib/computeDashboard";
 import { currentCycleKey, cycleBounds } from "../../lib/period";
 import { paydayPlan } from "../../lib/paydayPlan";
 import { billsBeforePayday } from "../../lib/billsBeforePayday";
 import { calendarDayOf } from "../../lib/calendarDay";
+import { exchangePlan, exchangeLine } from "../../lib/paydayExchange";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money } from "../screens/shared";
 
@@ -36,17 +37,26 @@ export default function PaydayPlanCard({ data, financials }: { data: DashboardPa
   const daysLeft = Math.round((midnight(end).getTime() - today.getTime()) / DAY_MS);
   const toUSD = makeToUSDLive(financials);
   const endISO = localISO(end);
+  const bills = billsBeforePayday(financials, calendarDayOf(data.anchor), endISO);
   const p = paydayPlan({
     income: data.month.income,
     spentSoFar: data.month.needsSpend + data.month.wantsSpend,
     savingsTarget: Math.max(0, data.budgetTargets.savings),
     savedSoFar: data.month.savingsContrib,
     // Every bill before payday, not Renewing soon's 7 days (docs/plans/bills-before-payday.md).
-    bills: billsBeforePayday(financials, calendarDayOf(data.anchor), endISO).map((r) => ({ name: r.name, amountUSD: toUSD(r.amount, r.currency), dueDate: r.dueDate })),
+    bills: bills.map((r) => ({ name: r.name, amountUSD: toUSD(r.amount, r.currency), dueDate: r.dueDate })),
     dayOfCycle,
     daysLeft,
   });
   if (!p.show || hidden) return null;
+  // Payday exchange plan (docs/plans/payday-exchange.md): dollars to change for the lira bills, less the lira cash held.
+  const liraCash = new Set((financials.trackedBalances ?? []).filter((b) => b.paymentMethod === "cash" && b.currency === "LBP").map((b) => b.id));
+  const lbpRate = lbpRateOf(financials);
+  const exchange = exchangePlan({
+    liraBills: bills.filter((b) => b.currency === "LBP").map((b) => b.amount),
+    liraOnHand: data.balanceChecks.filter((b) => liraCash.has(b.id) && b.nowNative > 0).reduce((s, b) => s + b.nowNative, 0),
+    rate: lbpRate,
+  });
 
   function gotIt() {
     try { localStorage.setItem(PAYDAY_PLAN_KEY, key); } catch { /* blocked: it shows again next time */ }
@@ -76,6 +86,7 @@ export default function PaydayPlanCard({ data, financials }: { data: DashboardPa
         {row("Still to save", `-${money(p.stillToSave)}`)}
         {row("Left to spend", money(p.leftToSpend))}
       </div>
+      {exchange && <p className="text-xs mt-3" style={{ color: T.mute }}>{exchangeLine(exchange, lbpRate)}</p>}
       <button onClick={gotIt} className="mt-3 text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.line}`, color: T.mute }}>Got it</button>
     </section>
   );
