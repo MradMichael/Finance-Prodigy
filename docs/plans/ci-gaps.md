@@ -12,8 +12,10 @@ Owner, 24 Dec 2026: "Continue the improvement i will check at the end". Fix 11 o
 ## The change (`.github/workflows/ci.yml`, `.nvmrc`)
 
 - `pull_request` without a branch filter: a pull request into any branch is checked. Pushes still check main only.
-- The UTC leg runs `npm run test:coverage` in place of `npm test` (the same tests, with the existing v8 coverage over
-  `lib/`), and uploads the report as the `client-coverage` artifact. No threshold: it reports, it doesn't block.
+- On a push to main, the UTC leg also runs `npm run test:coverage` (the existing v8 coverage over `lib/`) after the
+  plain `npm test`, and uploads the report as the `client-coverage` artifact. No threshold, and `continue-on-error`:
+  it reports, it doesn't block. Not on pull requests: instrumented code runs slower and tripped a timing test
+  (`recurring-perf.test.ts`) on the first try, and every leg keeps the plain run.
 - A dependency audit in the client and server jobs, `npm audit --omit=dev --audit-level=high`, with
   `continue-on-error`, so a finding shows as a warning on the run without turning CI red. Making it block is a later
   decision for the owner, once the current findings are known.

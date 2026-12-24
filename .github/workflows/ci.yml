@@ -48,12 +48,14 @@ jobs:
         run: npx tsc --noEmit
       - if: matrix.tz == 'UTC'
         run: npm run lint
-      # The UTC leg runs the same tests with coverage (lib/, v8) and keeps the report; it reports, it doesn't block.
-      - if: matrix.tz != 'UTC'
-        run: npm test
-      - if: matrix.tz == 'UTC'
+      - run: npm test
+      # Coverage (lib/, v8) on a push to main only, after the plain run: instrumented code runs slower, which would trip
+      # the timing tests on a pull request. It reports, it doesn't block (docs/plans/ci-gaps.md).
+      - if: matrix.tz == 'UTC' && github.event_name == 'push'
+        name: Coverage report
+        continue-on-error: true
         run: npm run test:coverage -- --coverage.reporter=text-summary --coverage.reporter=json-summary --coverage.reporter=html
-      - if: matrix.tz == 'UTC'
+      - if: matrix.tz == 'UTC' && github.event_name == 'push'
         uses: actions/upload-artifact@v7
         with:
           name: client-coverage
