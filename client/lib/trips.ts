@@ -14,7 +14,7 @@
 // the card shows them in euros, by category (tripForeignSpends).
 // Units (2.4.138): every `…USD` figure is USD; tripForeignSpends' amounts are
 // in their currency `code`.
-import { activeTransactions, countedTransactions, isCounted, edited, makeToUSDOn, recordDeletion, uid, TRAVEL_CATEGORY_KEYS, type LocalFinancials, type StoredTransaction } from "./localData";
+import { activeTransactions, countedTransactions, isCounted, edited, makeToUSDOn, recordDeletion, uid, roundMoney, TRAVEL_CATEGORY_KEYS, type LocalFinancials, type StoredTransaction } from "./localData";
 import { COUNTRY_CODES } from "./countryCodes";
 
 /**
@@ -51,7 +51,7 @@ export interface StoredTrip {
   updatedAt: string;
 }
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
+const round2 = roundMoney;
 const SPENDING = new Set(["NEEDS", "WANTS", "SAVINGS"]);
 
 export type TripRefusal = "name" | "dates" | "budget" | "stops";
