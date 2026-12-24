@@ -25,6 +25,11 @@ export interface NetWorthItem {
 export interface NetWorthBreakdown {
   assets: NetWorthItem[];
   liabilities: NetWorthItem[];
+  /**
+   * Cash below zero (docs/plans/cash-recount.md): cash in hand can't be below zero, so it's a logging slip, not money
+   * owed. Left out of both lists and both totals; `native` and `usd` keep their sign (below zero).
+   */
+  recount: NetWorthItem[];
   /** Unrounded sums of the items' dollar figures: the card's Assets and Liabilities, before rounding. */
   assetsUSD: number;
   liabilitiesUSD: number;
@@ -74,10 +79,14 @@ export function netWorthBreakdown({ data, efBalance, debtBalance, tracked }: Net
     ...data.assets.map((a) => item("asset", a.id, a.name, orZero(a.value), a.currency)),
     ...tracked.filter((b) => b.nowNative > 0).map((b) => item("tracked", b.id, b.name, b.nowNative, b.currency)),
   ];
+  const isCash = (id: string) => (data.trackedBalances ?? []).find((t) => t.id === id)?.paymentMethod === "cash";
   const liabilities: Draft[] = [
     ...data.debts.map((d) => item("debt", d.id, d.name, debtBalance(d.id), d.currency)),
-    ...tracked.filter((b) => b.nowNative < 0).map((b) => item("tracked", b.id, b.name, -b.nowNative, b.currency)),
+    ...tracked.filter((b) => b.nowNative < 0 && !isCash(b.id)).map((b) => item("tracked", b.id, b.name, -b.nowNative, b.currency)),
   ];
+  const recount: NetWorthItem[] = tracked.filter((b) => b.nowNative < 0 && isCash(b.id))
+    .map((b) => item("tracked", b.id, b.name, b.nowNative, b.currency))
+    .map((x) => ({ ...x, shown: Math.round(x.usd) }));
   const finish = (list: Draft[]): { items: NetWorthItem[]; usd: number } => {
     const kept = list.filter((x) => x.native !== 0);
     const usd = kept.reduce((s, x) => s + x.usd, 0); // summed in the order net worth always added them
@@ -87,5 +96,5 @@ export function netWorthBreakdown({ data, efBalance, debtBalance, tracked }: Net
   };
   const a = finish(assets);
   const l = finish(liabilities);
-  return { assets: a.items, liabilities: l.items, assetsUSD: a.usd, liabilitiesUSD: l.usd };
+  return { assets: a.items, liabilities: l.items, recount, assetsUSD: a.usd, liabilitiesUSD: l.usd };
 }

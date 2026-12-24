@@ -105,6 +105,22 @@ export default function TransferSection({ financials, update, lbpRate, cards, sa
         Moving money to or from your Safety net? Use the Safety net checkbox on a regular entry instead — a
         Safety net contribution or withdrawal is a real budget event, not a transfer between pools.
       </p>
+      {/* Cash out from a card (owner, 24 Dec 2026; docs/plans/cash-from-card.md): one tap sets From and To. A draft. */}
+      {cards.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {cards.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              className="text-xs font-semibold px-3 rounded-xl hover:opacity-90"
+              style={{ background: T.line, color: T.text, minHeight: 44 }}
+              onClick={() => { setTrFromMethod("card"); setTrFromCardId(c.id); setTrToMethod("cash"); setTrToCardId(null); }}
+            >
+              Cash out from {c.label}
+            </button>
+          ))}
+        </div>
+      )}
       <div
         className="rounded-xl p-4 space-y-3"
         style={{ background: T.ink, border: `1px solid ${T.line}` }}

@@ -1,6 +1,6 @@
 import { spentByBucket, spendingEffect, totalSpent } from "./spending";
 import type { LocalFinancials, BudgetRuleKey, StoredDebt, StoredTransaction, StoredRecurring, TrackedBalance, Currency, PeriodCloseAcknowledgement, CountedTransaction } from "./localData";
-import { goalProgress, goalAchievement, goalPercent, acknowledgementFor, historizedRecurringContribution, nextConfirmTarget, recurringAmountDue, BUDGET_RULES, paydayOf, salaryDayFor, SALARY_EARLY_MAX_DAYS, incomeForCycle, makeToUSDForMonth, makeToUSDOn, makeToUSDLive, inCurrencyOn, liveRateFor, budgetPctForMonth, toUSD as toUSDShared, floorCustomSplit, derivedEfBalance, derivedDebtBalance, activeTransactions, countedTransactions, parseLocalDate, isRecurringActive, movesTrackedBalance, lbpRateOf } from "./localData";
+import { goalProgress, goalAchievement, goalPercent, acknowledgementFor, historizedRecurringContribution, nextConfirmTarget, recurringAmountDue, BUDGET_RULES, paydayOf, salaryDayFor, SALARY_EARLY_MAX_DAYS, incomeForCycle, makeToUSDForMonth, makeToUSDOn, makeToUSDLive, inCurrencyOn, liveRateFor, budgetPctForMonth, toUSD as toUSDShared, floorCustomSplit, derivedEfBalance, derivedDebtBalance, activeTransactions, countedTransactions, parseLocalDate, isRecurringActive, movesTrackedBalance, lbpRateOf, ledgerCodes, roundMoney } from "./localData";
 import { paydayToday, currentCycleKey, calendarKeyForDate, transactionsInCycle, cycleProgress, cycleBounds, periodBefore, periodAfter, cycleKeyForISO, periodNoun, cycleLabel, type CycleKey, type CalendarKey, type CalendarHistory } from "./period";
 import { simulateDebtPayoff, type DebtInput } from "./debtEngine";
 import { calendarDayOf, dayStart, addDays } from "./calendarDay";
@@ -9,6 +9,7 @@ import { currencyMeta } from "./currencyBook";
 export { computeSpendByCurrency } from "./spendByCurrency"; // 9-N phase 4b: its own file, so this one keeps one pass over the rows per period
 import { orZero, isMissing } from "./amount";
 import { netWorthBreakdown, type NetWorthItem } from "./netWorthBreakdown";
+import { rateChangeSince, type RateChange } from "./rateGainLoss";
 import { achievedWhenFrom, type GoalAchievedWhen } from "./goalAchieved";
 import { debtBalanceMissing, debtTermsMissing, goalMissing, goalSavedMissing, holdingsNotCounted } from "./missing";
 import { entriesLeftOut, entryName, safetyNetName, shareWasSet, goalEntriesLeftOut, cyclesEntriesLeftOut, holdingsEntriesLeftOut, walletEntriesLeftOut } from "./missingEntries";
@@ -157,7 +158,9 @@ export interface DashboardPayload {
     tierColor: "jade" | "brass" | "coral" | "mute";
     suggestions: string[];
     /** Each item behind `assets` and `liabilities`; their `shown` figures add up exactly to those two totals. */
-    breakdown: { assets: NetWorthItem[]; liabilities: NetWorthItem[] };
+    breakdown: { assets: NetWorthItem[]; liabilities: NetWorthItem[]; recount: NetWorthItem[] };
+    /** What rate changes since payday did to what's held outside dollars (docs/plans/rate-gain-loss.md); null for none. */
+    rateChange: RateChange | null;
   };
   /**
    * A prioritized, actionable subset of signals already computed above for
@@ -442,7 +445,7 @@ export function trackedBalanceNow(
   nativeRaw: number,
   data: LocalFinancials,
 ): { native: number; usdToday: number } {
-  if (!tb.currency || tb.currency === "USD") { const usd = Math.round(nativeRaw * 100) / 100; return { native: usd, usdToday: usd }; }
+  if (!tb.currency || tb.currency === "USD") { const usd = roundMoney(nativeRaw); return { native: usd, usdToday: usd }; }
   if (tb.currency === "LBP") {
     const native = Math.round(nativeRaw);
     return { native, usdToday: toUSDShared(native, "LBP", lbpRateOf(data)) };
@@ -1016,7 +1019,7 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
     const key = `${tb.paymentMethod}|${tb.paymentMethod === "card" ? (tb.cardId ?? "") : ""}`;
     const relevantTx = (txByPaymentKey.get(key) ?? []).filter((t) => movesTrackedBalance(t, tb, data.trackedBalances)); // TODO 152, PR B3a: the one rule, on its group
     const expectedRaw = rawExpectedFromRelevantTx(tb, relevantTx, toUSDOn, salaryCreditUSD(tb, data, calendarDayOf(now)));
-    const expected = Math.round(expectedRaw * 100) / 100;
+    const expected = roundMoney(expectedRaw);
     const actual = tb.actualBalance != null
       // CUR-04 (plan J): at the rate on the check's own day, which a later edit can't move; it was the cycle's.
       ? toUSDOn(tb.actualBalance, tb.currency, localDayOfInstant(tb.actualBalanceDate ?? tb.startingDate))
@@ -1115,6 +1118,11 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   const nwAssets      = nwBreakdown.assetsUSD;
   const nwLiabilities = nwBreakdown.liabilitiesUSD;
   const nwTotal       = nwAssets - nwLiabilities;
+  const cycleStart = cycleBounds(currentCycle, startDay).start;
+  const nwRateChange = rateChangeSince(input, [
+    ...nwBreakdown.assets.map((i) => ({ native: i.native, currency: i.currency, owed: false })),
+    ...nwBreakdown.liabilities.map((i) => ({ native: i.native, currency: i.currency, owed: true })),
+  ], `${cycleStart.getFullYear()}-${String(cycleStart.getMonth() + 1).padStart(2, "0")}-${String(cycleStart.getDate()).padStart(2, "0")}`);
 
   type NWColor = "jade" | "brass" | "coral" | "mute";
   // COPY-09 (session 22; approved and merged in session 23, b173718): the advice was fixed per tier and never read the data it
@@ -1531,6 +1539,18 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   if (rateAgeNow?.level === "stale") {
     alerts.push({ id: "rate-stale", severity: "warning", message: `LBP rate hasn't been updated in ${rateAgeNow.ageDays} days`, screen: "currency" });
   }
+  // Rate reminders (owner, 24 Dec 2026; docs/plans/rate-reminders.md): each added currency gets the lira's warning.
+  for (const code of ledgerCodes(data)) {
+    if (code === "USD" || code === "LBP") continue;
+    const age = rateAge(data.rates?.[code]?.updatedAt, now);
+    if (age?.level === "stale") alerts.push({ id: `rate-stale-${code}`, severity: "warning", message: `${code} rate hasn't been updated in ${age.ageDays} days`, screen: "currency" });
+  }
+  // Dollar share (owner, 24 Dec 2026; docs/plans/dollar-share.md): less than half of what you own in dollars.
+  if (nwBreakdown.assetsUSD > 0 && nwBreakdown.assets.some((i) => i.currency !== "USD" && !i.noRate)) {
+    const inDollars = nwBreakdown.assets.filter((i) => i.currency === "USD").reduce((s, i) => s + i.usd, 0);
+    const pct = Math.round((inDollars / nwBreakdown.assetsUSD) * 100);
+    if (inDollars / nwBreakdown.assetsUSD < 0.5) alerts.push({ id: "dollar-share", severity: "warning", message: `Only ${pct}% of what you own is in dollars`, screen: "currency" });
+  }
   for (const bc of balanceChecks) {
     // Matches the same "meaningful" threshold as a rounding/timing blip vs
     // a real mismatch worth flagging -- $5 is small enough to catch a real
@@ -1604,7 +1624,7 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
     budgetPace,
     budgetRollover,
     effectiveBudgetTargets: { needs: bucketTargetAmt.NEEDS, wants: bucketTargetAmt.WANTS, savings: bucketTargetAmt.SAVINGS },
-    netWorth: { assets: Math.round(nwAssets), liabilities: Math.round(nwLiabilities), total: Math.round(nwTotal), ...nwData, breakdown: { assets: nwBreakdown.assets, liabilities: nwBreakdown.liabilities } },
+    netWorth: { assets: Math.round(nwAssets), liabilities: Math.round(nwLiabilities), total: Math.round(nwTotal), ...nwData, breakdown: { assets: nwBreakdown.assets, liabilities: nwBreakdown.liabilities, recount: nwBreakdown.recount }, rateChange: nwRateChange },
     anchor: now,
     budgetRule: ruleKey,
     budgetTargetPct,
