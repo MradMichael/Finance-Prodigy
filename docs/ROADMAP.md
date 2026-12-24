@@ -580,6 +580,7 @@ The owner asked for a new section that would help, then, on three ideas, "Build 
 - **Encrypted server backup** (`docs/plans/encrypted-backup.md`): the server copy is sealed on the device under a backup key that the password or the recovery code opens; the server refuses a plain copy over a sealed one. ✅ **Merged (PR 160)** on the owner's "Merge all eight" (23 Dec), after a fresh Neon backup branch. Switched on per account when a device has signed in with the password and made a new recovery code.
 - **Bills logged by hand** (`docs/plans/hand-logged-bills.md`): a bill already logged by hand before payday is counted once in the Payday plan and Can I afford it. 🟡 **Built on `s116/hand-logged-bills`, not merged.**
 - **Months to save** (`docs/plans/months-to-save.md`): Can I afford it? counts the months for what you're short by, not the whole price. 🟡 **Built on `s117/months-to-save`, not merged.**
+- **Cent rounding copies** (`docs/plans/rounding-copies.md`): the last six money figures round with roundMoney. 🟡 **Built on `s118/rounding-copies`, not merged.**
 
 **SAFE STOP.**
 
