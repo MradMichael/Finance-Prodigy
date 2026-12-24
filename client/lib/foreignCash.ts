@@ -17,10 +17,10 @@
 // Units (2.4.138): `fx.amount`, an entry's `amount`, a sheet's lines and
 // balance are in the sheet's currency (`code`); a row's own `amount` is in
 // its `currency` (USD or LBP).
-import { activeTransactions, todayISO, uid, withRate, type Currency, type LocalFinancials, type PaymentMethod, type StoredForeignEntry, type StoredTransaction } from "./localData";
+import { activeTransactions, todayISO, uid, withRate, roundMoney, type Currency, type LocalFinancials, type PaymentMethod, type StoredForeignEntry, type StoredTransaction } from "./localData";
 import { AMOUNT_MISSING, isMissing } from "./amount";
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
+const round2 = roundMoney;
 
 /** ISO 4217-shaped (three capitals), and not one of the ledger's own two. */
 export function isValidForeignCode(code: string): boolean {
