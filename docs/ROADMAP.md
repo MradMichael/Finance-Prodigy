@@ -588,6 +588,7 @@ The owner asked for a new section that would help, then, on three ideas, "Build 
 - **Cash out from a card** (`docs/plans/cash-from-card.md`): one tap above Transfer sets from a card to Cash. 🟡 **Built on `s123/cash-from-card`, not merged.**
 - **Payday exchange plan** (`docs/plans/payday-exchange.md`): the Payday plan says how many dollars to change for the lira bills before payday. 🟡 **Built on `s124/payday-exchange`, not merged.**
 - **Lent money reminder** (`docs/plans/lent-reminder.md`): a friendly message to edit, copy or open in WhatsApp and send yourself. 🟡 **Built on `s125/lent-reminder`, not merged.**
+- **Rate gain or loss** (`docs/plans/rate-gain-loss.md`): a line under net worth on what rate changes since payday did to what you hold outside dollars. 🟡 **Built on `s126/rate-gain-loss`, not merged.**
 
 **SAFE STOP.**
 

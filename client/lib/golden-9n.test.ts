@@ -96,7 +96,9 @@ function figures(): Record<string, unknown> {
   // comparison; the card's totals it adds up to stay in it (and net-worth-breakdown.test.ts pins the list).
   // Cash below zero (24 Dec 2026, docs/plans/cash-recount.md): Wallet's -L£423,000 cash leaves net worth, so in each
   // zone liabilities 894 -> 889 and the total 8758 -> 8762 (the net worth card and trend point with it).
-  const { breakdown: _breakdown, ...netWorth } = dash.netWorth;
+  // Rate gain or loss (owner, 24 Dec 2026; docs/plans/rate-gain-loss.md): netWorth.rateChange is added after it too, and
+  // lib/rateGainLoss.test.tsx pins it.
+  const { breakdown: _breakdown, rateChange: _rateChange, ...netWorth } = dash.netWorth;
   return {
     dashboard: { ...dash, netWorth },
     monthly: reportPeriods(data, now).map((k) => buildMonthlyReport(data, k, now)),
