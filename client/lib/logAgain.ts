@@ -1,4 +1,4 @@
-import { cardRef, type Currency, type PaymentMethod, type StoredCard, type StoredTransaction } from "./localData";
+import { cardRef, roundMoney, type Currency, type PaymentMethod, type StoredCard, type StoredTransaction } from "./localData";
 
 /** What "Log again" puts in the entry form. The amount is text, as the form's amount box holds it. */
 export interface LogAgainEntry {
@@ -27,7 +27,7 @@ export function logAgainEntry(t: StoredTransaction, cards: StoredCard[]): LogAga
   const card = cardRef(cards, method, t.cardId);
   const paymentMethod: PaymentMethod = method === "card" && !card.cardId ? "cash" : method;
   return {
-    amount: String(Math.round(t.amount * 100) / 100), // bare, as the amount box holds it: it adds the separators itself
+    amount: String(roundMoney(t.amount)), // bare, as the amount box holds it: it adds the separators itself
     currency: t.currency ?? "USD", // 9-N phase 4b: any currency the row is in (it was USD for all but LBP)
     bucket: t.bucket,
     category: t.category ?? "",
