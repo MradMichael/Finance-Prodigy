@@ -586,6 +586,7 @@ The owner asked for a new section that would help, then, on three ideas, "Build 
 - **Cash below zero** (`docs/plans/cash-recount.md`): a cash balance below zero leaves net worth and is listed for a recount, not as owed. 🟡 **Built on `s121/cash-recount`, not merged.**
 - **Payday cash count** (`docs/plans/payday-cash-count.md`): in the first week of a cycle, Home suggests counting cash not counted since payday. 🟡 **Built on `s122/payday-cash-count`, not merged.**
 - **Cash out from a card** (`docs/plans/cash-from-card.md`): one tap above Transfer sets from a card to Cash. 🟡 **Built on `s123/cash-from-card`, not merged.**
+- **Payday exchange plan** (`docs/plans/payday-exchange.md`): the Payday plan says how many dollars to change for the lira bills before payday. 🟡 **Built on `s124/payday-exchange`, not merged.**
 
 **SAFE STOP.**
 

@@ -78,4 +78,12 @@ describe("the Payday plan card", () => {
     const src = readFileSync(join(__dirname, "..", "FinancialDashboard.tsx"), "utf8");
     expect(src).toMatch(/\{financials && <PaydayPlanCard data=\{data\} financials=\{financials\} \/>\}/);
   });
+
+  // Payday exchange plan (owner, 24 Dec 2026; docs/plans/payday-exchange.md).
+  it("says how many dollars to change for the lira bills before payday", () => {
+    at("2026-12-01T10:00:00");
+    const generator: StoredRecurring = { ...rent, id: "r3", name: "Generator", amount: 4_500_000, currency: "LBP", startDate: "2026-12-10" };
+    show({ recurring: [{ ...rent, startDate: "2026-12-05" }, generator], lbpRate: 89_500 } as Partial<LocalFinancials>);
+    expect(card()!.textContent).toContain("Lira bills before payday come to L£4,500,000. Change about $51 at L£89,500.");
+  });
 });
