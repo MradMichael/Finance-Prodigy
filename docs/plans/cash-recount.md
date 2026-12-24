@@ -17,7 +17,7 @@ recount in Balance Check." A card or bank balance below zero is still owed. A dr
 
 ## Tests (first, failing)
 
-`lib/net-worth-recount.test.ts`: cash below zero leaves the liabilities and totals and is listed; a card below zero is
+`lib/net-worth-recount.test.tsx`: cash below zero leaves the liabilities and totals and is listed; a card below zero is
 still owed; cash above zero is an asset; the card's sentence.
 
 Nothing stored changes, but net worth reads higher by that cash balance from now on, including the month's figure
