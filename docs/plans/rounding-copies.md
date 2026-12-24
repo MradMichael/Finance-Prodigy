@@ -22,4 +22,4 @@ five files keeps the old copy for money.
 A stored amount can come out one cent different only when it's typed with a half cent, which the amount box doesn't
 allow; nothing already stored is changed, and no data download is needed.
 
-**Status:** 🟡 Built on `s118/rounding-copies`, not merged.
+**Status:** ✅ Merged 2026-12-24 (PR 163).

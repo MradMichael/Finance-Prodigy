@@ -23,4 +23,4 @@ still owed; cash above zero is an asset; the card's sentence.
 Nothing stored changes, but net worth reads higher by that cash balance from now on, including the month's figure
 Home saves; earlier months stay as saved. No data download needed.
 
-**Status:** 🟡 Built on `s121/cash-recount`, not merged.
+**Status:** ✅ Merged 2026-12-24 (PR 166).

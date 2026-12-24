@@ -22,4 +22,4 @@ entry never covers two dates; another name, currency or amount doesn't match; an
 
 Reads only, no stored data changes, no data download needed.
 
-**Status:** 🟡 Built on `s116/hand-logged-bills`, not merged.
+**Status:** ✅ Merged 2026-12-24 (PR 161).

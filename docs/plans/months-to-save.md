@@ -21,4 +21,4 @@ short by $10 is one month.
 
 Reads only, no stored data changes, no data download needed.
 
-**Status:** 🟡 Built on `s117/months-to-save`, not merged.
+**Status:** ✅ Merged 2026-12-24 (PR 162).

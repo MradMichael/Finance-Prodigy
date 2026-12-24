@@ -19,4 +19,4 @@ on Home.
 
 Reads only; no data download needed.
 
-**Status:** 🟡 Built on `s126/rate-gain-loss`, not merged.
+**Status:** ✅ Merged 2026-12-24 (PR 171).

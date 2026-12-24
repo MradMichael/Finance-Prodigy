@@ -22,4 +22,4 @@ Part 1: `lib/rate-reminders.test.ts`. Part 2: `lib/paydayRateCheck.test.ts` and 
 Both read the rates' existing check times and write only what the Currency screen's own buttons already write; no
 data download needed.
 
-**Status:** 🟡 Part 1 built on `s119/rate-reminders`, part 2 on `s120/payday-rate-check`, neither merged.
+**Status:** ✅ Merged 2026-12-24: part 1 in PR 164, part 2 in PR 165.

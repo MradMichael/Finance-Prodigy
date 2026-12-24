@@ -20,4 +20,4 @@ and so does `docs/evidence`. Nothing in the app changes.
 
 `client/roadmap-truth.test.ts` reads the roadmap and holds these lines.
 
-**Status:** 🟡 Built on `s129/roadmap-truth`, not merged.
+**Status:** ✅ Merged 2026-12-24 (PR 174).
