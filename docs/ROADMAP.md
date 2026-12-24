@@ -582,6 +582,7 @@ The owner asked for a new section that would help, then, on three ideas, "Build 
 - **Months to save** (`docs/plans/months-to-save.md`): Can I afford it? counts the months for what you're short by, not the whole price. 🟡 **Built on `s117/months-to-save`, not merged.**
 - **Cent rounding copies** (`docs/plans/rounding-copies.md`): the last six money figures round with roundMoney. 🟡 **Built on `s118/rounding-copies`, not merged.**
 - **Rate reminders** (`docs/plans/rate-reminders.md`): part 1, Home warns when an added currency's rate is 14 days old, as for the lira. 🟡 **Built on `s119/rate-reminders`, not merged.**
+- **Payday rate check** (`docs/plans/payday-rate-check.md`): in the first week of a cycle, Home asks about each rate not checked since payday. 🟡 **Built on `s120/payday-rate-check`, not merged.**
 
 **SAFE STOP.**
 
