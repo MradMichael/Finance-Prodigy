@@ -157,7 +157,7 @@ export interface DashboardPayload {
     tierColor: "jade" | "brass" | "coral" | "mute";
     suggestions: string[];
     /** Each item behind `assets` and `liabilities`; their `shown` figures add up exactly to those two totals. */
-    breakdown: { assets: NetWorthItem[]; liabilities: NetWorthItem[] };
+    breakdown: { assets: NetWorthItem[]; liabilities: NetWorthItem[]; recount: NetWorthItem[] };
   };
   /**
    * A prioritized, actionable subset of signals already computed above for
@@ -1610,7 +1610,7 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
     budgetPace,
     budgetRollover,
     effectiveBudgetTargets: { needs: bucketTargetAmt.NEEDS, wants: bucketTargetAmt.WANTS, savings: bucketTargetAmt.SAVINGS },
-    netWorth: { assets: Math.round(nwAssets), liabilities: Math.round(nwLiabilities), total: Math.round(nwTotal), ...nwData, breakdown: { assets: nwBreakdown.assets, liabilities: nwBreakdown.liabilities } },
+    netWorth: { assets: Math.round(nwAssets), liabilities: Math.round(nwLiabilities), total: Math.round(nwTotal), ...nwData, breakdown: { assets: nwBreakdown.assets, liabilities: nwBreakdown.liabilities, recount: nwBreakdown.recount } },
     anchor: now,
     budgetRule: ruleKey,
     budgetTargetPct,

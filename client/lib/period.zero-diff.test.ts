@@ -73,6 +73,20 @@
 //   the health score's savings part is labelled "Savings against target"
 //   (was "Savings rate"); its score and detail are unchanged.
 //
+//   2026-12-24, cash below zero (docs/plans/cash-recount.md). In each zone's
+//   baseline, DI-06's net worth lines go back: cash below zero is a count to
+//   redo, not money owed, so the fixture's -$1,160 cash pool leaves net worth
+//   (it shows as "worth a recount"; "nowNative" stays):
+//
+//       netWorth.liabilities  3160 -> 2000
+//       netWorth.total        -1660 -> -500
+//       tier "Closing the gap" -> "Almost positive" (max -0.5 -> 0), with
+//         that tier's three advice lines
+//       this month's netWorthTrend point  -1660 -> -500
+//
+//     Re-derived by hand: -500 with the pool left out; -0.17 months is
+//     "Almost positive". Layer 2's headline assertions passed untouched.
+//
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { computeDashboard } from "./computeDashboard";
 import { DEFAULT_DATA, type LocalFinancials, type StoredTransaction } from "./localData";
