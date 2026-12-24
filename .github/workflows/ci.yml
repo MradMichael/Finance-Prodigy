@@ -3,8 +3,8 @@ name: CI
 on:
   push:
     branches: [main]
+  # CI gaps (owner, 24 Dec 2026; docs/plans/ci-gaps.md): a pull request into any branch, so a stacked one is checked too.
   pull_request:
-    branches: [main]
   workflow_dispatch:
 
 jobs:
@@ -48,9 +48,24 @@ jobs:
         run: npx tsc --noEmit
       - if: matrix.tz == 'UTC'
         run: npm run lint
-      - run: npm test
+      # The UTC leg runs the same tests with coverage (lib/, v8) and keeps the report; it reports, it doesn't block.
+      - if: matrix.tz != 'UTC'
+        run: npm test
+      - if: matrix.tz == 'UTC'
+        run: npm run test:coverage -- --coverage.reporter=text-summary --coverage.reporter=json-summary --coverage.reporter=html
+      - if: matrix.tz == 'UTC'
+        uses: actions/upload-artifact@v7
+        with:
+          name: client-coverage
+          path: client/coverage
+          retention-days: 30
       - if: matrix.tz == 'UTC'
         run: npm run build
+      # A finding shows as a warning on the run without turning CI red (docs/plans/ci-gaps.md).
+      - name: Dependency audit (client)
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high
+        if: matrix.tz == 'UTC'
 
   server:
     runs-on: ubuntu-latest
@@ -84,3 +99,6 @@ jobs:
       # above, pins both to it before Prisma can load an .env, and replaces
       # the Prisma client with an in-memory fake.
       - run: npm test
+      - name: Dependency audit (server)
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high
