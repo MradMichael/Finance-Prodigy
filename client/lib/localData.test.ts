@@ -1521,11 +1521,11 @@ describe("loadData / saveData round trip", () => {
     await expect(loadData(userId)).rejects.toThrow("ENCRYPTION_KEY_MISSING");
   });
 
-  it("falls back to DEFAULT_DATA for genuinely corrupted/unparseable storage, not a key-mismatch case", async () => {
+  it("refuses stored text that isn't JSON instead of opening an empty account over it", async () => {
     const userId = "test-user-corrupted";
     localStorage.setItem(`essa_data_${userId}`, "{not valid json at all");
-    const loaded = await loadData(userId);
-    expect(loaded).toEqual(DEFAULT_DATA);
+    await expect(loadData(userId)).rejects.toThrow("DATA_UNREADABLE");
+    expect(localStorage.getItem(`essa_data_${userId}`)).toBe("{not valid json at all");
   });
 
   it("saveData always persists CURRENT_SCHEMA_VERSION even when handed data missing the field -- covers every pull-derived call site (signInFromSync, recoverFromSync, the two manual/auto pull handlers) without testing each one individually", async () => {
