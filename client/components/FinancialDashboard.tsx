@@ -20,6 +20,7 @@ import { useRouter } from "next/navigation";
 import { CashFlowChart, NetWorthChart } from "./charts.lazy";
 import { money } from "./overview/format";
 import { savingsTargetNote } from "../lib/savingsTargetNote";
+import { trackedShown } from "../lib/netWorthBreakdown";
 import NetWorthHead from "./overview/NetWorthHead";
 import { useTheme } from "../contexts/ThemeContext";
 import PaydayPlanCard from "./overview/PaydayPlan";
@@ -687,7 +688,7 @@ export default function FinancialDashboard({
                 <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3">
                   {balanceChecks.map((b) => (
                     <span key={b.id} className="text-xs" style={{ color: T.mute }}>
-                      {b.name} (expected): <span style={{ ...NUMS, color: T.text }}>{money(b.expected)}</span>
+                      {b.name} (expected): <span style={{ ...NUMS, color: T.text }}>{money(trackedShown(netWorth.breakdown, b.id))}</span>
                     </span>
                   ))}
                 </div>

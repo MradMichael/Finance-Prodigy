@@ -12,6 +12,7 @@ export const RELEASES: readonly Release[] = [
     lines: [
       "The Payday plan names a weekly bill once, with how many times it's still due.",
       "Home's Budget card now says when your savings target includes amounts carried over.",
+      "After a rate change, Home's expected balances now use the new rate, as Net worth does.",
     ],
   },
   {
