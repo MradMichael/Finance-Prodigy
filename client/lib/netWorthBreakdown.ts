@@ -42,6 +42,19 @@ export interface NetWorthInput {
   tracked: { id: string; name: string; currency: string; nowNative: number }[];
 }
 
+/**
+ * A tracked balance as the lists above show it, in whole dollars at today's rate: below zero when it's owed or needs a
+ * recount, 0 when it's empty. Home's "(expected)" line reads it, so the two can't disagree. Balance Check compares
+ * against `balanceChecks[].expected` instead, each entry at its own day's rate.
+ */
+export function trackedShown(b: Pick<NetWorthBreakdown, "assets" | "liabilities" | "recount">, id: string): number {
+  const own = (i: NetWorthItem) => i.kind === "tracked" && i.id === id;
+  const held = b.assets.find(own) ?? b.recount.find(own);
+  const owed = b.liabilities.find(own);
+  const whole = held ? held.shown : owed ? -owed.shown : 0;
+  return whole === 0 ? 0 : whole; // never -0, which would read "-$0"
+}
+
 /** Whole-dollar figures for `values` that add up exactly to Math.round of their sum (largest remainder). */
 export function shownWholeDollars(values: number[]): number[] {
   const target = Math.round(values.reduce((s, v) => s + v, 0));
