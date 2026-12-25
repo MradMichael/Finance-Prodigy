@@ -77,7 +77,9 @@ export default function Home() {
   const T       = useTheme();
   // A11Y-05: the main scrolling areas are Tab stops when nothing in them is (Statistics).
   const loadingScrollRef = useScrollFocus();
-  const mainScrollRef = useScrollFocus();
+  const mainScrollFocus = useScrollFocus();
+  const mainScrollEl = useRef<HTMLDivElement | null>(null);
+  const mainScrollRef = useCallback((el: HTMLDivElement | null) => { mainScrollEl.current = el; mainScrollFocus(el); }, [mainScrollFocus]);
   const [session,    setSession]    = useState<Session | null>(null);
   const [financials, setFinancials] = useState<LocalFinancials | null>(null);
   const [screen,     setScreen]     = useState<Screen>("overview");
@@ -957,6 +959,10 @@ export default function Home() {
     if (firstScreenRef.current) { firstScreenRef.current = false; return; }
     setScreenAnnounced(`Showing ${label}`);
   }, [screen, loaded]);
+
+  // Every screen shares one scrolling area: a new one starts at its top, not where the last was scrolled to. Before
+  // paint, and before a screen's own effects, so Log cash can still bring its amount box into view.
+  useLayoutEffect(() => { if (mainScrollEl.current) mainScrollEl.current.scrollTop = 0; }, [screen]);
 
   // SYNC-1 step 3: fetch once the account has loaded with backup on (and when
   // backup is turned on), and whenever ESSA comes back into view. runFetch

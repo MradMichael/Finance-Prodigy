@@ -593,7 +593,7 @@ The owner asked for a new section that would help, then, on three ideas, "Build 
 - **Rate gain or loss** (`docs/plans/rate-gain-loss.md`): a line under net worth on what rate changes since payday did to what you hold outside dollars. ✅ **Merged 2026-12-24 (PR 171).**
 - **Dollar share alert** (`docs/plans/dollar-share.md`): Home warns when less than half of what you own is in dollars. ✅ **Merged 2026-12-24 (PR 172).**
 - **CI gaps** (`docs/plans/ci-gaps.md`): CI checks a pull request into any branch, reports coverage and audits dependencies without blocking; `.nvmrc` 24. ✅ **Merged 2026-12-24 (PR 173).**
-- **Laptop test fixes** (`docs/plans/laptop-test-fixes.md`): 1, "+ Log cash" always picks Cash. Built on `s130/log-cash-picks-cash` (PR 175), not merged. 2, old-rate warnings stay on Home when bills are due. Built on `s131/rate-warnings-stay` (PR 176), not merged. 3, no overlaps at phone width in the wishlist and Money you lent. Built on `s132/phone-overlaps` (PR 177), not merged.
+- **Laptop test fixes** (`docs/plans/laptop-test-fixes.md`): 1, "+ Log cash" always picks Cash. Built on `s130/log-cash-picks-cash` (PR 175), not merged. 2, old-rate warnings stay on Home when bills are due. Built on `s131/rate-warnings-stay` (PR 176), not merged. 3, no overlaps at phone width in the wishlist and Money you lent. Built on `s132/phone-overlaps` (PR 177), not merged. 4, every screen opens at its top. Built on `s133/screens-open-at-top` (PR 178), not merged.
 
 **SAFE STOP.**
 
