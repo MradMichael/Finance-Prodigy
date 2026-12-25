@@ -70,7 +70,7 @@ function LoanRow({ l, today, lbpRate, onPay, onClose, onReopen, onDelete }: {
       )}
       {paying && status === "open" && (
         <div className="space-y-2">
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
               <Label htmlFor={`pay-${l.id}`}>Amount paid back ({l.currency})</Label>
               <MoneyInput id={`pay-${l.id}`} value={amt} onChange={setAmt} placeholder="0" max={moneyMaxFor(l.currency, lbpRate)} />
@@ -199,7 +199,7 @@ export default function LentScreen({ financials, onChange }: { financials: Local
               <CurrencyToggle value={currency} onChange={setCurrency} />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
               <Label htmlFor="lent-date">Day you lent it</Label>
               <DateFieldDMY id="lent-date" value={date} onChange={setDate} />

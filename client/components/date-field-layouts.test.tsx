@@ -14,10 +14,12 @@ import { ThemeProvider } from "../contexts/ThemeContext";
 import TripsScreen from "./screens/TripsScreen";
 import ForeignCashPanel from "./ForeignCashPanel";
 import InputPanel from "./InputPanel";
+import LentScreen from "./screens/LentScreen";
 import EditTransactionSheet from "./EditTransactionSheet";
 import { computeDashboard } from "../lib/computeDashboard";
 import { DEFAULT_DATA, todayISO, type LocalFinancials, type StoredTransaction } from "../lib/localData";
 import { buildExchange, buildForeignEntry } from "../lib/foreignCash";
+import { addLent, buildLent } from "../lib/lent";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }) }));
 afterEach(cleanup);
@@ -74,6 +76,15 @@ it("My Finances: the log form, a new goal, a new debt", () => {
   fireEvent.click(screen.getByRole("button", { name: /Debts/ }));
   const debt = document.getElementById("new-debt-opened")!.parentElement!;
   expect(nearestGrid(debt)!.classList.contains("grid-cols-1")).toBe(true);
+});
+
+it("Money you lent: the new loan's Day and Note, and a repayment's Amount and Day", () => {
+  const d = addLent(D, buildLent({ person: "Rami", amount: 200, currency: "USD", date: "2026-10-01", note: "" }, 89_500));
+  render(<ThemeProvider><LentScreen financials={d} onChange={vi.fn()} /></ThemeProvider>);
+  stacksOnPhones("new loan");
+  fireEvent.click(screen.getByRole("button", { name: "Paid back" }));
+  expect(dateBoxes()).toHaveLength(2);
+  stacksOnPhones("a repayment");
 });
 
 it("the edit sheet: Amount and Date are one column at every width (the sheet is narrow everywhere)", () => {
