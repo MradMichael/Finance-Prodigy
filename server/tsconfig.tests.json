@@ -19,5 +19,5 @@
       "@capacitor/share": ["./test/support/capacitor-plugins.d.ts"]
     }
   },
-  "include": ["test/sync-every-kind.test.ts", "test/support/twoDevices.ts"]
+  "include": ["test/sync-every-kind.test.ts", "test/sealed-credentials.test.ts", "test/support/twoDevices.ts"]
 }

@@ -26,7 +26,7 @@ import {
 import { saveSeen } from "../../../client/lib/syncSeen";
 import { takeUnseenClashes } from "../../../client/lib/clashNotice";
 
-class MemoryStorage implements Storage {
+export class MemoryStorage implements Storage {
   private m = new Map<string, string>();
   get length() { return this.m.size; }
   clear() { this.m.clear(); }
