@@ -3,7 +3,7 @@
 // Money you lent (owner, 21 Dec 2026: "Build everything till the end"; plan docs/plans/money-lent.md).
 // Who owes you, how much, since when, and what they've paid back. A record of its own: it logs no entry, so cash,
 // cards, income and spending don't change. Every sentence here is a draft for the owner's word.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { LocalFinancials, Currency } from "../../lib/localData";
 import { lbpRateOf, makeToUSDLive, moneyMaxFor, isoLocalDay } from "../../lib/localData";
 import { buildLent, addLent, lentOwed, lentRepaid, lentStatus, addRepayment, closeLent, reopenLent, deleteLent, lentTotals, type StoredLent } from "../../lib/lent";
@@ -37,6 +37,16 @@ function LoanRow({ l, today, lbpRate, onPay, onClose, onReopen, onDelete }: {
   const [date, setDate] = useState(today);
   const [refused, setRefused] = useState<string | null>(null);
   const [reminder, setReminder] = useState<string | null>(null);
+  const [copied, setCopied] = useState<"yes" | "failed" | null>(null);
+  useEffect(() => {
+    if (copied !== "yes") return;
+    const t = setTimeout(() => setCopied(null), 2000);
+    return () => clearTimeout(t);
+  }, [copied]);
+  async function copy(words: string) {
+    // No clipboard at all (an old browser, or a page not on https) throws here too.
+    try { await navigator.clipboard.writeText(words); setCopied("yes"); } catch { setCopied("failed"); }
+  }
   const status = lentStatus(l);
   const owed = lentOwed(l);
   const repaid = lentRepaid(l);
@@ -105,9 +115,10 @@ function LoanRow({ l, today, lbpRate, onPay, onClose, onReopen, onDelete }: {
             style={{ background: T.ink, color: T.text, border: `1px solid ${T.line}` }}
           />
           <div className="flex flex-wrap gap-1.5">
-            <button onClick={() => { void navigator.clipboard?.writeText(reminder).catch(() => {}); }} className="text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.line}`, color: T.text }}>Copy</button>
+            <button onClick={() => { void copy(reminder); }} className="text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.line}`, color: T.text }}>{copied === "yes" ? "Copied ✓" : "Copy"}</button>
             <a href={whatsappLink(reminder)} target="_blank" rel="noopener noreferrer" className="text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.jade}`, color: T.jade }}>Open WhatsApp</a>
           </div>
+          {copied === "failed" && <p role="alert" className="text-xs" style={{ color: T.coral }}>Couldn&apos;t copy. Press and hold the words to copy them.</p>}
         </div>
       )}
       <div className="flex flex-wrap gap-1.5">

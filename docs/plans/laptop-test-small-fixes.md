@@ -1,7 +1,7 @@
 # Four smaller findings from the laptop test
 
 Owner, 25 Dec 2026: "Build the four fixes". The test of 25 Dec noticed them beside the three in
-`docs/plans/laptop-test-fixes.md`. One pull request each, tests first, none merged without his yes. None changes stored
+`docs/plans/laptop-test-fixes.md`. One pull request each, tests first. Merged 25 Dec 2026 on his "Merge all four" (PRs 179-182). None changes stored
 data, so no data download is needed. Every sentence quoted here is a draft for the owner's word.
 
 ## 1. Payday plan names each bill once

@@ -594,7 +594,7 @@ The owner asked for a new section that would help, then, on three ideas, "Build 
 - **Dollar share alert** (`docs/plans/dollar-share.md`): Home warns when less than half of what you own is in dollars. ✅ **Merged 2026-12-24 (PR 172).**
 - **CI gaps** (`docs/plans/ci-gaps.md`): CI checks a pull request into any branch, reports coverage and audits dependencies without blocking; `.nvmrc` 24. ✅ **Merged 2026-12-24 (PR 173).**
 - **Laptop test fixes** (`docs/plans/laptop-test-fixes.md`): "+ Log cash" always picks Cash, old-rate warnings stay on Home when bills are due, no overlaps at phone width in the wishlist and Money you lent, and every screen opens at its top. ✅ **Merged 2026-12-25 (PRs 175-178).**
-- **Laptop test, four smaller findings** (`docs/plans/laptop-test-small-fixes.md`): the Payday plan names each bill once, the savings percentage says what it is of, Home's expected balances use today's rate, and Copy on a loan reminder says it copied. Four pull requests, waiting for the owner's yes.
+- **Laptop test, four smaller findings** (`docs/plans/laptop-test-small-fixes.md`): the Payday plan names each bill once, the savings percentage says what it is of, Home's expected balances use today's rate, and Copy on a loan reminder says it copied. ✅ **Merged 2026-12-25 (PRs 179-182).**
 
 **SAFE STOP.**
 
