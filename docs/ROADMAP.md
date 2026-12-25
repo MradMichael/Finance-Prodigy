@@ -595,6 +595,7 @@ The owner asked for a new section that would help, then, on three ideas, "Build 
 - **CI gaps** (`docs/plans/ci-gaps.md`): CI checks a pull request into any branch, reports coverage and audits dependencies without blocking; `.nvmrc` 24. ✅ **Merged 2026-12-24 (PR 173).**
 - **Laptop test fixes** (`docs/plans/laptop-test-fixes.md`): "+ Log cash" always picks Cash, old-rate warnings stay on Home when bills are due, no overlaps at phone width in the wishlist and Money you lent, and every screen opens at its top. ✅ **Merged 2026-12-25 (PRs 175-178).**
 - **Laptop test, four smaller findings** (`docs/plans/laptop-test-small-fixes.md`): the Payday plan names each bill once, the savings percentage says what it is of, Home's expected balances use today's rate, and Copy on a loan reminder says it copied. ✅ **Merged 2026-12-25 (PRs 179-182).**
+- **Android test app** (`docs/plans/android-test-build.md`): after each merge, an installable "ESSA Test" for the owner's phone that updates in place (PR 183); then a line in it when a newer one is ready. In review.
 
 **SAFE STOP.**
 

@@ -1,0 +1,151 @@
+name: Android test app
+
+# After a merge to main that touches the client, builds "ESSA Test" for the owner's phone and puts the file on the
+# repository's Releases page (docs/plans/android-test-build.md). It uses the live server and the person's real account.
+#
+# Every file is signed with one test key, kept in the repository's secrets, so each installs over the last:
+#   ESSA_TEST_KEYSTORE_BASE64  the test key file, base64-encoded
+#   ESSA_TEST_KEY_PASSWORD     its password
+# Until both are there the workflow says so and stops without failing.
+#
+# Don't rename this file: GitHub would count its runs from 1 again, and Android refuses a file numbered lower than the
+# one installed.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "client/**"
+      - ".github/workflows/android-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Several merges in a row: only the newest needs a file.
+concurrency:
+  group: android-test
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    defaults:
+      run:
+        working-directory: client
+    env:
+      NEXT_PUBLIC_ESSA_API_BASE: ${{ vars.ESSA_API_BASE }}
+      ESSA_TEST_BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - name: Check the test key and the server address are set
+        id: check
+        working-directory: .
+        env:
+          KEYSTORE: ${{ secrets.ESSA_TEST_KEYSTORE_BASE64 }}
+          KEY_PASSWORD: ${{ secrets.ESSA_TEST_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ] && [ -z "$KEY_PASSWORD" ]; then
+            echo "::notice::No test app was built: the test key isn't in the repository's secrets yet (docs/plans/android-test-build.md)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          missing=""
+          [ -n "$KEYSTORE" ] || missing="$missing ESSA_TEST_KEYSTORE_BASE64"
+          [ -n "$KEY_PASSWORD" ] || missing="$missing ESSA_TEST_KEY_PASSWORD"
+          [ -n "$NEXT_PUBLIC_ESSA_API_BASE" ] || missing="$missing ESSA_API_BASE(variable)"
+          if [ -n "$missing" ]; then echo "::error::Not set:$missing"; exit 1; fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        if: steps.check.outputs.ready == 'true'
+      - uses: actions/setup-node@v7
+        if: steps.check.outputs.ready == 'true'
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - uses: actions/setup-java@v6
+        if: steps.check.outputs.ready == 'true'
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build the app's pages and check which server they call
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          npm ci
+          npm run build:app
+          grep -rqF "$NEXT_PUBLIC_ESSA_API_BASE" out || { echo "::error::The built pages don't name the server"; exit 1; }
+          echo "::notice::This app calls $NEXT_PUBLIC_ESSA_API_BASE"
+          npx cap sync android
+      - name: Put the test key in place
+        if: steps.check.outputs.ready == 'true'
+        env:
+          KEYSTORE: ${{ secrets.ESSA_TEST_KEYSTORE_BASE64 }}
+        run: |
+          printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/essa-test.jks"
+          chmod 600 "$RUNNER_TEMP/essa-test.jks"
+      - name: Build the signed test app
+        if: steps.check.outputs.ready == 'true'
+        working-directory: client/android
+        env:
+          ESSA_TEST_KEYSTORE: ${{ runner.temp }}/essa-test.jks
+          ESSA_TEST_KEY_ALIAS: essa-test
+          ESSA_TEST_KEY_PASSWORD: ${{ secrets.ESSA_TEST_KEY_PASSWORD }}
+        run: ./gradlew assemblePhoneTest --no-daemon
+      - name: Remove the test key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/essa-test.jks"
+        working-directory: .
+      - name: Check the signature, the name and the number
+        if: steps.check.outputs.ready == 'true'
+        working-directory: client/android/app/build/outputs/apk/phoneTest
+        run: |
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)"
+          mv ./*.apk "essa-test-$ESSA_TEST_BUILD_NUMBER.apk"
+          "${tools}apksigner" verify --print-certs "essa-test-$ESSA_TEST_BUILD_NUMBER.apk"
+          "${tools}aapt2" dump badging "essa-test-$ESSA_TEST_BUILD_NUMBER.apk" | grep "^package:" | tee /dev/stderr \
+            | grep -q "name='com.mradmichael.essa.test' versionCode='$ESSA_TEST_BUILD_NUMBER'" \
+            || { echo "::error::The file isn't ESSA Test number $ESSA_TEST_BUILD_NUMBER"; exit 1; }
+          git -C "$GITHUB_WORKSPACE" log -1 --format='%s%n%n%b' > what-changed.txt
+      - uses: actions/upload-artifact@v7
+        if: steps.check.outputs.ready == 'true'
+        with:
+          name: essa-test
+          path: |
+            client/android/app/build/outputs/apk/phoneTest/*.apk
+            client/android/app/build/outputs/apk/phoneTest/what-changed.txt
+          retention-days: 7
+          if-no-files-found: error
+
+  # Its own job, so the only step that can write to the repository runs none of the project's code and never sees the key.
+  publish:
+    needs: build
+    if: needs.build.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BUILD: ${{ github.run_number }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: essa-test
+      - name: Put the file on the Releases page
+        run: |
+          {
+            echo "ESSA Test $BUILD, for the owner's phone. Tap essa-test-$BUILD.apk below, then Update (or Install the first time)."
+            echo
+            cat what-changed.txt
+          } > notes.md
+          # A re-run of the same build replaces its own file.
+          gh release delete "phone-test-$BUILD" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "phone-test-$BUILD" "essa-test-$BUILD.apk" --prerelease --target "$GITHUB_SHA" \
+            --title "ESSA Test $BUILD" --notes-file notes.md
+      - name: Keep the newest five test files
+        run: |
+          gh api "repos/$GH_REPO/releases?per_page=100" \
+            --jq '[.[] | select(.tag_name | startswith("phone-test-"))] | sort_by(.tag_name | ltrimstr("phone-test-") | tonumber) | reverse | .[5:] | .[].tag_name' \
+            | while read -r tag; do gh release delete "$tag" --yes --cleanup-tag; done

@@ -27,6 +27,12 @@ if (essaVersionCode < 1) {
 // Without it the release build is left unsigned.
 def uploadKeystore = System.getenv("ESSA_UPLOAD_KEYSTORE")
 
+// The key for the phone test app (docs/plans/android-test-build.md), apart from the upload key and given the same way.
+// Android installs a file over an older one only when both carry the same key and the number doesn't go down, so the
+// workflow's run number is the test app's version code. Without them the test build is unsigned.
+def testKeystore = System.getenv("ESSA_TEST_KEYSTORE")
+def testBuildNumber = System.getenv("ESSA_TEST_BUILD_NUMBER")
+
 android {
     namespace = "com.mradmichael.essa"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -51,6 +57,14 @@ android {
                 keyPassword System.getenv("ESSA_UPLOAD_KEY_PASSWORD")
             }
         }
+        phoneTest {
+            if (testKeystore) {
+                storeFile file(testKeystore)
+                storePassword System.getenv("ESSA_TEST_KEY_PASSWORD")
+                keyAlias System.getenv("ESSA_TEST_KEY_ALIAS")
+                keyPassword System.getenv("ESSA_TEST_KEY_PASSWORD")
+            }
+        }
     }
     buildTypes {
         release {
@@ -59,6 +73,25 @@ android {
             }
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        // "ESSA Test": an app of its own beside ESSA, built after each merge for the owner's phone. Its name is in
+        // src/phoneTest/res/values/strings.xml.
+        phoneTest {
+            initWith release
+            matchingFallbacks = ['release']
+            applicationIdSuffix ".test"
+            signingConfig testKeystore ? signingConfigs.phoneTest : null
+        }
+    }
+}
+
+if (testBuildNumber) {
+    androidComponents {
+        onVariants(selector().withBuildType("phoneTest")) { variant ->
+            variant.outputs.each { output ->
+                output.versionCode.set(testBuildNumber as int)
+                output.versionName.set("${essaVersion}-test.${testBuildNumber}".toString())
+            }
         }
     }
 }

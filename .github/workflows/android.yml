@@ -3,7 +3,8 @@ name: Android
 # Every change to the client builds the Android app in the cloud, so nobody needs Android Studio to check it.
 # The result is a debug APK, kept for 14 days as a download on the run's page. The release bundle is built too,
 # unsigned, so a problem with the release build's code shrinking shows here and not at release time.
-# The signed bundle for Google Play comes from android-release.yml, started by hand.
+# The signed bundle for Google Play comes from android-release.yml, started by hand. The test app for the owner's phone
+# comes from android-test.yml, after a merge.
 on:
   pull_request:
     paths:
@@ -52,6 +53,27 @@ jobs:
       - name: Build the release bundle, unsigned
         working-directory: client/android
         run: ./gradlew bundleRelease --no-daemon
+      # The app android-test.yml publishes after a merge, built the same way with a key made here and thrown away, so a
+      # break in it shows on the pull request. The real test key is never within a pull request's reach.
+      - name: Build the phone test app with a throwaway key
+        working-directory: client/android
+        env:
+          ESSA_TEST_KEY_ALIAS: essa-test
+          ESSA_TEST_KEY_PASSWORD: throwaway
+          ESSA_TEST_BUILD_NUMBER: "4242"
+        run: |
+          export ESSA_TEST_KEYSTORE="$RUNNER_TEMP/throwaway.jks"
+          keytool -genkeypair -storetype PKCS12 -keystore "$ESSA_TEST_KEYSTORE" -storepass "$ESSA_TEST_KEY_PASSWORD" \
+            -alias "$ESSA_TEST_KEY_ALIAS" -dname "CN=throwaway" -keyalg RSA -keysize 2048 -validity 1
+          ./gradlew assemblePhoneTest --no-daemon
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)"
+          apk="$(ls app/build/outputs/apk/phoneTest/*.apk)"
+          "${tools}apksigner" verify --verbose "$apk"
+          badging=$("${tools}aapt2" dump badging "$apk")
+          grep -E "^(package|application-label):" <<< "$badging"
+          grep -q "name='com.mradmichael.essa.test' versionCode='4242'" <<< "$badging" \
+            || { echo "::error::Expected com.mradmichael.essa.test with version code 4242"; exit 1; }
+          grep -q "application-label:'ESSA Test'" <<< "$badging" || { echo "::error::Expected the name ESSA Test"; exit 1; }
       - uses: actions/upload-artifact@v7
         with:
           name: essa-debug-apk
