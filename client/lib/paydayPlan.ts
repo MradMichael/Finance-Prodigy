@@ -5,7 +5,11 @@ import { roundMoney } from "./localData";
 /** The days Home shows the plan, from payday. */
 export const PAYDAY_PLAN_DAYS = 7;
 
-export interface PaydayPlanBill { name: string; amountUSD: number; dueDate: string }
+/** One payment of a bill: a weekly bill gives one for each date, all with its id. */
+export interface PaydayPlanBill { id: string; name: string; amountUSD: number; dueDate: string }
+
+/** A bill as the plan names it: once, with how many of its payments are still due. */
+export interface PaydayPlanNamed { name: string; times: number }
 
 export interface PaydayPlanInputs {
   /** This cycle's income, in dollars. */
@@ -30,7 +34,8 @@ export interface PaydayPlan {
   spentSoFar: number;
   billsStillDue: number;
   /** The first three bills, soonest first. */
-  billsNamed: PaydayPlanBill[];
+  billsNamed: PaydayPlanNamed[];
+  /** How many more bills there are (bills, not dates). */
   billsMore: number;
   stillToSave: number;
   leftToSpend: number;
@@ -42,6 +47,11 @@ export interface PaydayPlan {
 
 export function paydayPlan(i: PaydayPlanInputs): PaydayPlan {
   const bills = [...i.bills].sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const named = new Map<string, PaydayPlanNamed>();
+  for (const b of bills) {
+    const seen = named.get(b.id);
+    if (seen) seen.times += 1; else named.set(b.id, { name: b.name, times: 1 });
+  }
   const billsStillDue = roundMoney(bills.reduce((s, b) => s + b.amountUSD, 0));
   const stillToSave = roundMoney(Math.max(0, i.savingsTarget - i.savedSoFar));
   const leftToSpend = roundMoney(i.income - i.spentSoFar - billsStillDue - stillToSave);
@@ -51,8 +61,8 @@ export function paydayPlan(i: PaydayPlanInputs): PaydayPlan {
     income: roundMoney(i.income),
     spentSoFar: roundMoney(i.spentSoFar),
     billsStillDue,
-    billsNamed: bills.slice(0, 3),
-    billsMore: Math.max(0, bills.length - 3),
+    billsNamed: [...named.values()].slice(0, 3),
+    billsMore: Math.max(0, named.size - 3),
     stillToSave,
     leftToSpend,
     perDay: leftToSpend > 0 ? roundMoney(leftToSpend / days) : null,

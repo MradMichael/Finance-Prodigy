@@ -46,6 +46,16 @@ describe("the Payday plan card", () => {
     expect(c.textContent).toContain("-$640");
   });
 
+  it("names a weekly bill once and says how many times it's due (docs/plans/laptop-test-small-fixes.md, 1)", () => {
+    at("2026-12-01T10:00:00");
+    const gym: StoredRecurring = { ...rent, id: "r4", name: "Gym", amount: 10, frequency: "weekly", startDate: "2026-12-03" };
+    show({ recurring: [gym, { ...rent, startDate: "2026-12-05" }] });
+    const c = card()!;
+    expect(c.textContent).toContain("Gym (5 times), Rent"); // 3, 10, 17, 24 and 31 Dec
+    expect(c.textContent).not.toContain("more");
+    expect(c.textContent).toContain("-$650");
+  });
+
   it("isn't shown a week after payday", () => {
     at("2026-12-08T10:00:00");
     show();
