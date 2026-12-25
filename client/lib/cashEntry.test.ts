@@ -41,7 +41,7 @@ describe("asking for the cash entry", () => {
     const page = readFileSync(join(__dirname, "..", "app", "page.tsx"), "utf8");
     expect(page).toMatch(/if \(takeLogCashFromAddress\(\)\) open\(\);/);
     expect(page).toMatch(/window\.addEventListener\(LOG_CASH_EVENT, open\);/);
-    expect(page).toMatch(/cashEntrySignal=\{cashEntrySignal\} \/>\}/);
+    expect(page).toMatch(/cashEntrySignal=\{cashEntrySignal\} onCashEntryOpened=/);
     const home = readFileSync(join(__dirname, "..", "components", "FinancialDashboard.tsx"), "utf8");
     expect(home).toMatch(/onClick=\{askLogCash\}/);
   });

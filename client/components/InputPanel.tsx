@@ -57,12 +57,14 @@ interface Props {
   onPay: (debtId: string) => void;
   /** Quick cash logging (docs/plans/quick-cash.md): each new value opens Log an entry for cash, dated today, amount ready to type. */
   cashEntrySignal?: number;
+  /** Called once the form has opened for that ask, so the page can clear it. */
+  onCashEntryOpened?: () => void;
 }
 
 /** This month on a phone shows this many entries until "Show all" (owner, session 34; label approved in session 35). */
 const PHONE_MONTH_ROWS = 20;
 
-export default function InputPanel({ financials, dashData, onChange, session, onConfirmRecurring, loggingRecurringIds, justConfirmedIds, onEdit, onPay, onLinkLogged, onUnlinkLogged, cashEntrySignal = 0 }: Props) {
+export default function InputPanel({ financials, dashData, onChange, session, onConfirmRecurring, loggingRecurringIds, justConfirmedIds, onEdit, onPay, onLinkLogged, onUnlinkLogged, cashEntrySignal = 0, onCashEntryOpened }: Props) {
   const T = useTheme();
   const startDay = paydayOf(financials);
   const BUCKETS: { value: Bucket; label: string; icon: string; color: string }[] = [
@@ -215,11 +217,11 @@ export default function InputPanel({ financials, dashData, onChange, session, on
 
   // Quick cash logging (owner, 23 Dec 2026; docs/plans/quick-cash.md): Home's "Log cash", the home-screen shortcut and
   // the evening nudge open the form for a cash entry today: a fresh form, Cash picked, the currency as last used, and
-  // the amount box focused so the keyboard is up. Nothing is saved until "+ Add entry".
-  const lastCashSignal = useRef(cashEntrySignal);
+  // the amount box focused so the keyboard is up. Nothing is saved until "+ Add entry". 0 is no ask waiting. The ask is
+  // usually made before this form is on the page, so one waiting when it appears counts; the page then clears it.
   useEffect(() => {
-    if (cashEntrySignal === lastCashSignal.current) return;
-    lastCashSignal.current = cashEntrySignal;
+    if (cashEntrySignal === 0) return;
+    onCashEntryOpened?.();
     setActiveTab("daily");
     setTxSplitMode(false); setTxSplitUSD(""); setTxSplitLBP("");
     setTxAmt(""); setTxDesc(""); setTxCategory(""); setTxBucket("NEEDS"); setBucketTouched(false);
@@ -232,7 +234,7 @@ export default function InputPanel({ financials, dashData, onChange, session, on
       amount?.scrollIntoView({ block: "center" });
       amount?.focus({ preventScroll: true });
     }, 0);
-    // The setters are stable; only a new ask runs this.
+    // Only a new ask runs this.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cashEntrySignal]);
 

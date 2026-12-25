@@ -19,10 +19,10 @@ afterEach(() => { cleanup(); vi.useRealTimers(); });
 const VISA: StoredCard = { id: "c1", type: "Visa", last4: "4821", label: "Visa •••• 4821" };
 const base = { ...DEFAULT_DATA, income: 3000, lbpRate: 89_500, cards: [VISA], transactions: [] } as LocalFinancials;
 let latest: LocalFinancials;
-function Harness({ signal }: { signal: number }) {
+function Harness({ signal, onOpened }: { signal: number; onOpened?: () => void }) {
   const [d, setD] = useState(base);
   latest = d;
-  return <InputPanel financials={d} dashData={computeDashboard(d)} onChange={setD} onEdit={vi.fn()} onPay={vi.fn()} cashEntrySignal={signal} />;
+  return <InputPanel financials={d} dashData={computeDashboard(d)} onChange={setD} onEdit={vi.fn()} onPay={vi.fn()} cashEntrySignal={signal} onCashEntryOpened={onOpened} />;
 }
 const value = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
 const pressed = (name: RegExp) => screen.getAllByRole("button", { name }).some((b) => b.getAttribute("aria-pressed") === "true");
@@ -43,8 +43,18 @@ describe("the cash entry", () => {
     expect(latest.transactions).toHaveLength(0);
   });
 
-  it("the first render doesn't open it", () => {
-    render(<Harness signal={3} />);
+  it("asked before the form was on the page: it opens on Cash, and says it has opened", async () => {
+    const opened = vi.fn();
+    render(<Harness signal={1} onOpened={opened} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    expect(pressed(/Cash$/)).toBe(true);
+    expect(document.activeElement?.id).toBe("tx-amount");
+    expect(opened).toHaveBeenCalledTimes(1);
+  });
+
+  it("nobody asked: opening My Finances doesn't open it", async () => {
+    render(<Harness signal={0} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
     expect(document.activeElement?.id).not.toBe("tx-amount");
   });
 
