@@ -70,13 +70,16 @@ const NOT_IN_META = ["frame-ancestors", "report-uri", "report-to"];
  * header, so it goes in a <meta> tag (lib/appShell.ts). The same as POLICY, except that it may also call ESSA's
  * server (the app has no same-origin /api) and leaves out what a meta tag can't carry.
  * @param {string} apiOrigin
+ * @param {string[]} [alsoCalls] other bare https origins this build may call (ESSA Test asks GitHub for its newest file)
  */
-function appPolicy(apiOrigin) {
-  if (!isBareHttpsOrigin(apiOrigin)) throw new Error(`appPolicy needs a bare https origin, got ${JSON.stringify(apiOrigin)}`);
-  const origin = apiOrigin.replace(/\/$/, "");
+function appPolicy(apiOrigin, alsoCalls = []) {
+  const origins = [apiOrigin, ...alsoCalls].map((o) => {
+    if (!isBareHttpsOrigin(o)) throw new Error(`appPolicy needs a bare https origin, got ${JSON.stringify(o)}`);
+    return o.replace(/\/$/, "");
+  });
   return POLICY.split("; ")
     .filter((d) => !NOT_IN_META.includes(d.split(" ")[0]))
-    .map((d) => (d.startsWith("connect-src ") ? `connect-src 'self' ${origin}` : d))
+    .map((d) => (d.startsWith("connect-src ") ? `connect-src 'self' ${origins.join(" ")}` : d))
     .join("; ");
 }
 
