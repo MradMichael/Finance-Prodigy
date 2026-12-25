@@ -44,7 +44,7 @@ export default function PaydayPlanCard({ data, financials }: { data: DashboardPa
     savingsTarget: Math.max(0, data.budgetTargets.savings),
     savedSoFar: data.month.savingsContrib,
     // Every bill before payday, not Renewing soon's 7 days (docs/plans/bills-before-payday.md).
-    bills: bills.map((r) => ({ name: r.name, amountUSD: toUSD(r.amount, r.currency), dueDate: r.dueDate })),
+    bills: bills.map((r) => ({ id: r.id, name: r.name, amountUSD: toUSD(r.amount, r.currency), dueDate: r.dueDate })),
     dayOfCycle,
     daysLeft,
   });
@@ -69,7 +69,7 @@ export default function PaydayPlanCard({ data, financials }: { data: DashboardPa
       <span className="text-sm tabular-nums" style={{ color: T.text }}>{value}</span>
     </div>
   );
-  const billNames = p.billsNamed.map((b) => b.name).join(", ") + (p.billsMore > 0 ? ` and ${p.billsMore} more` : "");
+  const billNames = p.billsNamed.map((b) => (b.times > 1 ? `${b.name} (${b.times} times)` : b.name)).join(", ") + (p.billsMore > 0 ? ` and ${p.billsMore} more` : "");
 
   return (
     <section aria-label="Payday plan" className="rounded-2xl px-5 py-4" style={{ background: T.panel, border: `1px solid ${T.jade}` }}>
