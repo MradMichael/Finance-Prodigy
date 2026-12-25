@@ -33,7 +33,7 @@ None in the data: no schema change, no backup or sync change. The nudge's switch
 - lib/cashEntry.test.ts: the ask, the shortcut's address taken once, other queries kept, the manifest shortcut, the
   page and Home wired.
 - components/InputPanel.quick-cash.test.tsx: each ask clears the form, picks Cash, dates it today and focuses the
-  amount, saving nothing; the first render doesn't open it; Home's button asks.
+  amount, saving nothing; an ask made before the form is on the page counts; Home's button asks.
 - lib/phoneReminders.test.ts: no nudge unless switched on; 7 evenings at 8 PM; today left out after a cash entry or
   after 8 PM; a card entry doesn't count; the switch needs reminders on; a tap on the nudge asks, another doesn't.
 - components/PhoneRemindersSetting.test.tsx and components/usePhoneReminders.test.tsx: the switch, and the plan and
