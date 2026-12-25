@@ -19,6 +19,7 @@ import { useRouter } from "next/navigation";
 // R17 (session 55): the charts and their library load after the first paint (charts.lazy.tsx).
 import { CashFlowChart, NetWorthChart } from "./charts.lazy";
 import { money } from "./overview/format";
+import { savingsTargetNote } from "../lib/savingsTargetNote";
 import NetWorthHead from "./overview/NetWorthHead";
 import { useTheme } from "../contexts/ThemeContext";
 import PaydayPlanCard from "./overview/PaydayPlan";
@@ -220,6 +221,7 @@ export default function FinancialDashboard({
   const startDay = paydayOf(financials ?? { });
   const currentYm = currentCycleKey(new Date(), startDay);
   const noun = periodNoun(paydayToday(startDay));
+  const savingsNote = savingsTargetNote(data.budgetTargets.savings, data.budgetRollover.savings, noun);
   const glance = monthSummary(month); // the PDF report reads the same figures
   const spentPastIncome = glance.spentPastIncome;
   const monthLeft = glance.left;
@@ -655,6 +657,7 @@ export default function FinancialDashboard({
                     }}
                   >
                     {p.message}
+                    {p.bucket === "SAVINGS" && savingsNote && <span data-testid="savings-target-note" className="block mt-1" style={{ color: T.mute }}>{savingsNote}</span>}
                   </div>
                 ))}
               </div>
