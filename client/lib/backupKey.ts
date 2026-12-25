@@ -142,8 +142,9 @@ export function forgetBackupKeys(userId: string): void {
 
 /**
  * Keeps the wrap keys made from a password or a recovery code just typed or made (sign-in, account creation, a
- * password reset, a new recovery code). When the device already holds the backup key, the matching wrap is made again
- * under the new secret, so the next upload carries it.
+ * password reset, a new recovery code). When the device already holds the backup key and the secret is a new one, its
+ * wrap is made again, for a first upload. An encrypted copy already on the server gets its new wraps with the new
+ * credentials (rewrapSealedCopy), and adoptBackupKey then keeps those.
  */
 export async function storeBackupSecrets(
   userId: string, dek: Uint8Array, email: string, s: { password?: string; recoveryCode?: string },
@@ -152,44 +153,58 @@ export async function storeBackupSecrets(
   const bk = kept.bk ? fromB64(kept.bk) : null;
   if (s.password) {
     const pw = await deriveWrapKey("password", s.password, email);
+    const same = kept.pw === toB64(pw);
     kept.pw = toB64(pw);
-    if (bk && kept.wraps) kept.wraps = { ...kept.wraps, password: await wrapBackupKey(bk, pw) };
+    if (bk && kept.wraps && !same) kept.wraps = { ...kept.wraps, password: await wrapBackupKey(bk, pw) };
   }
   if (s.recoveryCode) {
     const rc = await deriveWrapKey("recovery", s.recoveryCode, email);
+    const same = kept.rc === toB64(rc);
     kept.rc = toB64(rc);
-    if (bk && kept.wraps) kept.wraps = { ...kept.wraps, recovery: await wrapBackupKey(bk, rc) };
+    if (bk && kept.wraps && !same) kept.wraps = { ...kept.wraps, recovery: await wrapBackupKey(bk, rc) };
   }
   await writeKept(userId, dek, kept);
 }
 
 /**
- * Keeps a backup key and its wraps (one opened from a server copy, or made here). Each wrap this device can make
- * itself is made again from its own wrap keys, so a recovery code made here and not yet uploaded isn't replaced by the
- * copy's older one; a wrap it can't make is taken from the copy.
+ * Keeps the backup key of the server's copy, with that copy's wraps exactly as they are: the server takes an upload
+ * only with them (docs/plans/sealed-backup-keys.md). A password or a recovery code kept here that no longer opens them
+ * is out of date (another device changed it), so it's dropped.
  */
 export async function adoptBackupKey(userId: string, dek: Uint8Array, bk: Uint8Array, wraps: BackupWraps): Promise<void> {
   const kept = await readKept(userId, dek);
-  const next: BackupWraps = { ...wraps };
-  if (kept.pw) next.password = await wrapBackupKey(bk, fromB64(kept.pw));
-  if (kept.rc) next.recovery = await wrapBackupKey(bk, fromB64(kept.rc));
-  await writeKept(userId, dek, { ...kept, bk: toB64(bk), wraps: next });
+  const opens = async (key: string | undefined, env: Envelope | undefined) => !!key && !!env && (await unwrapBackupKey(env, fromB64(key))) !== null;
+  await writeKept(userId, dek, {
+    ...((await opens(kept.pw, wraps.password)) ? { pw: kept.pw } : {}),
+    ...((await opens(kept.rc, wraps.recovery)) ? { rc: kept.rc } : {}),
+    bk: toB64(bk), wraps,
+  });
+}
+
+/**
+ * The server has a newer recovery code than this device's (its readable copy can't be encrypted under the old one):
+ * the code and what was made with it are dropped, so this device uploads as before.
+ */
+export async function dropOutdatedCode(userId: string, dek: Uint8Array): Promise<void> {
+  const kept = await readKept(userId, dek);
+  await writeKept(userId, dek, kept.pw ? { pw: kept.pw } : {});
 }
 
 /**
  * The key and wraps an upload seals with. Made here on first use, when the device holds the wrap keys of both the
  * password and the recovery code. A copy is never sealed without a recovery wrap, so a forgotten password can always
  * still open it. Null otherwise (a device signed in before this change, or an account whose recovery code this device
- * never saw): that upload goes as before, and the server refuses it over a copy that is already sealed.
+ * never saw): that upload goes as before, and the server refuses it over a copy that is already sealed. `hasCode`: this
+ * device's own recovery code is the one that opens the copy.
  */
-export async function backupKeyForUpload(userId: string, dek: Uint8Array): Promise<{ bk: Uint8Array; wraps: BackupWraps } | null> {
+export async function backupKeyForUpload(userId: string, dek: Uint8Array): Promise<{ bk: Uint8Array; wraps: BackupWraps; hasCode: boolean } | null> {
   const kept = await readKept(userId, dek);
-  if (kept.bk && kept.wraps) return kept.wraps.recovery ? { bk: fromB64(kept.bk), wraps: kept.wraps } : null;
+  if (kept.bk && kept.wraps) return kept.wraps.recovery ? { bk: fromB64(kept.bk), wraps: kept.wraps, hasCode: !!kept.rc } : null;
   if (!kept.pw || !kept.rc) return null;
   const bk = newBackupKey();
   const wraps: BackupWraps = { password: await wrapBackupKey(bk, fromB64(kept.pw)), recovery: await wrapBackupKey(bk, fromB64(kept.rc)) };
   await writeKept(userId, dek, { ...kept, bk: toB64(bk), wraps });
-  return { bk, wraps };
+  return { bk, wraps, hasCode: true };
 }
 
 /** A secret typed for this one read (sign-in on a new device, recovery), before the account exists here. */
@@ -224,4 +239,20 @@ export async function openSealedCopy(
     if (data) return { data, bk, wraps: sealed.wraps };
   }
   return null;
+}
+
+/**
+ * The wraps for new credentials: the copy's own backup key, wrapped again under the new password, the new recovery
+ * code, or both; the other wrap stays as it is. Null when nothing here opens the copy, so nothing may be changed.
+ */
+export async function rewrapSealedCopy(
+  sealed: SealedCopy, email: string, here: { userId: string; dek: Uint8Array } | null,
+  next: { password?: string; recoveryCode?: string }, unlock?: BackupUnlock,
+): Promise<{ bk: Uint8Array; wraps: BackupWraps } | null> {
+  const opened = await openSealedCopy(sealed, email, here, unlock);
+  if (!opened) return null;
+  const wraps: BackupWraps = { ...sealed.wraps };
+  if (next.password) wraps.password = await wrapBackupKey(opened.bk, await deriveWrapKey("password", next.password, email));
+  if (next.recoveryCode) wraps.recovery = await wrapBackupKey(opened.bk, await deriveWrapKey("recovery", next.recoveryCode, email));
+  return { bk: opened.bk, wraps };
 }

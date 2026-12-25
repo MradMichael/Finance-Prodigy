@@ -50,6 +50,15 @@ export const REGENERATE = {
     "Your recovery code wasn't changed, because the server couldn't be reached. Nothing on your backup or this device has changed. " +
     "Try again when you're online.",
 
+  /** The backup is encrypted and this device keeps no key for it (a draft; docs/plans/sealed-backup-keys.md). */
+  cannotOpen:
+    "Your recovery code wasn't changed. Your backup is encrypted, and this device needs your password once to open it. Sign out and sign in again here, then try again. " +
+    "Nothing on your backup or this device has changed.",
+
+  /** The change was sent and no answer came: the server may have it, and the code before it still works (a draft). */
+  noAnswer:
+    "The server didn't answer, so you didn't get a new recovery code. The code you have still works. Try again when you're online.",
+
   /** The server holds a copy with no recovery code registered: /relink refuses such a row whatever it's sent. */
   noCodeRegistered:
     "Your recovery code wasn't changed. Your backup has no recovery code registered, and this device can't register one. " +

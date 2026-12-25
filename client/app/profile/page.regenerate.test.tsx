@@ -15,10 +15,11 @@ const SESSION = { userId: "u1", email: "u1@example.com", name: "U One" };
 const ROUTER = { replace: vi.fn(), push: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => ROUTER }));
 const regenerate = vi.fn();
+const codeSaved = vi.fn();
 vi.mock("../../lib/auth", () => ({
   getSession: () => SESSION, hasValidSession: () => true, signOut: vi.fn(), updateProfile: vi.fn(),
   deleteAccount: vi.fn(), ensureFirstUserIsAdmin: vi.fn(),
-  regenerateRecoveryCode: (...a: unknown[]) => regenerate(...a),
+  regenerateRecoveryCode: (...a: unknown[]) => regenerate(...a), confirmRecoveryCodeSaved: async () => codeSaved(),
 }));
 const pushSpy = vi.fn();
 const pushRecoveryUpdateSpy = vi.fn();
@@ -41,7 +42,7 @@ const NOTE = "This code works on this device. If you turn backup on, it becomes 
 beforeEach(() => {
   localStorage.clear(); sessionStorage.clear();
   activateSessionKey(new Uint8Array(32).fill(7));
-  regenerate.mockReset(); pushSpy.mockReset(); pushRecoveryUpdateSpy.mockReset();
+  regenerate.mockReset(); codeSaved.mockReset(); pushSpy.mockReset(); pushRecoveryUpdateSpy.mockReset();
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
@@ -73,6 +74,17 @@ describe("regenerating from Profile", () => {
     expect(await screen.findByText(CODE)).toBeTruthy();
     expect(screen.getByText(/this is shown once/i)).toBeTruthy();
     expect(screen.getByText(NOTE)).toBeTruthy();
+  });
+
+  it("the old code ends only when the person says the new one is saved", async () => {
+    regenerate.mockResolvedValue({ ok: true, recoveryCode: CODE });
+    await pressRegenerate();
+    await screen.findByText(CODE);
+    expect(codeSaved).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("checkbox", { name: /saved this code/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(codeSaved).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(CODE)).toBeNull();
   });
 
   it("uploads nothing afterwards: the server's half happened inside regenerate", async () => {
