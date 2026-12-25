@@ -62,6 +62,8 @@ A new app talking to a server from before this change (the minutes between the t
   there. The new password signs in, and the data was never locked.
 - Backup deleted and turned on again from a phone that never had the recovery code: the copy has no code registered
   until a phone that has it uploads. The password opens it.
+- Signing up again on a new phone with an address that already has a backup, and the same password: that phone's own
+  code isn't the backup's, encrypted or not. The backup's code and the password open it.
 - The backup key itself isn't replaced when a password or code changes.
 - Lose both the password and the recovery code, and nobody can open the copy.
 
@@ -71,3 +73,5 @@ A new app talking to a server from before this change (the minutes between the t
 - `server/test/sealed-copy.test.ts`, `log-lines.test.ts`: the server's rules on their own, older apps included.
 - `client/lib/backupKey.test.ts`, `syncService.sealed.test.ts`, `auth.sealed-backup.test.ts`: what a device keeps, sends
   and says.
+
+**Status:** in review (PR 185). Before the merge: a fresh Neon backup branch. Render deploys the server with it.
