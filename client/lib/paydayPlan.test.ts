@@ -8,10 +8,10 @@ const base: PaydayPlanInputs = {
   savingsTarget: 400,
   savedSoFar: 0,
   bills: [
-    { name: "Rent", amountUSD: 600, dueDate: "2026-12-28" },
-    { name: "Internet", amountUSD: 30, dueDate: "2026-12-30" },
-    { name: "Generator", amountUSD: 70, dueDate: "2027-01-02" },
-    { name: "Gym", amountUSD: 40, dueDate: "2027-01-05" },
+    { id: "r1", name: "Rent", amountUSD: 600, dueDate: "2026-12-28" },
+    { id: "r2", name: "Internet", amountUSD: 30, dueDate: "2026-12-30" },
+    { id: "r3", name: "Generator", amountUSD: 70, dueDate: "2027-01-02" },
+    { id: "r4", name: "Gym", amountUSD: 40, dueDate: "2027-01-05" },
   ],
   dayOfCycle: 0,
   daysLeft: 31,
@@ -33,6 +33,19 @@ describe("the payday plan", () => {
     const p = plan({ bills: [...base.bills].reverse() });
     expect(p.billsNamed.map((b) => b.name)).toEqual(["Rent", "Internet", "Generator"]);
     expect(p.billsMore).toBe(1);
+  });
+
+  it("names a weekly bill once, with how many times it's due, and counts bills in the rest, not dates", () => {
+    const gym = (dueDate: string) => ({ id: "r4", name: "Gym", amountUSD: 10, dueDate });
+    const p = plan({ bills: [gym("2026-12-27"), gym("2027-01-03"), gym("2027-01-10"), ...base.bills.slice(0, 3)] });
+    expect(p.billsNamed).toEqual([{ name: "Gym", times: 3 }, { name: "Rent", times: 1 }, { name: "Internet", times: 1 }]);
+    expect(p.billsMore).toBe(1); // Generator
+    expect(p.billsStillDue).toBe(730); // every date still counts
+  });
+
+  it("two different bills with one name stay two", () => {
+    const p = plan({ bills: [{ id: "a", name: "Phone", amountUSD: 20, dueDate: "2026-12-28" }, { id: "b", name: "Phone", amountUSD: 15, dueDate: "2026-12-29" }] });
+    expect(p.billsNamed).toEqual([{ name: "Phone", times: 1 }, { name: "Phone", times: 1 }]);
   });
 
   it("takes off what's spent and saved so far, a few days in", () => {
