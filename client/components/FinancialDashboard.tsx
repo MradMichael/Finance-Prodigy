@@ -40,6 +40,7 @@ import { useLoggedLink, LinkedNotice, FoundLine, foundLineId, choiceStyles, type
 import { LOGGED_TEXT, type LoggedEntry } from "../lib/alreadyLogged";
 import AppFirstOpenNote from "./AppFirstOpenNote";
 import { askLogCash } from "../lib/cashEntry";
+import { attentionLines } from "../lib/attention";
 import { currenciesLeftOut, leftOutLine } from "../lib/ratesLeftOut";
 import { paydayToday,currentCycleKey, cycleKeyForISO, cycleLabel, cycleBounds, periodNoun, asCycleKey, type CycleKey } from "../lib/period";
 const SERIF: React.CSSProperties = { fontFamily: "Georgia, 'Times New Roman', serif" };
@@ -203,8 +204,10 @@ export default function FinancialDashboard({
   // itself when the cycle advances, so persisting a flag would add a field
   // whose only job is to be cleaned up later.
   const [paydayBannerDismissed, setPaydayBannerDismissed] = useState(false);
+  const [showAllAttention, setShowAllAttention] = useState(false);
 
   const { health, month, periodLabel, emergencyFund: ef, debt, goals, sixMonthTrend, encouragements, user, netWorth, streaks, budgetPace, netWorthTrend, upcomingRenewals, balanceChecks, budgetTargetPct, alerts, notCounted } = data;
+  const attention = attentionLines(alerts);
   const comingUp    = upcomingRenewals.filter((r) => r.overdueCount === 0);
   const targets     = data.budgetTargets;
   const budgetLabel = data.budgetRule === "custom" ? "Custom split" : data.budgetRule.replace(/-/g, " / ");
@@ -370,7 +373,8 @@ export default function FinancialDashboard({
           </div>
         )}
 
-        {/* Needs attention — the 2-3 most urgent things, aggregated from
+        {/* Needs attention — the three most urgent things, any old rate, and
+            the rest behind "Show N more" (lib/attention.ts), aggregated from
             signals that already exist elsewhere on this dashboard (budget
             pace, safety net, debt plan, upcoming renewals, balance checks)
             so noticing them doesn't require checking every card yourself. */}
@@ -378,7 +382,7 @@ export default function FinancialDashboard({
           <div className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
             <h2 className="text-xs uppercase tracking-widest mb-3" style={{ color: T.mute }}>Needs attention</h2>
             <div className="space-y-2">
-              {alerts.slice(0, 3).map((a) => {
+              {[...attention.shown, ...(showAllAttention ? attention.hidden : [])].map((a) => {
                 const color = a.severity === "critical" ? T.coral : T.brass;
                 const body = (
                   <div
@@ -398,6 +402,16 @@ export default function FinancialDashboard({
                   <div key={a.id}>{body}</div>
                 );
               })}
+              {attention.hidden.length > 0 && (
+                <button
+                  onClick={() => setShowAllAttention((v) => !v)}
+                  aria-expanded={showAllAttention}
+                  className="w-full text-xs font-semibold px-3 py-2 rounded-xl hover:opacity-90"
+                  style={{ background: T.panelSoft, color: T.text, border: `1px solid ${T.line}` }}
+                >
+                  {showAllAttention ? "Show fewer" : `Show ${attention.hidden.length} more`}
+                </button>
+              )}
             </div>
           </div>
         )}
