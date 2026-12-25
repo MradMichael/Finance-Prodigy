@@ -1,11 +1,14 @@
+// Which of Home's Needs attention lines show at once (docs/plans/laptop-test-fixes.md, 2). The alerts come most urgent
+// first. An old rate always shows, since every figure outside dollars rests on it; the rest can be opened.
 import type { DashboardPayload } from "./computeDashboard";
 
 export type Alert = DashboardPayload["alerts"][number];
 
-/** Home's Needs attention shows this many lines before the rest is hidden. */
-const LIMIT = 3;
+/** The most urgent lines, always shown. */
+const FIRST = 3;
+const isOldRate = (a: Alert) => a.id === "rate-stale" || a.id.startsWith("rate-stale-");
 
-/** STUB */
-export function attentionLines(alerts: Alert[]): { shown: Alert[]; hidden: Alert[] } {
-  return { shown: alerts.slice(0, LIMIT), hidden: [] };
+export function attentionLines(alerts: readonly Alert[]): { shown: Alert[]; hidden: Alert[] } {
+  const shows = (a: Alert, i: number) => i < FIRST || isOldRate(a);
+  return { shown: alerts.filter(shows), hidden: alerts.filter((a, i) => !shows(a, i)) };
 }
