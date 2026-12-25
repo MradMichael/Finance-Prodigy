@@ -48,7 +48,7 @@ that expected the empty account for damaged storage; it now expects the refusal.
 ## Not covered
 
 - The device's list of accounts (`essa_users_v1`) has the same weakness: if it can't be read it's taken for empty, and a
-  sign-up then replaces it with the keys it held. A separate change.
+  sign-up then replaces it, along with the keys that open each account's data. A separate change.
 - Someone with no backup and no exported file has the downloaded original and an account that stays closed until ESSA can
   read it.
 - A broken row in a smaller list (wishlist, categories) opens as before; the screen that lists it may fail.

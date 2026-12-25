@@ -3,7 +3,7 @@
 import { clientBuild } from "./clientBuild";
 import { apiUrl } from "./appTarget";
 import type { LocalFinancials, StoredTransaction, SettingKey } from "./localData";
-import { isEmptyFinancials, isFromNewerVersion, migrateIfOlder, schemaVersionOf, CURRENT_SCHEMA_VERSION, BUDGET_RULES, DELETED_COLLECTIONS, fmtDate } from "./localData";
+import { canReadCopy, isEmptyFinancials, isFromNewerVersion, migrateIfOlder, schemaVersionOf, CURRENT_SCHEMA_VERSION, BUDGET_RULES, DELETED_COLLECTIONS, fmtDate } from "./localData";
 import { mergeFinancials, stableStringify, unknownFieldsOf, MERGED_FIELDS, RULE_FIELDS, type MergeFinancialsResult, type MergeClash } from "./syncMerge";
 import { closeLabelLong, dayLabel } from "./period";
 import { getSyncToken } from "./crypto";
@@ -131,6 +131,8 @@ export interface SyncResult {
 export { SEALED_ELSEWHERE_MESSAGE, sealAheadForServer };
 /** A sign-in that reached the copy but couldn't open it (a draft). */
 export const CANNOT_OPEN_COPY = "Your backup is encrypted, and this password or recovery code doesn't open it.";
+/** The server's copy arrived but isn't an account ESSA can read (docs/plans/unreadable-data.md). */
+export const BACKUP_NOT_READ = "ESSA couldn't read your backup on the server. It's still there, unchanged.";
 /** This device couldn't encrypt the copy (storage or the browser's encryption refused); nothing was sent (a draft). */
 export const SEAL_FAILED = "This device couldn't encrypt your backup, so nothing was sent. Try again in a minute.";
 
@@ -503,7 +505,7 @@ export async function pullFromServer(
   // Encrypted server backup: `unlock` is a secret typed for this read, before the account exists on this device (a
   // new device's sign-in, recovery). The key it opens is returned as `opened`, for the caller to keep once it does.
   { timeoutMs = SYNC_TIMEOUT_MS, unlock }: { timeoutMs?: number; unlock?: BackupUnlock } = {},
-): Promise<{ ok: true; data: LocalFinancials; syncedAt: string; hasRecoveryCode: boolean; opened?: { bk: Uint8Array; wraps: BackupWraps } } | { ok: false; error: string; notFound?: true; unreachable?: true; accountLocked?: true; credentialsRefused?: true; cannotOpen?: true }> {
+): Promise<{ ok: true; data: LocalFinancials; syncedAt: string; hasRecoveryCode: boolean; opened?: { bk: Uint8Array; wraps: BackupWraps } } | { ok: false; error: string; notFound?: true; unreachable?: true; accountLocked?: true; credentialsRefused?: true; cannotOpen?: true; unreadable?: true }> {
   const token = getSyncToken();
   if (!token) return { ok: false, error: "Not signed in. Sign in again to sync." };
   try {
@@ -549,6 +551,8 @@ export async function pullFromServer(
       if (id) markBackupSealedElsewhere(id);
       return { ok: false, cannotOpen: true, credentialsRefused: true, error: SEALED_ELSEWHERE_MESSAGE };
     }
+    // Refused here, so no caller restores it as an empty account, merges it or uploads over it.
+    if (!canReadCopy(copy.data)) return { ok: false, unreadable: true, error: BACKUP_NOT_READ };
     return { ok: true, data: copy.data, syncedAt: json.syncedAt, hasRecoveryCode: json.hasRecoveryCode === true, ...(copy.opened ? { opened: copy.opened } : {}) };
   } catch {
     return { ok: false, unreachable: true, error: UNREACHABLE };

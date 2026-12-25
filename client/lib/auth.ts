@@ -585,7 +585,8 @@ export async function regenerateRecoveryCode(
   const user = getUsers().find((u) => u.id === userId);
   if (!user) return { ok: false, error: "Account not found." };
   const { loadData, syncAllowed, saveFailureKind, SAVE_FAILURE_REASON } = await import("./localData");
-  const data = await loadData(userId);
+  const data = await loadData(userId).catch(() => null);
+  if (!data) return { ok: false, error: (await import("./loadFailure")).LOAD_FAILED };
 
   // In memory only, until the server has taken it or there's nothing there to take it.
   const { wrappedRecovery, recoveryCode } = await rewrapRecoveryOnly(dek, userId);
