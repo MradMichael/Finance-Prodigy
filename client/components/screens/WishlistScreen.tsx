@@ -211,9 +211,9 @@ export default function WishlistScreen({
                   className="rounded-2xl px-4 py-3.5"
                   style={{ background: T.panel, border: `1px solid ${T.line}` }}
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm flex items-center gap-1.5 flex-wrap" style={{ color: w.boughtAt ? T.mute : T.text }}>
+                  <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+                    <div className="min-w-0 sm:flex-1">
+                      <p className="text-sm flex items-center gap-1.5 flex-wrap [overflow-wrap:anywhere]" style={{ color: w.boughtAt ? T.mute : T.text }}>
                         {w.emoji} {w.name}
                         {w.boughtAt ? (
                           <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ background: T.jade + "22", color: T.jade }}>Bought</span>
@@ -228,7 +228,7 @@ export default function WishlistScreen({
                       </p>
                       )}
                     </div>
-                    <div className="flex gap-1.5 flex-shrink-0 flex-wrap justify-end">
+                    <div className="flex gap-1.5 flex-wrap sm:flex-shrink-0 sm:justify-end">
                       {canCheck(w) && (
                         <button
                           onClick={() => setAffordOpen((o) => ({ ...o, [w.id]: !o[w.id] }))}
