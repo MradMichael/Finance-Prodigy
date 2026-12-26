@@ -71,7 +71,9 @@ describe("a bill that doesn't say how it's paid", () => {
     expect(holds(last())).toEqual([100, 250]); // Cash untouched, the card down by the gym
     expect(last().recurring[0]).toMatchObject({ paymentMethod: "card", cardId: "c-visa", cardLabel: "Visa •••• 4242" });
     expect(last().recurring[0].updatedAt).toBeTruthy(); // the person's edit, so the other device takes it
-    await waitFor(() => expect(screen.getByText("Logged Gym, $50.00, paid with Visa •••• 4242.")).toBeTruthy());
+    // Looked for in the card: a message that lands as the dialog closes is also said by the dialog's own line for a second.
+    await waitFor(() => expect(within(screen.getByRole("region", { name: "Payment reminder" }))
+      .getByText("Logged Gym, $50.00, paid with Visa •••• 4242.")).toBeTruthy());
     expect(screen.queryByRole("dialog", ask)).toBeNull();
   }, 20000);
 

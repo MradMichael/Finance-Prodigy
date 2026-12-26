@@ -6,7 +6,7 @@
 import type { Payday } from "../../lib/period";
 import { useState, useEffect, useMemo, useRef } from "react";
 import type { LocalFinancials, Currency, PaymentMethod, StoredCard, StoredTransaction, BudgetRuleKey } from "../../lib/localData";
-import { uid, todayISO, BUDGET_RULES, withRate, looksRecurring, buildQuickRecurring, quickRecurringStart, matchCategoryRule, roundMoney, moneyMaxFor, cardRef, edited, saveCard as storeCard, toUSDOn, lbpRateOf, ledgerCodes, liveRateFor, buildNewDebt, earlySalaryPatch, fmtDate } from "../../lib/localData";
+import { uid, todayISO, BUDGET_RULES, withRate, looksRecurring, buildQuickRecurring, quickRecurringStart, matchCategoryRule, roundMoney, moneyMaxFor, cardRef, onlyCardId, edited, saveCard as storeCard, toUSDOn, lbpRateOf, ledgerCodes, liveRateFor, buildNewDebt, earlySalaryPatch, fmtDate } from "../../lib/localData";
 import type { Session } from "../../lib/auth";
 import type { computeDashboard } from "../../lib/computeDashboard";
 import type { periodNoun } from "../../lib/period";
@@ -653,7 +653,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
           {PM_OPTIONS.map((p) => (
             <button
               key={p.value}
-              onClick={() => { setTxPayMethod(p.value); setTxCardId(null); setShowAddCard(false); }}
+              onClick={() => { setTxPayMethod(p.value); setTxCardId(p.value === "card" ? onlyCardId(cards) : null); setShowAddCard(false); }}
               aria-pressed={txPayMethod === p.value}
               className="flex flex-col items-center gap-1 py-2 rounded-xl text-xs font-medium transition-all"
               style={{
@@ -752,7 +752,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
                     Save & use
                   </button>
                   <button
-                    onClick={() => setShowAddCard(false)}
+                    onClick={() => { setShowAddCard(false); setTxCardId(onlyCardId(cards)); }}
                     className="px-3 py-1.5 rounded-lg text-xs transition-all"
                     style={{ color: T.mute }}
                   >

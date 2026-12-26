@@ -8,7 +8,7 @@ import type { LocalFinancials, StoredTransaction, StoredCard, Currency, PaymentM
 import {
   fmtDate, looksRecurring, buildQuickRecurring, quickRecurringStart, cycleMonthDivergence,
   roundMoney, retagBucketAmount, moneyMaxFor, paydayOf, edited, saveCard as storeCard, cardRef, lbpRateOf, toUSDOn, fromUSDOn, ledgerCodes,
-  isTransferLeg, categoryLabel } from "../lib/localData";
+  isTransferLeg, categoryLabel, onlyCardId } from "../lib/localData";
 import { borrowedForPick, BORROWED_TEXT } from "../lib/borrowedFor";
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, DateFieldDMY, CurrencyToggle, PM_OPTIONS, CardPicker } from "./form/Primitives";
@@ -455,7 +455,7 @@ export default function EditTransactionSheet({
             <div className="grid grid-cols-3 gap-1.5 mb-1.5">
               {PM_OPTIONS.map((p) => (
                 <button key={p.value} type="button"
-                  onClick={() => payment.set({ ...payment.shown, method: p.value, cardId: null })}
+                  onClick={() => payment.set({ ...payment.shown, method: p.value, cardId: p.value === "card" ? onlyCardId(cards) : null })}
                   aria-pressed={payMethod === p.value}
                   aria-describedby={describedBy(line("payment", "edit-tx-payment"))}
                   className="py-1.5 rounded-lg text-[10px] font-medium transition-all"
