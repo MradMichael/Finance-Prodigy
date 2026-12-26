@@ -124,7 +124,9 @@ describe("fetch", () => {
 
   it("a page's data request (not a navigation) isn't answered from the page cache", async () => {
     const w = await installed();
-    expect((await w.get("/profile?_rsc=abc", "cors")).responded).toBeUndefined();
+    const { responded } = await w.get("/profile?_rsc=abc", "cors");
+    await responded;
+    expect(w.fetched).toEqual([`${ORIGIN}/profile?_rsc=abc`]);
   });
 
   it("the PDF worker is stored on its first use, then served from the cache", async () => {
@@ -149,6 +151,56 @@ describe("fetch", () => {
     const second = await w.get("/geo/cities15000.json");
     expect(await (await second.responded!).text()).toBe("body of /geo/cities15000.json");
     expect(w.fetched).toEqual([]);
+  });
+});
+
+// docs/plans/update-first-open.md: after an update the server's page data is the new build's, and Next loads the code it
+// names into the old page before it compares the builds. The worker looks first.
+describe("a page's data from another build", () => {
+  // As Next writes it: rows of the page's code to load, then the row with the build.
+  const pageData = (build: string) => `1:I[123,["456","static/chunks/app/profile/page-new.js"],"default"]\n0:{"P":null,"b":"${build}","p":"","c":["","profile"]}\n`;
+  const answering = async (build: string, init: ResponseInit = { headers: { "Content-Type": "text/x-component" } }) => {
+    const w = load();
+    await (await w.fire("install")).waited;
+    w.fetch.mockImplementation(async () => new Response(pageData(build), init));
+    return w;
+  };
+
+  it("never reaches the page: the answer isn't page data, so Next opens the page in full", async () => {
+    const w = await answering("b2");
+    const res = await (await w.get("/profile?_rsc=abc")).responded!;
+    expect(res.headers.get("content-type") ?? "").not.toMatch(/^text\/x-component/);
+    expect(await res.text()).toBe("");
+  });
+
+  it("from this build, it's handed over untouched", async () => {
+    const w = await answering("b1");
+    const res = await (await w.get("/profile?_rsc=abc")).responded!;
+    expect(res.headers.get("content-type")).toBe("text/x-component");
+    expect(await res.text()).toBe(pageData("b1"));
+  });
+
+  it("a build whose name only starts the same is another build", async () => {
+    const w = await answering("b11");
+    expect(await (await (await w.get("/profile?_rsc=abc")).responded!).text()).toBe("");
+  });
+
+  it("an error or a page instead of data goes through as it came", async () => {
+    const w = await answering("b2", { status: 404, headers: { "Content-Type": "text/x-component" } });
+    expect((await (await w.get("/profile?_rsc=abc")).responded!).status).toBe(404);
+  });
+
+  it("offline, it fails as it did, and Next opens the page from the cache", async () => {
+    const w = load();
+    await (await w.fire("install")).waited;
+    w.fetch.mockImplementation(async () => { throw new TypeError("Failed to fetch"); });
+    await expect((await w.get("/profile?_rsc=abc")).responded).rejects.toThrow();
+  });
+
+  it("nothing of it is kept", async () => {
+    const w = await answering("b1");
+    await (await w.get("/profile?_rsc=abc")).responded;
+    expect([...w.cacheMap.get("essa-static-b1")!.store.keys()].some((k) => k.includes("_rsc"))).toBe(false);
   });
 });
 

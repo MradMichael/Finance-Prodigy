@@ -6,7 +6,7 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { buildManifest, renderWorker, PAGES, ON_FIRST_USE } from "./build-sw.mjs";
+import { buildManifest, renderWorker, pagesWithoutBuild, PAGES, ON_FIRST_USE } from "./build-sw.mjs";
 
 let root: string;
 const put = (rel: string, body = "x") => { const p = path.join(root, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, body); };
@@ -86,6 +86,16 @@ describe("the precache list", () => {
     expect(manifest().hashes["/icon-192.png"]).not.toBe(one.hashes["/icon-192.png"]);
     expect(manifest().hashes["/_next/static/chunks/main-abc.js"]).toBe(one.hashes["/_next/static/chunks/main-abc.js"]);
   });
+});
+
+// docs/plans/update-first-open.md: the worker reads the build out of a page's data.
+it("names the pages whose data doesn't carry the build ID the way the worker looks for it", () => {
+  for (const p of PAGES) put(`.next/server/app/${p === "/" ? "index" : p.slice(1)}.rsc`, '0:{"P":null,"b":"b1d-42","p":""}\n');
+  const at = { nextDir: path.join(root, ".next"), build: "b1d-42" };
+  expect(pagesWithoutBuild(at)).toEqual([]);
+  put(".next/server/app/index.rsc", '0:{"P":null,"buildId":"b1d-42"}\n');
+  fs.rmSync(path.join(root, ".next/server/app/profile.rsc"));
+  expect(pagesWithoutBuild(at)).toEqual(["/", "/profile"]);
 });
 
 describe("the worker", () => {
