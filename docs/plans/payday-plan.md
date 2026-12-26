@@ -15,7 +15,8 @@ cycle's salary goes, in dollars:
   (a weekly bill as "Gym (5 times)").
   Every one before payday, from `lib/billsBeforePayday.ts` (docs/plans/bills-before-payday.md); until 23 Dec 2026 this
   read Renewing soon's rows, which stop 7 days ahead.
-- **Still to save**: Budget's savings target for the cycle, less what's already saved this cycle, never below 0.
+- **Still to save**: Budget's savings target for the cycle, less what's already saved this cycle and the Savings
+  bills still due (docs/plans/payday-plan-savings-bill.md), never below 0.
 - **Left to spend**: salary minus the lines above, and **a day**: that over the days left in the cycle, today
   included. When it's below 0 the card says by how much the plan is short, and shows no figure a day.
 
