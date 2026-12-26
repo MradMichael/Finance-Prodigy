@@ -1591,6 +1591,13 @@ const PAYDAY_MOVE_MAX_DAYS = 45;
 const PAYDAY_MOVE_MIN_DAYS = 15;
 const daysBetween = (a: Date, b: Date) => Math.round((b.getTime() - a.getTime()) / 86_400_000);
 
+/** How many days a cycle runs under `payday`, when that's longer than a payday change should leave it; null otherwise. */
+export function longCycleDays(key: CycleKey, payday: Payday): number | null {
+  const b = cycleBounds(key, payday);
+  const days = daysBetween(b.start, b.end);
+  return days > PAYDAY_MOVE_MAX_DAYS ? days : null;
+}
+
 /**
  * Owner, 2026-12-20 ("Plan storage change"; docs/plans/payday-month-before.md, PR B): where the plain change leaves the
  * cycle in force longer than PAYDAY_MOVE_MAX_DAYS (the 1st to the 26th on 19 Dec: 1 Dec to 25 Jan), the next cycle

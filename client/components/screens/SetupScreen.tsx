@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import type { LocalFinancials } from "../../lib/localData";
-import { buildEfAdjustmentTx, roundMoney, cycleStartDayOf, settingsEdited, earlySalaryFor, notEarlyPatch, fmtDate, paydayOf, changePaydayPatch, pendingPayday, paydayThisCycle, paydayAtOnce, isoLocalDay, paidToday, paidTodayPatch, paidTodayOneOff, paidDayRange, paidDayMoves, paydayMoves, lastCycleRange, lastCycleLog, lastCyclePatch, earlySalaryRange, earlySalaryPatch } from "../../lib/localData";
+import { buildEfAdjustmentTx, roundMoney, cycleStartDayOf, settingsEdited, earlySalaryFor, notEarlyPatch, fmtDate, paydayOf, changePaydayPatch, pendingPayday, paydayThisCycle, paydayAtOnce, isoLocalDay, paidToday, paidTodayPatch, paidTodayOneOff, paidDayRange, paidDayMoves, paydayMoves, lastCycleRange, lastCycleLog, lastCyclePatch, earlySalaryRange, earlySalaryPatch, longCycleDays } from "../../lib/localData";
 import type { computeDashboard } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF } from "./shared";
-import { cycleLabel, currentCycleKey, periodNoun, paydayToday, cycleBounds, periodBefore, type CycleKey } from "../../lib/period";
+import { cycleLabel, currentCycleKey, periodNoun, paydayToday, cycleBounds, periodBefore, type CycleKey, type Payday } from "../../lib/period";
 import { parseAmount, cutLine } from "../../lib/amount";
 import { LimitLine } from "../form/Primitives";
 import { fixFirstSentence } from "../../lib/missingEntries";
@@ -143,6 +143,12 @@ export default function SetupScreen({
   const lastLog = lastRange && lastDay ? lastCycleLog(financials, lastDay) : null;
   const lastMoves = lastRange && lastLog ? paydayMoves(financials, lastLog, lastRange.key, lastRange.prevKey) : null;
   const [earlyDay, setEarlyDay] = useState<string | null>(null);
+
+  /** The dates a cycle would run under a change not saved yet and, when that's very long, its days: it's judged on one income. */
+  const runs = (key: CycleKey, log: Payday) => {
+    const days = longCycleDays(key, log);
+    return <>{cycleLabel(key, log)}{days !== null && <span style={{ color: T.brass }}> ({days} days, judged on one month&apos;s income)</span>}</>;
+  };
 
   function commitEfBalance(raw: string) {
     const parsed = parseAmount(raw);
@@ -392,11 +398,11 @@ export default function SetupScreen({
                 {paidOn.prevClosed
                   ? <p className="text-xs" style={{ color: T.text }}>{cycleLabel(paidOn.prevKey, payday)} is closed. Reopen it first to start a cycle {paidOn.start === paidRange.max ? "today" : "on that day"}.</p>
                   : <>
-                      <p className="text-xs" style={{ color: T.text }}>Start a new cycle {paidOn.start === paidRange.max ? "today, " : "on "}{fmtDate(paidOn.start)}? The cycle before then runs {cycleLabel(paidOn.prevKey, paidLog)}.</p>
+                      <p className="text-xs" style={{ color: T.text }}>Start a new cycle {paidOn.start === paidRange.max ? "today, " : "on "}{fmtDate(paidOn.start)}? The cycle before then runs {runs(paidOn.prevKey, paidLog)}.</p>
                       {oneOff && oneOffPatch && (
-                        <p className="text-[11px]" style={{ color: T.mute }}>Back to the {oneOff.usual}{ordinalSuffix(oneOff.usual)} next month: this cycle runs {cycleLabel(paidOn.key, oneOffPatch.paydayLog ?? [])}.</p>
+                        <p className="text-[11px]" style={{ color: T.mute }}>Back to the {oneOff.usual}{ordinalSuffix(oneOff.usual)} next month: this cycle runs {runs(paidOn.key, oneOffPatch.paydayLog ?? [])}.</p>
                       )}
-                      <p className="text-[11px]" style={{ color: T.mute }}>Keep the {pickedDay}{ordinalSuffix(pickedDay)}: this cycle runs {cycleLabel(paidOn.key, paidLog)}, and later paydays are the {pickedDay}{ordinalSuffix(pickedDay)}.</p>
+                      <p className="text-[11px]" style={{ color: T.mute }}>Keep the {pickedDay}{ordinalSuffix(pickedDay)}: this cycle runs {runs(paidOn.key, paidLog)}, and later paydays are the {pickedDay}{ordinalSuffix(pickedDay)}.</p>
                       {moves.intoThis > 0 && (
                         <p className="text-[11px]" style={{ color: T.mute }}>{moves.intoThis === 1 ? "1 entry already logged moves" : `${moves.intoThis} entries already logged move`} into this cycle.</p>
                       )}
@@ -465,7 +471,7 @@ export default function SetupScreen({
                         />
                       </label>
                       {lastLog && (
-                        <p className="text-[11px]" style={{ color: T.mute }}>It then runs {cycleLabel(lastRange.key, lastLog)}, and the cycle before runs {cycleLabel(lastRange.prevKey, lastLog)}.</p>
+                        <p className="text-[11px]" style={{ color: T.mute }}>It then runs {runs(lastRange.key, lastLog)}, and the cycle before runs {runs(lastRange.prevKey, lastLog)}.</p>
                       )}
                       {lastMoves && lastMoves.intoThis > 0 && (
                         <p className="text-[11px]" style={{ color: T.mute }}>{lastMoves.intoThis === 1 ? "1 entry already logged moves" : `${lastMoves.intoThis} entries already logged move`} into it.</p>
@@ -507,9 +513,9 @@ export default function SetupScreen({
                 </p>
                 <p className="text-[11px]" style={{ color: T.mute }}>
                   {atOnce
-                    ? <>It applies at once: this {periodNoun(pendingStartDay)} runs {cycleLabel(currentCycleKey(new Date(), preview), preview)}. Nothing is logged before it, so no entry moves.</>
+                    ? <>It applies at once: this {periodNoun(pendingStartDay)} runs {runs(currentCycleKey(new Date(), preview), preview)}. Nothing is logged before it, so no entry moves.</>
                     : previewFrom
-                    ? <>It applies from {fmtDate(isoLocalDay(cycleBounds(previewFrom.fromKey, preview).start))}. The {nounNow} before that runs {cycleLabel(periodBefore(previewFrom.fromKey, preview), preview)}. Past {nounNow}s keep their dates. Nothing is deleted, and you can change it back before then.</>
+                    ? <>It applies from {fmtDate(isoLocalDay(cycleBounds(previewFrom.fromKey, preview).start))}. The {nounNow} before that runs {runs(periodBefore(previewFrom.fromKey, preview), preview)}. Past {nounNow}s keep their dates. Nothing is deleted, and you can change it back before then.</>
                     : <>The change still waiting is dropped, and nothing else moves.</>}
                 </p>
                 {/* Wording drafted for the owner's word. */}
@@ -518,7 +524,7 @@ export default function SetupScreen({
                       {cycleLabel(here.prevKey, payday)} is closed. Reopen it first to start this {nounNow} on {fmtDate(here.start)}.
                     </p>
                   : <p className="text-[11px]" style={{ color: T.mute }}>
-                      Or start this {nounNow} on {fmtDate(here.start)}: it then runs {cycleLabel(currentCycleKey(new Date(), payday), hereLog)}, and the {nounNow} before runs {cycleLabel(here.prevKey, hereLog)}.
+                      Or start this {nounNow} on {fmtDate(here.start)}: it then runs {runs(currentCycleKey(new Date(), payday), hereLog)}, and the {nounNow} before runs {runs(here.prevKey, hereLog)}.
                     </p>)}
                 {hereMoves && hereMoves.intoThis > 0 && (
                   <p className="text-[11px]" style={{ color: T.mute }}>{hereMoves.intoThis === 1 ? "1 entry already logged moves" : `${hereMoves.intoThis} entries already logged move`} into this {nounNow}.</p>
