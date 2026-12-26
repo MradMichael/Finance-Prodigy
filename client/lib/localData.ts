@@ -3368,6 +3368,10 @@ export function activeCloseForCycle(
   const live = (data.periodCloses ?? []).filter((c) => !c.reopenedAt);
   return closesForSpan(live, cycleKey, startDay)[0] ?? null;
 }
+/** The close in force whose own stored dates hold this day (YYYY-MM-DD), whatever today's payday; null when none does. */
+export function closeInForceOn(closes: readonly PeriodClose[] | undefined, day: string): PeriodClose | null {
+  return (closes ?? []).find((c) => !c.reopenedAt && day >= c.rangeStart && day <= c.rangeEnd) ?? null;
+}
 /**
  * Is this cycle closed? Phase 3's answer to the ambiguity Phase 1 recorded
  * and deliberately left open.
