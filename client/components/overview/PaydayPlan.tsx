@@ -85,6 +85,7 @@ export default function PaydayPlanCard({ data, financials }: { data: DashboardPa
       <div className="mt-3">
         {row("Salary", money(p.income))}
         {p.spentSoFar > 0 && row("Spent so far", `-${money(p.spentSoFar)}`)}
+        {p.savedSoFar > 0 && row("Saved so far", `-${money(p.savedSoFar)}`)}
         {row("Bills still due", `-${money(p.billsStillDue)}`, p.billsNamed.length ? billNames : undefined)}
         {p.debtsStillDue > 0 && row("Debt payments still due", `-${money(p.debtsStillDue)}`, listed(p.debtsNamed, p.debtsMore))}
         {row("Still to save", `-${money(p.stillToSave)}`)}
