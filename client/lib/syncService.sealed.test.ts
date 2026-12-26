@@ -18,7 +18,11 @@ vi.mock("./auth", () => ({ getRecoveryTokenForSync: vi.fn(), getSession: () => s
 const EMAIL = "maya@example.test";
 const PW = "correct horse battery";
 const DEK = new Uint8Array(32).fill(9);
-const DATA: LocalFinancials = { ...DEFAULT_DATA, income: 3456.78, userName: "Maya" };
+const DATA: LocalFinancials = { ...DEFAULT_DATA, income: 3456.78, userName: "Maya Haddad" };
+/** What DATA holds that must not be readable in an upload: each has a character base64 never has, so scrambled text can't spell it by chance. */
+const SECRETS = ["3456.78", "Maya Haddad"];
+/** The secrets a copy shows, as it's sent or with its base64 undone. */
+const readableIn = (copy: { ct?: string }) => SECRETS.filter((s) => [JSON.stringify(copy), atob(copy.ct ?? "")].some((t) => t.includes(s)));
 
 function fetchAnswering(status: number, body: unknown) {
   const spy = vi.fn().mockResolvedValue({ ok: status >= 200 && status < 300, status, json: async () => body });
@@ -49,8 +53,8 @@ describe("an upload", () => {
     expect((await pushToServer(EMAIL, DATA, { record: false })).ok).toBe(true);
     const sent = sentData(spy);
     expect(isSealedCopy(sent)).toBe(true);
-    expect(JSON.stringify(sent)).not.toContain("3456.78");
-    expect(JSON.stringify(sent)).not.toContain("Maya");
+    expect(readableIn(sent)).toEqual([]);
+    expect(readableIn({ ...sent, ct: btoa(JSON.stringify({ income: DATA.income, userName: DATA.userName })) })).toEqual(SECRETS); // only encoded: found
   });
 
   it("goes as before on a device that keeps no backup keys, or only the password's", async () => {

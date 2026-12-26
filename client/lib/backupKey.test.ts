@@ -98,7 +98,7 @@ describe("what a device keeps", () => {
     expect(keepsBackupKeys("u1")).toBe(true);
     const raw = localStorage.getItem(backupKeysStorageKey("u1"))!;
     expect(raw).not.toContain(PW);
-    expect(raw).not.toContain("K7QM");
+    expect(raw.replaceAll("-", "")).not.toContain(CODE.replaceAll("-", "")); // whole: scrambled text can spell four letters by chance
     forgetBackupKeys("u1");
     expect(keepsBackupKeys("u1")).toBe(false);
   });
