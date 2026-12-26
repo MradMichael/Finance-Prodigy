@@ -26,6 +26,7 @@ import {currentCycleKey, calendarKeyForDate, type CycleKey, type CycleHistory } 
 import { getSession, hasValidSession, signOut } from "../lib/auth";
 import { useSignOut } from "../components/useSignOut";
 import { isBehind } from "../lib/signOutBackup";
+import { useBackupState } from "../components/useBackupState";
 import type { Session } from "../lib/auth";
 import { whenLeaving } from "../lib/leavingUpload";
 import { syncStopText } from "../lib/appUpdate";
@@ -241,6 +242,9 @@ export default function Home() {
   // ERR-03 (session 22; approved and merged in session 23, b173718): past the server's 2 MB cap. Retrying can't help,
   // so ERR-02's notice ("ESSA will try again") and retries don't apply.
   const [backupTooLarge, setBackupTooLarge] = useState(false);
+  // A change made since the last upload that landed (docs/plans/backup-label-true.md): My Finances doesn't call it backed up.
+  const [uploadOwed, setUploadOwed] = useState(false);
+  const [syncsRecorded, setSyncsRecorded] = useState(0); // up when a fetch records the server's copy with no upload after it
   const backupFailedRef = useRef(false);
   useEffect(() => { backupFailedRef.current = backupFailed; }, [backupFailed]);
   const retryTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -286,6 +290,10 @@ export default function Home() {
     retryTimersRef.current.forEach(clearTimeout); retryTimersRef.current = [];
     setSyncStatus(failedSyncStatus());
   }, []);
+
+  const savingRef = useRef(0); // changes being saved: their upload's timer is armed only once they are
+  /** An upload landed: nothing is owed, unless a newer change is being saved or waits for its own. */
+  const uploadLanded = useCallback(() => { if (syncTimer.current === null && savingRef.current === 0) setUploadOwed(false); }, []);
 
   // TODO 137 (owner, 2026-12-09): `leaving` is the upload sent as the page goes away (the effect below whenLeaving).
   const autoSync = useCallback(async (data: LocalFinancials, email: string, { isRetry = false, leaving = false }: { isRetry?: boolean; leaving?: boolean } = {}) => {
@@ -354,7 +362,7 @@ export default function Home() {
       const named = await takeUnseenClashes(userId, merged.mergedData, undefined, { firstSync: merged.firstSync });
       const notice = buildMergeNoticeText(merged.addedFromServer, merged.conflictDetails, named, merged.replacedCloses, merged.nonTransactionDivergence ?? [], merged.closedEdits ?? [], merged.resetElsewhere);
       if (notice.text) setMergeNotice(notice);
-      setBackupFailed(false);
+      setBackupFailed(false); uploadLanded();
       retryTimersRef.current.forEach(clearTimeout); retryTimersRef.current = [];
       setSyncStatus("synced");
       setTimeout(() => setSyncStatus((s) => s !== "syncing" ? "idle" : s), 4000);
@@ -372,7 +380,7 @@ export default function Home() {
     }
     if (result.tooLarge) { stopForTooLarge(); return; }
     if (result.ok) {
-      setBackupFailed(false); setBackupTooLarge(false);
+      setBackupFailed(false); setBackupTooLarge(false); uploadLanded();
       retryTimersRef.current.forEach(clearTimeout); retryTimersRef.current = [];
       setSyncStatus("synced");
       // Session 8 (owner-approved wording, merged session 9): backed up, but this device
@@ -394,13 +402,12 @@ export default function Home() {
         return t;
       });
     }
-  }, [persist, stopForNewerBackup, stopForOutdatedBuild, stopForTooLarge, stopForRefusedCredentials]);
+  }, [persist, stopForNewerBackup, stopForOutdatedBuild, stopForTooLarge, stopForRefusedCredentials, uploadLanded]);
 
   // TODO 142 (plan B): while a sign-out waits for its upload, the fetch and the retry wait too, so nothing here changes
   // the account but that upload. The fetch comes once the person stays; the retry isn't needed (release, below).
   const signingOutRef = useRef(false);
   const fetchWaitsRef = useRef(false);
-  const savingRef = useRef(0); // changes being saved: their upload's timer is armed only once they are
 
   // Retry with the latest data on this device, not the copy that failed.
   useEffect(() => {
@@ -576,6 +583,7 @@ export default function Home() {
     if (syncTimer.current) clearTimeout(syncTimer.current);
     // Encrypted server backup: sealed now, so the upload sent if the page goes away can carry it.
     if (session.email && syncAllowed(updated)) void sealAheadForServer(session.email, updated);
+    if (syncAllowed(updated)) setUploadOwed(true);
     if (!automatic) setSyncStatus("idle"); // clear stale status while user is still typing
     syncTimer.current = setTimeout(() => {
       // Cleared when it fires, so "an upload is pending" can be read off it (runFetch).
@@ -638,6 +646,7 @@ export default function Home() {
       // Plan H 5b: this device now holds the fetched copy (merged in, and
       // stored), so it is the last sync the next merge compares against.
       await saveSeen(s.userId, r.serverCopy);
+      setSyncsRecorded((n) => n + 1);
       if (r.serverBehind || syncTimer.current) {
         if (syncTimer.current) { clearTimeout(syncTimer.current); syncTimer.current = null; }
         void autoSync(r.mergedData, s.email);
@@ -794,7 +803,7 @@ export default function Home() {
     // its own upload, and keeps them.
     backedUp: (copy) => {
       if (financialsRef.current !== copy) return;
-      setBackupFailed(false); setBackupTooLarge(false);
+      setBackupFailed(false); setBackupTooLarge(false); uploadLanded();
       retryTimersRef.current.forEach(clearTimeout); retryTimersRef.current = [];
       setSyncStatus((s) => (s === "syncing" ? s : "idle"));
     },
@@ -995,6 +1004,10 @@ export default function Home() {
   // backup is turned on), and whenever ESSA comes back into view. runFetch
   // holds the gate and the once-a-minute limit.
   const backupOn = !!financials && syncAllowed(financials);
+  const backupState = useBackupState({
+    userId: session?.userId ?? null, data: financials, on: backupOn, stopped: syncRefused || newerBackup || backupTooLarge,
+    owed: uploadOwed, syncs: syncsRecorded, shown: screen === "finances",
+  });
   // App plan item 4: the phone app's reminders follow the data (nothing on the website, nothing until turned on).
   usePhoneReminders(loaded ? session?.userId ?? null : null, loaded ? financials : null, backupOn);
   useEffect(() => {
@@ -1243,7 +1256,7 @@ export default function Home() {
           {screen === "overview"     && <FinancialDashboard data={dashboardData} financials={financials ?? undefined} onNavigate={setScreen} onKeepRate={(code) => { if (financials) void handleChange(confirmCurrencyRate(financials, code)); }} onConfirmRecurring={handleConfirmRecurringPayment} loggingRecurringIds={loggingRecurringIds} justConfirmedIds={justConfirmedIds} found={loggedFound} onLink={handleLinkLoggedEntry} onUnlink={handleUnlinkLoggedEntry} />}
           {screen === "budget"       && <BudgetScreen financials={financials} dashData={dashboardData} onChange={handleChange} isLatest={(f) => financialsRef.current === f} />}
           {screen === "setup"        && <SetupScreen financials={financials} dashData={dashboardData} onChange={handleChange} />}
-          {screen === "finances"     && <InputPanel financials={financials} dashData={dashboardData} onChange={handleChange} session={session} onConfirmRecurring={handleConfirmRecurringPayment} loggingRecurringIds={loggingRecurringIds} justConfirmedIds={justConfirmedIds} onEdit={handleEdit} onPay={setPayingDebtId} onLinkLogged={handleLinkLoggedEntry} onUnlinkLogged={handleUnlinkLoggedEntry} cashEntrySignal={cashEntrySignal} onCashEntryOpened={() => setCashEntrySignal(0)} />}
+          {screen === "finances"     && <InputPanel financials={financials} dashData={dashboardData} onChange={handleChange} session={session} onConfirmRecurring={handleConfirmRecurringPayment} loggingRecurringIds={loggingRecurringIds} justConfirmedIds={justConfirmedIds} onEdit={handleEdit} onPay={setPayingDebtId} onLinkLogged={handleLinkLoggedEntry} onUnlinkLogged={handleUnlinkLoggedEntry} cashEntrySignal={cashEntrySignal} onCashEntryOpened={() => setCashEntrySignal(0)} backup={backupState} />}
           {screen === "transactions" && <TransactionsScreen financials={financials} onChange={handleChange} onEdit={(id) => handleEdit("transaction", id)} />}
           {screen === "categories"   && <CategoriesScreen financials={financials} onChange={handleChange} />}
           {screen === "goals"        && <GoalsScreen dashData={dashboardData} financials={financials} onChange={handleChange} onEdit={(id) => handleEdit("goal", id)} />}
