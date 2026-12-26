@@ -34,3 +34,14 @@ day with nothing said: three meant for today went to 22 Dec, in the cycle before
 - "Logged Bakery, $5.00, on 22/12/2026." after saving one.
 
 Tests: `components/entry-date.test.tsx`.
+
+## 4. One name for a period
+
+- My Finances' list said "This month", and Budget "This month vs target", where every other screen says cycle. Both follow the
+  payday now: "This cycle", or "This month" with the payday on the 1st.
+- The lira's rate history went by cycle and another currency's by calendar month. Both go by cycle.
+- After a payday change a chart's axis mixed "Oct ’26" with "1 Nov". When one cycle on it isn't a calendar month, each shows its
+  first day.
+- On a phone the cash-flow chart could drop a cycle's label to save room. It draws all six, a little smaller.
+
+Tests: `components/cycle-labels.test.tsx`.
