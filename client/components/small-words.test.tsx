@@ -76,7 +76,7 @@ it("the wide menu's rows close up on a short window, so every screen fits withou
   expect(rows.every((r) => r.classList.contains("menu-row"))).toBe(true);
   // jsdom lays nothing out, so this adds up the stylesheet's own figures at an 800 px window.
   const css = readFileSync(join(__dirname, "../app/globals.css"), "utf8");
-  const shortest = css.match(/@media \(max-height: (\d+)px\) \{\s*\.menu-row \{ padding-block: (\d+)px; \}\s*\}\s*$/m)!;
+  const shortest = [...css.matchAll(/@media \(max-height: (\d+)px\) \{\s*\.menu-row \{ padding-block: (\d+)px; \}/g)].at(-1)!;
   expect(Number(shortest[1])).toBeGreaterThanOrEqual(800);
   const row = 20 + 2 * Number(shortest[2]) + 2; // the line, its padding, the gap to the next
   const around = 56 + 24 + 87; // the logo row, the list's own padding, the account row when open

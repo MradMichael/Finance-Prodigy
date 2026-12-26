@@ -93,6 +93,8 @@ export default function Home() {
   const [screen,     setScreen]     = useState<Screen>("overview");
   // Quick cash logging (docs/plans/quick-cash.md): each ask opens My Finances' entry form with Cash picked.
   const [cashEntrySignal, setCashEntrySignal] = useState(0);
+  /** Goals asked for a place to add one: My Finances opens there, once. */
+  const [goalsAsked, setGoalsAsked] = useState(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>("idle");
   // Phase 2.7 sub-phase 3 -- what an automatic merge actually did, worded
   // for the user (buildMergeNoticeText). Deliberately NOT cleared by any
@@ -1292,10 +1294,10 @@ export default function Home() {
           {screen === "overview"     && <FinancialDashboard data={dashboardData} financials={financials ?? undefined} onNavigate={setScreen} onKeepRate={(code) => { if (financials) void handleChange(confirmCurrencyRate(financials, code)); }} onConfirmRecurring={handleConfirmRecurringPayment} loggingRecurringIds={loggingRecurringIds} justConfirmedIds={justConfirmedIds} found={loggedFound} onLink={handleLinkLoggedEntry} onUnlink={handleUnlinkLoggedEntry} />}
           {screen === "budget"       && <BudgetScreen financials={financials} dashData={dashboardData} onChange={handleChange} isLatest={(f) => financialsRef.current === f} />}
           {screen === "setup"        && <SetupScreen financials={financials} dashData={dashboardData} onChange={handleChange} />}
-          {screen === "finances"     && <InputPanel financials={financials} dashData={dashboardData} onChange={handleChange} session={session} onConfirmRecurring={handleConfirmRecurringPayment} loggingRecurringIds={loggingRecurringIds} justConfirmedIds={justConfirmedIds} onEdit={handleEdit} onPay={setPayingDebtId} onLinkLogged={handleLinkLoggedEntry} onUnlinkLogged={handleUnlinkLoggedEntry} cashEntrySignal={cashEntrySignal} onCashEntryOpened={() => setCashEntrySignal(0)} backup={backupState} />}
+          {screen === "finances"     && <InputPanel financials={financials} dashData={dashboardData} onChange={handleChange} session={session} onConfirmRecurring={handleConfirmRecurringPayment} loggingRecurringIds={loggingRecurringIds} justConfirmedIds={justConfirmedIds} onEdit={handleEdit} onPay={setPayingDebtId} onLinkLogged={handleLinkLoggedEntry} onUnlinkLogged={handleUnlinkLoggedEntry} cashEntrySignal={cashEntrySignal} onCashEntryOpened={() => setCashEntrySignal(0)} openGoals={goalsAsked} onGoalsOpened={() => setGoalsAsked(false)} backup={backupState} />}
           {screen === "transactions" && <TransactionsScreen financials={financials} onChange={handleChange} onEdit={(id) => handleEdit("transaction", id)} />}
           {screen === "categories"   && <CategoriesScreen financials={financials} onChange={handleChange} />}
-          {screen === "goals"        && <GoalsScreen dashData={dashboardData} financials={financials} onChange={handleChange} onEdit={(id) => handleEdit("goal", id)} />}
+          {screen === "goals"        && <GoalsScreen dashData={dashboardData} financials={financials} onChange={handleChange} onEdit={(id) => handleEdit("goal", id)} onAdd={() => { setGoalsAsked(true); setScreen("finances"); }} />}
           {screen === "debts"        && <DebtsScreen financials={financials} dashData={dashboardData} onEdit={(id) => handleEdit("debt", id)} onPay={setPayingDebtId} />}
           {screen === "recurring"    && <RecurringScreen financials={financials} onEdit={(id) => handleEdit("recurring", id)} renewals={dashboardData.upcomingRenewals} onConfirm={handleConfirmRecurringPayment} found={loggedFound} onLink={handleLinkLoggedEntry} onUnlink={handleUnlinkLoggedEntry} loggingIds={loggingRecurringIds} justConfirmedIds={justConfirmedIds} onChange={handleChange} />}
           {screen === "projections"  && <ProjectionsScreen financials={financials} dashData={dashboardData} onChange={handleChange} />}

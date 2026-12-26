@@ -30,7 +30,7 @@ Finance-Prodigy/
 │   │   ├── error.tsx, global-error.tsx  # Client-side error boundaries (friendly screen, not Next's default crash page)
 │   │   ├── sign-in/, sign-up/         # localStorage auth
 │   │   ├── recover/                   # Forgot-password flow (recovery code, see Security model)
-│   │   ├── profile/                   # Account settings, theme picker, sync push/pull, data export, analytics opt-in
+│   │   ├── profile/                   # Account settings, theme picker, sync push/pull, data export, analytics switch
 │   │   ├── about/, terms/, privacy/, security/  # FAQ, Terms of Service, Privacy Policy, Trust & Security
 │   │   ├── admin/                     # Diagnostics: API health, registered users, sync status — gated to admin accounts only (see Security model)
 │   │   └── api/[...path]/route.ts     # Forwards /api/* to the Express server (see API_URL and ESSA_PROXY_KEY below)
@@ -40,7 +40,7 @@ Finance-Prodigy/
 │   │   ├── localData.ts               # Data types + encrypted localStorage load/save
 │   │   ├── computeDashboard.ts        # Pure function: your data → everything the dashboard shows
 │   │   ├── syncService.ts             # Push/pull/relink to the Express API (relative /api/* paths)
-│   │   ├── analytics.ts               # Opt-in, first-party-only product analytics (off by default)
+│   │   ├── analytics.ts               # First-party-only product analytics (on by default; Profile turns them off)
 │   │   └── statementImport/           # Bank-statement PDF import: text extraction, one bank's parser, category guessing
 │   ├── components/
 │   │   ├── screens/                   # One component per screen (Budget, Goals, Debts, Transactions, Statistics, Currency, Wishlist, …)

@@ -23,11 +23,14 @@ export default function GoalsScreen({
   financials,
   onChange,
   onEdit,
+  onAdd,
 }: {
   dashData:   ReturnType<typeof computeDashboard>;
   financials: LocalFinancials;
   onChange:   (f: LocalFinancials) => void;
   onEdit:     (id: string) => void;
+  /** Opens My Finances where a goal is added. */
+  onAdd?:     () => void;
 }) {
   const T     = useTheme();
   const goals = dashData.goals;
@@ -182,7 +185,10 @@ export default function GoalsScreen({
         {goals.length === 0 ? (
           <div className="text-center py-20">
             <p className="text-2xl mb-2">🎯</p>
-            <p className="text-sm" style={{ color: T.mute }}>No goals yet. Add one in My Finances.</p>
+            <p className="text-sm" style={{ color: T.mute }}>No goals yet.</p>
+            <button onClick={onAdd} className="mt-3 px-4 py-2 rounded-xl text-xs font-semibold hover:opacity-90" style={{ background: T.jade, color: T.ink }}>
+              Add one in My Finances
+            </button>
           </div>
         ) : (
           <div className="grid gap-5 sm:grid-cols-2">

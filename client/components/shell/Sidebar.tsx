@@ -110,14 +110,14 @@ export default function Sidebar({
               onBlur={handleBlurWithinSidebar}
               aria-label={label}
               aria-current={active ? "page" : undefined}
-              className="w-full flex items-center gap-3 px-2.5 py-2.5 rounded-xl text-sm font-medium transition-all"
+              className="menu-row w-full flex items-center gap-3 px-2.5 rounded-xl text-sm font-medium transition-all"
               style={{
                 background: active ? T.brass + "1A" : "transparent",
                 color: active ? T.brass : T.mute,
                 whiteSpace: "nowrap",
               }}
             >
-              <span className="text-base w-5 text-center flex-shrink-0">{icon}</span>
+              <span className="text-base leading-5 w-5 text-center flex-shrink-0">{icon}</span>
               {expanded && <span>{label}</span>}
             </button>
           );

@@ -47,6 +47,7 @@ function LoanRow({ l, today, lbpRate, onPay, onClose, onReopen, onDelete }: {
     // No clipboard at all (an old browser, or a page not on https) throws here too.
     try { await navigator.clipboard.writeText(words); setCopied("yes"); } catch { setCopied("failed"); }
   }
+  const shutPaying = () => { setPaying(false); setAmt(""); setDate(today); setRefused(null); };
   const status = lentStatus(l);
   const owed = lentOwed(l);
   const repaid = lentRepaid(l);
@@ -91,16 +92,21 @@ function LoanRow({ l, today, lbpRate, onPay, onClose, onReopen, onDelete }: {
             </div>
           </div>
           {refused && <p role="alert" className="text-xs" style={{ color: T.coral }}>{refused}</p>}
-          <PrimaryBtn
-            color={T.jade}
-            disabled={!amt}
-            onClick={() => {
-              const n = parseAmount(amt);
-              const why = n === null ? REFUSED.not_positive : onPay(n, date);
-              if (why) { setRefused(why); return; }
-              setPaying(false); setAmt(""); setRefused(null);
-            }}
-          >Save repayment</PrimaryBtn>
+          <div className="flex gap-2">
+            <div className="flex-1">
+              <PrimaryBtn
+                color={T.jade}
+                disabled={!amt}
+                onClick={() => {
+                  const n = parseAmount(amt);
+                  const why = n === null ? REFUSED.not_positive : onPay(n, date);
+                  if (why) { setRefused(why); return; }
+                  shutPaying();
+                }}
+              >Save repayment</PrimaryBtn>
+            </div>
+            <button onClick={shutPaying} className="px-3 py-2.5 rounded-xl text-sm" style={{ color: T.mute }}>Cancel</button>
+          </div>
         </div>
       )}
       {/* A reminder you send yourself (docs/plans/lent-reminder.md): ESSA sends nothing and stores nothing. */}
@@ -118,7 +124,7 @@ function LoanRow({ l, today, lbpRate, onPay, onClose, onReopen, onDelete }: {
             <button onClick={() => { void copy(reminder); }} className="text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.line}`, color: T.text }}>{copied === "yes" ? "Copied ✓" : "Copy"}</button>
             <a href={whatsappLink(reminder)} target="_blank" rel="noopener noreferrer" className="text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.jade}`, color: T.jade }}>Open WhatsApp</a>
           </div>
-          {copied === "failed" && <p role="alert" className="text-xs" style={{ color: T.coral }}>Couldn&apos;t copy. Press and hold the words to copy them.</p>}
+          {copied === "failed" && <p role="alert" className="text-xs" style={{ color: T.coral }}>Couldn&apos;t copy. Select the words above and copy them yourself.</p>}
         </div>
       )}
       <div className="flex flex-wrap gap-1.5">
