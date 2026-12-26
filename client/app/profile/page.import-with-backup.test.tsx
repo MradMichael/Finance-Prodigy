@@ -115,3 +115,29 @@ it("a broken file, with backup on, changes nothing", async () => {
   expect(await screen.findByText("✗ Couldn't restore that file. Nothing was changed.")).toBeTruthy();
   expect(ask).not.toHaveBeenCalled();
 });
+
+// docs/plans/import-file-date.md
+const local = (iso: string) => new Date(iso).toLocaleString("en-GB");
+
+it("with backup off, the question gives the newest change in the file, not this device's last sync", async () => {
+  await saveData(account({ syncChoice: OFF }, "lunch", "shoes"), "u1");
+  const saved = "2026-12-18T14:03:00.000Z";
+  const file = account({}, "lunch");
+  file.transactions = file.transactions.map((t) => ({ ...t, createdAt: saved, updatedAt: saved }));
+  await importFile(file);
+  await vi.waitFor(() => expect(ask).toHaveBeenCalledTimes(1));
+  const question = String(ask.mock.calls[0][0]);
+  expect(question).toContain(`The newest change in the file is from ${local(saved)}.`);
+  expect(question).not.toContain(local(T1));
+  expect(question).not.toMatch(/last synced/i);
+  expect(question).toContain("Anything changed on this device after the file was saved will be lost.");
+});
+
+it("and says no date when the file holds none", async () => {
+  await saveData(account({ syncChoice: OFF }, "lunch"), "u1");
+  const file = account({}, "lunch");
+  file.transactions = file.transactions.map(({ createdAt: _c, updatedAt: _u, ...t }) => t as StoredTransaction);
+  await importFile(file);
+  await vi.waitFor(() => expect(ask).toHaveBeenCalledTimes(1));
+  expect(String(ask.mock.calls[0][0])).not.toMatch(/newest change|last synced|\d{4}/i);
+});
