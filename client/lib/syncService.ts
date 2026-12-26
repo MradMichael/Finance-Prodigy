@@ -7,7 +7,7 @@ import { canReadCopy, isEmptyFinancials, isFromNewerVersion, migrateIfOlder, sch
 import { mergeFinancials, stableStringify, unknownFieldsOf, MERGED_FIELDS, RULE_FIELDS, type MergeFinancialsResult, type MergeClash } from "./syncMerge";
 import { closeLabelLong, dayLabel } from "./period";
 import { getSyncToken } from "./crypto";
-import { isSealedCopy, sealCopy, openSealedCopy, adoptBackupKey, backupKeyForUpload, dropOutdatedCode, keepsBackupKeys, type BackupUnlock, type BackupWraps, type SealedCopy } from "./backupKey";
+import { isSealedCopy, isBrokenSealedCopy, sealCopy, openSealedCopy, sealedCopyDamaged, adoptBackupKey, backupKeyForUpload, dropOutdatedCode, keepsBackupKeys, type BackupUnlock, type BackupWraps, type SealedCopy } from "./backupKey";
 import { markBackupSealedElsewhere, SEALED_ELSEWHERE_MESSAGE } from "./syncRefused";
 import { BACKUP_NOT_READ, clearBackupDamaged, isBackupDamaged, markBackupDamaged } from "./damagedBackup";
 import { keysHere, sealAheadForServer, sealedAheadFor } from "./sealedAhead";
@@ -149,14 +149,18 @@ async function uploadBody(email: string, data: LocalFinancials): Promise<{ body:
   return k ? { body: await sealCopy(data, k.bk, k.wraps), sendCode: k.hasCode } : { body: data, sendCode: true };
 }
 
-/** A downloaded copy opened, when it's sealed. A key found here is kept for this account. */
+/**
+ * A downloaded copy opened, when it's sealed. A key found here is kept for this account. Null when nothing here opens it;
+ * "damaged" when that's the copy's fault.
+ */
 async function openDownloaded(
   email: string, raw: unknown, unlock?: BackupUnlock,
-): Promise<{ data: LocalFinancials; opened?: { bk: Uint8Array; wraps: BackupWraps } } | null> {
+): Promise<{ data: LocalFinancials; opened?: { bk: Uint8Array; wraps: BackupWraps } } | "damaged" | null> {
+  if (isBrokenSealedCopy(raw)) return "damaged";
   if (!isSealedCopy(raw)) return { data: raw as LocalFinancials };
   const here = keysHere(email);
   const opened = await openSealedCopy(raw, email, here, unlock);
-  if (!opened) return null;
+  if (!opened) return (await sealedCopyDamaged(raw, email, here, unlock)) ? "damaged" : null;
   if (here) {
     try { await adoptBackupKey(here.userId, here.dek, opened.bk, opened.wraps); } catch { /* opened; kept next time */ }
   }
@@ -510,11 +514,12 @@ export async function probeServerCopy(email: string): Promise<ServerCopyProbe> {
  * gets the copy's backup key wrapped for the new credentials. It hands the copy back, `rewrap` makes the wraps, and
  * they go with the credentials in one request (again, if the copy changed in between). An answer that's lost is asked
  * for once more: the old code still proves it. `cannotOpen`: nothing here opens the copy, so nothing was changed.
+ * `unreadable`: the copy itself is damaged, so nothing was changed either.
  * `uncertain`: the wraps were sent and no answer came.
  */
 export async function relinkSync(
   email: string, token: string, recoveryToken: string, oldRecoveryToken?: string,
-  rewrap?: (copy: SealedCopy) => Promise<Rewrapped | null>,
+  rewrap?: (copy: SealedCopy) => Promise<Rewrapped | "damaged" | null>,
 ): Promise<SyncResult & { cannotOpen?: true; uncertain?: true; rewrapped?: Rewrapped }> {
   let made: { keys: Rewrapped; copySyncedAt: string } | undefined;
   let lost = false;
@@ -524,6 +529,7 @@ export async function relinkSync(
     if (r.unreachable && made && !lost) { lost = true; made = undefined; continue; }
     if (!r.copy || !rewrap || attempt >= 5) return { ok: r.ok, error: r.error, ...(r.noCopy ? { noCopy: true } : {}), ...(r.unreachable ? { unreachable: true } : {}), ...(lost ? { uncertain: true as const } : {}) };
     const keys = await rewrap(r.copy.data);
+    if (keys === "damaged") return { ok: false, unreadable: true, error: BACKUP_NOT_READ };
     if (!keys) return { ok: false, cannotOpen: true, error: CANNOT_OPEN_COPY };
     made = { keys, copySyncedAt: r.copy.syncedAt };
   }
@@ -634,7 +640,7 @@ export async function pullFromServer(
       return { ok: false, cannotOpen: true, credentialsRefused: true, error: SEALED_ELSEWHERE_MESSAGE };
     }
     // Refused here, so no caller restores it as an empty account, merges it or uploads over it.
-    if (!canReadCopy(copy.data)) {
+    if (copy === "damaged" || !canReadCopy(copy.data)) {
       if (reader) markBackupDamaged(reader);
       return { ok: false, unreadable: true, error: BACKUP_NOT_READ };
     }
