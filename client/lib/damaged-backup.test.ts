@@ -71,6 +71,13 @@ describe("turning backup on", () => {
   });
 });
 
+it("an empty account's upload reads the copy first, finds it damaged, and doesn't replace it", async () => {
+  copy = DAMAGED;
+  expect(await pushToServer(EMAIL, DEFAULT_DATA)).toMatchObject({ ok: false, unreadable: true });
+  expect(calls).toEqual(["/pull"]);
+  expect(copy).toBe(DAMAGED);
+});
+
 describe("once a read has found the copy damaged", () => {
   beforeEach(async () => { copy = DAMAGED; await fetchAndMerge(EMAIL, () => LOCAL); calls = []; });
 

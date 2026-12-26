@@ -1017,6 +1017,7 @@ async function deleteAccountLocallyThenServer(userId: string): Promise<{ serverC
   localStorage.removeItem(`essa_auto_pull_done_${userId}`);
   localStorage.removeItem(`essa_sync_refused_${userId}`);
   localStorage.removeItem(`essa_backup_sealed_${userId}`);
+  localStorage.removeItem(`essa_backup_damaged_${userId}`);
   localStorage.removeItem(`essa_device_unlock_declined_${userId}`);
   // Encrypted server backup: and the backup keys this device kept (lib/backupKey.ts).
   forgetBackupKeys(userId);
