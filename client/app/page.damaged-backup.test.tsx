@@ -84,6 +84,7 @@ it("Keep backing up over a damaged copy uploads nothing and says so", { timeout:
   seed = { ...DEFAULT_DATA, income: 3000 } as LocalFinancials;
   await open();
   fireEvent.click(await screen.findByRole("button", { name: /keep backing up/i }));
-  expect(await screen.findByText(NOTICE)).toBeTruthy();
+  // A dialog that's open or just closing keeps its own copy of what's announced, for a screen reader (A11Y-03).
+  expect(await screen.findByText(NOTICE, { selector: "span" })).toBeTruthy();
   expect(pushes()).toBe(0);
 });
