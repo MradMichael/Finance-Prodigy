@@ -5,6 +5,7 @@ import { useTheme } from "../contexts/ThemeContext";
 import { fmtDate } from "../lib/localData";
 import type { computeDashboard } from "../lib/computeDashboard";
 import { LOGGED_TEXT, type LoggedEntry } from "../lib/alreadyLogged";
+import { paidWithEnding, type PaidWith } from "../lib/paidWith";
 import { fmtCur } from "./screens/shared";
 
 export type Renewal = ReturnType<typeof computeDashboard>["upcomingRenewals"][number];
@@ -33,8 +34,8 @@ export default function DueReminder({
 }: {
   renewals: Renewal[];
   blocked: boolean;
-  /** Confirms the item's oldest outstanding cycle; true when the payment was stored. */
-  onConfirm: (recurringId: string) => Promise<boolean>;
+  /** Confirms the item's oldest outstanding cycle; how it was paid (or true) when the payment was stored. */
+  onConfirm: (recurringId: string) => Promise<boolean | PaidWith>;
   onReview: () => void;
   /** The row already logged for each renewal's cycle, by item id. */
   found?: Record<string, LoggedEntry>;
@@ -72,7 +73,8 @@ export default function DueReminder({
     setBusy(true);
     setLinked(null);
     try {
-      if (await onConfirm(r.id)) setLogged(`Logged ${r.name}, ${amount(r)}.`);
+      const stored = await onConfirm(r.id);
+      if (stored) setLogged(`Logged ${r.name}, ${amount(r)}${stored === true ? "" : paidWithEnding(stored)}.`);
     } finally {
       setBusy(false);
     }

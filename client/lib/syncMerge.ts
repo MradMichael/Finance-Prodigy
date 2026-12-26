@@ -31,7 +31,7 @@ import {
   mergeTransactions, undoCloseEffects, periodCloseKey, DELETED_COLLECTIONS,
   deletedKeySet, itemKeysByCollection, restoreGeneration, SETTING_KEYS, type SettingKey,
   type LocalFinancials, type PeriodClose, type TrackedBalance, type DeletedKeys, type Tombstone, type RevivedKeys, type MergeTransactionsResult,
-  type StoredCard, type StoredTransaction, type Currency,
+  type StoredCard, type StoredRecurring, type StoredTransaction, type Currency,
 } from "./localData";
 
 import { stableStringify, tieBreak } from "./canonical";
@@ -566,6 +566,14 @@ function remapCardRefs(d: LocalFinancials, remap: Map<string, StoredCard>): Loca
 }
 
 /**
+ * A bill paid with a dropped card, pointed at the kept one. Run on the merged list, after the rule has judged which side
+ * changed what, so the remap is never taken for an edit; no edit time is stamped.
+ */
+function remapBillCards(bills: StoredRecurring[], remap: Map<string, StoredCard>): StoredRecurring[] {
+  return bills.map((r) => { const k = r.cardId ? remap.get(r.cardId) : undefined; return k ? { ...r, cardId: k.id, cardLabel: k.label } : r; });
+}
+
+/**
  * Session 6 (owner): tracked balances on a card that absorbed a duplicate
  * collapse with it. After the card remap, the live balances on such a card
  * (from both sides) become one: the lower id, and the content the existing
@@ -970,6 +978,7 @@ export function mergeFinancials(localIn: LocalFinancials, serverIn: LocalFinanci
     ...(deletedKeys ? { deletedKeys } : {}),
     ...(revivedKeys ? { revivedKeys } : {}),
     ...(ruled ? ruled.data : {}),
+    ...(cards && ruled?.data.recurring ? { recurring: remapBillCards(ruled.data.recurring, cards.remap) } : {}),
     ...(cards ? { cards: cards.cards } : {}),
     ...mergeBillHintsSetAside(localIn, serverIn, seen),
     ...mergePlannedCategories(localIn, serverIn, seen),

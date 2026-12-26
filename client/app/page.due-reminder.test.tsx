@@ -51,7 +51,7 @@ it("the banner's Yes stores exactly what Renewing soon's Confirm stores", async 
   fireEvent.click(screen.getByRole("button", { name: "Yes, it's paid" }));
   await waitFor(() => expect(rentTx()).toBeTruthy());
   const fromBanner = comparable(rentTx());
-  await waitFor(() => expect(screen.getByText("Logged Rent, $500.00.")).toBeTruthy());
+  await waitFor(() => expect(screen.getByText("Logged Rent, $500.00, paid in cash.")).toBeTruthy());
   cleanup(); saved.length = 0;
 
   render(<Home />);

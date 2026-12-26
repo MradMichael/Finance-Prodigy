@@ -8,6 +8,7 @@ import { SERIF, money, fmtCur } from "./shared";
 import { calendarDayOf } from "../../lib/calendarDay";
 import { billWentUp } from "../../lib/billWentUp";
 import { billHints, addBillAsRecurring, setBillAside, undoBillAside, BILL_TEXT, type BillHint } from "../../lib/billHints";
+import { savedPaidWith, paidWithName } from "../../lib/paidWith";
 import type { computeDashboard } from "../../lib/computeDashboard";
 import { LOGGED_TEXT, type LoggedEntry } from "../../lib/alreadyLogged";
 import { useLoggedLink, LinkedNotice, FoundLine, foundLineId, choiceStyles, type LinkLogged } from "../LoggedLink";
@@ -165,6 +166,7 @@ export default function RecurringScreen({ financials, onEdit, renewals, onConfir
                     const overdue = (target?.overdueCount ?? 0) > 0;
                     const paidThisCycle = target ? isCycleConfirmed(r, target.dueDate, financials.transactions) : false;
                     const remaining = remainingInstallments(r, financials.transactions, financials, today);
+                    const paidWith = savedPaidWith(r, financials.cards ?? []);
                     const rise = billWentUp(r, financials.transactions);
                     const due = renewals?.find((x) => x.id === r.id);
                     // TODO 124: an entry logged by hand for the due cycle: "Already logged" leads, Confirm is outlined (the reminder's rule).
@@ -196,6 +198,7 @@ export default function RecurringScreen({ financials, onEdit, renewals, onConfir
                           </p>
                           <p className="text-[10px]" style={{ color: T.mute }}>
                             {fmtCur(r.amount, r.currency)} · {FREQ_LABELS[r.frequency]}
+                            {paidWith && ` · ${paidWithName(paidWith)}`}
                             {r.category && ` · ${categoryIcon(r.category, financials.customCategories)} ${categoryLabel(r.category, financials.customCategories)}`}
                             {remaining && ` · ${remaining.count} left, ends ${fmtDate(remaining.endsOn.toISOString().slice(0, 10))}`}
                           </p>
