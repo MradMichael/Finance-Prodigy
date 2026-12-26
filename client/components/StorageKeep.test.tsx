@@ -74,3 +74,17 @@ it("a browser without the API, or one that fails to answer, reads as unsupported
   fireEvent.click(await screen.findByRole("button", { name: STORAGE_ASK }));
   expect(await screen.findByText(STORAGE_UNSUPPORTED)).toBeTruthy();
 });
+
+// docs/plans/safari-seven-days.md: Safari deletes a site's data after 7 days away whatever it answers here, so it's said.
+it("in Safari, the 7-day rule is said beside the browser's answer; elsewhere it isn't", async () => {
+  browserStorage({ persisted: vi.fn(async () => true), persist: vi.fn() });
+  const ua = vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15");
+  const { unmount } = show();
+  expect(await screen.findByText(STORAGE_KEPT)).toBeTruthy();
+  expect(screen.getByText("Safari can also delete it if you don't use ESSA for 7 days. ESSA opened from your Home Screen doesn't have that limit, but it starts empty there, so turn on backup before you sign in to it.")).toBeTruthy();
+  unmount();
+  ua.mockRestore();
+  show();
+  expect(await screen.findByText(STORAGE_KEPT)).toBeTruthy();
+  expect(screen.queryByText(/7 days/)).toBeNull();
+});
