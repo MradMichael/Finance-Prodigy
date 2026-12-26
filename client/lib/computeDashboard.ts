@@ -220,7 +220,7 @@ export function dateFmt(d: Date) {
  * produce.) The CURRENT month is unaffected -- it already evaluates as of
  * `now`, exactly like `month.totalSpend` at the top of this function.
  */
-function historizedRecurAsOf(r: StoredRecurring, cycleStart: Date, cycleEnd: Date): Date {
+export function historizedRecurAsOf(r: StoredRecurring, cycleStart: Date, cycleEnd: Date): Date {
   if (isRecurringActive(r, cycleStart)) return cycleStart;
   // Last day of THIS CYCLE, not of cycleStart's calendar month. Under a
   // 27th payday the cycle beginning 27 Aug ends 26 Sep, and "31 Aug" is
