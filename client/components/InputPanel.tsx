@@ -60,6 +60,9 @@ interface Props {
   cashEntrySignal?: number;
   /** Called once the form has opened for that ask, so the page can clear it. */
   onCashEntryOpened?: () => void;
+  /** Opens on Manage with Goals open (Goals' "Add one in My Finances"). Read as the panel appears; the page then clears it. */
+  openGoals?: boolean;
+  onGoalsOpened?: () => void;
   /** Whether this data is backed up (useBackupState). Without it, the foot says only where it's saved. */
   backup?: BackupState;
 }
@@ -67,7 +70,7 @@ interface Props {
 /** This month on a phone shows this many entries until "Show all" (owner, session 34; label approved in session 35). */
 const PHONE_MONTH_ROWS = 20;
 
-export default function InputPanel({ financials, dashData, onChange, session, onConfirmRecurring, loggingRecurringIds, justConfirmedIds, onEdit, onPay, onLinkLogged, onUnlinkLogged, cashEntrySignal = 0, onCashEntryOpened, backup = "checking" }: Props) {
+export default function InputPanel({ financials, dashData, onChange, session, onConfirmRecurring, loggingRecurringIds, justConfirmedIds, onEdit, onPay, onLinkLogged, onUnlinkLogged, cashEntrySignal = 0, onCashEntryOpened, openGoals = false, onGoalsOpened, backup = "checking" }: Props) {
   const T = useTheme();
   const startDay = paydayOf(financials);
   const BUCKETS: { value: Bucket; label: string; icon: string; color: string }[] = [
@@ -192,7 +195,13 @@ export default function InputPanel({ financials, dashData, onChange, session, on
   }
 
   // ── tab state ─────────────────────────────────────────────────── //
-  const [activeTab, setActiveTab] = useState<"daily" | "setup">("daily");
+  const [goalsAsked] = useState(openGoals);
+  const [activeTab, setActiveTab] = useState<"daily" | "setup">(goalsAsked ? "setup" : "daily");
+  useEffect(() => {
+    if (goalsAsked) onGoalsOpened?.();
+    // Once, for the ask it opened with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Session 52, item 18 (merged in session 53; the button is named "Log again: {description}"): "Log again" on a past row fills the entry form from it, dated today, and saves
   // nothing; "+ Add entry" does that, with the form's own checks. logAgainEntry says which rows offer it and what
@@ -285,7 +294,7 @@ export default function InputPanel({ financials, dashData, onChange, session, on
 
   return (
     <>
-    <aside
+    <main
       className="flex flex-col h-full overflow-y-auto"
       style={{ background: T.panel }}
     >
@@ -343,7 +352,7 @@ export default function InputPanel({ financials, dashData, onChange, session, on
         {activeTab === "setup" && <>
 
         {/* Goals */}
-        <Section title="Goals" icon="🎯" badge={financials.goals.length} defaultOpen={false}>
+        <Section title="Goals" icon="🎯" badge={financials.goals.length} defaultOpen={goalsAsked}>
           <GoalsSection financials={financials} update={update} lbpRate={lbpRate} cards={cards} saveCard={saveCard} showToast={showToast} onEdit={onEdit} form={goalsForm} setLbpConfirm={setLbpConfirm} />
         </Section>
 
@@ -390,7 +399,7 @@ export default function InputPanel({ financials, dashData, onChange, session, on
           {backupLine(backup)}
         </p>
       </div>
-    </aside>
+    </main>
     {showImport && (
       <ImportStatement financials={financials} onImport={update} onDone={showToast} onClose={() => setShowImport(false)} />
     )}

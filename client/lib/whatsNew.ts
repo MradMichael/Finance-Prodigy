@@ -8,6 +8,12 @@ export type Release = { id: string; lines: readonly string[] };
 /** Releases, newest first. The id is the date the notes were written (YYYY-MM-DD); later ids sort later. */
 export const RELEASES: readonly Release[] = [
   {
+    id: "2027-03-08",
+    lines: [
+      "On a computer, the menu now shows every screen without scrolling, even in a short window.",
+    ],
+  },
+  {
     id: "2027-03-07",
     lines: [
       "If ESSA can't read your data, Profile now opens straight on the way to restore your backup.",

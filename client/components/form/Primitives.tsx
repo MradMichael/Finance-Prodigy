@@ -498,6 +498,7 @@ export function DateFieldDMY({
         onFocus={() => { setFocused(true); setSeg("d"); }}
         onBlur={() => { segLeave("d"); setTimeout(() => { if (![dayRef, monthRef, yearRef].some((r) => r.current === document.activeElement)) setFocused(false); }, 0); }}
         placeholder="DD"
+        aria-label={id ? undefined : "Day (DD)"} // with an id, its own label names it
         style={{ ...segStyle, ...segFocus("d"), width: "2em" }}
       />
       <span style={{ color: T.mute }}>/</span>
@@ -511,6 +512,7 @@ export function DateFieldDMY({
         onFocus={() => { setFocused(true); setSeg("m"); }}
         onBlur={() => { segLeave("m"); setTimeout(() => { if (![dayRef, monthRef, yearRef].some((r) => r.current === document.activeElement)) setFocused(false); }, 0); }}
         placeholder="MM"
+        aria-label="Month (MM)"
         style={{ ...segStyle, ...segFocus("m"), width: "2em" }}
       />
       <span style={{ color: T.mute }}>/</span>
@@ -524,6 +526,7 @@ export function DateFieldDMY({
         onFocus={() => { setFocused(true); setSeg("y"); }}
         onBlur={() => { segLeave("y"); setTimeout(() => { if (![dayRef, monthRef, yearRef].some((r) => r.current === document.activeElement)) setFocused(false); }, 0); }}
         placeholder="YYYY"
+        aria-label="Year (YYYY)"
         style={{ ...segStyle, ...segFocus("y"), width: "3em" }}
       />
       <button

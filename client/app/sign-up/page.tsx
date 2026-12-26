@@ -40,6 +40,9 @@ export default function SignUpPage() {
     return () => clearTimeout(t);
   }, [email]);
 
+  // Typing clears the last message: the browser stops a form with a bad email itself, before handleSubmit can.
+  const typing = (set: (v: string) => void) => (v: string) => { setError(""); set(v); };
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
@@ -95,8 +98,8 @@ export default function SignUpPage() {
         <p className="text-xs mb-7" style={{ color: T.mute }}>Start tracking your financial journey</p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <Field label="Full name" value={name} onChange={setName} placeholder="Your name" autoComplete="name" />
-          <Field label="Email" type="email" value={email} onChange={setEmail} placeholder="you@email.com" autoComplete="email" />
+          <Field label="Full name" value={name} onChange={typing(setName)} placeholder="Your name" autoComplete="name" />
+          <Field label="Email" type="email" value={email} onChange={typing(setEmail)} placeholder="you@email.com" autoComplete="email" />
           {emailSyncedElsewhere && (
             <div
               className="rounded-xl px-4 py-3 text-xs leading-relaxed"
@@ -107,8 +110,8 @@ export default function SignUpPage() {
               here won&apos;t be able to sync until that&apos;s resolved.
             </div>
           )}
-          <Field label="Password" type="password" value={password} onChange={setPassword} placeholder="Min. 10 characters" autoComplete="new-password" />
-          <Field label="Confirm password" type="password" value={confirm} onChange={setConfirm} placeholder="••••••••" autoComplete="new-password" />
+          <Field label="Password" type="password" value={password} onChange={typing(setPassword)} placeholder="Min. 10 characters" autoComplete="new-password" />
+          <Field label="Confirm password" type="password" value={confirm} onChange={typing(setConfirm)} placeholder="••••••••" autoComplete="new-password" />
 
           {error && (
             <div
