@@ -3,8 +3,11 @@
  * EXPORT_REMINDER_DAYS without a download of it, the Overview reminds. Two times, kept in this browser per
  * account (never in the account's data, never synced; removed with the account): the last download, and a clock
  * that starts the first time the Overview sees backup off, so a new account isn't reminded on its first day.
- * "Not now" restarts the clock. Reminded from the later of the two.
+ * "Not now" restarts the clock. Reminded from the later of the two. In a browser that deletes a site's data after a week
+ * away (lib/weekRule.ts) it's sooner: weekRuleDue.
  */
+import { WEEK_RULE_DAYS } from "./weekRule";
+
 export const EXPORT_REMINDER_DAYS = 14;
 const DAY_MS = 86_400_000;
 
@@ -35,6 +38,15 @@ export function exportReminderState(userId: string, backupOff: boolean, now: Dat
   let clockAt = read(exportClockKey(userId));
   if (!clockAt) { clockAt = now.toISOString(); write(exportClockKey(userId), clockAt); }
   return exportReminderDue({ backupOff, lastExportAt: read(lastExportKey(userId)), clockAt, now });
+}
+
+/**
+ * Whether to warn in a browser the 7-day rule covers, with backup off: at once when there was never a download or a "Not
+ * now", since the next week away could be the one that deletes it, then 7 days after the later of the two.
+ */
+export function weekRuleDue(userId: string, now: Date = new Date()): boolean {
+  const since = [read(lastExportKey(userId)), read(exportClockKey(userId))].filter((t): t is string => t !== null).map((t) => Date.parse(t));
+  return since.length === 0 || now.getTime() - Math.max(...since) >= WEEK_RULE_DAYS * DAY_MS;
 }
 
 export function recordExport(userId: string, now: Date = new Date()): void {
