@@ -7,17 +7,13 @@
 // ALL WORDING HERE IS DRAFTED, AWAITING THE OWNER'S APPROVAL (listed in the phase 7b PR).
 import { useState } from "react";
 import type { LocalFinancials } from "../lib/localData";
-import { ledgerCodes, liveRateFor } from "../lib/localData";
+import { ledgerCodes, liveRateFor, paydayOf } from "../lib/localData";
+import { cycleLabel } from "../lib/period";
 import { computeHoldingsByCurrency } from "../lib/computeDashboard";
-import { monthlyRates, worthAt, stressStep, rateChangePct } from "../lib/rateTrend";
+import { ratesByCycle, worthAt, stressStep, rateChangePct } from "../lib/rateTrend";
 import { useTheme } from "../contexts/ThemeContext";
 import { SERIF, money, fmtCur } from "./screens/shared";
 import { showRate } from "./OtherCurrenciesPanel";
-
-const monthName = (ym: string) => {
-  const [y, m] = ym.split("-").map(Number);
-  return new Date(y, m - 1, 1).toLocaleString("en-US", { month: "short", year: "numeric" });
-};
 
 export default function CurrencyTrendsPanel({ financials, lbpRate }: { financials: LocalFinancials; lbpRate: number }) {
   const T = useTheme();
@@ -28,9 +24,10 @@ export default function CurrencyTrendsPanel({ financials, lbpRate }: { financial
   if (codes.length === 0) return null;
 
   const code = picked && codes.includes(picked) ? picked : codes[0];
+  const payday = paydayOf(financials);
   const live = liveRateFor(financials, code);
   const entry = (financials.currencies ?? []).find((c) => c.code === code);
-  const history = monthlyRates(financials.rates?.[code], entry?.addedAt ?? new Date().toISOString().slice(0, 10));
+  const history = ratesByCycle(financials.rates?.[code], entry?.addedAt ?? new Date().toISOString().slice(0, 10), payday);
   const held = computeHoldingsByCurrency(financials, lbpRate).others.find((o) => o.code === code)?.native ?? 0;
   const stressRate = stress?.code === code ? stress.rate : live ?? 0;
   const atToday = live ? worthAt(held, live) : 0;
@@ -103,7 +100,7 @@ export default function CurrencyTrendsPanel({ financials, lbpRate }: { financial
               const pct = prior ? rateChangePct(prior.value, m.value) : null;
               return (
                 <div key={m.ym} data-testid="rate-month" className="flex items-center justify-between text-xs">
-                  <span style={{ color: T.mute }}>{monthName(m.ym)}</span>
+                  <span style={{ color: T.mute }}>{cycleLabel(m.ym, payday)}</span>
                   <span className="tabular-nums">
                     <span style={{ color: T.text }}>{showRate(m.value)} {code} per $1</span>
                     {pct != null && Math.abs(pct) >= 0.05 && (

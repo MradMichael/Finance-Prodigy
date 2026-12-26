@@ -11,7 +11,7 @@ import { projectCompletion } from "../../lib/projections";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, NUMS, money, type Screen } from "./shared";
 import Donut from "../charts/Donut";
-import { paydayToday, cycleKeyForISO, cycleLabel, cycleLabelLong, cycleTickLabel, ymKeyToCycleKey, periodNoun, asCycleKey, asCalendarKey, type CalendarKey } from "../../lib/period";
+import { paydayToday, cycleKeyForISO, cycleLabel, cycleLabelLong, cycleTicks, ymKeyToCycleKey, periodNoun, asCycleKey, asCalendarKey, type CalendarKey } from "../../lib/period";
 
 /** A CALENDAR month -- see FinancialDashboard's copy of this. */
 const ymStrLabel = (ym: CalendarKey) => {
@@ -67,7 +67,7 @@ export default function JourneyScreen({
   const rateChartData = activeMonths.map((m) => ({ ymKey: m.ymKey, rate: rateOf(m) }));
   // ymKey is a CYCLE key in numeric form -- see FinancialDashboard's copy of
   // this pair. Tick gets the cycle's start date, tooltip the full range.
-  const ymKeyTick = (k: number) => cycleTickLabel(ymKeyToCycleKey(k), startDay);
+  const ymKeyTick = cycleTicks(rateChartData.map((m) => m.ymKey), startDay);
   const ymKeyFull = (k: number) => cycleLabelLong(ymKeyToCycleKey(k), startDay);
 
   // ── Category shift: earliest vs. latest calendar month with logged transactions ──
@@ -210,7 +210,7 @@ export default function JourneyScreen({
                 <ResponsiveContainer>
                   <LineChart data={rateChartData} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
                     <CartesianGrid stroke={T.line} strokeDasharray="2 6" vertical={false} />
-                    <XAxis dataKey="ymKey" tickFormatter={ymKeyTick} tick={{ fill: T.mute, fontSize: 11 }} axisLine={false} tickLine={false} />
+                    <XAxis dataKey="ymKey" interval={0} tickFormatter={ymKeyTick} tick={{ fill: T.mute, fontSize: 10 }} axisLine={false} tickLine={false} />
                     <YAxis tick={{ fill: T.mute, fontSize: 11 }} axisLine={false} tickLine={false} width={40} tickFormatter={(v) => `${v}%`} />
                     <Tooltip
                       contentStyle={{ background: T.panelSoft, border: `1px solid ${T.line}`, borderRadius: 12, color: T.text }}

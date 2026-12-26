@@ -451,6 +451,20 @@ export function cycleTickLabel(key: CycleKey, payday: Payday): string {
 }
 
 /**
+ * The tick labels for one chart's cycles. After a payday change its cycles can be calendar months and others; then each is
+ * named by its first day, so one axis never mixes "Oct ’26" with "1 Nov".
+ */
+export function cycleTicks(ymKeys: readonly number[], payday: Payday): (ymKey: number) => string {
+  const months = ymKeys.every((k) => isCalendarMonth(ymKeyToCycleKey(k), payday));
+  return (ymKey) => {
+    const key = ymKeyToCycleKey(ymKey);
+    if (months) return cycleTickLabel(key, payday);
+    const { start } = cycleBounds(key, payday);
+    return `${start.getDate()} ${MON[start.getMonth() + 1]}`;
+  };
+}
+
+/**
  * What to call a period in user-facing copy.
  *
  * "cycle" is accurate but is jargon to someone who has never set a payday --

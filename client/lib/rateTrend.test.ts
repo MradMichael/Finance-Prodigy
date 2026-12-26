@@ -1,29 +1,29 @@
-// Currencies phase 7b: rate history by month and the stress-test arithmetic for a third currency. Red first against stubs.
+// Currencies phase 7b: rate history by cycle and the stress-test arithmetic for a third currency. Red first against stubs.
 import { describe, it, expect } from "vitest";
-import { monthlyRates, worthAt, stressStep, rateChangePct } from "./rateTrend";
+import { ratesByCycle, worthAt, stressStep, rateChangePct } from "./rateTrend";
 import { CURRENCY_FROM_START, type RateBook } from "./currencyBook";
 
 const book = (log: RateBook["log"]): RateBook => ({ live: log[log.length - 1].value, log });
 
-describe("monthlyRates", () => {
-  it("one line per month, the last rate in effect that month, newest first", () => {
+describe("ratesByCycle", () => {
+  it("one line per cycle, the last rate set in it, newest first", () => {
     const b = book([
       { from: CURRENCY_FROM_START, value: 0.92, at: "2026-10-05T08:00:00.000Z" },
       { from: "2026-11-10", value: 0.95 },
       { from: "2026-11-25", value: 0.97 },
       { from: "2026-12-03", value: 0.94 },
     ]);
-    expect(monthlyRates(b, "2026-10-05")).toEqual([
+    expect(ratesByCycle(b, "2026-10-05", 1)).toEqual([
       { ym: "2026-12", value: 0.94 },
       { ym: "2026-11", value: 0.97 },
       { ym: "2026-10", value: 0.92 },
     ]);
   });
-  it("the first rate, which covers the days before it, is shown in the month the currency was added, not 1970", () => {
-    expect(monthlyRates(book([{ from: CURRENCY_FROM_START, value: 3.6725 }]), "2026-12-21")).toEqual([{ ym: "2026-12", value: 3.6725 }]);
+  it("the first rate, which covers the days before it, is shown in the cycle the currency was added, not 1970", () => {
+    expect(ratesByCycle(book([{ from: CURRENCY_FROM_START, value: 3.6725 }]), "2026-12-21", 1)).toEqual([{ ym: "2026-12", value: 3.6725 }]);
   });
   it("no book: no lines", () => {
-    expect(monthlyRates(undefined, "2026-12-21")).toEqual([]);
+    expect(ratesByCycle(undefined, "2026-12-21", 1)).toEqual([]);
   });
 });
 
