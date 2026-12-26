@@ -19,7 +19,7 @@ import { useRouter } from "next/navigation";
 // R17 (session 55): the charts and their library load after the first paint (charts.lazy.tsx).
 import { CashFlowChart, NetWorthChart } from "./charts.lazy";
 import { money } from "./overview/format";
-import { savingsTargetNote } from "../lib/savingsTargetNote";
+import { savingsTargetNote, spendingBudgetNote } from "../lib/savingsTargetNote";
 import { trackedShown } from "../lib/netWorthBreakdown";
 import NetWorthHead from "./overview/NetWorthHead";
 import { useTheme } from "../contexts/ThemeContext";
@@ -229,7 +229,11 @@ export default function FinancialDashboard({
   const startDay = paydayOf(financials ?? { });
   const currentYm = currentCycleKey(new Date(), startDay);
   const noun = periodNoun(paydayToday(startDay));
-  const savingsNote = savingsTargetNote(data.budgetTargets.savings, data.budgetRollover.savings, noun);
+  const carriedNotes = {
+    NEEDS: spendingBudgetNote(data.budgetTargets.needs, data.budgetRollover.needs, noun),
+    WANTS: spendingBudgetNote(data.budgetTargets.wants, data.budgetRollover.wants, noun),
+    SAVINGS: savingsTargetNote(data.budgetTargets.savings, data.budgetRollover.savings, noun),
+  };
   const glance = monthSummary(month); // the PDF report reads the same figures
   const spentPastIncome = glance.spentPastIncome;
   const monthLeft = glance.left;
@@ -674,7 +678,7 @@ export default function FinancialDashboard({
                     }}
                   >
                     {p.message}
-                    {p.bucket === "SAVINGS" && savingsNote && <span data-testid="savings-target-note" className="block mt-1" style={{ color: T.mute }}>{savingsNote}</span>}
+                    {carriedNotes[p.bucket] && <span data-testid={`${p.bucket.toLowerCase()}-target-note`} className="block mt-1" style={{ color: T.mute }}>{carriedNotes[p.bucket]}</span>}
                   </div>
                 ))}
               </div>
