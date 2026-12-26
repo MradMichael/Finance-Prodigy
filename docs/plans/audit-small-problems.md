@@ -13,3 +13,13 @@ saved is rewritten. The wording is a draft for the owner's word.
 - A balance correction's row read "$0.00", since it moves no money. It shows how far it moved the balance: "+$1,200.00".
 
 Tests: `components/balances-in-full.test.tsx`.
+
+## 2. Cash counted once, and cash below zero said
+
+- A dollar Cash balance offered "Lira you have now" beside a separate lira cash balance. Lira entries already belong to that
+  balance (`cash-double-count.md`), so typing the lira again counted it twice. The box is offered only when no lira cash
+  balance exists, in Balance Check and when closing a cycle.
+- Cash below zero raised nothing in Needs attention, though Net worth asks for a recount (`cash-recount.md`). It now has one
+  line, which opens Balance Check. It takes the place of that balance's "doesn't match what you logged".
+
+Tests: `components/cash-checks.test.tsx`.
