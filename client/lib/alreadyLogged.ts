@@ -44,7 +44,8 @@ export interface LoggedEntry {
 
 const dayNumber = (iso: string) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))) / 86_400_000;
 
-function tiedToNothing(t: StoredTransaction): boolean {
+/** Whether an entry is linked to nothing: no bill, debt, goal, foreign cash or other half of a transfer. */
+export function tiedToNothing(t: StoredTransaction): boolean {
   return t.recurringId == null && t.cycleDate === undefined && t.extraForRecurringId == null
     && t.debtId == null && t.goalId == null && t.fx == null && t.linkedPaymentId == null;
 }

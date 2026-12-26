@@ -107,7 +107,7 @@ export default function AffordScreen({ financials, dashData }: { financials: Loc
 
             {kind === "once" && (
               <div>
-                {row("Free this cycle, after the bills still due", money(Math.max(0, r.free)))}
+                {row(inputs.debtsStillDue > 0 ? "Free this cycle, after bills and debt payments still due" : "Free this cycle, after the bills still due", money(Math.max(0, r.free)))}
                 {r.verdict === "fits" && row("Left after it", money(r.leftAfter))}
                 {r.verdict !== "fits" && row("Short this cycle by", money(r.shortBy))}
                 {r.monthsToSave !== null && row("Months of your savings to put it aside", `About ${r.monthsToSave}`)}
