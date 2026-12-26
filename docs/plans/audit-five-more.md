@@ -45,3 +45,13 @@ Tests: `lib/closedCycleNotice.bills.test.ts`, `app/page.closed-cycle-change.test
 - An entry already saved with no card stays as it is, and its other details can still be edited without picking one.
 
 Test: `components/which-card.test.tsx`.
+
+## 5. The backup tests can't fail by chance
+
+- An upload's test looked for the four letters "Maya" in encrypted text, where they can come up by chance: rarely, but then a
+  merge waits on a failure that isn't one. Another looked for four letters of a recovery code in what a device keeps.
+- Both now look for something scrambled text can't spell: a name with a space, an amount with a point, and the whole code. The
+  upload's check also undoes the copy's base64 first, and shows that it finds both in a copy that's only encoded.
+- Tests only: nothing a person sees changes.
+
+Tests: `lib/syncService.sealed.test.ts`, `lib/backupKey.test.ts`.
