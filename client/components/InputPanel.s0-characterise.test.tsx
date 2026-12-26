@@ -42,7 +42,7 @@ describe("Other Assets", () => {
     expect(latest.assets[0]).toMatchObject({ name: "Car", value: 12500, currency: "USD" });
     expect(latest.assets[0].id).toBeTruthy();
     expect((document.getElementById("new-asset-name") as HTMLInputElement).value).toBe("");
-    expect(screen.getByText("$12,500")).toBeTruthy();
+    expect(screen.getByText("$12,500.00")).toBeTruthy();
   });
 
   it("Remove asks first: declined keeps it; confirmed removes it and records the deletion", () => {
