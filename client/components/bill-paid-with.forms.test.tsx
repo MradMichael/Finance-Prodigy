@@ -16,7 +16,7 @@ afterEach(() => { cleanup(); vi.useRealTimers(); });
 const VISA: StoredCard = { id: "c-visa", type: "Visa", last4: "4242", label: "Visa •••• 4242" };
 const GYM: StoredRecurring = {
   id: "r-gym", name: "Gym", emoji: "🏋️", amount: 50, currency: "USD", frequency: "monthly", bucket: "WANTS",
-  startDate: "2026-10-15", endDate: null, totalAmount: null, createdAt: "2026-10-01T00:00:00.000Z",
+  startDate: "2026-09-15", endDate: null, totalAmount: null, createdAt: "2026-10-01T00:00:00.000Z",
 };
 const BY_CARD: StoredRecurring = { ...GYM, paymentMethod: "card", cardId: "c-visa", cardLabel: VISA.label };
 

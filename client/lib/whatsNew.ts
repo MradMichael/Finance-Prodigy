@@ -10,7 +10,7 @@ export const RELEASES: readonly Release[] = [
   {
     id: "2027-02-13",
     lines: [
-      "A bill you confirm now comes off the balance you paid it from, not always Cash. ESSA asks once for each bill and remembers.",
+      "A bill you confirm now comes off what you paid it with. ESSA asks once per bill and remembers.",
     ],
   },
   {
