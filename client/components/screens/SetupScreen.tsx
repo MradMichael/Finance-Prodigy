@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { LocalFinancials } from "../../lib/localData";
-import { buildEfAdjustmentTx, roundMoney, cycleStartDayOf, settingsEdited, earlySalaryFor, notEarlyPatch, fmtDate, paydayOf, changePaydayPatch, pendingPayday, waitingPaydayHere, paydayThisCycle, paydayAtOnce, isoLocalDay, paidToday, paidTodayPatch, paidTodayOneOff, paidDayRange, paidDayMoves, paydayMoves, lastCycleRange, lastCycleLog, lastCyclePatch, earlySalaryRange, earlySalaryPatch, longCycleDays } from "../../lib/localData";
+import { buildEfAdjustmentTx, roundMoney, cycleStartDayOf, settingsEdited, earlySalaryFor, notEarlyPatch, fmtDate, paydayOf, changePaydayPatch, pendingPayday, waitingPaydayHere, paydayThisCycle, paydayAtOnce, isoLocalDay, paidToday, paidTodayPatch, paidTodayOneOff, paidDayRange, paidDayMoves, paydayMoves, lastCycleRange, lastCycleLog, lastCyclePatch, earlySalaryRange, earlySalaryPatch, earlySalaryCycle, earlySalaryCyclePatch, longCycleDays } from "../../lib/localData";
 import type { computeDashboard } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF } from "./shared";
@@ -147,6 +147,10 @@ export default function SetupScreen({
   const lastLog = lastRange && lastDay ? lastCycleLog(financials, lastDay) : null;
   const lastMoves = lastRange && lastLog ? paydayMoves(financials, lastLog, lastRange.key, lastRange.prevKey) : null;
   const [earlyDay, setEarlyDay] = useState<string | null>(null);
+  // An early salary can start its cycle on the day it came, from the line that says it's counted.
+  const earlyCycle = financials.salaryIntoBalanceId ? earlySalaryCycle(financials) : null;
+  const earlyMoves = earlyCycle && !earlyCycle.prevClosed ? paydayMoves(financials, earlyCycle.log, earlyCycle.key, earlyCycle.prevKey).intoThis : 0;
+  const [earlyCycleOpen, setEarlyCycleOpen] = useState(false);
 
   /** The dates a cycle would run under a change not saved yet and, when that's very long, its days: it's judged on one income. */
   const runs = (key: CycleKey, log: Payday) => {
@@ -304,6 +308,54 @@ export default function SetupScreen({
                 </div>
               );
             })()}
+            {/* Wording drafted for the owner's word. */}
+            {earlyCycle && !earlyCycleOpen && (
+              <button
+                type="button"
+                className="mt-1 text-[11px] underline px-1"
+                style={{ color: T.mute }}
+                onClick={() => setEarlyCycleOpen(true)}
+              >
+                Start the new cycle that day
+              </button>
+            )}
+            {earlyCycle && earlyCycleOpen && (
+              <div className="mt-2 rounded-xl px-3 py-3 space-y-2" style={{ background: T.ink, border: `1px solid ${T.brass}` }}>
+                {earlyCycle.prevClosed
+                  ? <p className="text-[11px]" style={{ color: T.mute }}>{cycleLabel(earlyCycle.prevKey, payday)} is closed. Reopen it first to start the new cycle on {fmtDate(earlyCycle.day)}.</p>
+                  : <>
+                      <p className="text-xs" style={{ color: T.text }}>Start the new cycle on {fmtDate(earlyCycle.day)}?</p>
+                      <p className="text-[11px]" style={{ color: T.mute }}>It then runs {runs(earlyCycle.key, earlyCycle.log)}, and the cycle before runs {runs(earlyCycle.prevKey, earlyCycle.log)}. Later paydays stay as they are.</p>
+                      {earlyMoves > 0 && (
+                        <p className="text-[11px]" style={{ color: T.mute }}>{earlyMoves === 1 ? "1 entry already logged moves" : `${earlyMoves} entries already logged move`} into it.</p>
+                      )}
+                    </>}
+                <div className="flex gap-2">
+                  {!earlyCycle.prevClosed && (
+                    <button
+                      type="button"
+                      className="rounded-lg px-3 py-1.5 text-xs font-medium"
+                      style={{ background: T.brass, color: T.ink }}
+                      onClick={() => {
+                        const patch = earlySalaryCyclePatch(financials);
+                        if (patch) update(patch);
+                        setEarlyCycleOpen(false);
+                      }}
+                    >
+                      Start it
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="rounded-lg px-3 py-1.5 text-xs"
+                    style={{ background: "transparent", border: `1px solid ${T.line}`, color: T.mute }}
+                    onClick={() => setEarlyCycleOpen(false)}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
             {incomeHistoryDisplay.length > 1 && (
               <div className="mt-3 rounded-xl px-3 py-2.5 space-y-1.5" style={{ background: T.ink, border: `1px solid ${T.line}` }}>
                 <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.mute }}>Income history</p>
