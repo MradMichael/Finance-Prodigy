@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import type { BackupChoice } from "../lib/syncService";
+import { backupPrivacy, EARLIER_COPY } from "../lib/backupWords";
 import { useDialogFocus } from "./useDialogFocus";
 
 /**
@@ -34,8 +35,10 @@ import { useDialogFocus } from "./useDialogFocus";
 const FETCH_ON_OPEN =
   "With backup on, each of your devices also fetches the copy when you open or return to ESSA, and combines it with what it already has.";
 
-export default function SyncChoicePrompt({ hasServerCopy, busy, onChoose }: {
+export default function SyncChoicePrompt({ hasServerCopy, encrypts, busy, onChoose }: {
   hasServerCopy: boolean;
+  /** Whether this device encrypts what it uploads; null while that's being looked up. */
+  encrypts: boolean | null;
   busy: boolean;
   onChoose: (choice: BackupChoice) => void;
 }) {
@@ -75,14 +78,13 @@ export default function SyncChoicePrompt({ hasServerCopy, busy, onChoose }: {
           <p className="text-sm leading-relaxed" style={{ color: T.mute }}>
             ESSA&apos;s server has a copy of your data, but this device has no record of you choosing backup, so
             backup is paused until you choose. The server copy lets you
-            sign in and restore on another device; it is protected by your password but is not end-to-end
-            encrypted, so the server can read it. {FETCH_ON_OPEN}
+            sign in and restore on another device. {backupPrivacy(encrypts)} If the copy there now {EARLIER_COPY}{" "}
+            {FETCH_ON_OPEN}
           </p>
         ) : (
           <p className="text-sm leading-relaxed" style={{ color: T.mute }}>
             ESSA can keep a copy of your data on its server so you can sign in and restore it on another device.
-            It is off unless you turn it on. The copy is protected by your password but is not end-to-end
-            encrypted, so the server can read it. {FETCH_ON_OPEN}
+            It is off unless you turn it on. {backupPrivacy(encrypts)} {FETCH_ON_OPEN}
           </p>
         )}
 

@@ -1,8 +1,8 @@
 // A1 (app readiness; wording approved by the owner, 2026-11-05). The sign-in page's small print said
 // "Your data is stored privately in your browser. Connect a database to sync across devices." The second
 // sentence was addressed to a developer, and neither said that backup is opt-in or that the server copy
-// can be read by the server (the Privacy page says both). It now says both, in the owner's words, with a
-// link to the Privacy page.
+// can be read by the server (the Privacy page says both). It says both, with a link to the Privacy page. Who can
+// read the copy is worded for any account (docs/plans/backup-wording.md; a draft for the owner's word).
 //
 // Owner's decisions (2026-11-05, later round): the note matches the sign-up page's caveat, at the same
 // size (text-xs) in the main text colour, not muted; and the link is a block on its own line with a tap
@@ -27,16 +27,16 @@ import { ThemeProvider } from "../../contexts/ThemeContext";
 
 afterEach(cleanup);
 
-const APPROVED =
-  "Your data is encrypted and stored in this browser. It's copied to our server only if you turn on backup, and that copy isn't end-to-end encrypted: the server can read it.";
+const WORDS =
+  "Your data is encrypted and stored in this browser. It's copied to our server only if you turn on backup. That copy is encrypted on your device first, so our server can't read it, except on an older account that hasn't made a new recovery code since ESSA began encrypting backups.";
 
 const text = () => {
   render(<ThemeProvider><SignInPage /></ThemeProvider>);
   return (document.body.textContent ?? "").replace(/\s+/g, " ");
 };
 
-it("says where the data is stored, in the approved words", () => {
-  expect(text()).toContain(APPROVED);
+it("says where the data is stored, and who can read a backup", () => {
+  expect(text()).toContain(WORDS);
 });
 
 it("no longer tells the user to connect a database", () => {
@@ -57,11 +57,11 @@ function paragraphWith(page: React.ReactElement, fragment: string): HTMLParagrap
 }
 
 it("is the same size and colour as the sign-up page's caveat, not muted small print", () => {
-  const signUp = paragraphWith(<SignUpPage />, "the server can read it");
+  const signUp = paragraphWith(<SignUpPage />, "our server can't read it");
   const signUpColour = signUp.style.color;
   const signUpMuted = paragraphWith(<SignUpPage />, "By creating an account").style.color;
   cleanup();
-  const signIn = paragraphWith(<SignInPage />, "the server can read it");
+  const signIn = paragraphWith(<SignInPage />, "our server can't read it");
   expect(signIn.className).toContain("text-xs");
   expect(signIn.className).not.toContain("text-[10px]");
   expect(signIn.style.color).toBe(signUpColour);
@@ -69,7 +69,7 @@ it("is the same size and colour as the sign-up page's caveat, not muted small pr
 });
 
 it("puts 'How your data is stored' on its own line, at least 44 px tall to tap", () => {
-  const caveat = paragraphWith(<SignInPage />, "the server can read it");
+  const caveat = paragraphWith(<SignInPage />, "our server can't read it");
   const link = screen.getByRole("link", { name: "How your data is stored" });
   expect(caveat.contains(link)).toBe(false);
   expect(link.className).toMatch(/(^|\s)(block|flex)(\s|$)/);

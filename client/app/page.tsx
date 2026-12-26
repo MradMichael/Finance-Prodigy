@@ -43,6 +43,7 @@ import { useTheme } from "../contexts/ThemeContext";
 import { Signet } from "../components/EssaBrand";
 import RecurringModelNoticeModal from "../components/RecurringModelNoticeModal";
 import SyncChoicePrompt from "../components/SyncChoicePrompt";
+import { useEncryptsBackup } from "../components/useEncryptsBackup";
 import { BACKUP_DAMAGED_STOP, isBackupDamaged } from "../lib/damagedBackup";
 import { SYNC_REFUSED_MESSAGE, SEALED_ELSEWHERE_MESSAGE, isSyncRefused, markSyncRefused, isBackupSealedElsewhere } from "../lib/syncRefused";
 import EditDebtSheet from "../components/EditDebtSheet";
@@ -559,6 +560,7 @@ export default function Home() {
   // from someone who has a copy. Uploads stay paused until the answer (part
   // 1's gate), so the prompt is not a formality in front of a live upload.
   const undecided = !!financials && !financials.syncChoice;
+  const encryptsBackup = useEncryptsBackup(session?.email, undecided);
   useEffect(() => {
     if (!session || !undecided || serverHasCopy !== null) return;
     let live = true;
@@ -1370,7 +1372,7 @@ export default function Home() {
 
       {/* Audit 2.4.153: the backup choice for an undecided account -- blocking, asked once. */}
       {undecided && session && serverHasCopy !== null && (
-        <SyncChoicePrompt hasServerCopy={serverHasCopy} busy={choosingBackup} onChoose={handleBackupChoice} />
+        <SyncChoicePrompt hasServerCopy={serverHasCopy} encrypts={encryptsBackup} busy={choosingBackup} onChoose={handleBackupChoice} />
       )}
       {/* One-time notice: shown once per account migrated onto the confirm-on-due model (Phase 2.5.3) */}
       {!financials.recurringModelNoticeSeen && financials.recurring.some((r) => r.confirmCutoverDate) && (

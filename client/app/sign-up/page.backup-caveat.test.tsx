@@ -1,8 +1,8 @@
 // Session 41 (owner-approved item C). Sign-up said "Your records are private
 // to you." and Recover said the data is "encrypted only you can unlock". Both
-// are true of this browser's copy only: with backup on, the server copy is not
-// end-to-end encrypted and the server can read it (Trust & Security). Each
-// sentence now says so.
+// are true of this browser's copy only: with backup on, who can read the server
+// copy depends on the account (Trust & Security, lib/backupWords.ts). Each
+// sentence says so.
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, cleanup } from "@testing-library/react";
 import type { ReactElement } from "react";
@@ -31,14 +31,14 @@ describe("the backup-on caveat", () => {
   it("sign-up no longer calls records private without the backup caveat", () => {
     const text = textOf(<SignUpPage />);
     expect(text).not.toContain("Your records are private to you.");
-    expect(text).toMatch(/if you turn on backup, .*the server can read it/i);
+    expect(text).toMatch(/if you turn on backup, a new account.s copy on our server is encrypted on this device first/i);
   });
 
   it("recover says only this browser's copy is encrypted so only you can unlock it", () => {
     const text = textOf(<RecoverPage />);
     expect(text).not.toContain("it being encrypted only you can unlock.");
     expect(text).toMatch(/this browser.s copy/i);
-    expect(text).toMatch(/if backup is on, .*the server can read it/i);
+    expect(text).toMatch(/if backup is on, the copy on our server is encrypted .*, except on an older account/i);
   });
 });
 
@@ -58,7 +58,7 @@ describe("the backup-on caveat is readable", () => {
     ["recover", () => <RecoverPage />, /Enter the recovery code you saved/],
   ])("%s: body-text size, not muted", (_name, page, mutedLine) => {
     render(<ThemeProvider>{page()}</ThemeProvider>);
-    const caveat = paragraphContaining(/the server can read it/);
+    const caveat = paragraphContaining(/our server can.t read it/);
     const muted = paragraphContaining(mutedLine);
     expect(caveat.className).toContain("text-xs");
     expect(caveat.className).not.toContain("text-[10px]");

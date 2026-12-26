@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import type { BackupChoice } from "../lib/syncService";
+import { backupPrivacy, EARLIER_COPY } from "../lib/backupWords";
 
 /**
  * The backup switch on Profile (audit 2.4.153, opt-in sync part 2).
@@ -17,8 +18,10 @@ import type { BackupChoice } from "../lib/syncService";
  * leaves backup on. What each answer DOES is applyBackupChoice's job; this
  * component only asks.
  */
-export default function BackupSwitch({ on, busy, onChoose }: {
+export default function BackupSwitch({ on, encrypts, busy, onChoose }: {
   on: boolean;
+  /** Whether this device encrypts what it uploads; null while that's being looked up. */
+  encrypts: boolean | null;
   busy: boolean;
   onChoose: (choice: BackupChoice) => void;
 }) {
@@ -48,7 +51,7 @@ export default function BackupSwitch({ on, busy, onChoose }: {
       {on ? (
         <p className="text-xs leading-relaxed" style={{ color: T.mute }}>
           On. Your data is copied to our server a few seconds after each change, so you can sign in and restore it on
-          another device. That copy is protected by your password but is not end-to-end encrypted: the server can read it.
+          another device. {backupPrivacy(encrypts)}
         </p>
       ) : (
         <p className="text-xs leading-relaxed" style={{ color: T.mute }}>
@@ -56,7 +59,7 @@ export default function BackupSwitch({ on, busy, onChoose }: {
               switch can't tell apart, so the text holds for both (was "Your data stays in this
               browser only", false while a kept copy is on the server). */}
           Off. Nothing is uploaded from this device. If you kept the existing copy, it stays on our server without
-          updating, and the server can read it. Without a server copy you can&apos;t sign in on another device, and
+          updating. If that copy {EARLIER_COPY} Without a server copy you can&apos;t sign in on another device, and
           your recovery code only works on this device. Download my data (below) is the way to keep your own backup.
         </p>
       )}

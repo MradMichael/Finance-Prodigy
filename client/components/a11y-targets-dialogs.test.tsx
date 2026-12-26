@@ -61,7 +61,7 @@ describe("U8: Escape closes the sheets and the close dialog", () => {
     escape(); cleanup();
     render(<ThemeProvider><RecurringModelNoticeModal outstandingCount={2} onDismiss={onDismiss} /></ThemeProvider>);
     escape(); cleanup();
-    render(<ThemeProvider><SyncChoicePrompt hasServerCopy busy={false} onChoose={onChoose} /></ThemeProvider>);
+    render(<ThemeProvider><SyncChoicePrompt hasServerCopy encrypts busy={false} onChoose={onChoose} /></ThemeProvider>);
     escape();
     expect(onContinue).not.toHaveBeenCalled();
     expect(onDismiss).not.toHaveBeenCalled();
