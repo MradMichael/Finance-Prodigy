@@ -38,12 +38,13 @@ const pass = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync
 const SAID = "That changed the totals of Nov 2026, a cycle you've closed.";
 const said = () => screen.queryByText(SAID);
 const row = (id: string) => account.transactions.find((t) => t.id === id)!;
-/** Opens Home, then Transactions, then Edit entry on the nth entry, newest first. */
+/** Opens Home, then Transactions, then Edit entry on the nth entry of all months, newest first. */
 async function editNth(n: number) {
   render(<Home />);
   await screen.findByRole("button", { name: "Setup" }, { timeout: 10000 });
   await pass(500);
   fireEvent.click(screen.getAllByRole("button", { name: /Transactions/ })[0]); await pass(350);
+  fireEvent.change(screen.getByLabelText("Month"), { target: { value: "all" } }); await pass(100);
   fireEvent.click(screen.getAllByRole("button", { name: "Edit transaction" })[n]); await pass(50);
 }
 async function save(field: "amount" | "desc", value: string) {
