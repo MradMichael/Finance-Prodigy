@@ -14,7 +14,7 @@
 // once this device has a record of its last sync: the first merge after
 // the update is today's (this device's cards).
 import { describe, it, expect } from "vitest";
-import { DEFAULT_DATA, saveCard, type LocalFinancials, type PeriodClose, type StoredCard, type StoredTransaction, type TrackedBalance } from "./localData";
+import { DEFAULT_DATA, saveCard, type LocalFinancials, type PeriodClose, type StoredCard, type StoredRecurring, type StoredTransaction, type TrackedBalance } from "./localData";
 import { mergeFinancials } from "./syncMerge";
 import { seenOf } from "./syncSeen";
 
@@ -68,6 +68,19 @@ describe("(b, c) at merge: duplicates collapse to the earliest, every reference 
   it("one card remains, the earliest-created, from either side", () => {
     for (const r of [mergeFinancials(laptop, phone, T0, seenOf(both)), mergeFinancials(phone, laptop, T0, seenOf(both))]) {
       expect(r.data.cards).toEqual([LAPTOP]);
+    }
+  });
+
+  it("a bill paid with the dropped card points at the kept one, and that is no edit: nothing is named, no edit time moves", () => {
+    const gym = (cardId: string, o: Partial<StoredRecurring> = {}) => ({
+      id: "r1", name: "Gym", emoji: "g", amount: 50, currency: "USD", frequency: "monthly", bucket: "WANTS", startDate: "2026-09-15", endDate: null, totalAmount: null,
+      createdAt: "2026-09-01T00:00:00.000Z", updatedAt: "2026-09-04T00:00:00.000Z", paymentMethod: "card", cardId, cardLabel: "Visa •••• 4242 ", ...o,
+    }) as StoredRecurring;
+    const here = { ...phone, recurring: [gym("c-phone")] };
+    const there = { ...laptop, recurring: [gym("c-phone", { amount: 55, updatedAt: "2026-09-05T00:00:00.000Z" })] }; // the laptop raised the amount
+    for (const r of [mergeFinancials(here, there, T0, seenOf(here)), mergeFinancials(there, here, T0, seenOf(here))]) {
+      expect(r.data.recurring).toEqual([gym("c-laptop", { amount: 55, updatedAt: "2026-09-05T00:00:00.000Z", cardLabel: "Visa •••• 4242" })]);
+      expect(r.data.clashRecords ?? []).toEqual([]);
     }
   });
 

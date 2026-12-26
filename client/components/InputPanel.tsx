@@ -346,7 +346,7 @@ export default function InputPanel({ financials, dashData, onChange, session, on
 
         {/* Recurring Payments */}
         <Section title="Recurring Payments" icon="🔁" badge={(financials.recurring ?? []).length} defaultOpen={false}>
-          <RecurringSection financials={financials} update={update} lbpRate={lbpRate} onEdit={onEdit} BUCKETS={BUCKETS} noun={noun} startDay={startDay} today={today} toUSD={toUSD} onConfirmRecurring={onConfirmRecurring} loggingRecurringIds={loggingRecurringIds} justConfirmedIds={justConfirmedIds} form={recurringForm} onLinkLogged={onLinkLogged} onUnlinkLogged={onUnlinkLogged} />
+          <RecurringSection financials={financials} update={update} lbpRate={lbpRate} cards={cards} saveCard={saveCard} onEdit={onEdit} BUCKETS={BUCKETS} noun={noun} startDay={startDay} today={today} toUSD={toUSD} onConfirmRecurring={onConfirmRecurring} loggingRecurringIds={loggingRecurringIds} justConfirmedIds={justConfirmedIds} form={recurringForm} onLinkLogged={onLinkLogged} onUnlinkLogged={onUnlinkLogged} />
         </Section>
 
         {/* Debts */}

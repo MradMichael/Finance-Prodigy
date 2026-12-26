@@ -14,6 +14,12 @@ export const RELEASES: readonly Release[] = [
     ],
   },
   {
+    id: "2027-02-13",
+    lines: [
+      "A bill you confirm now comes off what you paid it with. ESSA asks once per bill and remembers.",
+    ],
+  },
+  {
     id: "2027-02-12",
     lines: [
       "If ESSA ever can't read your saved data, it now says so and never saves over it.",

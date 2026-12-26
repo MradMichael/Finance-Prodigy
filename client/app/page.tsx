@@ -19,8 +19,8 @@ import Sidebar from "../components/shell/Sidebar";
 import BottomNav from "../components/shell/BottomNav";
 import TopBar from "../components/shell/TopBar";
 import { NAV, type Screen, type SyncStatus } from "../components/screens/shared";
-import { paydayOf, loadData, saveData, isEmptyFinancials, buildRecurringConfirmLog, recurringAmountDue, nextConfirmTarget, autoPurgeExpired, syncAllowed, saveFailureKind, SAVE_FAILURE_REASON, lbpRateOf, watchStoredCopy, confirmCurrencyRate } from "../lib/localData";
-import type { LocalFinancials } from "../lib/localData";
+import { paydayOf, loadData, saveData, isEmptyFinancials, buildRecurringConfirmLog, billPayment, fmtDate, recurringAmountDue, nextConfirmTarget, isCycleConfirmed, autoPurgeExpired, syncAllowed, saveFailureKind, SAVE_FAILURE_REASON, lbpRateOf, watchStoredCopy, confirmCurrencyRate } from "../lib/localData";
+import type { LocalFinancials, StoredRecurring } from "../lib/localData";
 import { computeDashboard } from "../lib/computeDashboard";
 import {currentCycleKey, calendarKeyForDate, type CycleKey, type CycleHistory } from "../lib/period";
 import { getSession, hasValidSession, signOut } from "../lib/auth";
@@ -50,6 +50,9 @@ import PayDebtSheet from "../components/PayDebtSheet";
 import EditTransactionSheet from "../components/EditTransactionSheet";
 import { todayCalendarDay } from "../lib/calendarDay";
 import OfflineNotice, { backupRetriesOnReconnect } from "../components/OfflineNotice";
+import PaidWithDialog from "../components/PaidWithDialog";
+import { mustAskPaidWith, rememberPaidWith, type PaidWith } from "../lib/paidWith";
+import { fmtCur } from "../components/screens/shared";
 import { linkLoggedEntry, loggedEntries, unlinkLoggedEntry } from "../lib/alreadyLogged";
 import { LOG_CASH_EVENT, takeLogCashFromAddress } from "../lib/cashEntry";
 
@@ -650,6 +653,19 @@ export default function Home() {
     }
   }, [persist, autoSync, stopForNewerBackup, stopForRefusedCredentials]);
 
+  // Bill paid with (docs/plans/bill-paid-with.md): before a payment is logged for a bill that doesn't say how it's paid,
+  // PaidWithDialog asks. The answer is the account as it is by then, with the choice kept on the bill; null when the
+  // person backs out, and then nothing is logged.
+  const [paidWithAsk, setPaidWithAsk] = useState<{ bill: StoredRecurring; about: string; answer: (way: PaidWith | null) => void } | null>(null);
+  async function askPaidWith(bill: StoredRecurring, dueDate: Date): Promise<LocalFinancials | null> {
+    const amount = financials ? recurringAmountDue(bill, financials.transactions, financials) : bill.amount;
+    const way = await new Promise<PaidWith | null>((answer) => {
+      setPaidWithAsk({ bill, about: `${fmtCur(amount, bill.currency)}, due ${fmtDate(dueDate.toISOString().slice(0, 10))}`, answer });
+    });
+    setPaidWithAsk(null);
+    return way && financialsRef.current ? rememberPaidWith(financialsRef.current, bill.id, way) : null;
+  }
+
   // Confirms a recurring item's oldest outstanding cycle (Phase 2.5.3) --
   // the FIFO target nextConfirmTarget resolves, whether that's an overdue
   // backlog entry or the plain next occurrence. Shared by every confirm
@@ -660,22 +676,27 @@ export default function Home() {
   // offer a choice (Overview's quick-confirm), it's left undefined and
   // buildRecurringConfirmLog defaults it to the due date, unchanged from
   // before.
-  // Session 31: true when the payment was stored (the due-date reminder says "Logged" only then).
-  async function handleConfirmRecurringPayment(recurringId: string, paidDate?: Date): Promise<boolean> {
+  // Session 31: truthy when the payment was stored (the due-date reminder says "Logged" only then): how it was paid.
+  async function handleConfirmRecurringPayment(recurringId: string, paidDate?: Date): Promise<PaidWith | false> {
     if (!financials) return false;
     if (loggingRecurringRef.current.has(recurringId)) return false; // already in flight
     const rec = financials.recurring.find((r) => r.id === recurringId);
     if (!rec) return false;
     const target = nextConfirmTarget(rec, financials.transactions, financials, todayCalendarDay());
     if (!target) return false; // nothing left to confirm
-    const result = buildRecurringConfirmLog(rec, lbpRateOf(financials), target.dueDate, paidDate, recurringAmountDue(rec, financials.transactions, financials));
-    if (!result) return false; // TODO 152: a missing amount writes no entry
     loggingRecurringRef.current.add(recurringId);
     setLoggingRecurringIds(new Set(loggingRecurringRef.current));
     try {
+      const data = mustAskPaidWith(rec, financials.cards) ? await askPaidWith(rec, target.dueDate) : financials;
+      const bill = data?.recurring.find((r) => r.id === recurringId);
+      if (!data || !bill) return false;
+      // The same payment as was asked about: another device may have logged it while the question was open.
+      if (nextConfirmTarget(bill, data.transactions, data, todayCalendarDay())?.dueDate.getTime() !== target.dueDate.getTime()) return false;
+      const result = buildRecurringConfirmLog(bill, lbpRateOf(data), target.dueDate, paidDate, recurringAmountDue(bill, data.transactions, data));
+      if (!result) return false; // TODO 152: a missing amount writes no entry
       const stored = await handleChange({
-        ...financials,
-        transactions: [result.tx, ...financials.transactions],
+        ...data,
+        transactions: [result.tx, ...data.transactions],
       });
       if (!stored) return false; // not kept, so never show "Confirmed"
       // Brief "Confirmed" state (2.4.30, finding 3) -- cleared on its own
@@ -688,7 +709,7 @@ export default function Home() {
         setJustConfirmedIds((prev) => { const next = new Set(prev); next.delete(recurringId); return next; });
         justConfirmedTimers.current.delete(recurringId);
       }, 1600));
-      return true;
+      return billPayment(bill);
     } finally {
       loggingRecurringRef.current.delete(recurringId);
       setLoggingRecurringIds(new Set(loggingRecurringRef.current));
@@ -708,12 +729,15 @@ export default function Home() {
     if (backfillingRef.current.has(key)) return; // already in flight
     const rec = financials.recurring.find((r) => r.id === recurringId);
     if (!rec) return;
-    const result = buildRecurringConfirmLog(rec, lbpRateOf(financials), dueDate, dueDate, recurringAmountDue(rec, financials.transactions, financials));
-    if (!result) return; // TODO 152: a missing amount writes no entry
     backfillingRef.current.add(key);
     setBackfillingIds(new Set(backfillingRef.current));
     try {
-      await handleChange({ ...financials, transactions: [result.tx, ...financials.transactions] });
+      const data = mustAskPaidWith(rec, financials.cards) ? await askPaidWith(rec, dueDate) : financials;
+      const bill = data?.recurring.find((r) => r.id === recurringId);
+      if (!data || !bill || isCycleConfirmed(bill, dueDate, data.transactions)) return;
+      const result = buildRecurringConfirmLog(bill, lbpRateOf(data), dueDate, dueDate, recurringAmountDue(bill, data.transactions, data));
+      if (!result) return; // TODO 152: a missing amount writes no entry
+      await handleChange({ ...data, transactions: [result.tx, ...data.transactions] });
     } finally {
       backfillingRef.current.delete(key);
       setBackfillingIds(new Set(backfillingRef.current));
@@ -1339,6 +1363,10 @@ export default function Home() {
           <EditTransactionSheet transaction={tx} financials={financials} onChange={handleChange} onClose={() => setEditing(null)} />
         ) : null;
       })()}
+      {paidWithAsk && (
+        <PaidWithDialog bill={paidWithAsk.bill.name} about={paidWithAsk.about} cards={financials.cards ?? []}
+          onPick={(way) => paidWithAsk.answer(way)} onClose={() => paidWithAsk.answer(null)} />
+      )}
       {signOutDialog}
     </div>
   );

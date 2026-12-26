@@ -832,6 +832,11 @@ export interface StoredRecurring {
   // grandfather, so every one of its cycles needs confirmation from its
   // own startDate onward.
   confirmCutoverDate?: string;
+  // How this bill is paid (docs/plans/bill-paid-with.md): its payments are logged with it, so each comes off the balance it
+  // was paid from. Absent until the person chooses (lib/paidWith.ts asks at the first payment when there's a card saved).
+  paymentMethod?: PaymentMethod;
+  cardId?: string;    // with "card": which saved card
+  cardLabel?: string; // and its label, as an entry keeps it
   // Plan H 5b: when a person last edited this record. Stamped by every user edit, never by an automatic write; it orders only a two-sided clash (the fingerprint rule decides everything else).
   updatedAt?: string;
 }
@@ -4736,6 +4741,12 @@ export function isCycleOverdue(r: StoredRecurring, dueDate: Date, asOf: Calendar
   return true;
 }
 
+/** How a bill's payments are logged: as the bill says it's paid, or cash when that was never chosen. */
+export function billPayment(r: StoredRecurring): Pick<StoredTransaction, "cardId" | "cardLabel"> & { paymentMethod: PaymentMethod } {
+  if (r.paymentMethod === "card" && r.cardId) return { paymentMethod: "card", cardId: r.cardId, ...(r.cardLabel ? { cardLabel: r.cardLabel } : {}) };
+  return { paymentMethod: r.paymentMethod === "other" ? "other" : "cash" };
+}
+
 /**
  * Builds the transaction for CONFIRMING a specific recurring cycle (Phase
  * 2.5) -- the new model's only path a recurring item ever becomes a real
@@ -4762,7 +4773,7 @@ export function buildRecurringConfirmLog(r: StoredRecurring, lbpRate: number, du
     id: uid(), amount, currency: r.currency, bucket: r.bucket,
     ...(r.category ? { category: r.category } : {}),
     ...withRate(r.currency, lbpRate),
-    description: r.name, date: paidISO, paymentMethod: "cash",
+    description: r.name, date: paidISO, ...billPayment(r),
     recurringId: r.id, cycleDate: dueISO,
     createdAt: now, updatedAt: now,
   };
@@ -4857,7 +4868,7 @@ export function historizedRecurringContribution(r: StoredRecurring, ym: CycleKey
  * included, pinned by InputPanel.extra-payment.zero-diff.test.tsx.
  *
  * `amount` is in the recurring item's OWN currency (`rec.currency`); nothing
- * converts. `paymentMethod` is always "cash", as it always was inline.
+ * converts. It's paid the way the bill is (billPayment).
  *
  * 2.4.126 -- the link is the key, not the sentence. Deliberately NOT
  * recurringId: see that field's comment for the three readers that would
@@ -4873,7 +4884,7 @@ export function buildExtraPaymentTx(rec: StoredRecurring, amount: number, lbpRat
     ...withRate(rec.currency, lbpRate),
     description: `Extra: ${rec.name}`,
     date: todayISO(),
-    paymentMethod: "cash",
+    ...billPayment(rec),
     extraForRecurringId: rec.id,
     createdAt: now, updatedAt: now,
   };

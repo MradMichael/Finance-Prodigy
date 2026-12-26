@@ -682,12 +682,14 @@ export function PaymentMethodPicker({
 }: {
   /** CUR-06 (session 30): the exchange form's second picker is "Received into" (approved, merged in session 31). */
   label?: string;
-  value: PaymentMethod;
+  /** null: nothing chosen yet (a bill that doesn't say how it's paid). */
+  value: PaymentMethod | null;
   onChange: (pm: PaymentMethod) => void;
   cardId: string | null;
   onCardIdChange: (id: string | null) => void;
-  otherNote: string;
-  onOtherNoteChange: (note: string) => void;
+  /** The "Who paid or how?" box, with "other". Left out, there's no box. */
+  otherNote?: string;
+  onOtherNoteChange?: (note: string) => void;
   cards: StoredCard[];
   onSaveCard: (type: StoredCard["type"], last4: string) => StoredCard | null;
 }) {
@@ -716,10 +718,10 @@ export function PaymentMethodPicker({
         ))}
       </div>
 
-      {value === "other" && (
+      {value === "other" && onOtherNoteChange && (
         <div className="space-y-1.5">
           <FocusInput
-            value={otherNote}
+            value={otherNote ?? ""}
             onChange={(e) => onOtherNoteChange(e.target.value)}
             placeholder="Who paid or how?"
           />
