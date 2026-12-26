@@ -54,7 +54,7 @@ export async function restoreFileEverywhere({ userId, email, current, choice, fi
 }): Promise<RestoreResult> {
   if (isFromNewerVersion(raw)) return { kind: "refused", text: "That file was saved by a newer version of ESSA, so nothing was changed. Reload ESSA to update it, then try again." };
   if (!canReadCopy(raw)) throw new Error(DATA_UNREADABLE);
-  const there = await pullFromServer(email);
+  const there = await pullFromServer(email, { timeoutMs: 45_000 }); // the server may be waking up
   if (!there.ok && !there.notFound) {
     return { kind: "refused", text: `${there.error} Nothing was changed. With backup on, a restored file replaces your backup too. To restore it on this device only, turn backup off first.` };
   }
