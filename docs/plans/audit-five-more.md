@@ -14,3 +14,11 @@ word.
 - The figures stay as they are: nothing about how a long cycle is counted changes.
 
 Test: `components/screens/SetupScreen.long-cycle.test.tsx`.
+
+## 2. Any of your currencies in Money you lent and Can I afford it?
+
+- Both offered dollars and lira only, where every other form offers each currency the person has added.
+- Both now offer the same list. A loan stays in its own currency; the total counts it at today's rate, as it does lira.
+- The limits on an amount follow the currency's own rate, and the small print names "other currencies" once there are some.
+
+Test: `components/screens/lent-afford-currencies.test.tsx`.

@@ -5,7 +5,7 @@
 // Every sentence here is a draft for the owner's word.
 import { useState } from "react";
 import type { LocalFinancials, Currency } from "../../lib/localData";
-import { lbpRateOf, makeToUSDLive, moneyMaxFor } from "../../lib/localData";
+import { lbpRateOf, makeToUSDLive, moneyMaxFor, ledgerCodes } from "../../lib/localData";
 import type { DashboardPayload } from "../../lib/computeDashboard";
 import { monthSummary } from "../../lib/computeDashboard";
 import { checkAffordability, usualMonthLeft, affordInputsFor, type AffordKind, type AffordResult } from "../../lib/affordability";
@@ -37,7 +37,7 @@ export default function AffordScreen({ financials, dashData }: { financials: Loc
   const [currency, setCurrency] = useState<Currency>("USD");
   const [kind, setKind] = useState<AffordKind>("once");
 
-  const lbpRate = lbpRateOf(financials);
+  const codes = ledgerCodes(financials);
   const toUSD = makeToUSDLive(financials);
   const parsed = parseAmount(price);
   const priceUSD = parsed === null ? NaN : toUSD(parsed, currency);
@@ -70,11 +70,11 @@ export default function AffordScreen({ financials, dashData }: { financials: Loc
           <div className="grid grid-cols-2 gap-2">
             <div>
               <Label htmlFor="afford-price">Price</Label>
-              <MoneyInput id="afford-price" value={price} onChange={setPrice} placeholder="0" max={moneyMaxFor(currency, lbpRate)} />
+              <MoneyInput id="afford-price" value={price} onChange={setPrice} placeholder="0" max={moneyMaxFor(currency, lbpRateOf(financials), financials.rates)} />
             </div>
             <div>
               <Label>Currency</Label>
-              <CurrencyToggle value={currency} onChange={setCurrency} />
+              <CurrencyToggle value={currency} onChange={setCurrency} codes={codes} />
             </div>
           </div>
           <div>
@@ -139,7 +139,7 @@ export default function AffordScreen({ financials, dashData }: { financials: Loc
           </section>
         )}
 
-        <p className="text-xs" style={{ color: T.mute }}>Nothing here is saved. Lira prices use your current lira rate.</p>
+        <p className="text-xs" style={{ color: T.mute }}>Nothing here is saved. {codes.length > 2 ? "Other currencies use today's rates." : "Lira prices use your current lira rate."}</p>
       </div>
     </main>
   );
