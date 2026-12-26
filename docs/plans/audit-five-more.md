@@ -22,3 +22,14 @@ Test: `components/screens/SetupScreen.long-cycle.test.tsx`.
 - The limits on an amount follow the currency's own rate, and the small print names "other currencies" once there are some.
 
 Test: `components/screens/lent-afford-currencies.test.tsx`.
+
+## 3. A new amount on an old recurring bill says when it changes a closed cycle
+
+- A recurring bill from before ESSA asked to confirm each payment is counted in its older cycles from its own amount. So a new
+  amount on it moved those cycles' totals too, closed ones included, and nothing said so.
+- The notice for a change by hand (`hand-changes-closed-cycle.md`) now covers it: "That changed the totals of Aug 2026, a cycle
+  you've closed." The change is saved as usual, and the notice stays until it's dismissed.
+- It speaks when the bill's part in the cycle changes: its amount, currency, type, how often, its dates, or the bill deleted.
+  Not for its name, icon, category or how it's paid, nor for a bill whose payments are all confirmed one by one.
+
+Tests: `lib/closedCycleNotice.bills.test.ts`, `app/page.closed-cycle-change.test.tsx`.

@@ -83,3 +83,19 @@ it("a change that couldn't be stored: nothing is said to have changed", { timeou
   await save("amount", "20");
   expect(said()).toBeNull();
 });
+
+it("a new amount on a recurring bill from before payments were confirmed says so too", { timeout: 30000 }, async () => {
+  account = { ...account, recurring: [{
+    id: "r1", name: "Gym", emoji: "G", amount: 30, currency: "USD", frequency: "monthly", bucket: "WANTS", category: "fitness", paymentMethod: "cash",
+    startDate: "2026-06-05", endDate: null, totalAmount: null, createdAt: "2026-06-01T09:00:00.000Z", confirmCutoverDate: "2026-12-01",
+  } as LocalFinancials["recurring"][number]] };
+  render(<Home />);
+  await screen.findByRole("button", { name: "Setup" }, { timeout: 10000 });
+  await pass(500);
+  fireEvent.click(screen.getAllByRole("button", { name: /Recurring/ })[0]); await pass(350);
+  fireEvent.click(screen.getByRole("button", { name: "Edit recurring payment" })); await pass(50);
+  fireEvent.change(document.getElementById("edit-rec-amount")!, { target: { value: "45" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" })); await pass(300);
+  expect(account.recurring[0].amount).toBe(45);
+  expect(said()).not.toBeNull();
+});
