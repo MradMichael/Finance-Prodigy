@@ -43,6 +43,7 @@ import { useTheme } from "../contexts/ThemeContext";
 import { Signet } from "../components/EssaBrand";
 import RecurringModelNoticeModal from "../components/RecurringModelNoticeModal";
 import SyncChoicePrompt from "../components/SyncChoicePrompt";
+import { BACKUP_DAMAGED_STOP, isBackupDamaged } from "../lib/damagedBackup";
 import { SYNC_REFUSED_MESSAGE, SEALED_ELSEWHERE_MESSAGE, isSyncRefused, markSyncRefused, isBackupSealedElsewhere } from "../lib/syncRefused";
 import EditDebtSheet from "../components/EditDebtSheet";
 import EditRecurringSheet from "../components/EditRecurringSheet";
@@ -284,6 +285,17 @@ export default function Home() {
     setSyncStatus("idle");
   }, []);
 
+  // docs/plans/damaged-backup-kept.md: the server's copy can't be read. pushToServer sends nothing while that stands, so
+  // this only says so. The fetch still looks, and lifts it once the copy opens or is gone.
+  const [backupDamaged, setBackupDamaged] = useState(false);
+  useEffect(() => { setBackupDamaged(isBackupDamaged(session?.userId)); }, [session]);
+  const stopForDamagedBackup = useCallback(() => {
+    setBackupDamaged(true);
+    setBackupFailed(false);
+    retryTimersRef.current.forEach(clearTimeout); retryTimersRef.current = [];
+    setSyncStatus("idle");
+  }, []);
+
   // TODO 154 (owner, 2026-12-07): the server's build floor refused this app. The same stop, with its own sentence.
   const stopForOutdatedBuild = useCallback(() => { setOutdatedBuild(true); stopForNewerBackup(); }, [stopForNewerBackup]);
 
@@ -318,6 +330,7 @@ export default function Home() {
     if (result.newerVersion) { stopForNewerBackup(); return; }
     if (result.outdatedBuild) { stopForOutdatedBuild(); return; } // TODO 154
     if (result.credentialsRefused) { stopForRefusedCredentials(); return; }
+    if (result.unreadable) { stopForDamagedBackup(); return; }
     // 2.4.38: a conflict isn't a transient failure a retry would fix.
     // Phase 2.7 sub-phase 3: attempt an automatic merge instead of only
     // setting the static indicator -- pull the server's current data,
@@ -332,6 +345,7 @@ export default function Home() {
       if (!merged.ok && merged.newerVersion) { stopForNewerBackup(); return; }
       if (!merged.ok && merged.outdatedBuild) { stopForOutdatedBuild(); return; } // TODO 154
       if (!merged.ok && merged.credentialsRefused) { stopForRefusedCredentials(); return; }
+      if (!merged.ok && merged.unreadable) { stopForDamagedBackup(); return; }
       // Session 23, item 5 (owner): the merged push refused for size is ERR-03's case, not a conflict.
       if (!merged.ok && merged.tooLarge) { stopForTooLarge(); return; }
       if (!merged.ok) { setSyncStatus("conflict"); return; }
@@ -405,7 +419,7 @@ export default function Home() {
         return t;
       });
     }
-  }, [persist, stopForNewerBackup, stopForOutdatedBuild, stopForTooLarge, stopForRefusedCredentials, uploadLanded]);
+  }, [persist, stopForNewerBackup, stopForOutdatedBuild, stopForTooLarge, stopForRefusedCredentials, stopForDamagedBackup, uploadLanded]);
 
   // TODO 142 (plan B): while a sign-out waits for its upload, the fetch and the retry wait too, so nothing here changes
   // the account but that upload. The fetch comes once the person stays; the retry isn't needed (release, below).
@@ -559,9 +573,10 @@ export default function Home() {
     setChoosingBackup(true);
     // Not through handleChange: applyBackupChoice has already done the one
     // upload "on" needs, and routing through autoSync would do it again.
-    const { data: next } = await applyBackupChoice(session.email, financials, choice);
+    const { data: next, result } = await applyBackupChoice(session.email, financials, choice);
     setFinancials(next);
     await persist(next, session.userId);
+    if (result?.unreadable) stopForDamagedBackup();
     setChoosingBackup(false);
   }
 
@@ -636,6 +651,8 @@ export default function Home() {
         // Travel slice 0: a backup from newer code isn't merged; not a failure. This device stops syncing and says so.
         if (r.newerVersion) { stopForNewerBackup(); return; }
         if (r.credentialsRefused) { stopForRefusedCredentials(); return; }
+        if (r.unreadable) { stopForDamagedBackup(); return; }
+        if (r.notFound) setBackupDamaged(false);
         if (!r.notFound) {
           const failed = failedSyncStatus();
           setSyncStatus((st) => (st === "idle" ? failed : st));
@@ -643,6 +660,7 @@ export default function Home() {
         }
         return;
       }
+      setBackupDamaged(false);
       if (r.skipped) return;
       if (r.localChanged) {
         financialsRef.current = r.mergedData;
@@ -666,7 +684,7 @@ export default function Home() {
     } finally {
       fetchingRef.current = false;
     }
-  }, [persist, autoSync, stopForNewerBackup, stopForRefusedCredentials]);
+  }, [persist, autoSync, stopForNewerBackup, stopForRefusedCredentials, stopForDamagedBackup]);
 
   // Bill paid with (docs/plans/bill-paid-with.md): before a payment is logged for a bill that doesn't say how it's paid,
   // PaidWithDialog asks. The answer is the account as it is by then, with the choice kept on the bill; null when the
@@ -1011,7 +1029,7 @@ export default function Home() {
   // holds the gate and the once-a-minute limit.
   const backupOn = !!financials && syncAllowed(financials);
   const backupState = useBackupState({
-    userId: session?.userId ?? null, data: financials, on: backupOn, stopped: syncRefused || newerBackup || backupTooLarge,
+    userId: session?.userId ?? null, data: financials, on: backupOn, stopped: syncRefused || newerBackup || backupTooLarge || backupDamaged,
     owed: uploadOwed, syncs: syncsRecorded, shown: screen === "finances",
   });
   // App plan item 4: the phone app's reminders follow the data (nothing on the website, nothing until turned on).
@@ -1139,7 +1157,7 @@ export default function Home() {
           screen reader; the dot alone says nothing to one. */}
       <span role="status" className="sr-only">{syncStatus !== "idle" ? syncStatusLongLabel(syncStatus) : ""}</span>
       {/* PWA P3 (owner-approved wording, 2026-11-05): while the device is offline. */}
-      <OfflineNotice backsUp={backupRetriesOnReconnect({ backupOn, syncRefused, newerBackup, backupTooLarge })} />
+      <OfflineNotice backsUp={backupRetriesOnReconnect({ backupOn, syncRefused, newerBackup, backupTooLarge, backupDamaged })} />
 
       {/* ERR-01: a save that failed, said plainly. At the top so it can't sit
           under the merge notice; not auto-dismissed, for the same reason.
@@ -1182,6 +1200,14 @@ export default function Home() {
           >
             {/* SEC-07 amended (session 26, item 2): the owner's wording (session 27). */}
             <span className="text-sm" style={{ color: T.text }}>{isBackupSealedElsewhere(session?.userId) ? SEALED_ELSEWHERE_MESSAGE : SYNC_REFUSED_MESSAGE}</span>
+          </div>
+        )}
+        {backupDamaged && backupOn && (
+          <div
+            className={`${backupNoticePlace} rounded-2xl px-4 py-3.5`}
+            style={{ background: T.panel, border: `1px solid ${T.brass}` }}
+          >
+            <span className="text-sm" style={{ color: T.text }}>{BACKUP_DAMAGED_STOP}</span>
           </div>
         )}
         {backupTooLarge && (

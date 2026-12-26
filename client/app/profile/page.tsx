@@ -18,6 +18,7 @@ import { saveSeen, loadSeen } from "../../lib/syncSeen";
 import { takeUnseenClashes } from "../../lib/clashNotice";
 import { restoreFromExport, withDeviceBackupChoice } from "../../lib/syncMerge";
 import { REGENERATE } from "../../lib/recoveryMessages";
+import { BACKUP_DAMAGED_STOP } from "../../lib/damagedBackup";
 import { backupOffDeleteFailed } from "../../lib/backupOffMessages";
 import type { LocalFinancials } from "../../lib/localData";
 import { LOAD_FAILED, KEPT_COPY_NOT_READ, DOWNLOAD_ORIGINAL, DOWNLOAD_ORIGINAL_NOTE, loadFailure, type LoadFailure } from "../../lib/loadFailure";
@@ -193,6 +194,7 @@ export default function ProfilePage() {
       // TODO 154: a floor's refusal is a stop, said in its own words, not "the first upload failed: unknown error".
       else if (result?.newerVersion) setSyncMsg(newerText());
       else if (result?.outdatedBuild) setSyncMsg(outdatedText());
+      else if (result?.unreadable) setSyncMsg(BACKUP_DAMAGED_STOP);
       else setSyncMsg("Backup is on, but the first upload failed: " + (result?.error ?? "unknown error") + " It will retry after your next change.");
     } else if (choice === "off-delete") {
       setSyncMsg(result?.ok

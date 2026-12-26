@@ -9,6 +9,7 @@ import { closeLabelLong, dayLabel } from "./period";
 import { getSyncToken } from "./crypto";
 import { isSealedCopy, sealCopy, openSealedCopy, adoptBackupKey, backupKeyForUpload, dropOutdatedCode, keepsBackupKeys, type BackupUnlock, type BackupWraps, type SealedCopy } from "./backupKey";
 import { markBackupSealedElsewhere, SEALED_ELSEWHERE_MESSAGE } from "./syncRefused";
+import { BACKUP_NOT_READ, clearBackupDamaged, isBackupDamaged, markBackupDamaged } from "./damagedBackup";
 import { keysHere, sealAheadForServer, sealedAheadFor } from "./sealedAhead";
 import { getRecoveryTokenForSync, getSession } from "./auth";
 import { canSendWhenLeaving } from "./leavingUpload";
@@ -125,14 +126,16 @@ export interface SyncResult {
   noCopy?: boolean;
   // TODO 137 (A): not sent as the page went away (an empty copy, whose check asks the server); it goes the ordinary way.
   notSent?: boolean;
+  // docs/plans/damaged-backup-kept.md: the server's copy can't be read, so nothing was sent over it. The caller says so
+  // (BACKUP_DAMAGED_STOP); a retry can't fix it.
+  unreadable?: true;
 }
 
 // ── Encrypted server backup (owner, 23 Dec 2026: "Build it"; docs/plans/encrypted-backup.md) ──────────────────
 export { SEALED_ELSEWHERE_MESSAGE, sealAheadForServer };
 /** A sign-in that reached the copy but couldn't open it (a draft). */
 export const CANNOT_OPEN_COPY = "Your backup is encrypted, and this password or recovery code doesn't open it.";
-/** The server's copy arrived but isn't an account ESSA can read (docs/plans/unreadable-data.md). */
-export const BACKUP_NOT_READ = "ESSA couldn't read your backup on the server. It's still there, unchanged.";
+export { BACKUP_NOT_READ };
 /** This device couldn't encrypt the copy (storage or the browser's encryption refused); nothing was sent (a draft). */
 export const SEAL_FAILED = "This device couldn't encrypt your backup, so nothing was sent. Try again in a minute.";
 
@@ -300,11 +303,16 @@ export async function pushToServer(
   if (!token) return { ok: false, error: "Not signed in. Sign in again to sync." };
   // Travel slice 0: a copy this device read from newer code isn't this code's to upload.
   if (isFromNewerVersion(data)) return { ok: false, newerVersion: true };
+  // Only the person replaces a copy that can't be read: by deleting it, or with "Reset all data" (allowEmptyOverwrite).
+  const uploader = syncingUserId(email);
+  const damaged = () => !allowEmptyOverwrite && isBackupDamaged(uploader);
+  if (damaged()) return { ok: false, unreadable: true, error: BACKUP_NOT_READ };
   // TODO 137: an empty copy's check (COPY-11) asks the server, so it isn't sent as the page goes away.
   if (leaving && !canSendWhenLeaving(data)) return { ok: false, notSent: true };
   if (!leaving && !allowEmptyOverwrite && isEmptyFinancials(data) && !holdsDeletions(data) && !(await emptyOverwriteAllowed(email))) {
     return { ok: false, declined: true, error: EMPTY_PUSH_DECLINED };
   }
+  if (damaged()) return { ok: false, unreadable: true, error: BACKUP_NOT_READ }; // the empty copy's own read found it
   // Registers this account's recovery-derived token server-side (if one
   // exists locally) so a future password reset can relink sync via
   // relinkSync below instead of hitting the old "server rejects every push
@@ -378,6 +386,7 @@ export async function pushToServer(
     if (json === null || typeof json.syncedAt !== "string") {
       return { ok: false, error: serverTrouble(res.status) };
     }
+    if (uploader) clearBackupDamaged(uploader); // the server holds this device's copy now
     if (record) {
       // Session 8 (merged session 9): outside the network's catch, which read a storage
       // throw here as "Could not reach server" for a push the server took.
@@ -404,8 +413,9 @@ export type BackupChoice = "on" | "off-delete" | "off-keep";
  * Profile switch and the load-time prompt cannot disagree about what a
  * choice does.
  *
- *   on          -> uploads immediately, so the server copy carries the
- *                  choice and another device pulling it sees backup on
+ *   on          -> reads what's there, then uploads immediately, so the
+ *                  server copy carries the choice and another device
+ *                  pulling it sees backup on (uploadOverReadable)
  *   off-keep    -> no network at all; the existing copy is deliberately
  *                  left standing and will go stale
  *   off-delete  -> deletes the server copy. Never pushes first.
@@ -419,9 +429,23 @@ export async function applyBackupChoice(
   email: string, data: LocalFinancials, choice: BackupChoice, now: Date = new Date(),
 ): Promise<{ data: LocalFinancials; result: SyncResult | null }> {
   const next: LocalFinancials = { ...data, syncChoice: { enabled: choice === "on", decidedAt: now.toISOString() } };
-  if (choice === "on") return { data: next, result: await pushToServer(email, next) };
+  if (choice === "on") return { data: next, result: await uploadOverReadable(email, next) };
   if (choice === "off-delete") return { data: next, result: await deleteFromServer(email, getSyncToken() ?? "") };
   return { data: next, result: null };
+}
+
+/**
+ * The first upload of a backup just turned on (docs/plans/damaged-backup-kept.md). An upload doesn't look at the copy it
+ * replaces, so this reads it first, and sends nothing when the read fails: the reason comes back as the result. The read
+ * waits out the server's wake-up, as the fetch on opening does.
+ */
+async function uploadOverReadable(email: string, data: LocalFinancials): Promise<SyncResult> {
+  const there = await pullFromServer(email, { timeoutMs: FETCH_TIMEOUT_MS });
+  if (!there.ok && !there.notFound) {
+    const { ok, error, unreadable, unreachable, credentialsRefused } = there;
+    return { ok, error, ...(unreadable ? { unreadable } : {}), ...(unreachable ? { unreachable } : {}), ...(credentialsRefused ? { credentialsRefused } : {}) };
+  }
+  return pushToServer(email, data);
 }
 
 export type ServerCopyProbe =
@@ -580,7 +604,9 @@ export async function pullFromServer(
       signal: AbortSignal.timeout(timeoutMs),
     });
     const json = await parseJsonSafe(res);
+    const reader = syncingUserId(email);
     if (res.ok && json?.ok === false && json?.notFound === true) {
+      if (reader) clearBackupDamaged(reader);
       return { ok: false, error: NO_COPY_TEXT, notFound: true };
     }
     // 2.4.22: a bare 404 status alone isn't enough to conclude "no account
@@ -589,6 +615,7 @@ export async function pullFromServer(
     // here. Only trust it when the body actually carries the API's own
     // error-shaped response, matching what /pull's real 404 branch returns.
     if (res.status === 404 && json && typeof json.error === "string") {
+      if (reader) clearBackupDamaged(reader);
       return { ok: false, error: NO_COPY_TEXT, notFound: true };
     }
     // SEC-07 (session 25, item 4b; merged in session 28): a locked account's refusal carries the server's sentence and a flag.
@@ -608,7 +635,11 @@ export async function pullFromServer(
       return { ok: false, cannotOpen: true, credentialsRefused: true, error: SEALED_ELSEWHERE_MESSAGE };
     }
     // Refused here, so no caller restores it as an empty account, merges it or uploads over it.
-    if (!canReadCopy(copy.data)) return { ok: false, unreadable: true, error: BACKUP_NOT_READ };
+    if (!canReadCopy(copy.data)) {
+      if (reader) markBackupDamaged(reader);
+      return { ok: false, unreadable: true, error: BACKUP_NOT_READ };
+    }
+    if (reader) clearBackupDamaged(reader);
     return { ok: true, data: copy.data, syncedAt: json.syncedAt, hasRecoveryCode: json.hasRecoveryCode === true, ...(copy.opened ? { opened: copy.opened } : {}) };
   } catch {
     return { ok: false, unreachable: true, error: UNREACHABLE };
@@ -697,11 +728,11 @@ export interface ReplacedCloseNotice { cycleLabel: string; standingClosedAt: str
 export type MergeAndPushResult =
   // mergedData is on the server, not yet on this device: store it, then recordMergeStored. If the store fails, record nothing.
   | { ok: true; syncedAt: string; addedFromServer: number; conflictsResolved: number; conflicts: StoredTransaction[]; conflictDetails: MergeConflictDetail[]; clashes: MergeClash[]; nonTransactionDivergence: string[]; replacedCloses: ReplacedCloseNotice[]; mergedData: LocalFinancials; firstSync: boolean; /** Item 7: the other device's edits inside a closed cycle. */ closedEdits: ClosedEdit[]; /** Session 10, item 2: another device's reset, when it cleared something here. */ resetElsewhere?: ResetElsewhere }
-  | { ok: false; error: string; conflict?: boolean; newerVersion?: undefined; outdatedBuild?: undefined; /** ERR-03 (session 23, item 5): the merged push refused for size. */ tooLarge?: boolean; /** SEC-07 amended (session 26): refused for its credentials. */ credentialsRefused?: boolean; /** TODO 153 (D2): there's no backup to merge with; nothing was uploaded. Profile's Merge then uploads this device's copy. */ notFound?: true }
+  | { ok: false; error: string; conflict?: boolean; newerVersion?: undefined; outdatedBuild?: undefined; /** ERR-03 (session 23, item 5): the merged push refused for size. */ tooLarge?: boolean; /** SEC-07 amended (session 26): refused for its credentials. */ credentialsRefused?: boolean; /** TODO 153 (D2): there's no backup to merge with; nothing was uploaded. Profile's Merge then uploads this device's copy. */ notFound?: true; /** The backup can't be read (lib/damagedBackup.ts). */ unreadable?: true }
   // Travel slice 0: the backup was written by newer code; nothing merged or pushed. The caller shows NEWER_BACKUP_MESSAGE.
-  | { ok: false; newerVersion: true; error?: undefined; conflict?: undefined; outdatedBuild?: undefined }
+  | { ok: false; newerVersion: true; error?: undefined; conflict?: undefined; outdatedBuild?: undefined; unreadable?: undefined }
   // TODO 154: the merged push met the server's build floor. The caller shows OUTDATED_BUILD_MESSAGE.
-  | { ok: false; outdatedBuild: true; error?: undefined; conflict?: undefined; newerVersion?: undefined; tooLarge?: undefined; credentialsRefused?: undefined };
+  | { ok: false; outdatedBuild: true; error?: undefined; conflict?: undefined; newerVersion?: undefined; tooLarge?: undefined; credentialsRefused?: undefined; unreadable?: undefined };
 
 /**
  * Phase 2.7, sub-phase 2 -- wires mergeTransactions (sub-phase 1) into a
@@ -735,7 +766,7 @@ export type MergeAndPushResult =
 export async function mergeAndPush(email: string, local: LocalFinancials): Promise<MergeAndPushResult> {
   const seen = await lastSeen();
   const pulled = await pullFromServer(email);
-  if (!pulled.ok) return { ok: false, error: pulled.error, ...(pulled.credentialsRefused ? { credentialsRefused: true } : {}), ...(pulled.notFound ? { notFound: true as const } : {}) };
+  if (!pulled.ok) return { ok: false, error: pulled.error, ...(pulled.credentialsRefused ? { credentialsRefused: true } : {}), ...(pulled.notFound ? { notFound: true as const } : {}), ...(pulled.unreadable ? { unreadable: true as const } : {}) };
   // Travel slice 0: never merged into, never written over.
   if (isFromNewerVersion(pulled.data)) return { ok: false, newerVersion: true };
   // Session 18: an older copy is brought up to this version before it's merged.
@@ -864,9 +895,9 @@ export type FetchAndMergeResult =
       /** Session 10, item 2: another device's reset, when it cleared something here. */
       resetElsewhere?: ResetElsewhere;
     }
-  | { ok: false; error: string; notFound?: true; newerVersion?: undefined; /** SEC-07 amended (session 26): refused for its credentials. */ credentialsRefused?: true }
+  | { ok: false; error: string; notFound?: true; newerVersion?: undefined; /** SEC-07 amended (session 26): refused for its credentials. */ credentialsRefused?: true; /** The backup can't be read (lib/damagedBackup.ts). */ unreadable?: true }
   // Travel slice 0: the backup was written by newer code; nothing merged. Not a failure: the caller shows NEWER_BACKUP_MESSAGE.
-  | { ok: false; newerVersion: true; error?: undefined; notFound?: undefined };
+  | { ok: false; newerVersion: true; error?: undefined; notFound?: undefined; unreadable?: undefined };
 
 /** The same records, whatever order the two copies hold them in. */
 function sameRecords(a: LocalFinancials, b: LocalFinancials, fields: readonly (keyof LocalFinancials)[] = MERGED_FIELDS): boolean {
@@ -899,7 +930,7 @@ function sameRecords(a: LocalFinancials, b: LocalFinancials, fields: readonly (k
 export async function fetchAndMerge(email: string, currentLocal: () => LocalFinancials | null): Promise<FetchAndMergeResult> {
   const seen = await lastSeen();
   const pulled = await pullFromServer(email, { timeoutMs: FETCH_TIMEOUT_MS });
-  if (!pulled.ok) return { ok: false, error: pulled.error, ...(pulled.notFound ? { notFound: true as const } : {}), ...(pulled.credentialsRefused ? { credentialsRefused: true as const } : {}) };
+  if (!pulled.ok) return { ok: false, error: pulled.error, ...(pulled.notFound ? { notFound: true as const } : {}), ...(pulled.credentialsRefused ? { credentialsRefused: true as const } : {}), ...(pulled.unreadable ? { unreadable: true as const } : {}) };
   if (isFromNewerVersion(pulled.data)) return { ok: false, newerVersion: true };
   // Session 18: an older copy is brought up to this version before it's
   // merged, and it's the migrated copy the record of the last sync is taken
@@ -1236,6 +1267,8 @@ export async function deleteFromServer(email: string, token: string): Promise<Sy
       const text = errorText(json, "");
       return text ? { ok: false, error: text } : { ok: false, serverStatus: res.status, error: serverTrouble(res.status) };
     }
+    const id = syncingUserId(email);
+    if (id) clearBackupDamaged(id); // nothing left there to protect
     return { ok: true };
   } catch {
     return { ok: false, unreachable: true, error: UNREACHABLE }; // ERR-05 (session 23, item 6; approved and merged in session 24, 070f457)

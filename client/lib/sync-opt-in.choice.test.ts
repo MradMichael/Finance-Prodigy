@@ -9,7 +9,8 @@ import { applyBackupChoice } from "./syncService";
 const NOW = new Date("2026-09-28T11:42:05.000Z");
 const data = { ...DEFAULT_DATA, income: 3000 } as LocalFinancials;
 
-const fetchMock = vi.fn(async () => new Response(JSON.stringify({ syncedAt: NOW.toISOString() }), { status: 200 }));
+// The server holds a copy that opens: turning backup on reads it before the upload (docs/plans/damaged-backup-kept.md).
+const fetchMock = vi.fn(async () => new Response(JSON.stringify({ syncedAt: NOW.toISOString(), data: DEFAULT_DATA }), { status: 200 }));
 beforeEach(() => { vi.stubGlobal("fetch", fetchMock); fetchMock.mockClear(); sessionStorage.setItem("essa_st_v1", "tok"); });
 afterEach(() => { vi.unstubAllGlobals(); sessionStorage.clear(); });
 
@@ -20,11 +21,10 @@ describe("turning backup ON", () => {
     const { data: next, result } = await applyBackupChoice("u1@example.com", data, "on", NOW);
     expect(next.syncChoice).toEqual({ enabled: true, decidedAt: "2026-09-28T11:42:05.000Z" });
     expect(syncAllowed(next)).toBe(true);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(call()[0]).toBe("/api/sync/push");
+    expect(fetchMock.mock.calls.map((_, i) => call(i)[0])).toEqual(["/api/sync/pull", "/api/sync/push"]);
     // The uploaded copy carries the choice, so another device pulling it
     // learns backup is on rather than meeting an undecided account.
-    expect(JSON.parse(String(call()[1].body)).data.syncChoice.enabled).toBe(true);
+    expect(JSON.parse(String(call(1)[1].body)).data.syncChoice.enabled).toBe(true);
     expect(result?.ok).toBe(true);
   });
 });

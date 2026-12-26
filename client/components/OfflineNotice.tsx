@@ -11,10 +11,10 @@ export const OFFLINE_SAVED_HERE = "You're offline. Changes are saved on this dev
 /**
  * Whether sentence A is true: the automatic upload retries on reconnecting (page.tsx's "online" handler, and
  * the upload on next open; app/page.offline-edit-retry.test.tsx) only with backup on and nothing that stops
- * syncing -- refused credentials, a newer backup elsewhere, or a backup too large to upload.
+ * syncing -- refused credentials, a newer backup elsewhere, a backup too large to upload, or one that can't be read.
  */
-export function backupRetriesOnReconnect(s: { backupOn: boolean; syncRefused: boolean; newerBackup: boolean; backupTooLarge: boolean }): boolean {
-  return s.backupOn && !s.syncRefused && !s.newerBackup && !s.backupTooLarge;
+export function backupRetriesOnReconnect(s: { backupOn: boolean; syncRefused: boolean; newerBackup: boolean; backupTooLarge: boolean; backupDamaged?: boolean }): boolean {
+  return s.backupOn && !s.syncRefused && !s.newerBackup && !s.backupTooLarge && !s.backupDamaged;
 }
 
 /**
