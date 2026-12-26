@@ -35,11 +35,12 @@ export default function BottomNav({ screen, setScreen }: { screen: Screen; setSc
 
   return (
     <div className="md:hidden relative flex-shrink-0">
+      {/* Above the cards that float over the bottom of the screen (z-50), which would take the taps meant for its lower rows. */}
       {open && (
         <div
           ref={panelRef}
           id={PANEL_ID}
-          className="absolute bottom-full left-0 right-0 grid grid-cols-4 gap-1 p-2 shadow-2xl"
+          className="absolute bottom-full left-0 right-0 z-[60] grid grid-cols-4 gap-1 p-2 shadow-2xl"
           style={{ background: T.panel, borderTop: `1px solid ${T.line}` }}
         >
           {NAV.map(({ key, label, icon }) => (
