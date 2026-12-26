@@ -7,7 +7,7 @@ import { useScrollFocus } from "./useScrollFocus";
 import type { LocalFinancials, StoredTransaction, StoredCard } from "../lib/localData";
 import type { Session } from "../lib/auth";
 import type { computeDashboard } from "../lib/computeDashboard";
-import { todayISO, historizedRecurringContribution, matchCategoryRule, usualBucketOf, activeTransactions, softDelete, paydayOf, syncAllowed, saveCard as storeCard, makeToUSDOn, lbpRateOf, entryAmountUSDToday, makeToUSDLive, debtPayoff } from "../lib/localData";
+import { todayISO, historizedRecurringContribution, matchCategoryRule, usualBucketOf, activeTransactions, softDelete, paydayOf, saveCard as storeCard, makeToUSDOn, lbpRateOf, entryAmountUSDToday, makeToUSDLive, debtPayoff } from "../lib/localData";
 import { useTheme } from "../contexts/ThemeContext";
 import { Section } from "./form/Primitives";
 import { money } from "./screens/shared";
@@ -25,6 +25,7 @@ import { logAgainEntry } from "../lib/logAgain";
 import { paydayToday,currentCycleKey, isInCycle, periodNoun } from "../lib/period";
 import { calendarDayOf } from "../lib/calendarDay";
 import { suggestedTripId } from "../lib/trips";
+import { backupLine, type BackupState } from "../lib/backupLabel";
 import { parseAmount } from "../lib/amount";
 
 export type Bucket = "NEEDS" | "WANTS" | "SAVINGS";
@@ -59,12 +60,14 @@ interface Props {
   cashEntrySignal?: number;
   /** Called once the form has opened for that ask, so the page can clear it. */
   onCashEntryOpened?: () => void;
+  /** Whether this data is backed up (useBackupState). Without it, the foot says only where it's saved. */
+  backup?: BackupState;
 }
 
 /** This month on a phone shows this many entries until "Show all" (owner, session 34; label approved in session 35). */
 const PHONE_MONTH_ROWS = 20;
 
-export default function InputPanel({ financials, dashData, onChange, session, onConfirmRecurring, loggingRecurringIds, justConfirmedIds, onEdit, onPay, onLinkLogged, onUnlinkLogged, cashEntrySignal = 0, onCashEntryOpened }: Props) {
+export default function InputPanel({ financials, dashData, onChange, session, onConfirmRecurring, loggingRecurringIds, justConfirmedIds, onEdit, onPay, onLinkLogged, onUnlinkLogged, cashEntrySignal = 0, onCashEntryOpened, backup = "checking" }: Props) {
   const T = useTheme();
   const startDay = paydayOf(financials);
   const BUCKETS: { value: Bucket; label: string; icon: string; color: string }[] = [
@@ -384,7 +387,7 @@ export default function InputPanel({ financials, dashData, onChange, session, on
             misclick-and-type from wiping the account, and its confirm never said
             it overwrote the server copy too. */}
         <p className="text-[10px]" style={{ color: T.mute }}>
-          {syncAllowed(financials) ? "Saved in your browser · backed up to ESSA's server" : "Saved in your browser"}
+          {backupLine(backup)}
         </p>
       </div>
     </aside>
