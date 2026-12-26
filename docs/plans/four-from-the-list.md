@@ -18,3 +18,14 @@ only: no server change, no schema change, and nothing already saved is rewritten
 Not covered: opening the old account from the kept list, which needs a list ESSA can read again.
 
 Test: `lib/account-list-kept.test.ts`.
+
+## 2. A Needs or Wants warning says what past cycles carried into it
+
+- Home's warnings judge Needs and Wants against this cycle's budget plus what past cycles left unspent, or less what they
+  overspent. The bar above shows this cycle's own budget, so the two could disagree with nothing to say why: "already used up"
+  under a bar with room left.
+- The warning now ends "That budget is $600: $900 for this cycle, less $300 overspent in past cycles." With nothing carried it
+  stays as it was. Savings has said this since `laptop-test-small-fixes.md`.
+- Words only: no figure and no warning changes.
+
+Test: `components/FinancialDashboard.budget-carried.test.tsx`.
