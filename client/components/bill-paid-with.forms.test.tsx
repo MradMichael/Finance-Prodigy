@@ -14,6 +14,8 @@ beforeEach(() => { vi.useFakeTimers({ now: new Date(2026, 9, 10, 10, 0), toFake:
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 const VISA: StoredCard = { id: "c-visa", type: "Visa", last4: "4242", label: "Visa •••• 4242" };
+/** With one card saved, Card picks it (only-card.test.tsx); with two, the person chooses. */
+const TWO = [VISA, { id: "c-amex", type: "Amex", last4: "1111", label: "Amex •••• 1111" } as StoredCard];
 const GYM: StoredRecurring = {
   id: "r-gym", name: "Gym", emoji: "🏋️", amount: 50, currency: "USD", frequency: "monthly", bucket: "WANTS",
   startDate: "2026-09-15", endDate: null, totalAmount: null, createdAt: "2026-10-01T00:00:00.000Z",
@@ -46,7 +48,7 @@ describe("New recurring payment", () => {
   const fill = () => { type("new-rec-name", "Internet"); type("new-rec-amount", "40"); };
 
   it("saves the card chosen", () => {
-    finances([]);
+    finances([], TWO);
     fill();
     method("Card");
     expect(screen.getByText("Choose a card, or add one.")).toBeTruthy();
@@ -56,7 +58,7 @@ describe("New recurring payment", () => {
   });
 
   it("nothing chosen, or Card with no card: nothing is kept, so the first payment asks", () => {
-    finances([]);
+    finances([], TWO);
     fill();
     press("+ Add recurring");
     expect(current.recurring[0]).not.toHaveProperty("paymentMethod");
@@ -94,7 +96,7 @@ describe("+extra", () => {
 });
 
 describe("Edit recurring", () => {
-  const edit = (r: StoredRecurring) => live([r], (d, onChange) => <EditRecurringSheet recurring={d.recurring[0]} financials={d} onChange={onChange} onClose={vi.fn()} />);
+  const edit = (r: StoredRecurring, cards?: StoredCard[]) => live([r], (d, onChange) => <EditRecurringSheet recurring={d.recurring[0]} financials={d} onChange={onChange} onClose={vi.fn()} />, cards);
 
   it("sets the card on a bill that had none", () => {
     edit(GYM);
@@ -114,7 +116,7 @@ describe("Edit recurring", () => {
   });
 
   it("Card with no card chosen, or the same card again, writes nothing", () => {
-    edit(BY_CARD);
+    edit(BY_CARD, TWO);
     method("Card");
     expect(screen.getByText("Choose a card, or add one.")).toBeTruthy();
     press("Visa •••• 4242");
