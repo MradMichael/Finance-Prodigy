@@ -50,9 +50,12 @@ it("lists the kept copies by count and date, and nothing of their contents", asy
   await setUp();
   await open();
   expect(screen.getByRole("heading", { name: "Copies kept on this device" })).toBeTruthy();
-  expect(screen.getByText("These are copies of data this browser couldn't open, kept so nothing is lost. Enter the password one was locked with to merge it into your data.")).toBeTruthy();
+  expect(screen.getByText("These are copies of data ESSA couldn't open or read, kept so nothing is lost. To try one again, after an update for example, enter your password, or the one you had when it was kept. If it opens, it's merged into your data.")).toBeTruthy();
   expect(screen.getByText("1 copy kept")).toBeTruthy();
-  expect(screen.getByText("Kept on 20/10/2026")).toBeTruthy();
+  // The time too, so two kept on one day can be told apart.
+  const at = new Date("2026-10-20T09:00:00.000Z");
+  const two = (n: number) => String(n).padStart(2, "0");
+  expect(screen.getByText(`Kept on ${two(at.getDate())}/${two(at.getMonth() + 1)}/${at.getFullYear()} at ${two(at.getHours())}:${two(at.getMinutes())}`)).toBeTruthy();
   expect(screen.queryByText(/Copper kettle/)).toBeNull();
 });
 

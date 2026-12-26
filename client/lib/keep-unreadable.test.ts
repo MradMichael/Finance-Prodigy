@@ -31,9 +31,17 @@ it("a record that opens, or none at all, isn't copied", async () => {
   expect(Object.keys(localStorage).filter((k) => k.startsWith("essa_unreadable_"))).toEqual([]);
 });
 
-it("a second copy never replaces the first", async () => {
+it("the same record is kept once", async () => {
   activateSessionKey(new Uint8Array(32).fill(9));
   const first = await keepUnreadableRecord("u1", AT);
+  expect(await keepUnreadableRecord("u1", new Date("2026-10-15T09:05:00.000Z"))).toBe(first);
+  expect(Object.keys(localStorage).filter((k) => k.startsWith("essa_unreadable_u1_"))).toEqual([first]);
+});
+
+it("a second, different copy never replaces the first", async () => {
+  activateSessionKey(new Uint8Array(32).fill(9));
+  const first = await keepUnreadableRecord("u1", AT);
+  localStorage.setItem("essa_data_u1", "another record that doesn't open");
   const second = await keepUnreadableRecord("u1", new Date("2026-10-15T09:05:00.000Z"));
   expect(first).not.toBe(second);
   expect(Object.keys(localStorage).filter((k) => k.startsWith("essa_unreadable_u1_"))).toHaveLength(2);

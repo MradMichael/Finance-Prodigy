@@ -45,3 +45,17 @@ Tests: `components/entry-date.test.tsx`.
 - On a phone the cash-flow chart could drop a cycle's label to save room. It draws all six, a little smaller.
 
 Tests: `components/cycle-labels.test.tsx`.
+
+## 5. Data that can't be read, and the copies kept of it
+
+- Home's message says Profile can restore your backup, but that button sat in Profile's closed "Advanced" section. The section
+  is open when the data can't be opened or read. The grey loading blocks behind Home's message are gone.
+- An import ESSA refused still kept a copy of the unreadable data each time. A refused import keeps none, and the same data is
+  kept once however often a restore is tried.
+- Kept copies say the time as well as the day, and the text covers data that opens but can't be read, where the password
+  isn't what's wrong.
+- "Same as Restore from database above" under Import from file pointed at a hidden button. The line now says what an import
+  replaces, the backup included.
+
+Tests: `app/page.unreadable-blocks.test.tsx`, `app/profile/page.unreadable-data.test.tsx`,
+`app/profile/page.kept-copies.test.tsx`, `lib/keep-unreadable.test.ts`.
