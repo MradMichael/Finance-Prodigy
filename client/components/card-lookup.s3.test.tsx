@@ -2,7 +2,7 @@
 // each turned "paid by card, this saved card" into the row's cardId and cardLabel with their own copy of the same
 // lines: the entry form, My Finances' Add to this goal, Goals' Add payment, the debt-payment sheet and the edit
 // sheet. These pin what each stores, before and after they share lib/localData's cardRef: the picked card's id and
-// label; and nothing when the method is Card but no card is picked.
+// label. With no card picked a form saves nothing until one is (docs/plans/audit-five-more.md, 4; which-card.test.tsx).
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { useState } from "react";
 import { render, screen, cleanup, fireEvent, within } from "@testing-library/react";
@@ -60,14 +60,12 @@ describe("each form stores the picked card's id and label", () => {
     expect(newest()).toMatchObject({ amount: 12, paymentMethod: "card", ...CARD });
   });
 
-  it("the entry form, Card with no card picked: no card on the row", () => {
+  it("the entry form, Card with no card picked: nothing is saved", () => {
     render(<Panel initial={base()} />);
     fireEvent.change(document.getElementById("tx-amount")!, { target: { value: "12" } });
     press(document.body, /Card$/);
     press(document.body, /\+ Add entry/);
-    expect(newest().paymentMethod).toBe("card");
-    expect(newest().cardId).toBeUndefined();
-    expect(newest().cardLabel).toBeUndefined();
+    expect(newest()).toBeUndefined();
   });
 
   it("My Finances: Add to this goal", () => {
@@ -113,14 +111,12 @@ describe("each form stores the picked card's id and label", () => {
     expect(onChange.mock.calls[0][0].transactions.find((t) => t.id === "t1")).toMatchObject({ paymentMethod: "card", ...CARD });
   });
 
-  it("the edit sheet, Card with no card picked: the row loses its card", () => {
+  it("the edit sheet, Card with no card picked: nothing is saved, so the row keeps its card", () => {
     const TX = { id: "t1", amount: 20, currency: "USD", bucket: "WANTS", description: "Lunch", date: "2026-11-01", paymentMethod: "card", cardId: "c1", cardLabel: "Visa •••• 4821" } as StoredTransaction;
     const onChange = vi.fn<(d: LocalFinancials) => void>();
     render(<ThemeProvider><EditTransactionSheet transaction={TX} financials={base({ transactions: [TX] })} onChange={onChange} onClose={vi.fn()} /></ThemeProvider>);
     press(document.body, /Card$/); // choosing the method again clears the picked card
     press(document.body, "Save");
-    const saved = onChange.mock.calls[0][0].transactions.find((t) => t.id === "t1")!;
-    expect(saved.cardId).toBeUndefined();
-    expect(saved.cardLabel).toBeUndefined();
+    expect(onChange).not.toHaveBeenCalled();
   });
 });
