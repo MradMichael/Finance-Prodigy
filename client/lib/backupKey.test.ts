@@ -11,7 +11,17 @@ import { DEFAULT_DATA, isFromNewerVersion, type LocalFinancials } from "./localD
 const EMAIL = "maya@example.test";
 const PW = "correct horse battery";
 const CODE = "K7QM-4XPZ-9RTL-2WJC";
-const DATA = { ...DEFAULT_DATA, userName: "Maya", income: 1234.56, transactions: [{ id: "t1", amount: 42, currency: "USD", bucket: "WANTS", description: "Sushi with Lea", date: "2026-12-20", paymentMethod: "card", createdAt: "2026-12-20T10:00:00.000Z" }] } as unknown as LocalFinancials;
+const DATA = { ...DEFAULT_DATA, userName: "Maya Haddad", income: 1234.56, transactions: [{ id: "t1", amount: 42, currency: "USD", bucket: "WANTS", description: "Sushi with Lea", date: "2026-12-20", paymentMethod: "card", createdAt: "2026-12-20T10:00:00.000Z" }] } as unknown as LocalFinancials;
+/**
+ * What DATA holds that must not be readable in a sealed copy. Each is long enough, or holds a character base64 never has, that
+ * scrambled text can't spell it by chance, as it can a three-letter name.
+ */
+const SECRETS = ["Maya Haddad", "1234.56", "Sushi with Lea", "transactions", "income"];
+/** The secrets a copy shows, as it's stored or with its base64 undone. */
+const readableIn = (copy: { ct?: string }) => {
+  const shown = [JSON.stringify(copy), atob(copy.ct ?? "")];
+  return SECRETS.filter((s) => shown.some((t) => t.includes(s)));
+};
 const dek = () => crypto.getRandomValues(new Uint8Array(32));
 
 afterEach(() => { localStorage.clear(); setBackupKdfIterationsForTests(1_000); });
@@ -51,12 +61,20 @@ describe("the backup key and the sealed copy", () => {
   it("a sealed copy holds nothing readable, and opens to the same data", async () => {
     const bk = newBackupKey();
     const sealed = await sealCopy(DATA, bk, { password: await wrapBackupKey(bk, await deriveWrapKey("password", PW, EMAIL)) });
-    const text = JSON.stringify(sealed);
-    for (const secret of ["Maya", "1234.56", "Sushi", "Lea", "transactions", "income"]) expect(text).not.toContain(secret);
+    expect(readableIn(sealed)).toEqual([]);
     expect(isSealedCopy(sealed)).toBe(true);
     expect(sealed.format).toBe(SEALED_FORMAT);
     expect(await openCopy(sealed, bk)).toEqual(DATA);
     expect(await openCopy(sealed, newBackupKey())).toBeNull();
+  });
+
+  it("that check finds every secret in a copy that isn't encrypted, and none in letters that come up by chance", async () => {
+    const bk = newBackupKey();
+    const sealed = await sealCopy(DATA, bk, { password: await wrapBackupKey(bk, bk) });
+    const plainBytes = new TextEncoder().encode(JSON.stringify(DATA));
+    expect(readableIn({ ...sealed, ct: btoa(Array.from(plainBytes, (b) => String.fromCharCode(b)).join("")) })).toEqual(SECRETS); // only encoded
+    expect(readableIn({ ...sealed, ...DATA })).toEqual(SECRETS); // left in the open
+    expect(readableIn({ ...sealed, ct: `Lea+${sealed.ct}` })).toEqual([]);
   });
 
   it("its outside version is the data's plus 1000, so older code reads it as a copy from newer code and stops", async () => {
