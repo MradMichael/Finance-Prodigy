@@ -5,8 +5,8 @@ import { useDialogFocus } from "./useDialogFocus";
 import { useDismiss } from "./useDismiss";
 import { useScrollFocus } from "./useScrollFocus";
 import type { LocalFinancials, StoredCard, StoredTransaction, TrackedBalance } from "../lib/localData";
-import { uid, todayISO, matchCategoryRule, activeTransactions, reanchorTrackedBalance, MONEY_MAX_USD, saveCard as storeCard, rateOn, moneyEquals, statementBalanceIn } from "../lib/localData";
-import { trackedBalanceExpected } from "../lib/computeDashboard";
+import { uid, todayISO, matchCategoryRule, activeTransactions, reanchorTrackedBalance, MONEY_MAX_USD, saveCard as storeCard, rateOn, moneyEquals, statementBalanceIn, statementAgainst, localDayEndInstant, fmtDate } from "../lib/localData";
+import { trackedBalanceExpectedAsOf } from "../lib/computeDashboard";
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, DateFieldDMY } from "./form/Primitives";
 import { extractPositionedText, readerNeedsNetwork, TooManyPagesError, CancelledError, LoadTimeoutError } from "../lib/statementImport/pdfText";
@@ -19,9 +19,20 @@ import { guessBucket } from "../lib/statementImport/categorize";
 import CategoryOptions from "./form/CategoryOptions";
 import { suggestedTripId } from "../lib/trips";
 import { parseAmount, overLimit } from "../lib/amount";
+import { fmtCur } from "./screens/shared";
 
 /** PWA P3, owner-approved wording (2026-11-05): a statement can't be read for want of a connection. */
 export const IMPORT_NEEDS_NETWORK = "Reading a statement needs an internet connection right now. Connect, then try again. Nothing was imported.";
+
+/** What the import says about the card's Balance Check (docs/plans/import-keeps-newer-balance.md; drafts for the owner's word). */
+const BALANCE_TEXT = {
+  newer: (name: string, setOn: string, statementDay: string) =>
+    `${name}'s Balance Check stays as it is: it was set on ${fmtDate(setOn)}, after this statement's closing date, ${fmtDate(statementDay)}.`,
+  closed: (name: string, setOn: string) =>
+    `${name}'s Balance Check stays as it is: it was set when you closed the cycle that ended on ${fmtDate(setOn)}, this statement's closing date.`,
+  updated: (name: string, amount: number, statementDay: string) => ` ${name}'s Balance Check is now ${fmtCur(amount, "USD")}, as of ${fmtDate(statementDay)}.`,
+  unchanged: (name: string) => ` ${name}'s Balance Check wasn't changed.`,
+} as const;
 
 type Step = "pick" | "parsing" | "error" | "card" | "review";
 
@@ -47,10 +58,12 @@ const BUCKET_OPTIONS: { value: Bucket; label: string }[] = [
 ];
 
 export default function ImportStatement({
-  financials, onImport, onClose,
+  financials, onImport, onDone, onClose,
 }: {
   financials: LocalFinancials;
   onImport: (patch: Partial<LocalFinancials>) => void;
+  /** What was imported, and what became of the card's Balance Check, in words. */
+  onDone?: (message: string) => void;
   onClose: () => void;
 }) {
   const T = useTheme();
@@ -176,15 +189,18 @@ export default function ImportStatement({
     });
   }
 
+  /** The card picked; a new card whose four digits a held card has is that card (saveCard's rule). */
+  const chosenCardId = () => (cardChoice === "new"
+    ? storeCard(financials.cards, "Other", newCardLast4, new Date(), newCardLabel)?.card.id
+    : cardChoice);
+
   // DI-04: a row is held already when the chosen card has an active transaction on its date for its
   // amount (dollars: statement import is dollars only). The same description too (normalized):
   // "Possible duplicate". A different one: "possibly the same", since the person may have renamed it.
   // Either starts unticked. A new card whose four digits a held card has is that card (saveCard's rule).
   // A deleted entry doesn't match: a re-import of a line deliberately deleted comes back in.
   function matchToCard() {
-    const cardId = cardChoice === "new"
-      ? storeCard(financials.cards, "Other", newCardLast4, new Date(), newCardLabel)?.card.id
-      : cardChoice;
+    const cardId = chosenCardId();
     const onCard = activeTransactions(financials.transactions)
       .filter((e) => e.paymentMethod === "card" && e.cardId === cardId && (e.currency ?? "USD") === "USD");
     setRows((rs) => rs.map((r) => {
@@ -198,6 +214,14 @@ export default function ImportStatement({
 
   function updateRow(key: string, patch: Partial<ReviewRow>) {
     setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  }
+
+  // The statement's own closing day: that's when its closing balance was true, not whenever the file is imported.
+  const balanceDay = closingBalanceDate ?? todayISO();
+  /** The card's balance, and whether the statement's may replace it; null when the card has none yet. */
+  function heldBalance(cardId: string | undefined) {
+    const tb = financials.trackedBalances.find((b) => b.cardId === cardId);
+    return tb ? { tb, against: statementAgainst(tb, balanceDay, financials.periodCloses) } : null;
   }
 
   // The single source of truth for "will this row actually be imported" —
@@ -252,69 +276,52 @@ export default function ImportStatement({
       cards,
     };
 
-    if (addBalanceCheck && closingBalance !== null) {
-      // The statement's own closing-balance date -- that's when this figure
-      // was actually true, not whenever the user happens to get around to
-      // importing the file (which could be days or weeks later, and would
-      // otherwise make computeDashboard.ts's balance check treat every
-      // transaction logged in between as "already reflected," producing a
-      // false mismatch or masking a real one).
-      const balanceDate = closingBalanceDate ?? todayISO();
-      const existingTB = financials.trackedBalances.find((tb) => tb.cardId === card.id);
-      // AUD-02 (external audit, 2026-08-28): expectedAtCheckUSD used to be
-      // set to the bank's raw closing balance unconditionally -- correct
-      // ONLY if every statement row actually got imported. A row left
-      // unchecked (e.g. trusting the "possible duplicate" auto-detection,
-      // which can be wrong) is silently excluded from newTransactions
-      // while expectedAtCheckUSD kept claiming the full closing balance
-      // was already accounted for -- Balance Check, the one feature built
-      // to catch exactly this kind of gap, would report a guaranteed clean
-      // match regardless of whether one actually existed. Computed instead
-      // from what was ACTUALLY imported (trackedBalanceExpected, the same
-      // formula computeDashboard.ts's own balanceChecks uses), against a
-      // patched view of financials that includes the new transactions --
-      // an excluded row now correctly produces a real, visible discrepancy.
+    const held = heldBalance(card.id);
+    let balanceSaid = held && closingBalance !== null ? BALANCE_TEXT.unchanged(held.tb.name) : "";
+    const replace = (tb: TrackedBalance) => financials.trackedBalances.map((b) => (b.id === tb.id ? tb : b));
+
+    if (closingBalance !== null && held?.against.balance === "closed") {
+      // The balance was counted at the end of this same day, so the day's rows are inside it (isAfterBalanceBaseline).
+      patch.trackedBalances = replace({ ...held.tb, startingImportId: importId });
+    } else if (addBalanceCheck && closingBalance !== null && held?.against.balance !== "newer") {
+      // AUD-02 (external audit, 2026-08-28): expectedAtCheckUSD comes from what was ACTUALLY imported, against a view
+      // of the account that includes the new rows. A row left unticked shows as a real gap; the bank's figure taken as
+      // expected would always match. It's the figure as of the statement's day: entries after it aren't in the
+      // closing balance, so counting them would read as a gap that isn't there.
       const patchedFinancials: LocalFinancials = { ...financials, transactions: patch.transactions! };
-      // 2.4.53 -- re-anchoring an EXISTING tracked card's baseline is the
-      // exact same "confirm what you actually have" moment InputPanel's
-      // "Update" button handles, just sourced from a bank statement instead
-      // of a typed figure; asOf pins both dates to the statement's own
-      // closing date, not import time (see the comment this replaced,
-      // still true here). A brand-new tracked balance (no existingTB) has
-      // nothing to re-anchor from -- it's already correctly seeded fresh.
-      let tbPatch: TrackedBalance;
-      if (existingTB) {
-        // Session 24, item 3 (CUR-02): the statement is in dollars; a lira Balance Check takes it in lira, at the
-        // statement's closing day's rate (plan J). The re-anchor stores its figure as the balance's own currency.
-        // 9-N phase 3: any currency, through USD at that day's rate (statementBalanceIn); one with no rate that day
-        // isn't re-anchored, rather than storing the dollar figure as its own.
-        const dayRate = rateOn(patchedFinancials, balanceDate);
-        const native = statementBalanceIn(patchedFinancials, closingBalance, existingTB.currency, balanceDate);
-        tbPatch = native === null ? existingTB : reanchorTrackedBalance(
-          existingTB, native,
-          trackedBalanceExpected(existingTB, patchedFinancials),
-          dayRate, balanceDate, importId,
-        );
+      const expectedThen = (tb: TrackedBalance) => trackedBalanceExpectedAsOf(tb, patchedFinancials, localDayEndInstant(balanceDay));
+      if (held) {
+        // 2.4.53 -- the same "confirm what you actually have" moment as Balance Check's Update, from a statement;
+        // asOf pins it to the statement's own closing day.
+        // Session 24, item 3 (CUR-02): the statement is in dollars; a balance in another currency takes it in its own, at
+        // that day's rate (statementBalanceIn). One with no rate that day isn't re-anchored, rather than storing the
+        // dollar figure as its own.
+        const native = statementBalanceIn(patchedFinancials, closingBalance, held.tb.currency, balanceDay);
+        if (native !== null) {
+          patch.trackedBalances = replace(reanchorTrackedBalance(held.tb, native, expectedThen(held.tb), rateOn(patchedFinancials, balanceDay), balanceDay, importId));
+          balanceSaid = BALANCE_TEXT.updated(held.tb.name, closingBalance, balanceDay);
+        }
       } else {
-        const freshTB: TrackedBalance = {
+        const fresh: TrackedBalance = {
           id: uid(), name: card.label, paymentMethod: "card", cardId: card.id,
-          startingBalance: closingBalance, startingDate: balanceDate, currency: "USD",
-          actualBalance: closingBalance, actualBalanceDate: balanceDate, startingImportId: importId,
+          startingBalance: closingBalance, startingDate: balanceDay, currency: "USD",
+          actualBalance: closingBalance, actualBalanceDate: balanceDay, startingImportId: importId,
         };
-        // AUD-02's fix still applies here too -- compute against what was
-        // ACTUALLY imported, not assume the raw closing balance.
-        tbPatch = { ...freshTB, expectedAtCheckUSD: trackedBalanceExpected(freshTB, patchedFinancials) };
+        patch.trackedBalances = [...financials.trackedBalances, { ...fresh, expectedAtCheckUSD: expectedThen(fresh) }];
+        balanceSaid = BALANCE_TEXT.updated(fresh.name, closingBalance, balanceDay);
       }
-      patch.trackedBalances = existingTB
-        ? financials.trackedBalances.map((tb) => (tb.id === existingTB.id ? tbPatch : tb))
-        : [...financials.trackedBalances, tbPatch];
     }
 
     onImport(patch);
+    onDone?.(`Imported ${newTransactions.length} transaction${newTransactions.length === 1 ? "" : "s"}.${balanceSaid}`);
     onClose();
   }
 
   const includedCount = rows.filter((r) => r.include && isRowValid(r)).length;
+  const reviewed = step === "review" && closingBalance !== null ? heldBalance(chosenCardId()) : null;
+  const keptText = !reviewed || reviewed.against.balance === "older" ? null
+    : reviewed.against.balance === "closed" ? BALANCE_TEXT.closed(reviewed.tb.name, reviewed.against.setOn)
+      : BALANCE_TEXT.newer(reviewed.tb.name, reviewed.against.setOn, balanceDay);
 
   return (
     <div
@@ -488,7 +495,8 @@ export default function ImportStatement({
               ))}
             </div>
 
-            {closingBalance !== null && (
+            {keptText && <p className="text-xs" style={{ color: T.mute }}>{keptText}</p>}
+            {closingBalance !== null && !keptText && (
               <label className="flex items-start gap-2.5 cursor-pointer">
                 <input type="checkbox" checked={addBalanceCheck} onChange={(e) => setAddBalanceCheck(e.target.checked)} className="mt-0.5" />
                 <span className="text-xs" style={{ color: T.mute }}>
