@@ -4,7 +4,7 @@
 // section's header (title and count) stays in InputPanel; a closed section doesn't build this at all.
 import type { Payday } from "../../lib/period";
 import { useMemo, useState } from "react";
-import type { LocalFinancials, Currency, StoredRecurring, RecurringFrequency, makeToUSDLive } from "../../lib/localData";
+import type { LocalFinancials, Currency, PaymentMethod, StoredCard, StoredRecurring, RecurringFrequency, makeToUSDLive } from "../../lib/localData";
 import { uid, todayISO, fmtDate, lbpRateOf, edited, recordDeletion, moneyMaxFor, FREQ_LABELS, FREQ_MONTHLY, nominalMonthlyEquivalent, isRecurringActive, nextConfirmTarget, isCycleConfirmed, recurringPaidSoFar, remainingInstallments, buildExtraPaymentTx, ledgerCodes } from "../../lib/localData";
 import { cycleKeyForISO, cycleLabel, type periodNoun } from "../../lib/period";
 import type { calendarDayOf } from "../../lib/calendarDay";
@@ -13,7 +13,9 @@ import { fmtCur } from "../screens/shared";
 import { LOGGED_TEXT, loggedEntries } from "../../lib/alreadyLogged";
 import { useLoggedLink, LinkedNotice, FoundLine, foundLineId, choiceStyles, type LinkLogged } from "../LoggedLink";
 import CategoryOptions from "../form/CategoryOptions";
-import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY } from "../form/Primitives";
+import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY, PaymentMethodPicker } from "../form/Primitives";
+import PaidWithDialog from "../PaidWithDialog";
+import { PAID_WITH, mustAskPaidWith, paidWithName, pickedPaidWith, savedPaidWith, rememberPaidWith, withPaidWith, type PaidWith } from "../../lib/paidWith";
 import { parseAmount, AMOUNT_MISSING, isMissing, overLimit } from "../../lib/amount";
 import { MISSING_EDIT } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
@@ -28,6 +30,8 @@ export function useRecurringForm() {
   const [rFreq,        setRFreq]        = useState<RecurringFrequency>("monthly");
   const [rBucket,      setRBucket]      = useState<"NEEDS" | "WANTS" | "SAVINGS">("NEEDS");
   const [rCategory,    setRCategory]    = useState<string>("");
+  const [rPaidWith,    setRPaidWith]    = useState<PaymentMethod | null>(null);
+  const [rCardId,      setRCardId]      = useState<string | null>(null);
   const [rStart,       setRStart]       = useState(todayISO());
   const [rEndType,     setREndType]     = useState<"infinite" | "date" | "amount">("infinite");
   const [rEnd,         setREnd]         = useState("");
@@ -40,13 +44,15 @@ export function useRecurringForm() {
   // record the date actually paid.
   const [confirmingRecId, setConfirmingRecId] = useState<string | null>(null);
   const [confirmDate,     setConfirmDate]     = useState("");
-  return { rName, setRName, rEmoji, setREmoji, rAmount, setRAmount, rCurrency, setRCurrency, rFreq, setRFreq, rBucket, setRBucket, rCategory, setRCategory, rStart, setRStart, rEndType, setREndType, rEnd, setREnd, rTotalAmount, setRTotalAmount, extraRecId, setExtraRecId, extraRecAmt, setExtraRecAmt, confirmingRecId, setConfirmingRecId, confirmDate, setConfirmDate };
+  return { rName, setRName, rEmoji, setREmoji, rAmount, setRAmount, rCurrency, setRCurrency, rFreq, setRFreq, rBucket, setRBucket, rCategory, setRCategory, rPaidWith, setRPaidWith, rCardId, setRCardId, rStart, setRStart, rEndType, setREndType, rEnd, setREnd, rTotalAmount, setRTotalAmount, extraRecId, setExtraRecId, extraRecAmt, setExtraRecAmt, confirmingRecId, setConfirmingRecId, confirmDate, setConfirmDate };
 }
 
-export default function RecurringSection({ financials, update, lbpRate, onEdit, BUCKETS, noun, startDay, today, toUSD, onConfirmRecurring, loggingRecurringIds, justConfirmedIds, form, onLinkLogged, onUnlinkLogged }: {
+export default function RecurringSection({ financials, update, lbpRate, cards, saveCard, onEdit, BUCKETS, noun, startDay, today, toUSD, onConfirmRecurring, loggingRecurringIds, justConfirmedIds, form, onLinkLogged, onUnlinkLogged }: {
   financials: LocalFinancials;
   update: (patch: Partial<LocalFinancials>) => void;
   lbpRate: number;
+  cards: StoredCard[];
+  saveCard: (type: StoredCard["type"], last4: string) => StoredCard | null;
   onEdit: (kind: "recurring", id: string) => void;
   BUCKETS: { value: "NEEDS" | "WANTS" | "SAVINGS"; label: string; icon: string; color: string }[];
   noun: ReturnType<typeof periodNoun>;
@@ -62,7 +68,7 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
   onUnlinkLogged?: LinkLogged;
 }) {
   const T = useTheme();
-  const { rName, setRName, rEmoji, setREmoji, rAmount, setRAmount, rCurrency, setRCurrency, rFreq, setRFreq, rBucket, setRBucket, rCategory, setRCategory, rStart, setRStart, rEndType, setREndType, rEnd, setREnd, rTotalAmount, setRTotalAmount, extraRecId, setExtraRecId, extraRecAmt, setExtraRecAmt, confirmingRecId, setConfirmingRecId, confirmDate, setConfirmDate } = form;
+  const { rName, setRName, rEmoji, setREmoji, rAmount, setRAmount, rCurrency, setRCurrency, rFreq, setRFreq, rBucket, setRBucket, rCategory, setRCategory, rPaidWith, setRPaidWith, rCardId, setRCardId, rStart, setRStart, rEndType, setREndType, rEnd, setREnd, rTotalAmount, setRTotalAmount, extraRecId, setExtraRecId, extraRecAmt, setExtraRecAmt, confirmingRecId, setConfirmingRecId, confirmDate, setConfirmDate } = form;
   // TODO 124 (owner, session 64, item 3): the reminder's "Already logged" in the Confirm payment form. The entry is
   // found for the open form's row only (its own target cycle), so typing elsewhere in My Finances does no extra work.
   const logged = useLoggedLink(onLinkLogged, onUnlinkLogged);
@@ -83,21 +89,32 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
     const rec: StoredRecurring = {
       id: uid(), name: rName.trim(), emoji: rEmoji || "🔁",
       amount, currency: rCurrency, frequency: rFreq,
-      bucket: rBucket, ...(rCategory ? { category: rCategory } : {}), startDate: rStart,
+      bucket: rBucket, ...(rCategory ? { category: rCategory } : {}), ...pickedPaidWith(cards, rPaidWith, rCardId), startDate: rStart,
       endDate:     rEndType === "date"   ? (rEnd.trim() || null) : null,
       totalAmount: rEndType === "amount" ? (total || null) : null,
       createdAt: new Date().toISOString(),
     };
     update({ recurring: [...(financials.recurring ?? []), edited(rec)] });
-    setRName(""); setRAmount(""); setREmoji("🔁"); setRCategory(""); setRStart(todayISO()); setREnd(""); setRTotalAmount(""); setREndType("infinite");
+    setRName(""); setRAmount(""); setREmoji("🔁"); setRCategory(""); setRPaidWith(null); setRCardId(null); setRStart(todayISO()); setREnd(""); setRTotalAmount(""); setREndType("infinite");
   }
 
   function logExtraPayment(rec: StoredRecurring) {
     const amt = parseAmount(extraRecAmt);
     if (!amt || amt <= 0) return;
+    if (mustAskPaidWith(rec, cards)) { setAskExtra({ id: rec.id, amount: amt }); return; }
     const tx = buildExtraPaymentTx(rec, amt, lbpRateOf(financials));
     update({ transactions: [tx, ...financials.transactions] });
     setExtraRecId(null); setExtraRecAmt("");
+  }
+  // An extra payment on a bill that doesn't say how it's paid: asked, then logged with the answer, which the bill keeps.
+  const [askExtra, setAskExtra] = useState<{ id: string; amount: number } | null>(null);
+  const extraBill = askExtra ? (financials.recurring ?? []).find((r) => r.id === askExtra.id) : undefined;
+  function logAskedExtra(way: PaidWith) {
+    if (askExtra && extraBill) {
+      const tx = buildExtraPaymentTx(withPaidWith(extraBill, way), askExtra.amount, lbpRateOf(financials));
+      update({ recurring: rememberPaidWith(financials, extraBill.id, way).recurring, transactions: [tx, ...financials.transactions] });
+    }
+    setAskExtra(null); setExtraRecId(null); setExtraRecAmt("");
   }
 
   return (
@@ -124,6 +141,7 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
                   // 9-N phase 4b: dollars and lira as before ("$" for every other currency, until now); another currency as fmtCur shows it.
                   const amt    = (n: number) => cur === "LBP" || cur === "USD" ? `${cur === "LBP" ? "L£" : "$"}${n.toLocaleString("en-US")}` : fmtCur(n, cur);
                   const target = nextConfirmTarget(r, financials.transactions, financials, today);
+                  const paidWith = savedPaidWith(r, cards);
                   // 2.4.112: "ended" is now asked of BOTH bounds, because
                   // isRecurringActive no longer guesses exhaustion from
                   // elapsed time. A capped item is over when the money is
@@ -171,6 +189,7 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
                             <p className="text-[10px] mt-0.5 tabular-nums" style={{ color: T.mute }}>
                               {isMissing(r.amount) ? AMOUNT_MISSING : amt(r.amount)} · {FREQ_LABELS[r.frequency]}
                               <span style={{ color: ended ? T.mute : b.color }}> · {b.label}</span>
+                              {paidWith && ` · ${paidWithName(paidWith)}`}
                             </p>
                             {isMissing(r.amount) && <MissingRowLine text={MISSING_EDIT} className="text-[10px] mt-0.5" />}
                             {r.createdAt && (
@@ -483,6 +502,11 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
               </div>
 
               <div>
+                <PaymentMethodPicker label={PAID_WITH.label} value={rPaidWith} onChange={setRPaidWith} cardId={rCardId} onCardIdChange={setRCardId} cards={cards} onSaveCard={saveCard} />
+                <p className="text-[10px] mt-1 px-1" style={{ color: T.mute }}>{rPaidWith === "card" && !rCardId ? PAID_WITH.chooseCard : PAID_WITH.hint}</p>
+              </div>
+
+              <div>
                 <Label htmlFor="new-rec-start">Start date</Label>
                 <DateFieldDMY id="new-rec-start" value={rStart} onChange={setRStart} />
               </div>
@@ -539,6 +563,9 @@ export default function RecurringSection({ financials, update, lbpRate, onEdit, 
           </>
         );
       })()}
+      {askExtra && extraBill && (
+        <PaidWithDialog bill={extraBill.name} about={`${fmtCur(askExtra.amount, extraBill.currency)} extra`} cards={cards} onPick={logAskedExtra} onClose={() => setAskExtra(null)} />
+      )}
     </>
   );
 }

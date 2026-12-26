@@ -3,10 +3,11 @@
 import { useRef, useState } from "react";
 import { useDialogFocus } from "./useDialogFocus";
 import { useDismiss } from "./useDismiss";
-import type { LocalFinancials, StoredRecurring, RecurringFrequency, Currency } from "../lib/localData";
-import { FREQ_LABELS, fmtDate, pendingBackfillCycles, moneyMaxFor, edited, lbpRateOf, categoryLabel, ledgerCodes } from "../lib/localData";
+import type { LocalFinancials, StoredRecurring, StoredCard, PaymentMethod, RecurringFrequency, Currency } from "../lib/localData";
+import { FREQ_LABELS, fmtDate, pendingBackfillCycles, moneyMaxFor, edited, lbpRateOf, categoryLabel, ledgerCodes, saveCard as storeCard } from "../lib/localData";
 import { useTheme } from "../contexts/ThemeContext";
-import { Label, FocusInput, MoneyInput, DateFieldDMY, CurrencyToggle } from "./form/Primitives";
+import { Label, FocusInput, MoneyInput, DateFieldDMY, CurrencyToggle, PaymentMethodPicker } from "./form/Primitives";
+import { PAID_WITH, paidWithName, pickedPaidWith, savedPaidWith, withPaidWith } from "../lib/paidWith";
 import CategoryOptions from "./form/CategoryOptions";
 import { useTypedField, elsewhere, elsewhereId, describedBy, ElsewhereLine, named } from "./form/typedField";
 import { parseAmount, overLimit } from "../lib/amount";
@@ -54,6 +55,15 @@ export default function EditRecurringSheet({
   const freq     = useTypedField(recurring.frequency, (v) => v);
   const bucket   = useTypedField<Bucket, Bucket>(recurring.bucket, (v) => v);
   const category = useTypedField(recurring.category ?? "", (v) => v);
+  // How it's paid is one unit: the way, and its card.
+  const cards = financials.cards ?? [];
+  const wayNow = savedPaidWith(recurring, cards);
+  const paid     = useTypedField({ method: (wayNow?.paymentMethod ?? null) as PaymentMethod | null, cardId: wayNow?.cardId ?? null }, (v) => v);
+  function saveCard(type: StoredCard["type"], last4: string): StoredCard | null {
+    const saved = storeCard(cards, type, last4);
+    if (saved && saved.cards !== cards) update({ cards: saved.cards });
+    return saved?.card ?? null;
+  }
   const start    = useTypedField(recurring.startDate, (v) => v);
   const ends     = useTypedField({ endDate: recurring.endDate ?? null, totalAmount: recurring.totalAmount ?? null }, (v) => ({
     type: (v.endDate ? "date" : v.totalAmount ? "amount" : "infinite") as "infinite" | "date" | "amount",
@@ -70,6 +80,7 @@ export default function EditRecurringSheet({
     endDate:     ends.shown.type === "date"   ? (ends.shown.end.trim() || null) : null,
     totalAmount: ends.shown.type === "amount" ? (parseAmount(ends.shown.total) || null) : null,
   };
+  const way = pickedPaidWith(cards, paid.shown.method, paid.shown.cardId);
   const writes = {
     name: name.typed !== null && nameNow !== recurring.name ? nameNow : undefined,
     emoji: emoji.typed !== null && emojiNow !== recurring.emoji ? emojiNow : undefined,
@@ -77,6 +88,7 @@ export default function EditRecurringSheet({
     freq: freq.typed !== null && freq.typed !== recurring.frequency ? freq.typed : undefined,
     bucket: bucket.typed !== null && bucket.typed !== recurring.bucket ? bucket.typed : undefined,
     category: category.typed !== null && (category.typed || undefined) !== (recurring.category || undefined) ? { v: category.typed || undefined } : undefined,
+    paid: paid.typed !== null && way && (way.paymentMethod !== wayNow?.paymentMethod || way.cardId !== wayNow?.cardId) ? way : undefined,
     start: start.typed !== null && start.typed !== recurring.startDate ? start.typed : undefined,
     ends: ends.typed !== null && (endsNow.endDate !== (recurring.endDate ?? null) || endsNow.totalAmount !== (recurring.totalAmount ?? null)) ? endsNow : undefined,
   };
@@ -88,6 +100,7 @@ export default function EditRecurringSheet({
     freq: freq.clash(writes.freq !== undefined) ? elsewhere.choice(FREQ_LABELS[recurring.frequency]) : null,
     bucket: bucket.clash(writes.bucket !== undefined) ? elsewhere.choice(bucketLabel(recurring.bucket)) : null,
     category: category.clash(writes.category !== undefined) ? elsewhere.choice(recurring.category ? categoryLabel(recurring.category, financials.customCategories) : "No category") : null,
+    paid: paid.clash(writes.paid !== undefined) && wayNow ? elsewhere.choice(paidWithName(wayNow)) : null,
     start: start.clash(writes.start !== undefined) ? elsewhere.date(recurring.startDate) : null,
     ends: ends.clash(writes.ends !== undefined) ? elsewhere.ends(recurring.endDate, recurring.totalAmount, recurring.currency) : null,
   };
@@ -106,7 +119,7 @@ export default function EditRecurringSheet({
     if (Object.values(writes).every((w) => w === undefined)) { onClose(); return; } // nothing changed: nothing written, no edit time
     update({
       recurring: (financials.recurring ?? []).map((r) => r.id !== recurring.id ? r : edited({
-        ...r,
+        ...(writes.paid ? withPaidWith(r, writes.paid) : r),
         ...(writes.name !== undefined ? { name: writes.name } : {}),
         ...(writes.emoji !== undefined ? { emoji: writes.emoji } : {}),
         ...(writes.money ? writes.money : {}),
@@ -212,6 +225,12 @@ export default function EditRecurringSheet({
               <CategoryOptions customCategories={financials.customCategories} />
             </select>
             <ElsewhereLine id={elsewhereId("edit-rec-category")} text={lines.category} />
+          </div>
+          <div>
+            <PaymentMethodPicker label={PAID_WITH.label} value={paid.shown.method} onChange={(method) => paid.set({ method, cardId: null })}
+              cardId={paid.shown.cardId} onCardIdChange={(cardId) => { if (cardId) paid.set({ method: "card", cardId }); }} cards={cards} onSaveCard={saveCard} />
+            <p className="text-[10px] mt-1 px-1" style={{ color: T.mute }}>{paid.shown.method === "card" && !paid.shown.cardId ? PAID_WITH.chooseCard : PAID_WITH.hint}</p>
+            <ElsewhereLine id={elsewhereId("edit-rec-paid")} text={lines.paid} />
           </div>
           <div>
             <Label htmlFor="edit-rec-start">Start date</Label>
