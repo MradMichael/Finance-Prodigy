@@ -1,7 +1,7 @@
 "use client";
 
 import { clearSyncRefused, isSyncRefused, clearBackupSealedStop } from "./syncRefused";
-import { storeBackupSecrets, adoptBackupKey, forgetBackupKeys, rewrapSealedCopy, type BackupWraps } from "./backupKey";
+import { storeBackupSecrets, adoptBackupKey, forgetBackupKeys, rewrapSealedCopy, sealedCopyDamaged, type BackupUnlock, type BackupWraps, type SealedCopy } from "./backupKey";
 import { appStorageSettled } from "./appStorage";
 import { clearSharedFiles } from "./phoneShare";
 import { forgetDeviceUnlockFor } from "./deviceUnlock";
@@ -226,6 +226,14 @@ const resetFailed = (r: { error?: string; unreachable?: boolean }) =>
 /** An encrypted backup's reset whose answer never came: the same code works either way (a draft). */
 const RESET_UNCERTAIN = "The server didn't answer, so your password may or may not have been reset. Try again in a minute with the same recovery code.";
 
+/** The server handed the copy over, so it accepted the password; the copy is what's damaged (a draft). */
+const damagedAtSignIn = (r: { error: string }) => `Your password is right, but ${r.error}`;
+
+/** An encrypted copy's locks for new credentials, or "damaged" when the copy itself is why nothing here opens it. */
+async function newWraps(copy: SealedCopy, email: string, here: { userId: string; dek: Uint8Array } | null, next: { password?: string; recoveryCode?: string }, unlock?: BackupUnlock) {
+  return (await rewrapSealedCopy(copy, email, here, next, unlock)) ?? ((await sealedCopyDamaged(copy, email, here, unlock)) ? "damaged" as const : null);
+}
+
 async function signInFromSync(
   email: string, password: string,
 ): Promise<{ ok: true; session: Session; recoveryCode?: string } | { ok: false; error: string }> {
@@ -239,6 +247,7 @@ async function signInFromSync(
     // SEC-07 (session 25, item 4b; merged in session 28): a locked account's sentence, as the server words it.
     if (pulled.accountLocked) return { ok: false, error: pulled.error };
     if (pulled.cannotOpen) return { ok: false, error: pulled.error }; // encrypted server backup: its own sentence
+    if (pulled.unreadable) return { ok: false, error: damagedAtSignIn(pulled) };
     // Distinguish the three real cases instead of one blanket message: the
     // server's /pull already tells them apart (404 = nothing registered
     // for this email at all, 401 = registered but this token, i.e. this
@@ -437,6 +446,7 @@ function staleCheckFailed(r: Exclude<ServerCheck, { ok: true }>): string {
   if (r.unreachable) return verifyFailed(r);
   if (r.accountLocked) return r.error; // SEC-07's approved sentence
   if (r.cannotOpen) return r.error; // encrypted server backup: its own sentence
+  if (r.unreadable) return damagedAtSignIn(r);
   if (r.credentialsRefused || r.notFound || r.error.includes("Invalid sync credentials")) return "Incorrect password.";
   return verifyFailed(r);
 }
@@ -620,8 +630,9 @@ export async function regenerateRecoveryCode(
   const current = await getRecoveryTokenForSync(user.email);
   if (!current) return { ok: false, error: REGENERATE.notOnThisDevice };
   const relinked = await relinkSync(user.email, syncToken, newToken, current,
-    (copy) => rewrapSealedCopy(copy, user.email, { userId, dek }, { recoveryCode }));
+    (copy) => newWraps(copy, user.email, { userId, dek }, { recoveryCode }));
   if (relinked.cannotOpen) return { ok: false, error: REGENERATE.cannotOpen };
+  if (relinked.unreadable) return { ok: false, error: REGENERATE.damaged };
   if (relinked.uncertain) return { ok: false, error: REGENERATE.noAnswer };
   if (!relinked.ok && relinked.noCopy) return keepHereOnly(syncAllowed(data) ? REGENERATE.noCopyYet : REGENERATE.noServerCopy);
   if (!relinked.ok) {
@@ -729,7 +740,7 @@ async function recoverFromSync(
   const newRecoveryToken = await deriveRecoveryToken(newRecoveryCode, normalizedEmail);
 
   const relinked = await relinkSync(normalizedEmail, newToken, newRecoveryToken, oldRecoveryToken,
-    (copy) => rewrapSealedCopy(copy, normalizedEmail, null, { password: newPassword, recoveryCode: newRecoveryCode }, { recoveryCode }));
+    (copy) => newWraps(copy, normalizedEmail, null, { password: newPassword, recoveryCode: newRecoveryCode }, { recoveryCode }));
   if (!relinked.ok) {
     dropKeptCopy(kept);
     if (relinked.uncertain) return { ok: false, error: RESET_UNCERTAIN };
@@ -861,7 +872,7 @@ export async function recoverAccount(
 
   const { relinkSync } = await import("./syncService");
   const relinked = await relinkSync(user.email, newToken, newRecoveryTokenForSync, oldRecoveryToken,
-    (copy) => rewrapSealedCopy(copy, user.email, { userId: user.id, dek }, { password: newPassword, recoveryCode: newRecoveryCode }, { recoveryCode }));
+    (copy) => newWraps(copy, user.email, { userId: user.id, dek }, { password: newPassword, recoveryCode: newRecoveryCode }, { recoveryCode }));
   // DD-14: the code opened this device's own key; with no copy on the server there is nothing there to move.
   if (!relinked.ok && !relinked.noCopy) {
     if (relinked.uncertain) return { ok: false, error: RESET_UNCERTAIN };

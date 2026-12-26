@@ -212,6 +212,32 @@ export type BackupUnlock = { password: string } | { recoveryCode: string };
 
 export type OpenedCopy = { data: LocalFinancials; bk: Uint8Array; wraps: BackupWraps };
 
+/** The same locks on the same key: what this device keeps is this very copy's. */
+const sameLocks = (a: BackupWraps | undefined, b: BackupWraps): boolean =>
+  !!a && a.password.ct === b.password.ct && a.password.iv === b.password.iv && a.recovery?.ct === b.recovery?.ct && a.recovery?.iv === b.recovery?.iv;
+
+/**
+ * The backup keys that may open a sealed copy, made one at a time as each is asked for: the key this device holds, then
+ * what the copy's own wraps give for the secret typed now or the wrap keys this device holds. `own`: certainly this copy's.
+ */
+async function keysToTry(
+  sealed: SealedCopy, email: string, here: { userId: string; dek: Uint8Array } | null, unlock?: BackupUnlock,
+): Promise<(() => Promise<{ bk: Uint8Array; own: boolean } | null>)[]> {
+  const kept = here ? await readKept(here.userId, here.dek) : {};
+  const out: (() => Promise<{ bk: Uint8Array; own: boolean } | null>)[] = [];
+  if (kept.bk) out.push(async () => ({ bk: fromB64(kept.bk!), own: sameLocks(kept.wraps, sealed.wraps) }));
+  const unwrapped = (kind: BackupKeyKind, key: () => Promise<Uint8Array>) => out.push(async () => {
+    const env = kind === "password" ? sealed.wraps.password : sealed.wraps.recovery;
+    const bk = env ? await unwrapBackupKey(env, await key()) : null;
+    return bk && { bk, own: true };
+  });
+  if (unlock && "password" in unlock) unwrapped("password", () => deriveWrapKey("password", unlock.password, email));
+  if (unlock && "recoveryCode" in unlock) unwrapped("recovery", () => deriveWrapKey("recovery", unlock.recoveryCode, email));
+  if (kept.pw) unwrapped("password", async () => fromB64(kept.pw!));
+  if (kept.rc) unwrapped("recovery", async () => fromB64(kept.rc!));
+  return out;
+}
+
 /**
  * Opens a sealed copy: with the key this device holds, else by unwrapping the copy's own wraps with the secret typed
  * now or the wrap keys this device holds. Null when nothing here opens it.
@@ -219,26 +245,32 @@ export type OpenedCopy = { data: LocalFinancials; bk: Uint8Array; wraps: BackupW
 export async function openSealedCopy(
   sealed: SealedCopy, email: string, here: { userId: string; dek: Uint8Array } | null, unlock?: BackupUnlock,
 ): Promise<OpenedCopy | null> {
-  const kept = here ? await readKept(here.userId, here.dek) : {};
-  if (kept.bk) {
-    const bk = fromB64(kept.bk);
-    const data = await openCopy(sealed, bk);
-    if (data) return { data, bk, wraps: sealed.wraps };
-  }
-  const tries: [BackupKeyKind, () => Promise<Uint8Array>][] = [];
-  if (unlock && "password" in unlock) tries.push(["password", () => deriveWrapKey("password", unlock.password, email)]);
-  if (unlock && "recoveryCode" in unlock) tries.push(["recovery", () => deriveWrapKey("recovery", unlock.recoveryCode, email)]);
-  if (kept.pw) tries.push(["password", async () => fromB64(kept.pw!)]);
-  if (kept.rc) tries.push(["recovery", async () => fromB64(kept.rc!)]);
-  for (const [kind, key] of tries) {
-    const env = kind === "password" ? sealed.wraps.password : sealed.wraps.recovery;
-    if (!env) continue;
-    const bk = await unwrapBackupKey(env, await key());
-    if (!bk) continue;
-    const data = await openCopy(sealed, bk);
-    if (data) return { data, bk, wraps: sealed.wraps };
+  for (const next of await keysToTry(sealed, email, here, unlock)) {
+    const key = await next();
+    const data = key && await openCopy(sealed, key.bk);
+    if (data) return { data, bk: key.bk, wraps: sealed.wraps };
   }
   return null;
+}
+
+/**
+ * Asked once openSealedCopy has found nothing that opens the copy: whether that's the copy's fault. True when a key that is
+ * certainly this copy's doesn't open its data; false when nothing here proves it, a wrong password included
+ * (docs/plans/damaged-backup-words.md).
+ */
+export async function sealedCopyDamaged(
+  sealed: SealedCopy, email: string, here: { userId: string; dek: Uint8Array } | null, unlock?: BackupUnlock,
+): Promise<boolean> {
+  for (const next of await keysToTry(sealed, email, here, unlock)) {
+    const key = await next();
+    if (key?.own && !(await openCopy(sealed, key.bk))) return true;
+  }
+  return false;
+}
+
+/** Marked as a sealed copy but missing one of its parts: damaged, not a copy from newer code. */
+export function isBrokenSealedCopy(x: unknown): boolean {
+  return !!x && typeof x === "object" && (x as Partial<SealedCopy>).format === SEALED_FORMAT && !isSealedCopy(x);
 }
 
 /**

@@ -55,6 +55,11 @@ export const REGENERATE = {
     "Your recovery code wasn't changed. Your backup is encrypted, and this device needs your password once to open it. Sign out and sign in again here, then try again. " +
     "Nothing on your backup or this device has changed.",
 
+  /** The backup itself is damaged, so its key can't be locked again under a new code (a draft; docs/plans/damaged-backup-words.md). */
+  damaged:
+    "Your recovery code wasn't changed. ESSA couldn't read your backup on the server, so it can't give it a new code. " +
+    "Nothing on your backup or this device has changed.",
+
   /** The change was sent and no answer came: the server may have it, and the code before it still works (a draft). */
   noAnswer:
     "The server didn't answer, so you didn't get a new recovery code. The code you have still works. Try again when you're online.",
