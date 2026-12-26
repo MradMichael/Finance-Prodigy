@@ -51,13 +51,26 @@ describe("the payday plan", () => {
 
   it("takes off what's spent and saved so far, a few days in", () => {
     const p = plan({ dayOfCycle: 3, daysLeft: 28, spentSoFar: 150, savedSoFar: 100 });
+    expect(p.savedSoFar).toBe(100);
     expect(p.stillToSave).toBe(300);
-    expect(p.leftToSpend).toBe(810); // 2000 - 150 - 740 - 300
-    expect(p.perDay).toBe(28.93);
+    expect(p.leftToSpend).toBe(710); // 2000 - 150 - 100 - 740 - 300
+    expect(p.perDay).toBe(25.36);
   });
 
-  it("saved more than the target: nothing still to save, never below 0", () => {
-    expect(plan({ savedSoFar: 500 }).stillToSave).toBe(0);
+  it("saving toward the target leaves what's left to spend as it was: the plan had set that money aside", () => {
+    for (const savedSoFar of [0, 100, 399.5, 400]) expect(plan({ savedSoFar }).leftToSpend).toBe(860);
+  });
+
+  it("saved more than the target: nothing still to save, never below 0, and the extra comes off what's left to spend", () => {
+    const p = plan({ savedSoFar: 500 });
+    expect(p.stillToSave).toBe(0);
+    expect(p.leftToSpend).toBe(760); // 2000 - 500 - 740
+  });
+
+  it("short of money after saving: the money saved counts in how much", () => {
+    const p = plan({ income: 1000, savedSoFar: 400 });
+    expect(p.short).toBe(140); // 1000 - 400 - 740
+    expect(p.perDay).toBeNull();
   });
 
   it("short of money: how much, and no figure a day", () => {

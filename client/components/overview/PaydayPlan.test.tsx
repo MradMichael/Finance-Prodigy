@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import PaydayPlanCard, { PAYDAY_PLAN_KEY } from "./PaydayPlan";
 import { ThemeProvider } from "../../contexts/ThemeContext";
-import { DEFAULT_DATA, buildDebtPaymentTx, type LocalFinancials, type StoredDebt, type StoredRecurring } from "../../lib/localData";
+import { DEFAULT_DATA, buildDebtPaymentTx, type LocalFinancials, type StoredDebt, type StoredRecurring, type StoredTransaction } from "../../lib/localData";
 import { computeDashboard } from "../../lib/computeDashboard";
 
 const rent: StoredRecurring = {
@@ -80,6 +80,34 @@ describe("the Payday plan card", () => {
     expect(card()!.textContent).not.toContain("Debt payments still due");
     expect(card()!.textContent).toContain("Spent so far-$200");
     expect(amountOf("Left to spend")).toBe(before);
+  });
+
+  // docs/plans/payday-plan-saved.md
+  const saving = (amount: number): StoredTransaction => ({
+    id: "s1", amount, currency: "USD", bucket: "SAVINGS", description: "Savings account", date: "2026-12-01", paymentMethod: "cash", createdAt: "2026-12-01T08:00:00.000Z",
+  });
+
+  it("money saved this cycle has its own row and isn't added back to what's left to spend", () => {
+    at("2026-12-01T10:00:00");
+    show();
+    expect(card()!.textContent).not.toContain("Saved so far");
+    expect(card()!.textContent).toContain("Still to save-$400");
+    const before = amountOf("Left to spend");
+    cleanup();
+    show({ transactions: [saving(150)] });
+    expect(card()!.textContent).toContain("Saved so far-$150");
+    expect(card()!.textContent).toContain("Still to save-$250");
+    expect(amountOf("Left to spend")).toBe(before);
+  });
+
+  it("saving past the target comes off what's left to spend", () => {
+    at("2026-12-01T10:00:00");
+    show();
+    const before = amountOf("Left to spend");
+    cleanup();
+    show({ transactions: [saving(500)] });
+    expect(card()!.textContent).toContain("Still to save-$0");
+    expect(amountOf("Left to spend")).toBe(before - 100);
   });
 
   it("isn't shown a week after payday", () => {

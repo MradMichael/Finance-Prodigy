@@ -1,5 +1,5 @@
 // Payday plan (owner, 22 Dec 2026: "Build Payday plan"; plan docs/plans/payday-plan.md).
-// Where this cycle's salary goes: bills still due, still to save, and what's left to spend a day. Reads only.
+// Where this cycle's salary goes: bills still due, saved, still to save, and what's left to spend a day. Reads only.
 import { roundMoney } from "./localData";
 import type { DebtPaymentDue } from "./debtPaymentsDue";
 
@@ -35,6 +35,7 @@ export interface PaydayPlan {
   show: boolean;
   income: number;
   spentSoFar: number;
+  savedSoFar: number;
   billsStillDue: number;
   /** The first three bills, soonest first. */
   billsNamed: PaydayPlanNamed[];
@@ -62,12 +63,13 @@ export function paydayPlan(i: PaydayPlanInputs): PaydayPlan {
   const billsStillDue = roundMoney(bills.reduce((s, b) => s + b.amountUSD, 0));
   const stillToSave = roundMoney(Math.max(0, i.savingsTarget - i.savedSoFar));
   const debtsStillDue = roundMoney(i.debts.reduce((s, d) => s + d.amountUSD, 0));
-  const leftToSpend = roundMoney(i.income - i.spentSoFar - billsStillDue - debtsStillDue - stillToSave);
+  const leftToSpend = roundMoney(i.income - i.spentSoFar - i.savedSoFar - billsStillDue - debtsStillDue - stillToSave);
   const days = Math.max(1, i.daysLeft);
   return {
     show: i.income > 0 && i.dayOfCycle >= 0 && i.dayOfCycle < PAYDAY_PLAN_DAYS,
     income: roundMoney(i.income),
     spentSoFar: roundMoney(i.spentSoFar),
+    savedSoFar: roundMoney(i.savedSoFar),
     billsStillDue,
     billsNamed: [...named.values()].slice(0, 3),
     billsMore: Math.max(0, named.size - 3),
