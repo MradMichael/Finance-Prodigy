@@ -122,6 +122,13 @@ describe("1. reopen restores every field the close overwrote", () => {
     expect(Object.prototype.hasOwnProperty.call(out, "actualBalance")).toBe(false);
     expect(Object.prototype.hasOwnProperty.call(out, "actualBalanceDate")).toBe(false);
   });
+
+  it("a statement's mark put on the closed balance since goes with it (docs/plans/import-keeps-newer-balance.md)", () => {
+    const before = TB();
+    const after = closed(before);
+    const marked = { ...after, trackedBalances: [{ ...after.trackedBalances[0], startingImportId: "imp-1" }] };
+    expect(reopenCycle(marked, CUR, NOW)!.trackedBalances[0]).toStrictEqual(before);
+  });
 });
 
 // ───────── 2. canReopen — every reason reachable and asserted ─────────

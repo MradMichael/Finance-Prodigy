@@ -389,7 +389,7 @@ export default function InputPanel({ financials, dashData, onChange, session, on
       </div>
     </aside>
     {showImport && (
-      <ImportStatement financials={financials} onImport={update} onClose={() => setShowImport(false)} />
+      <ImportStatement financials={financials} onImport={update} onDone={showToast} onClose={() => setShowImport(false)} />
     )}
     {lbpConfirm && (
       <LbpMistypeDialog
