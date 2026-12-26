@@ -37,6 +37,7 @@ Test: `components/FinancialDashboard.budget-carried.test.tsx`.
 - Under "Your payday moves to the 26th on 26/12/2026", Setup now offers "Start it from this cycle instead". It shows both
   cycles' dates and how many entries move, as the confirm does, and "From this cycle" saves it. While the cycle before is
   closed it says to reopen it first.
-- Not offered when the waiting day is only the usual payday coming back after "I got paid today".
+- Not offered when this cycle's own first day was picked, as "I got paid today" does before the usual payday comes back:
+  starting the waiting day here would undo it.
 
 Test: `components/waiting-payday-this-cycle.screens.test.tsx`.

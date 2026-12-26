@@ -1905,6 +1905,22 @@ export function pendingPayday(
 }
 
 /**
+ * docs/plans/four-from-the-list.md, 3: the day of a payday change still waiting, when it can start the cycle you're in
+ * instead (paydayThisCycle); null otherwise. Null too when this cycle's own first day was picked ("I got paid today",
+ * then back to the usual day): starting it here would undo that day.
+ */
+export function waitingPaydayHere(
+  d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog" | "periodCloses"> & Partial<Pick<LocalFinancials, "transactions">>, now: Date = new Date(),
+): number | null {
+  const waiting = pendingPayday(d, now);
+  if (!waiting) return null;
+  const log = logOf(d);
+  const cur = currentCycleKey(now, log);
+  if (log.some((e) => e.fromKey === cur)) return null;
+  return paydayThisCycle(d, waiting.day, now) && !paydayAtOnce(d, waiting.day, now) ? waiting.day : null;
+}
+
+/**
  * PR 2: the last instant of a close's own stored range (its rangeEnd's last moment, local), the instant a close pins a
  * balance to. Read from the record, not again from its key and day: a period that ended early or late under a payday
  * change keeps its real end. For any other close it's the instant cycleCloseInstant gave, which is also the fallback

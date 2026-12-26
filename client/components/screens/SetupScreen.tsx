@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { LocalFinancials } from "../../lib/localData";
-import { buildEfAdjustmentTx, roundMoney, cycleStartDayOf, settingsEdited, earlySalaryFor, notEarlyPatch, fmtDate, paydayOf, changePaydayPatch, pendingPayday, paydayThisCycle, paydayAtOnce, isoLocalDay, paidToday, paidTodayPatch, paidTodayOneOff, paidDayRange, paidDayMoves, paydayMoves, lastCycleRange, lastCycleLog, lastCyclePatch, earlySalaryRange, earlySalaryPatch, longCycleDays } from "../../lib/localData";
+import { buildEfAdjustmentTx, roundMoney, cycleStartDayOf, settingsEdited, earlySalaryFor, notEarlyPatch, fmtDate, paydayOf, changePaydayPatch, pendingPayday, waitingPaydayHere, paydayThisCycle, paydayAtOnce, isoLocalDay, paidToday, paidTodayPatch, paidTodayOneOff, paidDayRange, paidDayMoves, paydayMoves, lastCycleRange, lastCycleLog, lastCyclePatch, earlySalaryRange, earlySalaryPatch, longCycleDays } from "../../lib/localData";
 import type { computeDashboard } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF } from "./shared";
@@ -114,8 +114,12 @@ export default function SetupScreen({
   const atOnce = pendingStartDay != null ? paydayAtOnce(financials, pendingStartDay) : null;
   // Owner, 2026-12-14: the new day can also start the cycle you're in (paydayThisCycle), unless the cycle before is closed.
   // A payday applied at once has no "From this cycle" (PR B: the month-before entry could otherwise offer one).
-  const here = pendingStartDay != null && !atOnce ? paydayThisCycle(financials, pendingStartDay) : null;
-  const hereLog = here && !here.prevClosed ? changePaydayPatch(financials, pendingStartDay!, new Date(), { thisCycle: true }).paydayLog ?? [] : [];
+  // A change still waiting offers it too: its day is already in the field, so typing it opens no confirm.
+  const [waitingOpen, setWaitingOpen] = useState(false);
+  const waitingDay = pendingStartDay == null ? waitingPaydayHere(financials) : null;
+  const hereDay = pendingStartDay != null ? (atOnce ? null : pendingStartDay) : waitingOpen ? waitingDay : null;
+  const here = hereDay != null ? paydayThisCycle(financials, hereDay) : null;
+  const hereLog = here && !here.prevClosed ? changePaydayPatch(financials, hereDay!, new Date(), { thisCycle: true }).paydayLog ?? [] : [];
   const hereMoves = here && !here.prevClosed ? paydayMoves(financials, hereLog, currentCycleKey(new Date(), payday), here.prevKey) : null;
   // Owner, 2026-12-17: "I got paid today" makes today this month's payday; the confirm shows the dates first.
   const [paidOpen, setPaidOpen] = useState(false);
@@ -149,6 +153,25 @@ export default function SetupScreen({
     const days = longCycleDays(key, log);
     return <>{cycleLabel(key, log)}{days !== null && <span style={{ color: T.brass }}> ({days} days, judged on one month&apos;s income)</span>}</>;
   };
+
+  /** What starting the cycle you're in on the new day would do, for both places that offer it. Wording drafted for the owner's word. */
+  const hereLines = (lead: string) => here && (
+    <>
+      {here.prevClosed
+        ? <p className="text-[11px]" style={{ color: T.mute }}>
+            {cycleLabel(here.prevKey, payday)} is closed. Reopen it first to start this {nounNow} on {fmtDate(here.start)}.
+          </p>
+        : <p className="text-[11px]" style={{ color: T.mute }}>
+            {lead} this {nounNow} on {fmtDate(here.start)}: it then runs {runs(currentCycleKey(new Date(), payday), hereLog)}, and the {nounNow} before runs {runs(here.prevKey, hereLog)}.
+          </p>}
+      {hereMoves && hereMoves.intoThis > 0 && (
+        <p className="text-[11px]" style={{ color: T.mute }}>{hereMoves.intoThis === 1 ? "1 entry already logged moves" : `${hereMoves.intoThis} entries already logged move`} into this {nounNow}.</p>
+      )}
+      {hereMoves && hereMoves.intoBefore > 0 && (
+        <p className="text-[11px]" style={{ color: T.mute }}>{hereMoves.intoBefore === 1 ? "1 entry already logged moves" : `${hereMoves.intoBefore} entries already logged move`} into the {nounNow} before.</p>
+      )}
+    </>
+  );
 
   function commitEfBalance(raw: string) {
     const parsed = parseAmount(raw);
@@ -312,6 +335,41 @@ export default function SetupScreen({
               <p className="text-[11px] mt-1 px-1" style={{ color: T.text }}>
                 Your payday moves to the {waiting.day}{ordinalSuffix(waiting.day)} on {fmtDate(waiting.from)}. Until then it&apos;s the {waiting.was}{ordinalSuffix(waiting.was)}.
               </p>
+            )}
+            {waitingDay != null && !waitingOpen && (
+              <button
+                type="button"
+                className="mt-1 text-[11px] underline px-1"
+                style={{ color: T.mute }}
+                onClick={() => setWaitingOpen(true)}
+              >
+                Start it from this {nounNow} instead
+              </button>
+            )}
+            {waitingDay != null && waitingOpen && here && (
+              <div className="mt-3 rounded-xl px-3 py-3 space-y-2" style={{ background: T.ink, border: `1px solid ${T.brass}` }}>
+                {hereLines("Start")}
+                <div className="flex gap-2">
+                  {!here.prevClosed && (
+                    <button
+                      type="button"
+                      className="rounded-lg px-3 py-1.5 text-xs font-medium"
+                      style={{ background: T.brass, color: T.ink }}
+                      onClick={() => { commitStartDay(waitingDay, true); setWaitingOpen(false); }}
+                    >
+                      From this {nounNow}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="rounded-lg px-3 py-1.5 text-xs"
+                    style={{ background: "transparent", border: `1px solid ${T.line}`, color: T.mute }}
+                    onClick={() => setWaitingOpen(false)}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
             )}
             {/* Wording drafted for the owner's word. */}
             {paid == null && dayNow > 1 && (
@@ -518,20 +576,7 @@ export default function SetupScreen({
                     ? <>It applies from {fmtDate(isoLocalDay(cycleBounds(previewFrom.fromKey, preview).start))}. The {nounNow} before that runs {runs(periodBefore(previewFrom.fromKey, preview), preview)}. Past {nounNow}s keep their dates. Nothing is deleted, and you can change it back before then.</>
                     : <>The change still waiting is dropped, and nothing else moves.</>}
                 </p>
-                {/* Wording drafted for the owner's word. */}
-                {here && (here.prevClosed
-                  ? <p className="text-[11px]" style={{ color: T.mute }}>
-                      {cycleLabel(here.prevKey, payday)} is closed. Reopen it first to start this {nounNow} on {fmtDate(here.start)}.
-                    </p>
-                  : <p className="text-[11px]" style={{ color: T.mute }}>
-                      Or start this {nounNow} on {fmtDate(here.start)}: it then runs {runs(currentCycleKey(new Date(), payday), hereLog)}, and the {nounNow} before runs {runs(here.prevKey, hereLog)}.
-                    </p>)}
-                {hereMoves && hereMoves.intoThis > 0 && (
-                  <p className="text-[11px]" style={{ color: T.mute }}>{hereMoves.intoThis === 1 ? "1 entry already logged moves" : `${hereMoves.intoThis} entries already logged move`} into this {nounNow}.</p>
-                )}
-                {hereMoves && hereMoves.intoBefore > 0 && (
-                  <p className="text-[11px]" style={{ color: T.mute }}>{hereMoves.intoBefore === 1 ? "1 entry already logged moves" : `${hereMoves.intoBefore} entries already logged move`} into the {nounNow} before.</p>
-                )}
+                {hereLines("Or start")}
                 <div className="flex gap-2">
                   <button
                     type="button"

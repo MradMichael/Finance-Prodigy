@@ -76,10 +76,12 @@ it("not offered with nothing waiting, or when the new day would move today into 
   expect(waitingPaydayHere({ ...base(), ...changePaydayPatch(base(), 10, now) }, now)).toBeNull();
 });
 
-it("not offered after I got paid today, back to the 26th: that would undo the day just picked", () => {
+it.each([
+  ["the usual payday coming back", [{ fromKey: PAYDAY_LOG_FROM_START, day: 26 }]],
+  ["a payday moved the month before", [...log27, { fromKey: asCycleKey("2026-11"), day: 26 }]],
+])("not offered after I got paid today, back to the 26th, which would undo the day just picked: %s", (_name, paydayLog) => {
   const paid = at(new Date(2026, 11, 18, 12));
-  const log26 = [{ fromKey: PAYDAY_LOG_FROM_START, day: 26 }];
-  const before = base({ cycleStartDay: 26, paydayLog: log26 });
+  const before = base({ cycleStartDay: 26, paydayLog });
   const data = { ...before, ...paidTodayPatch(before, paid, { oneOff: true })! } as LocalFinancials;
   at(new Date(2026, 11, 26, 12));
   renderSetup(data);
