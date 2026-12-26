@@ -433,7 +433,7 @@ export default function ProfilePage() {
     const choice = here ?? await deviceBackupChoice(session.userId);
     if (choice && syncAllowed(choice)) { await importWithBackup(parsed as LocalFinancials, here, choice); return; }
 
-    if (!(await confirmOverwriteIfNeeded(session.userId, "the file you selected"))) return;
+    if (!(await confirmOverwriteIfNeeded(session.userId, "the file you selected", parsed))) return;
 
     setImporting(true);
     try {
