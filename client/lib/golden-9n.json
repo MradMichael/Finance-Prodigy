@@ -281,6 +281,12 @@
      "severity": "critical",
      "message": "Generator is 5 payments overdue",
      "screen": "overview"
+    },
+    {
+     "id": "below-zero-tb1",
+     "severity": "warning",
+     "message": "Wallet LBP is below zero, so it's worth a recount",
+     "screen": "balancecheck"
     }
    ],
    "budgetPace": [
@@ -1096,6 +1102,12 @@
      "severity": "critical",
      "message": "Generator is 5 payments overdue",
      "screen": "overview"
+    },
+    {
+     "id": "below-zero-tb1",
+     "severity": "warning",
+     "message": "Wallet LBP is below zero, so it's worth a recount",
+     "screen": "balancecheck"
     }
    ],
    "budgetPace": [
@@ -1911,6 +1923,12 @@
      "severity": "critical",
      "message": "Generator is 5 payments overdue",
      "screen": "overview"
+    },
+    {
+     "id": "below-zero-tb1",
+     "severity": "warning",
+     "message": "Wallet LBP is below zero, so it's worth a recount",
+     "screen": "balancecheck"
     }
    ],
    "budgetPace": [
