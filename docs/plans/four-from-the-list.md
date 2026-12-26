@@ -29,3 +29,14 @@ Test: `lib/account-list-kept.test.ts`.
 - Words only: no figure and no warning changes.
 
 Test: `components/FinancialDashboard.budget-carried.test.tsx`.
+
+## 3. A payday change that's waiting can start from this cycle
+
+- "Move payday" saves the change for the next cycle, and its day is then the one in the payday field. "From this cycle" shows
+  only when a different day is typed, so it couldn't be reached any more without moving payday away and back.
+- Under "Your payday moves to the 26th on 26/12/2026", Setup now offers "Start it from this cycle instead". It shows both
+  cycles' dates and how many entries move, as the confirm does, and "From this cycle" saves it. While the cycle before is
+  closed it says to reopen it first.
+- Not offered when the waiting day is only the usual payday coming back after "I got paid today".
+
+Test: `components/waiting-payday-this-cycle.screens.test.tsx`.
