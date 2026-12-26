@@ -93,7 +93,7 @@ export default function CloseCycleModal({
   reopenUntil?: string;
   /**
    * The LBP rate in force for the cycle being closed, chosen by the screen
-   * (rateForMonth against the closing key, not the live rate -- a late
+   * (rateForCycle against the closing key, not the live rate -- a late
    * close states a balance as of the cycle end). One rate, passed in, used
    * for every conversion this dialog does and for the figure it hands back.
    * Choosing it is policy and lives with the screen; applying it is

@@ -3512,7 +3512,7 @@ export function planClose(
   if (isCycleClosedBySpan(data, cycleKey, startDay).closed) return null;
 
   const lbpRate = lbpRateOf(data);
-  const lbpRateAtClose = rateForMonth(data.lbpRateHistory, cycleKey, lbpRate);
+  const lbpRateAtClose = rateForCycle(data, cycleKey);
   const tracked = data.trackedBalances ?? [];
   const backwards = (tb: TrackedBalance) => closeMovesBaselineBackwards(tb, at);
 
@@ -3876,20 +3876,22 @@ export function makeToUSDOn(d: LocalFinancials): (amount: number, currency: stri
 
 /**
  * Plan J (session 22; merged in session 23, bafa688): a rate edit. The live rate and its edit time as before, and an entry in the log
- * dated the edit's local day; a second edit the same day replaces that day's entry only.
+ * dated the edit's local day; a second edit the same day replaces that day's entry only. No earlier day changes.
  */
 export function recordRateEdit(d: LocalFinancials, value: number, now: Date = new Date()): LocalFinancials {
   const at = now.toISOString();
   const from = isoLocalDay(now);
-  // Found before the live check (session 22): with nothing in the log before today (a new account carries
-  // no log), an earlier day this cycle fell back to the cycle's history entry, which the load-time snapshot
-  // rewrites to the live rate after every change, so this edit would reprice it. The rate in effect
-  // (read before the edit) is recorded first, from the cycle's first day. Past cycles keep their own entries.
+  // Every earlier day keeps the rate it has now (docs/plans/rate-keeps-the-past.md). A day the log doesn't cover reads the
+  // cycle history, and before that the live rate; this edit changes the live rate, and the load-time snapshot then rewrites
+  // the current cycle's entry. So what those days read is put in the log first: from the start (as another currency's first
+  // rate is), from each recorded cycle's first day, and from the current cycle's.
   const startDay = paydayOf(d);
-  const cycleStart = isoLocalDay(cycleBounds(cycleKeyForISO(from, startDay), startDay).start);
-  const covered = (d.lbpRateLog ?? []).some((e) => e.from < from);
-  const inEffect = covered || cycleStart >= from ? [] : [{ from: cycleStart, value: rateOn(d, isoLocalDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))), at }];
-  const lbpRateLog = [...inEffect, ...(d.lbpRateLog ?? []).filter((e) => e.from !== from), { from, value, at }].sort((a, b) => a.from.localeCompare(b.from));
+  const firstDay = (key: CycleKey) => isoLocalDay(cycleBounds(key, startDay).start);
+  const logged = (d.lbpRateLog ?? []).filter((e) => e.from !== from);
+  const covered = logged.reduce((first, e) => (e.from < first ? e.from : first), from);
+  const days = [CURRENCY_FROM_START, ...(d.lbpRateHistory ?? []).map((h) => firstDay(h.ym)), firstDay(cycleKeyForISO(from, startDay))];
+  const kept = [...new Set(days)].filter((day) => day < covered).map((day) => ({ from: day, value: rateOn(d, day), at }));
+  const lbpRateLog = [...kept, ...logged, { from, value, at }].sort((a, b) => a.from.localeCompare(b.from));
   return { ...d, lbpRate: value, lbpRateUpdatedAt: at, lbpRateLog, ...settingsEdited(d, ["lbpRate"], at) };
 }
 
@@ -4006,21 +4008,28 @@ export function rateForMonth(
 }
 
 /**
+ * The lira rate a cycle is counted at: its own from the history, or the last one before it. A cycle from before the history
+ * takes the rate in effect on its last day (rateOn), which a later rate edit doesn't change; the live rate would.
+ */
+export function rateForCycle(d: LocalFinancials, ym: CycleKey): number {
+  if (d.lbpRateHistory?.some((h) => h.ym <= ym)) return rateForMonth(d.lbpRateHistory, ym, lbpRateOf(d));
+  const end = cycleBounds(ym, paydayOf(d)).end;
+  return rateOn(d, isoLocalDay(new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1)));
+}
+
+/**
  * The historized LBP→USD converter, built once. Four files had independently declared
  * this exact lambda (`computeDashboard.ts` x3, `printReport.ts`), each dividing by a raw
- * `valueForMonth(...)` result. All four derive the rate identically —
- * `lbpRateOf(data)`, verified at `computeDashboard.ts:169/202/313` and
- * `printReport.ts:26` — so the factory derives it internally from `data` rather than
- * taking it as a parameter.
+ * `valueForMonth(...)` result. The factory derives the rate from `data` (rateForCycle)
+ * rather than taking it as a parameter.
  *
  * `currency: string | undefined` rather than the narrower `Currency` that `toUSD` takes:
  * every existing call site passes a loose string, and widening them would mean a wave of
  * casts for a defensive change.
  */
 export function makeToUSDForMonth(data: LocalFinancials): (amount: number, currency: string | undefined, ym: CycleKey) => number {
-  const liveRate = lbpRateOf(data);
   return (amount, currency, ym) => {
-    if (currency === "LBP") return amount / rateForMonth(data.lbpRateHistory, ym, liveRate);
+    if (currency === "LBP") return amount / rateForCycle(data, ym);
     if (!currency || currency === "USD") return amount;
     // 9-N phase 2: another currency has no per-period history; its month's rate is the one in effect on the period's
     // last day (for the period under way, the latest entry so far), which is what lbpRateHistory holds for LBP.

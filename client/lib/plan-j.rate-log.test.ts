@@ -87,13 +87,13 @@ describe("the log is written at the edit", () => {
     const d = recordRateEdit(base(), 125_000, new Date(2026, 8, 25, 23, 30));
     expect(d.lbpRate).toBe(125_000);
     expect(d.lbpRateLog!.at(-1)).toMatchObject({ from: "2026-09-25", value: 125_000 });
-    expect(d.lbpRateLog).toHaveLength(3);
+    expect(d.lbpRateLog!.map((e) => e.from)).toEqual(["1970-01-01", "2026-08-01", "2026-09-20", "2026-09-25"]); // the first: the days before the log keep their rate
   });
   it("a second edit the same day replaces that day's entry only", () => {
     const once = recordRateEdit(base(), 125_000, new Date(2026, 8, 25, 9, 0));
     const twice = recordRateEdit(once, 126_000, new Date(2026, 8, 25, 18, 0));
     expect(twice.lbpRateLog!.filter((e) => e.from === "2026-09-25")).toEqual([expect.objectContaining({ value: 126_000 })]);
-    expect(twice.lbpRateLog).toHaveLength(3);
+    expect(twice.lbpRateLog).toHaveLength(4);
   });
   it("a Beirut DST night: an edit at 00:30 local belongs to that local day, not the UTC one", () => {
     const d = recordRateEdit(base(), 125_000, new Date(2026, 9, 25, 0, 30));
