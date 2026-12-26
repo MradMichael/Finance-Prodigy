@@ -53,3 +53,17 @@ Test: `components/waiting-payday-this-cycle.screens.test.tsx`.
 - While the cycle before is closed it says to reopen it first. Not offered at calendar months, which have no payday to move.
 
 Test: `components/early-salary-new-cycle.screens.test.tsx`.
+
+# Two more, found on the way
+
+Owner, 26 Dec 2026: "Yes, do both". Same way of working, one pull request each, stacked on the four.
+
+## 5. Budget says what's left with past cycles counted
+
+- Budget's bars count this cycle alone. Home's warnings count what past cycles left over or overspent. So Budget could say
+  "$80 of headroom left" for Wants while Home said it was used up, or the other way round.
+- Under each bar's line, a second one now says "Past cycles overspent $100, so the budget with them is $200: $20 over." Savings
+  says the same of its target. With nothing carried there's no second line.
+- The bars, their targets and their own lines stay as they are: they add up to this cycle's income.
+
+Test: `components/screens/BudgetScreen.with-past.test.tsx`.
