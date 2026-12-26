@@ -96,6 +96,12 @@ export class Device {
     this.userId = login.session.userId;
   }
 
+  /** Runs a step of the app's on this device. `ask` records a question the person was asked, as confirm() does. */
+  async as<T>(step: (ask: (text: string) => void) => Promise<T>): Promise<T> {
+    this.use();
+    return step((text) => { this.prompts.push(text); });
+  }
+
   async data(): Promise<LocalFinancials> {
     this.use();
     return loadData(this.userId);

@@ -14,6 +14,7 @@ import { keysHere, sealAheadForServer, sealedAheadFor } from "./sealedAhead";
 import { getRecoveryTokenForSync, getSession } from "./auth";
 import { canSendWhenLeaving } from "./leavingUpload";
 import { loadSeen, saveSeen } from "./syncSeen";
+import { FIRST_PUSH_BASE, lastSyncKey } from "./syncBase";
 import { CLOSED_EDIT_SENTENCE, type ClosedEdit } from "./closedEditNotice";
 import { RESET_ELSEWHERE_SENTENCE, type ResetElsewhere } from "./resetNotice";
 import { noticeMoney } from "./noticeMoney";
@@ -40,9 +41,7 @@ async function lastSeen() {
 // account with no time of its own sends FIRST_PUSH_BASE, so its first push
 // always meets the conflict merge (when a server copy exists).
 const LEGACY_LAST_SYNC_KEY = "essa_last_sync";
-/** A base older than any server copy: the server refuses it whenever it holds one (409), so the push merges first. */
-export const FIRST_PUSH_BASE = "1970-01-01T00:00:00.000Z";
-const lastSyncKey = (userId: string) => `essa_last_sync_${userId}`;
+export { FIRST_PUSH_BASE };
 /** The signed-in account, if the address being synced is its own; else null (nothing is recorded or read for it). */
 function syncingUserId(email: string): string | null {
   const s = getSession();
@@ -1237,7 +1236,8 @@ export function getLastSyncTime(userId: string | null = getSession()?.userId ?? 
   // Session 9 (owner): the old browser-wide value is no account's. It's removed
   // when found; an account with no time of its own pushes on FIRST_PUSH_BASE.
   if (localStorage.getItem(LEGACY_LAST_SYNC_KEY) !== null) localStorage.removeItem(LEGACY_LAST_SYNC_KEY);
-  return localStorage.getItem(lastSyncKey(userId));
+  const at = localStorage.getItem(lastSyncKey(userId));
+  return at === FIRST_PUSH_BASE ? null : at; // forgotten by a restore on this device alone (syncBase): no time to show or build on
 }
 
 const AUTO_PULL_KEY_PREFIX = "essa_auto_pull_done_";

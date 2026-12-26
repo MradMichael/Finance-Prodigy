@@ -16,7 +16,7 @@ vi.mock("../../lib/auth", () => ({
 const pullFromServer = vi.fn();
 vi.mock("../../lib/syncService", async (importOriginal) => {
   const real = await importOriginal<typeof import("../../lib/syncService")>();
-  return { ...real, pushToServer: vi.fn(), pullFromServer: (...a: unknown[]) => pullFromServer(...a), getLastSyncTime: () => null, confirmOverwriteIfNeeded: vi.fn(async () => true) };
+  return { ...real, pushToServer: vi.fn(async () => ({ ok: true, syncedAt: "2026-10-19T09:00:00.000Z" })), pullFromServer: (...a: unknown[]) => pullFromServer(...a), getLastSyncTime: () => null, confirmOverwriteIfNeeded: vi.fn(async () => true) };
 });
 vi.mock("../../lib/analytics", () => ({ isAnalyticsOptedIn: () => false, setAnalyticsOptIn: vi.fn() }));
 
@@ -44,6 +44,8 @@ const importFile = (d: LocalFinancials) => {
 
 it("Import from file: a file with no choice over a device that turned backup on keeps it on", async () => {
   await saveData(record(ON), "u1");
+  pullFromServer.mockResolvedValue({ ok: true, data: record(ON), syncedAt: "2026-10-19T08:00:00.000Z" }); // an import with backup on replaces the backup too
+  vi.spyOn(window, "confirm").mockReturnValue(true);
   await open();
   importFile(record(undefined, 3150.75));
   expect(await screen.findByText(/Data restored from file/)).toBeTruthy();
