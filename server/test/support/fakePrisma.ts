@@ -155,7 +155,7 @@ class Store {
         },
         update: async ({ where, data }: { where: { email: string }; data: Partial<UserSyncRow> }) => {
           const existing = s.userSync.get(where.email);
-          if (!existing) s.notFound();
+          if (!existing) return s.notFound();
           const next = { ...existing, ...data };
           s.userSync.set(where.email, next);
           s.writes.push({ op: "update", table: "userSync", key: where.email });
@@ -163,7 +163,7 @@ class Store {
         },
         delete: async ({ where }: { where: { email: string } }) => {
           const existing = s.userSync.get(where.email);
-          if (!existing) s.notFound();
+          if (!existing) return s.notFound();
           s.userSync.delete(where.email);
           s.writes.push({ op: "delete", table: "userSync", key: where.email });
           return existing;
@@ -173,7 +173,7 @@ class Store {
         findUnique: async ({ where }: { where: { email: string } }) => s.users.get(where.email) ?? null,
         delete: async ({ where }: { where: { id: number } }) => {
           const found = [...s.users.values()].find((u) => u.id === where.id);
-          if (!found) s.notFound();
+          if (!found) return s.notFound();
           s.users.delete(found.email);
           s.writes.push({ op: "delete", table: "user", key: where.id });
           return found;

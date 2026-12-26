@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { recoverAccount, getSession } from "../../lib/auth";
+import { recoverAccount, confirmRecoveryCodeSaved, getSession } from "../../lib/auth";
 import { useTheme } from "../../contexts/ThemeContext";
 import { Sovereign } from "../../components/EssaBrand";
 import RecoveryCodeModal from "../../components/RecoveryCodeModal";
@@ -107,7 +107,7 @@ export default function RecoverPage() {
       {newRecoveryCode && (
         <RecoveryCodeModal
           code={newRecoveryCode}
-          onContinue={() => router.push("/")}
+          onContinue={() => { void confirmRecoveryCodeSaved(); router.push("/"); }}
           note="Resetting your password did not sign you out on other devices — sign out there separately if that matters to you."
         />
       )}

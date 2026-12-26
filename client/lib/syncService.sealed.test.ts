@@ -1,10 +1,10 @@
 // Encrypted server backup (owner, 23 Dec 2026: "Build it"; plan docs/plans/encrypted-backup.md): what uploads and
 // downloads do with the sealed copy.
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { pushToServer, pullFromServer, sealAheadForServer, SEALED_ELSEWHERE_MESSAGE, CANNOT_OPEN_COPY } from "./syncService";
+import { pushToServer, pullFromServer, relinkSync, sealAheadForServer, SEALED_ELSEWHERE_MESSAGE, CANNOT_OPEN_COPY } from "./syncService";
 import { getSyncToken, activateSessionKey } from "./crypto";
 import { getRecoveryTokenForSync } from "./auth";
-import { storeBackupSecrets, backupKeyForUpload, sealCopy, isSealedCopy, forgetBackupKeys } from "./backupKey";
+import { storeBackupSecrets, backupKeyForUpload, sealCopy, isSealedCopy, forgetBackupKeys, adoptBackupKey, wrapBackupKey, deriveWrapKey } from "./backupKey";
 import { isBackupSealedElsewhere, isSyncRefused } from "./syncRefused";
 import { DEFAULT_DATA, type LocalFinancials } from "./localData";
 
@@ -83,6 +83,96 @@ describe("an upload", () => {
     const spy = fetchAnswering(200, { syncedAt: "2026-12-23T10:00:00.000Z" });
     await pushToServer(EMAIL, DATA, { leaving: true, record: false });
     expect(isSealedCopy(sentData(spy))).toBe(true);
+  });
+});
+
+// Owner, 25 Dec 2026: "Fix it now" (docs/plans/sealed-backup-keys.md).
+describe("an upload and the recovery code the server has", () => {
+  const TIME = { syncedAt: "2026-12-23T10:00:00.000Z" };
+  const bodies = (spy: ReturnType<typeof vi.fn>) => spy.mock.calls.map((c) => JSON.parse(c[1].body));
+
+  it("says it knows the wraps' rules, and sends this device's code with a sealed copy", async () => {
+    await signedInWithKeys();
+    vi.mocked(getRecoveryTokenForSync).mockResolvedValue("code-token");
+    const spy = fetchAnswering(200, TIME);
+    await pushToServer(EMAIL, DATA, { record: false });
+    expect(bodies(spy)[0]).toMatchObject({ knowsWraps: true, recoveryToken: "code-token" });
+  });
+
+  it("doesn't send a code that no longer opens the copy", async () => {
+    await signedInWithKeys();
+    vi.mocked(getRecoveryTokenForSync).mockResolvedValue("old-code-token");
+    const k = (await backupKeyForUpload("u1", DEK))!;
+    const newer = { ...k.wraps, recovery: await wrapBackupKey(k.bk, await deriveWrapKey("recovery", "ZZZZ-YYYY-XXXX-WWWW", EMAIL)) };
+    await adoptBackupKey("u1", DEK, k.bk, newer);
+    const spy = fetchAnswering(200, TIME);
+    await pushToServer(EMAIL, DATA, { record: false });
+    expect(isSealedCopy(bodies(spy)[0].data)).toBe(true);
+    expect(bodies(spy)[0]).not.toHaveProperty("recoveryToken");
+  });
+
+  it("told the code has changed, goes readable as before, now and next time", async () => {
+    await signedInWithKeys();
+    const spy = vi.fn()
+      .mockResolvedValueOnce({ ok: false, status: 409, json: async () => ({ code: "recovery_code_changed", error: "server words" }) })
+      .mockResolvedValue({ ok: true, status: 200, json: async () => TIME });
+    vi.stubGlobal("fetch", spy);
+    expect((await pushToServer(EMAIL, DATA, { record: false })).ok).toBe(true);
+    await pushToServer(EMAIL, DATA, { record: false });
+    expect(bodies(spy).map((b) => isSealedCopy(b.data))).toEqual([true, false, false]);
+  });
+
+  it("told so as the page goes away, leaves it to the ordinary upload", async () => {
+    await signedInWithKeys();
+    await sealAheadForServer(EMAIL, DATA);
+    const spy = fetchAnswering(409, { code: "recovery_code_changed", error: "server words" });
+    expect(await pushToServer(EMAIL, DATA, { leaving: true })).toMatchObject({ ok: false, notSent: true });
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("new credentials for an encrypted copy", () => {
+  const T1 = "2026-12-23T10:00:00.000Z", T2 = "2026-12-23T10:00:05.000Z";
+  const reply = (status: number, body: unknown) => ({ ok: status < 300, status, json: async () => body });
+  async function copyAndWraps() {
+    await signedInWithKeys();
+    const k = (await backupKeyForUpload("u1", DEK))!;
+    return { copy: await sealCopy(DATA, k.bk, k.wraps), keys: { bk: k.bk, wraps: k.wraps } };
+  }
+
+  it("a copy another device changed in between is wrapped again, and the wraps go with its own time", async () => {
+    const { copy, keys } = await copyAndWraps();
+    const spy = vi.fn()
+      .mockResolvedValueOnce(reply(409, { code: "rewrap_needed", data: copy, syncedAt: T1 }))
+      .mockResolvedValueOnce(reply(409, { code: "rewrap_needed", data: { ...copy, ct: "bmV3" }, syncedAt: T2 }))
+      .mockResolvedValue(reply(200, { ok: true }));
+    vi.stubGlobal("fetch", spy);
+    const rewrap = vi.fn(async () => keys);
+    expect(await relinkSync(EMAIL, "t", "new", "old", rewrap)).toEqual({ ok: true, rewrapped: keys });
+    expect(spy.mock.calls.map((c) => JSON.parse(c[1].body).rewrap?.copySyncedAt)).toEqual([undefined, T1, T2]);
+    expect(rewrap).toHaveBeenCalledTimes(2);
+  });
+
+  it("a copy nothing here opens: nothing more is sent", async () => {
+    const { copy } = await copyAndWraps();
+    const spy = fetchAnswering(409, { code: "rewrap_needed", data: copy, syncedAt: T1 });
+    expect(await relinkSync(EMAIL, "t", "new", "old", async () => null)).toMatchObject({ ok: false, cannotOpen: true, error: CANNOT_OPEN_COPY });
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it("an answer lost once is asked for again; offline before anything was sent isn't uncertain", async () => {
+    const { copy, keys } = await copyAndWraps();
+    const spy = vi.fn()
+      .mockResolvedValueOnce(reply(409, { code: "rewrap_needed", data: copy, syncedAt: T1 }))
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(reply(409, { code: "rewrap_needed", data: copy, syncedAt: T1 }))
+      .mockResolvedValue(reply(200, { ok: true }));
+    vi.stubGlobal("fetch", spy);
+    expect(await relinkSync(EMAIL, "t", "new", "old", async () => keys)).toMatchObject({ ok: true });
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+    const r = await relinkSync(EMAIL, "t", "new", "old", async () => keys);
+    expect(r).toMatchObject({ ok: false, unreachable: true });
+    expect(r.uncertain).toBeUndefined();
   });
 });
 
