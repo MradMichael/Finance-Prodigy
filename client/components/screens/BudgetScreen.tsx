@@ -9,6 +9,7 @@ import { bucketDisplayState } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money } from "./shared";
 import { NotCountedLine } from "../MissingLines";
+import { withPastPeriods } from "../../lib/savingsTargetNote";
 
 export default function BudgetScreen({
   financials,
@@ -325,6 +326,7 @@ export default function BudgetScreen({
               // reads "over".
               const state = bucketDisplayState(bucket, tgt, act);
               const alarmed = state.kind === "over";
+              const withPast = withPastPeriods(bucket, tgt, dashData.budgetRollover[key], act, noun);
               return (
                 <div key={key}>
                   <div className="flex justify-between items-baseline mb-1.5">
@@ -353,6 +355,7 @@ export default function BudgetScreen({
                       ? `${money(state.headroom)} to go to hit this ${noun}'s savings target`
                       : `${money(state.headroom)} of headroom left`}
                   </p>
+                  {withPast && <p data-testid={`${key}-with-past`} className="text-[10px] mt-0.5" style={{ color: T.mute }}>{withPast}</p>}
                 </div>
               );
             })}

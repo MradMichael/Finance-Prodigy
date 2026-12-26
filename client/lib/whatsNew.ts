@@ -17,6 +17,7 @@ export const RELEASES: readonly Release[] = [
   {
     id: "2027-03-14",
     lines: [
+      "Budget now says what's left once past cycles count too, so it agrees with Home's warnings.",
       "A Needs or Wants warning on Home now says what past cycles left over or overspent.",
     ],
   },
