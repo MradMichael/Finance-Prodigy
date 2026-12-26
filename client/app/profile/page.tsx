@@ -9,7 +9,7 @@ import { useSignOut } from "../../components/useSignOut";
 import BackupSwitch from "../../components/BackupSwitch";
 import ResetDataPanel from "../../components/ResetDataPanel";
 import type { Session } from "../../lib/auth";
-import { loadData, saveData, canReadCopy, keepUnreadableRecord, removeUnreadableCopies, hasUnreadableCopies, activeTransactions, syncAllowed, resetFinancials, saveFailureKind, SAVE_FAILURE_REASON, listKeptCopies, removeKeptCopy, fmtDate, isoLocalDay } from "../../lib/localData";
+import { loadData, saveData, deviceBackupChoice, canReadCopy, keepUnreadableRecord, removeUnreadableCopies, hasUnreadableCopies, activeTransactions, syncAllowed, resetFinancials, saveFailureKind, SAVE_FAILURE_REASON, listKeptCopies, removeKeptCopy, fmtDate, isoLocalDay } from "../../lib/localData";
 import { computeDashboard } from "../../lib/computeDashboard";
 import { buildReportHtml } from "../../lib/printReport";
 import { pushToServer, pullFromServer, getLastSyncTime, confirmOverwriteIfNeeded, mergeAndPush, recordMergeStored, recordRestoreStored, buildMergeNoticeText, applyBackupChoice, NEWER_BACKUP_MESSAGE, OUTDATED_BUILD_MESSAGE, mergeCopyIntoLocal, FIRST_PUSH_BASE, type BackupChoice } from "../../lib/syncService";
@@ -222,7 +222,7 @@ export default function ProfilePage() {
     const result = await pullFromServer(session.email);
     if (result.ok) {
       // Item 3b (session 25): the server's copy replaces this device's data, not its backup choice.
-      const current = await loadData(session.userId).catch(() => null);
+      const current = await loadData(session.userId).catch(() => null) ?? await deviceBackupChoice(session.userId);
       try {
         await keepUnreadableRecord(session.userId); // item 4 (owner): an unreadable record is kept, not overwritten
         await saveData(withDeviceBackupChoice(result.data, current), session.userId);
@@ -435,8 +435,8 @@ export default function ProfilePage() {
       // and the reset's records still hold for everything the file lacks.
       // Nothing stored here, or unreadable: the file as is, as before.
       const current = await loadData(session.userId).catch(() => null);
-      // Item 3b (session 25): this device's backup choice stays as it is; an unreadable record has none to keep.
-      const restored = current ? restoreFromExport(current, parsed as LocalFinancials) : withDeviceBackupChoice(parsed as LocalFinancials, null);
+      // Item 3b (session 25): this device's backup choice stays as it is, also when the rest of its record can't be read.
+      const restored = current ? restoreFromExport(current, parsed as LocalFinancials) : withDeviceBackupChoice(parsed as LocalFinancials, await deviceBackupChoice(session.userId));
       if (!current) await keepUnreadableRecord(session.userId); // item 4 (owner): an unreadable record is kept, not overwritten
       await saveData(restored, session.userId);
       setImportMsg("✓ Data restored from file. Reloading…");

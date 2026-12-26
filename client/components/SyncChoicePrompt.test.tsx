@@ -8,12 +8,14 @@ import SyncChoicePrompt from "./SyncChoicePrompt";
 afterEach(cleanup);
 
 describe("an account WITH a server copy", () => {
-  it("is told the upload happened without asking, and that it is paused", () => {
+  // Shown to an account from before ESSA asked, and after a restore over data that didn't open
+  // (docs/plans/restore-keeps-backup-choice.md): the words hold for both.
+  it("is told there's a copy, that this device has no record of a choice, and that backup is paused", () => {
     render(<SyncChoicePrompt hasServerCopy busy={false} onChoose={vi.fn()} />);
-    const text = document.body.textContent ?? "";
-    expect(text).toMatch(/copied your data to its server automatically/i);
-    expect(text).toMatch(/without\s+asking/i);
-    expect(text).toMatch(/paused until you make one/i);
+    const text = (document.body.textContent ?? "").replace(/\s+/g, " ");
+    expect(screen.getByRole("heading").textContent).toBe("Keep backing up to ESSA's server?");
+    expect(text).toContain("ESSA's server has a copy of your data, but this device has no record of you choosing backup, so backup is paused until you choose.");
+    expect(text).not.toMatch(/never a choice|without asking/i);
   });
 
   it("is offered all three answers, delete included", () => {
