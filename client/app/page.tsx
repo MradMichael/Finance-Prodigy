@@ -6,7 +6,7 @@ import { MERGE_NOT_STORED, PUSH_NOT_RECORDED_NOTICE } from "../lib/storageNotice
 import { syncStatusLongLabel } from "../components/shell/SyncDot";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { LOAD_FAILED, LOAD_FAILED_NEXT } from "../lib/loadFailure";
+import { loadFailure, type LoadFailure } from "../lib/loadFailure";
 import FinancialDashboard from "../components/FinancialDashboard";
 import DueReminder from "../components/DueReminder";
 import { usePhoneReminders } from "../components/usePhoneReminders";
@@ -181,7 +181,7 @@ export default function Home() {
   // ERR-04 (session 22; approved and merged in session 23, b173718): the account's data couldn't be loaded (a record
   // that won't decrypt throws DECRYPT_FAILED, on purpose). Nothing caught it, and the
   // page sat on its loading screen.
-  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadFailed, setLoadFailed] = useState<LoadFailure | null>(null);
 
   const persist = useCallback(async (next: LocalFinancials, userId: string): Promise<boolean> => {
     const seq = ++saveSeqRef.current;
@@ -474,6 +474,8 @@ export default function Home() {
         // replace the WHOLE financials object with a snapshot that predates
         // it -- not just income, everything written in that window.
         if (superseded()) return;
+        // A backup is there but can't be read: said, since the account opens empty here.
+        if (!result.ok && result.unreadable) setMergeNotice({ text: result.error, showReviewLink: false });
         if (result.ok && !isEmptyFinancials(result.data)) {
           const pulled = { ...result.data, userName: s.name };
           const stored = await persist(pulled, s.userId);
@@ -496,9 +498,9 @@ export default function Home() {
       const local = { ...data, userName: s.name };
       lastSavedRef.current = local;
       setFinancials(local);
-    }).catch(() => {
+    }).catch((err: unknown) => {
       // ERR-04 (approved and merged in session 23, b173718): said at once, with the ways out; see the loading branch.
-      if (!superseded()) setLoadFailed(true);
+      if (!superseded()) setLoadFailed(loadFailure(err));
     });
   // Mount-only, and deliberately NOT keyed on `router`.
   //
@@ -1042,8 +1044,8 @@ export default function Home() {
             className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 max-w-sm w-[calc(100%-2rem)] rounded-2xl px-5 py-4 text-center shadow-2xl"
             style={{ background: T.panel, border: `1px solid ${T.coral}` }}
           >
-            <p className="text-sm" style={{ color: T.text }}>{LOAD_FAILED}</p>
-            <p className="text-xs mt-1" style={{ color: T.mute }}>{LOAD_FAILED_NEXT}</p>
+            <p className="text-sm" style={{ color: T.text }}>{loadFailed.title}</p>
+            <p className="text-xs mt-1" style={{ color: T.mute }}>{loadFailed.next}</p>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
               <Link href="/profile" className="px-4 py-2 rounded-xl text-xs font-semibold transition-all hover:opacity-90" style={{ background: T.jade, color: T.ink }}>
                 Open Profile

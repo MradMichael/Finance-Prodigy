@@ -1,4 +1,4 @@
-import { activeTransactions, exportFileName, type LocalFinancials } from "./localData";
+import { activeTransactions, exportFileName, storedOriginal, type LocalFinancials } from "./localData";
 import { recordExport } from "./exportReminder";
 import { isAppBuild } from "./appTarget";
 import { shareFileFromApp, type ShareResult } from "./phoneShare";
@@ -27,15 +27,32 @@ export function downloadDataFile(data: LocalFinancials, userId: string): Promise
       return r;
     });
   }
-  const blob = new Blob([text], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
+  downloadText(text, exportFileName());
+  recordExport(userId);
+  return Promise.resolve("downloaded");
+}
+
+function downloadText(text: string, name: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
   const a = document.createElement("a");
   a.href = url;
-  a.download = exportFileName();
+  a.download = name;
   document.body.appendChild(a);
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
-  recordExport(userId);
-  return Promise.resolve("downloaded");
+}
+
+/**
+ * "Download the original" (docs/plans/unreadable-data.md): the saved data exactly as it is stored, for when ESSA can't
+ * read it. Not an export: nothing is left out, and the export reminder's time isn't recorded, since a file ESSA can't
+ * read is no backup.
+ */
+export async function downloadOriginal(userId: string): Promise<"downloaded" | ShareResult> {
+  const text = await storedOriginal(userId);
+  if (text === null) return "failed";
+  const name = exportFileName().replace("essa-data-", "essa-data-original-");
+  if (isAppBuild()) return (shareOverride ?? shareFileFromApp)({ name, text, title: "Your ESSA data" });
+  downloadText(text, name);
+  return "downloaded";
 }

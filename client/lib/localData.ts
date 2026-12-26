@@ -2489,8 +2489,62 @@ export function budgetPctForMonth(
 function storageKey(userId: string) { return `essa_data_${userId}`; }
 
 /**
- * Session 23, item 4 (owner): before a restore replaces a record that can't be opened (DECRYPT_FAILED),
- * its stored encrypted value is kept as it is, under its own key: not deleted, not synced, not exported
+ * Saved data that opens but can't be read (docs/plans/unreadable-data.md): the message of the error every reader here
+ * throws. Never an empty account in its place, which the next save would write over the real one.
+ */
+export const DATA_UNREADABLE = "DATA_UNREADABLE";
+export const isDataUnreadable = (err: unknown): boolean => err instanceof Error && err.message === DATA_UNREADABLE;
+
+/** The lists the money figures come from. One broken row stops the whole copy: without it every total would be wrong, unsaid. */
+const MONEY_LISTS = ["transactions", "goals", "debts", "recurring", "cards", "assets", "trackedBalances"] as const;
+
+/** A parsed copy brought to this version, or DATA_UNREADABLE. An object with no fields is an account with nothing in it. */
+function readCopy(parsed: unknown): LocalFinancials {
+  const isRecord = (x: unknown) => typeof x === "object" && x !== null && !Array.isArray(x);
+  if (!isRecord(parsed)) throw new Error(DATA_UNREADABLE);
+  const copy = parsed as Record<string, unknown>;
+  const fields = Object.keys(copy);
+  if (fields.length > 0 && !fields.some((f) => f in DEFAULT_DATA)) throw new Error(DATA_UNREADABLE);
+  for (const f of MONEY_LISTS) {
+    const list = copy[f];
+    if (list !== undefined && !(Array.isArray(list) && list.every(isRecord))) throw new Error(DATA_UNREADABLE);
+  }
+  try { return migrateFinancials(parsed); } catch { throw new Error(DATA_UNREADABLE); }
+}
+
+/** Whether a copy from elsewhere (the server, a kept copy) is an account's. One from newer code is its own case (isFromNewerVersion). */
+export function canReadCopy(parsed: unknown): boolean {
+  if (isFromNewerVersion(parsed)) return true;
+  try { readCopy(parsed); return true; } catch { return false; }
+}
+
+/** The stored text opened and parsed. decryptJSON's own errors pass through: a record that doesn't decrypt is another case. */
+async function parseStored(raw: string): Promise<unknown> {
+  const { decryptJSON } = await import("./crypto");
+  const plain = await decryptJSON(raw);
+  try { return JSON.parse(plain); } catch { throw new Error(DATA_UNREADABLE); }
+}
+
+/** The stored record as an open reads it. `migrated !== read` when old clash records were dropped (CLASH_RECORD_DAYS). */
+async function openStored(raw: string): Promise<{ parsed: unknown; read: LocalFinancials; migrated: LocalFinancials }> {
+  const parsed = await parseStored(raw);
+  const read = readCopy(parsed);
+  // A copy from newer code is left as it is.
+  if (isFromNewerVersion(parsed)) return { parsed, read, migrated: read };
+  try { return { parsed, read, migrated: dropOldClashRecords(read, new Date()) }; } catch { throw new Error(DATA_UNREADABLE); }
+}
+
+/** The stored record's own text, for "Download the original". Null when there is none or it doesn't decrypt. */
+export async function storedOriginal(userId: string): Promise<string | null> {
+  const raw = localStorage.getItem(storageKey(userId));
+  if (raw === null) return null;
+  const { decryptJSON } = await import("./crypto");
+  try { return await decryptJSON(raw); } catch { return null; }
+}
+
+/**
+ * Session 23, item 4 (owner): before a restore replaces a record that can't be opened (DECRYPT_FAILED) or read
+ * (DATA_UNREADABLE), its stored encrypted value is kept as it is, under its own key: not deleted, not synced, not exported
  * (every reader goes through storageKey), not counted as an account's data. A timestamp, so a later copy
  * never replaces an earlier one. Only Delete account removes them (auth.ts). Returns the key, or null
  * when the record opens or there is none. A storage refusal throws, so the caller doesn't replace it.
@@ -2498,10 +2552,22 @@ function storageKey(userId: string) { return `essa_data_${userId}`; }
 export async function keepUnreadableRecord(userId: string, now: Date = new Date()): Promise<string | null> {
   const raw = localStorage.getItem(storageKey(userId));
   if (raw === null) return null;
-  try { await loadData(userId); return null; } catch { /* it can't be opened: keep it */ }
+  try { await openStored(raw); return null; } catch { /* it can't be opened or read: keep it */ }
   const key = `${UNREADABLE_PREFIX}${userId}_${now.toISOString()}`;
   localStorage.setItem(key, raw);
+  // The caller replaces the record: there's nothing in it for the save to combine with, whatever this tab read before.
+  tabViews.delete(storageKey(userId));
   return key;
+}
+
+/** The save's own check, for a record this tab never read: one that can't be read is kept, once, before it's replaced. */
+async function keepBeforeReplacing(key: string, raw: string): Promise<void> {
+  try { await openStored(raw); return; } catch (err) {
+    if (err instanceof Error && err.message === "ENCRYPTION_KEY_MISSING") throw err;
+  }
+  const userId = key.slice(storageKey("").length);
+  if (listKeptCopies(userId).some((c) => localStorage.getItem(c.key) === raw)) return;
+  localStorage.setItem(`${UNREADABLE_PREFIX}${userId}_${new Date().toISOString()}`, raw);
 }
 export const UNREADABLE_PREFIX = "essa_unreadable_";
 
@@ -2560,53 +2626,30 @@ export async function loadData(userId: string): Promise<LocalFinancials> {
   const raw = localStorage.getItem(storageKey(userId));
   if (!raw) { startTabView(storageKey(userId), null, null); return DEFAULT_DATA; }
 
-  const { decryptJSON } = await import("./crypto");
-  let plain: string;
-  try {
-    plain = await decryptJSON(raw);
-  } catch (err) {
-    // decryptJSON throws ENCRYPTION_KEY_MISSING/DECRYPT_FAILED specifically
-    // so a real encrypted record that can't be opened isn't mistaken for an
-    // empty account — swallowing that here into DEFAULT_DATA would undo
-    // exactly the fix that made it throw in the first place. Let it
-    // propagate so the caller (gated on hasValidSession()) can tell the
-    // difference and re-authenticate instead of silently showing empty data.
-    if (err instanceof Error && (err.message === "ENCRYPTION_KEY_MISSING" || err.message === "DECRYPT_FAILED")) throw err;
-    return DEFAULT_DATA; // genuinely corrupted/unparseable storage — fail safe
-  }
-
-  try {
-    const parsed = JSON.parse(plain);
-    const read = migrateFinancials(parsed);
-    // The owner's clearing (2026-12-07): clash records older than CLASH_RECORD_DAYS go at every open, not only at a merge,
-    // so a device with backup off doesn't keep them for ever. A copy from newer code is left as it is.
-    const migrated = isFromNewerVersion(parsed) ? read : dropOldClashRecords(read, new Date());
-    startTabView(storageKey(userId), raw, migrated);
-    // Starting at schema v2 (Phase 1.2's real transform), a load that
-    // migrates must also persist the result immediately, not defer to the
-    // next natural save (docs/ROADMAP.md's explicit Phase 1.2 requirement).
-    // Without this, what's on disk and what's about to render have
-    // silently diverged the instant migration ran -- a crash, a closed
-    // tab, or a pull from another device before the next edit would read
-    // (or push) the stale, unmigrated bytes again.
-    // Only an OLDER copy was migrated; a newer one (travel slice 0) is left as it is.
-    if (schemaVersionOf(parsed) < CURRENT_SCHEMA_VERSION || migrated !== read) {
-      try {
-        await saveData(migrated, userId);
-      } catch {
-        // Write-back failed (storage quota, an encryption hiccup) -- the
-        // in-memory migrated data is still correct and safe to return.
-        // Deliberately NOT the outer catch below: a persistence failure
-        // here must never be treated as if the load itself failed, which
-        // would discard a real, correctly-migrated account in favor of an
-        // empty one. The next natural save (any edit) carries it to disk,
-        // the same fallback Phase 1.1 always relied on.
-      }
+  // Every failure here reaches the caller (docs/plans/unreadable-data.md): no session key, a record that won't decrypt
+  // (DECRYPT_FAILED) or one that can't be read (DATA_UNREADABLE). None of them is an empty account.
+  const { parsed, read, migrated } = await openStored(raw);
+  startTabView(storageKey(userId), raw, migrated);
+  // Starting at schema v2 (Phase 1.2's real transform), a load that
+  // migrates must also persist the result immediately, not defer to the
+  // next natural save (docs/ROADMAP.md's explicit Phase 1.2 requirement).
+  // Without this, what's on disk and what's about to render have
+  // silently diverged the instant migration ran -- a crash, a closed
+  // tab, or a pull from another device before the next edit would read
+  // (or push) the stale, unmigrated bytes again.
+  // Only an OLDER copy was migrated; a newer one (travel slice 0) is left as it is.
+  if (schemaVersionOf(parsed) < CURRENT_SCHEMA_VERSION || migrated !== read) {
+    try {
+      await saveData(migrated, userId);
+    } catch {
+      // Write-back failed (storage quota, an encryption hiccup) -- the
+      // in-memory migrated data is still correct and safe to return: a
+      // persistence failure here must never be treated as if the load
+      // itself failed. The next natural save (any edit) carries it to
+      // disk, the same fallback Phase 1.1 always relied on.
     }
-    return migrated;
-  } catch {
-    return DEFAULT_DATA;
   }
+  return migrated;
 }
 
 /**
@@ -2684,13 +2727,15 @@ async function writeCombined(data: LocalFinancials, key: string): Promise<void> 
   // recoverFromSync, page.tsx's auto-pull, profile.tsx's manual pull) safe
   // without touching any of them: whatever they hand in gets normalized to
   // the current schema on the way to disk, regardless of caller.
-  const ours = migrateFinancials(data);
+  // And read, not only migrated: a copy that couldn't be opened again isn't written.
+  const ours = readCopy(data);
   for (let tries = 0; tries < WRITE_TRIES; tries++) {
     const view = tabViews.get(key);
     const current = localStorage.getItem(key);
     // Another tab saved since this tab last read or wrote. With no record yet (a first write here) or nothing stored,
     // the copy is written as given.
     const otherSaved = view !== undefined && current !== null && (current !== view.raw || view.combine);
+    if (view === undefined && current !== null) await keepBeforeReplacing(key, current);
     const copy = otherSaved ? await combineWithStored(ours, current, view.base) : ours;
     const stored = await encryptJSON(JSON.stringify(copy));
     if (localStorage.getItem(key) !== current) continue;
@@ -2706,13 +2751,13 @@ async function writeCombined(data: LocalFinancials, key: string): Promise<void> 
 /**
  * This tab's copy and the stored one another tab saved, combined by the merge two devices use, with this tab's base
  * as the point both started from. A field the merge leaves as this tab's (the backup choice, for one) takes the other
- * tab's value when only the other tab changed it. A copy written by a newer ESSA is never written over.
+ * tab's value when only the other tab changed it. A copy written by a newer ESSA, or one that can't be read, is never
+ * written over.
  */
 async function combineWithStored(ours: LocalFinancials, raw: string, base: LocalFinancials | null): Promise<LocalFinancials> {
-  const { decryptJSON } = await import("./crypto");
-  const parsed: unknown = JSON.parse(await decryptJSON(raw));
+  const parsed = await parseStored(raw);
   if (isFromNewerVersion(parsed)) throw new Error("NEWER_COPY_ELSEWHERE");
-  const theirs = migrateFinancials(parsed);
+  const theirs = readCopy(parsed);
   const [{ mergeFinancials }, { seenOf }] = await Promise.all([import("./syncMerge"), import("./syncSeen")]);
   const merged = mergeFinancials(ours, theirs, new Date(), base ? seenOf(base) : null).data;
   if (!base) return merged;
@@ -2752,11 +2797,11 @@ export function watchStoredCopy(userId: string, onCopy: CopyWatcher): () => void
     if (e.key !== key || raw === null || raw === tabViews.get(key)?.raw) return;
     void (async () => {
       try {
-        const { decryptJSON } = await import("./crypto");
-        const parsed: unknown = JSON.parse(await decryptJSON(raw));
+        const parsed = await parseStored(raw);
         if (isFromNewerVersion(parsed) || localStorage.getItem(key) !== raw) return;
-        if (set.has(onCopy)) onCopy(migrateFinancials(parsed));
-      } catch { /* can't be opened here: the next save says why */ }
+        const copy = readCopy(parsed);
+        if (set.has(onCopy)) onCopy(copy);
+      } catch { /* can't be opened or read here: the next save says why */ }
     })();
   };
   window.addEventListener("storage", onStorage);

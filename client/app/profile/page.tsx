@@ -9,7 +9,7 @@ import { useSignOut } from "../../components/useSignOut";
 import BackupSwitch from "../../components/BackupSwitch";
 import ResetDataPanel from "../../components/ResetDataPanel";
 import type { Session } from "../../lib/auth";
-import { loadData, saveData, keepUnreadableRecord, removeUnreadableCopies, hasUnreadableCopies, activeTransactions, syncAllowed, resetFinancials, saveFailureKind, SAVE_FAILURE_REASON, listKeptCopies, removeKeptCopy, fmtDate, isoLocalDay } from "../../lib/localData";
+import { loadData, saveData, canReadCopy, keepUnreadableRecord, removeUnreadableCopies, hasUnreadableCopies, activeTransactions, syncAllowed, resetFinancials, saveFailureKind, SAVE_FAILURE_REASON, listKeptCopies, removeKeptCopy, fmtDate, isoLocalDay } from "../../lib/localData";
 import { computeDashboard } from "../../lib/computeDashboard";
 import { buildReportHtml } from "../../lib/printReport";
 import { pushToServer, pullFromServer, getLastSyncTime, confirmOverwriteIfNeeded, mergeAndPush, recordMergeStored, recordRestoreStored, buildMergeNoticeText, applyBackupChoice, NEWER_BACKUP_MESSAGE, OUTDATED_BUILD_MESSAGE, mergeCopyIntoLocal, FIRST_PUSH_BASE, type BackupChoice } from "../../lib/syncService";
@@ -20,7 +20,7 @@ import { restoreFromExport, withDeviceBackupChoice } from "../../lib/syncMerge";
 import { REGENERATE } from "../../lib/recoveryMessages";
 import { backupOffDeleteFailed } from "../../lib/backupOffMessages";
 import type { LocalFinancials } from "../../lib/localData";
-import { LOAD_FAILED, LOAD_FAILED_NEXT } from "../../lib/loadFailure";
+import { LOAD_FAILED, KEPT_COPY_NOT_READ, DOWNLOAD_ORIGINAL, DOWNLOAD_ORIGINAL_NOTE, loadFailure, type LoadFailure } from "../../lib/loadFailure";
 import { isAnalyticsOptedIn, setAnalyticsOptIn } from "../../lib/analytics";
 import { useTheme, useThemeControl } from "../../contexts/ThemeContext";
 import DeviceUnlockSetting from "../../components/DeviceUnlockSetting";
@@ -30,7 +30,8 @@ import VersionCheck from "../../components/VersionCheck";
 import { THEMES, type ThemeKey } from "../../lib/theme";
 import Field from "../../components/form/Field";
 import { DateFieldDMY } from "../../components/form/Primitives";
-import { downloadDataFile } from "../../lib/exportData";
+import { downloadDataFile, downloadOriginal } from "../../lib/exportData";
+import { isAppBuild } from "../../lib/appTarget";
 import { syncStopText } from "../../lib/appUpdate";
 
 // Each theme's own accent and panel, from lib/theme.ts (they were copied here by hand, and drift when
@@ -81,7 +82,8 @@ export default function ProfilePage() {
   // Audit 2.4.153: null until loaded, so the switch never flashes a wrong state.
   const [backupOn,      setBackupOn]      = useState<boolean | null>(null);
   // Session 23, item 4 (owner): the data saved in this browser couldn't be opened (ERR-04's case).
-  const [unreadable,    setUnreadable]    = useState(false);
+  const [unreadable,    setUnreadable]    = useState<LoadFailure | null>(null);
+  const [originalMsg,   setOriginalMsg]   = useState("");
   const [resetCounts,   setResetCounts]   = useState<{ transactions: number; goals: number; debts: number; recurring: number } | null>(null);
   const [resetMsg,      setResetMsg]      = useState("");
   // Session 28, item 3 (owner; wording approved, merged in session 29): kept copies, each opened with the password it was locked with.
@@ -114,7 +116,7 @@ export default function ProfilePage() {
     loadData(s.userId).then((d) => {
       setBackupOn(syncAllowed(d));
       setResetCounts(countsOf(d));
-    }).catch(() => setUnreadable(true)); // item 4: said at the top; the page stays usable
+    }).catch((err: unknown) => setUnreadable(loadFailure(err))); // item 4: said at the top; the page stays usable
   // Mount-only, deliberately NOT keyed on `router` (session 15; the dashboard's
   // reasoning, app/page.tsx's load effect). `router` is used only to redirect
   // when there's no session, which ends the effect at once. Keyed on it, the
@@ -140,7 +142,7 @@ export default function ProfilePage() {
    */
   /** This device's data, or null when it can't be opened (item 4); the caller says so in ERR-04's words. */
   async function readLocal(userId: string): Promise<LocalFinancials | null> {
-    try { return await loadData(userId); } catch { setUnreadable(true); return null; }
+    try { return await loadData(userId); } catch (err) { setUnreadable(loadFailure(err)); return null; }
   }
 
   async function handleResetData() {
@@ -349,6 +351,13 @@ export default function ProfilePage() {
     }
   }
 
+  /** docs/plans/unreadable-data.md: the saved data as it is, when ESSA can't read it. */
+  async function handleDownloadOriginal() {
+    if (!session) return;
+    setOriginalMsg("");
+    if ((await downloadOriginal(session.userId)) === "failed") setOriginalMsg("✗ " + (isAppBuild() ? SHARE_FAILED : LOAD_FAILED));
+  }
+
   // The counterpart to handleExport — restoring one of those downloaded
   // files back into the account. Added per owner's explicit request (2.4.37):
   // before this, an export was read-only for anyone but a developer with
@@ -364,9 +373,10 @@ export default function ProfilePage() {
     const say = (text: string) => setCopyMsgs((m) => ({ ...m, [key]: text }));
     say("");
     const plain = await openKeptCopy(session.userId, key, copyPasswords[key] ?? "");
+    if (plain === null) { say("That password doesn't open this copy."); return; }
     let copy: LocalFinancials | null = null;
-    try { copy = plain === null ? null : (JSON.parse(plain) as LocalFinancials); } catch { copy = null; }
-    if (!copy) { say("That password doesn't open this copy."); return; }
+    try { copy = JSON.parse(plain) as LocalFinancials; } catch { copy = null; }
+    if (!canReadCopy(copy) || !copy) { say(KEPT_COPY_NOT_READ); return; }
     const local = await readLocal(session.userId);
     if (!local) { say("✗ " + LOAD_FAILED); return; }
     const merged = await mergeCopyIntoLocal(local, copy);
@@ -533,8 +543,21 @@ export default function ProfilePage() {
         {/* Session 23, item 4 (owner): ERR-04's approved words, here too. */}
         {unreadable && (
           <div role="alert" className="rounded-2xl px-5 py-4" style={{ background: T.panel, border: `1px solid ${T.coral}` }}>
-            <p className="text-sm" style={{ color: T.text }}>{LOAD_FAILED}</p>
-            <p className="text-xs mt-1" style={{ color: T.mute }}>{LOAD_FAILED_NEXT}</p>
+            <p className="text-sm" style={{ color: T.text }}>{unreadable.title}</p>
+            <p className="text-xs mt-1" style={{ color: T.mute }}>{unreadable.next}</p>
+            {unreadable.original && (
+              <>
+                <button
+                  onClick={handleDownloadOriginal}
+                  className="mt-3 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all hover:opacity-90"
+                  style={{ background: T.line, color: T.text }}
+                >
+                  {DOWNLOAD_ORIGINAL}
+                </button>
+                <p className="text-xs mt-2" style={{ color: T.mute }}>{DOWNLOAD_ORIGINAL_NOTE}</p>
+                {originalMsg && <p className="text-xs mt-1" style={{ color: T.coral }}>{originalMsg}</p>}
+              </>
+            )}
           </div>
         )}
 
