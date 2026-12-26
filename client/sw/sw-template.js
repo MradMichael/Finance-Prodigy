@@ -18,6 +18,18 @@ const ON_FIRST_USE = new Set(["/pdf.worker.min.mjs", "/geo/cities15000.json"]);
 const keyOf = (pathname) => new URL(pathname, self.location.origin).href;
 const HASHES = MANIFEST.hashes || {};
 const HASHES_KEY = "/__essa/manifest";
+// How Next writes the build into a page's data (build-sw.mjs checks it against this build's own pages).
+const OWN_BUILD = '"b":' + JSON.stringify(MANIFEST.build);
+
+// A page's data, asked for when the app moves to another page or a link comes into view. After an update the server answers
+// with the new build's, and Next loads the code it names into the open page before it compares the builds, so two builds
+// mix. Data from another build is answered with something that isn't page data: Next then opens that page in full.
+async function pageData(req) {
+  const res = await fetch(req);
+  if (!res.ok || !(res.headers.get("content-type") || "").startsWith("text/x-component")) return res;
+  const body = await res.clone().text();
+  return body.includes(OWN_BUILD) ? res : new Response("", { headers: { "Content-Type": "text/html" } });
+}
 
 // A page answered with a redirect can't be replayed for a navigation, so a redirected page is stored as a plain
 // copy of where it ended up.
@@ -86,6 +98,8 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname === "/api" || url.pathname.startsWith("/api/")) return; // data: never cached, never answered here
   if (url.pathname === HASHES_KEY) return; // the reserved list of hashes: the worker's own, never a page's
+
+  if (url.searchParams.has("_rsc")) { event.respondWith(pageData(req)); return; }
 
   if (req.mode === "navigate") {
     const page = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, "") : url.pathname;

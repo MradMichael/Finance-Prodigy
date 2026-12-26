@@ -47,6 +47,18 @@ export function buildManifest({ nextDir, publicDir, commit }) {
   return { build, commit: shortCommit(commit), pages: PAGES, files, hashes };
 }
 
+/**
+ * The worker tells this build's page data from another's by the build ID as Next writes it into the data (sw-template.js,
+ * OWN_BUILD). A Next that wrote it differently would make every move between pages a full page load, so the build stops.
+ * @param {{ nextDir: string, build: string }} opts @returns {string[]} the pages whose data doesn't carry it
+ */
+export function pagesWithoutBuild({ nextDir, build }) {
+  return PAGES.filter((p) => {
+    const file = path.join(nextDir, "server", "app", `${p === "/" ? "index" : p.slice(1)}.rsc`);
+    return !fs.existsSync(file) || !fs.readFileSync(file, "utf8").includes(`"b":${JSON.stringify(build)}`);
+  });
+}
+
 /** @param {{ manifest: { build: string, pages: string[], files: string[] } | null, kill: boolean, templateDir: string }} opts */
 export function renderWorker({ manifest, kill, templateDir }) {
   if (kill) return fs.readFileSync(path.join(templateDir, "sw-kill.js"), "utf8");
@@ -60,6 +72,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
   const kill = process.env.ESSA_SW_KILL === "1";
   // VERCEL_GIT_COMMIT_SHA: set by Vercel at build time (client/.env.example); unset locally, so no commit.
   const manifest = kill ? null : buildManifest({ nextDir: path.join(root, ".next"), publicDir: path.join(root, "public"), commit: process.env.VERCEL_GIT_COMMIT_SHA });
+  if (manifest) {
+    const without = pagesWithoutBuild({ nextDir: path.join(root, ".next"), build: manifest.build });
+    if (without.length) throw new Error(`sw.js: the build ID isn't where the worker looks for it in the data of ${without.join(", ")}`);
+  }
   fs.writeFileSync(path.join(root, "public", "sw.js"), renderWorker({ manifest, kill, templateDir: path.join(root, "sw") }));
   console.log(kill ? "sw.js: the kill switch" : `sw.js: build ${manifest.build}, commit ${manifest.commit ?? "none"}, ${manifest.pages.length} pages, ${manifest.files.length} files`);
 }
