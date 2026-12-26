@@ -5,7 +5,7 @@
 // cards, income and spending don't change. Every sentence here is a draft for the owner's word.
 import { useEffect, useState } from "react";
 import type { LocalFinancials, Currency } from "../../lib/localData";
-import { lbpRateOf, makeToUSDLive, moneyMaxFor, isoLocalDay } from "../../lib/localData";
+import { lbpRateOf, makeToUSDLive, moneyMaxFor, isoLocalDay, ledgerCodes } from "../../lib/localData";
 import { buildLent, addLent, lentOwed, lentRepaid, lentStatus, addRepayment, closeLent, reopenLent, deleteLent, lentTotals, type StoredLent } from "../../lib/lent";
 import { parseAmount, overLimit } from "../../lib/amount";
 import { MISSING_READD } from "../../lib/missing";
@@ -26,8 +26,10 @@ const REFUSED: Record<"not_found" | "not_positive" | "more_than_owed", string> =
   more_than_owed: "That's more than what's still owed.",
 };
 
-function LoanRow({ l, today, lbpRate, onPay, onClose, onReopen, onDelete }: {
-  l: StoredLent; today: string; lbpRate: number;
+function LoanRow({ l, today, max, onPay, onClose, onReopen, onDelete }: {
+  l: StoredLent; today: string;
+  /** The most one repayment can be, in the loan's currency. */
+  max: number;
   onPay: (amount: number, date: string) => string | null;
   onClose: () => void; onReopen: () => void; onDelete: () => void;
 }) {
@@ -84,7 +86,7 @@ function LoanRow({ l, today, lbpRate, onPay, onClose, onReopen, onDelete }: {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
               <Label htmlFor={`pay-${l.id}`}>Amount paid back ({l.currency})</Label>
-              <MoneyInput id={`pay-${l.id}`} value={amt} onChange={setAmt} placeholder="0" max={moneyMaxFor(l.currency, lbpRate)} />
+              <MoneyInput id={`pay-${l.id}`} value={amt} onChange={setAmt} placeholder="0" max={max} />
             </div>
             <div>
               <Label htmlFor={`pay-date-${l.id}`}>Day</Label>
@@ -159,6 +161,8 @@ export default function LentScreen({ financials, onChange }: { financials: Local
   const [note, setNote] = useState("");
 
   const lbpRate = lbpRateOf(financials);
+  const codes = ledgerCodes(financials);
+  const max = moneyMaxFor(currency, lbpRate, financials.rates);
   const loans = financials.moneyLent ?? [];
   const totals = lentTotals(financials, makeToUSDLive(financials));
   const open = loans.filter((l) => lentStatus(l) === "open").sort((a, b) => a.date.localeCompare(b.date));
@@ -173,7 +177,7 @@ export default function LentScreen({ financials, onChange }: { financials: Local
 
   const row = (l: StoredLent) => (
     <LoanRow
-      key={l.id} l={l} today={today} lbpRate={lbpRate}
+      key={l.id} l={l} today={today} max={moneyMaxFor(l.currency, lbpRate, financials.rates)}
       onPay={(a, d) => { const r = addRepayment(financials, l.id, { amount: a, date: d }); if (!r.ok) return REFUSED[r.reason]; onChange(r.data); return null; }}
       onClose={() => onChange(closeLent(financials, l.id))}
       onReopen={() => onChange(reopenLent(financials, l.id))}
@@ -195,7 +199,7 @@ export default function LentScreen({ financials, onChange }: { financials: Local
           <div className="rounded-2xl px-5 py-4" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
             <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>Owed to you</p>
             <p className="text-2xl font-medium tabular-nums mt-0.5" style={{ ...SERIF, color: T.text }}>{money(totals.owedUSD)}</p>
-            <p className="text-xs mt-1" style={{ color: T.mute }}>By {totals.people} {totals.people === 1 ? "person" : "people"}, lira at today&apos;s rate.</p>
+            <p className="text-xs mt-1" style={{ color: T.mute }}>By {totals.people} {totals.people === 1 ? "person" : "people"}, {codes.length > 2 ? "other currencies at today's rates" : "lira at today's rate"}.</p>
             <NotCountedLine names={totals.notCounted} />
           </div>
         )}
@@ -209,11 +213,11 @@ export default function LentScreen({ financials, onChange }: { financials: Local
           <div className="grid grid-cols-2 gap-2">
             <div>
               <Label htmlFor="lent-amount">Amount</Label>
-              <MoneyInput id="lent-amount" value={amount} onChange={setAmount} placeholder="0" max={moneyMaxFor(currency, lbpRate)} />
+              <MoneyInput id="lent-amount" value={amount} onChange={setAmount} placeholder="0" max={max} />
             </div>
             <div>
               <Label>Currency</Label>
-              <CurrencyToggle value={currency} onChange={setCurrency} />
+              <CurrencyToggle value={currency} onChange={setCurrency} codes={codes} />
             </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -226,7 +230,7 @@ export default function LentScreen({ financials, onChange }: { financials: Local
               <FocusInput id="lent-note" value={note} placeholder="Optional" onChange={(e) => setNote(e.target.value)} />
             </div>
           </div>
-          <PrimaryBtn onClick={add} color={T.brass} disabled={!person.trim() || !amount || overLimit(amount, moneyMaxFor(currency, lbpRate))}>+ Add</PrimaryBtn>
+          <PrimaryBtn onClick={add} color={T.brass} disabled={!person.trim() || !amount || overLimit(amount, max)}>+ Add</PrimaryBtn>
           <p className="text-xs" style={{ color: T.mute }}>This keeps a note of who owes you. It doesn&apos;t change your cash, income or spending.</p>
         </div>
 
