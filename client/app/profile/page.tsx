@@ -7,6 +7,7 @@ import { getSession, hasValidSession, updateProfile, deleteAccount, signOut, ens
 import RecoveryCodeModal from "../../components/RecoveryCodeModal";
 import { useSignOut } from "../../components/useSignOut";
 import BackupSwitch from "../../components/BackupSwitch";
+import { useEncryptsBackup } from "../../components/useEncryptsBackup";
 import ResetDataPanel from "../../components/ResetDataPanel";
 import type { Session } from "../../lib/auth";
 import { loadData, saveData, deviceBackupChoice, canReadCopy, keepUnreadableRecord, removeUnreadableCopies, hasUnreadableCopies, activeTransactions, syncAllowed, resetFinancials, saveFailureKind, SAVE_FAILURE_REASON, listKeptCopies, removeKeptCopy, fmtDate, isoLocalDay } from "../../lib/localData";
@@ -84,6 +85,8 @@ export default function ProfilePage() {
   const [analyticsOn,   setAnalyticsOn]   = useState(false);
   // Audit 2.4.153: null until loaded, so the switch never flashes a wrong state.
   const [backupOn,      setBackupOn]      = useState<boolean | null>(null);
+  // A new recovery code, a choice or a sync can change it.
+  const encryptsBackup = useEncryptsBackup(session?.email, `${newRecoveryCode ?? ""}|${syncing}`);
   // Session 23, item 4 (owner): the data saved in this browser couldn't be opened (ERR-04's case).
   const [unreadable,    setUnreadable]    = useState<LoadFailure | null>(null);
   const [originalMsg,   setOriginalMsg]   = useState("");
@@ -726,7 +729,7 @@ export default function ProfilePage() {
                 with backup on) and "disable sync by not pushing" (never true:
                 every edit pushed on its own). */}
             <div className="mt-3">
-              {backupOn !== null && <BackupSwitch on={backupOn} busy={syncing} onChoose={chooseBackup} />}
+              {backupOn !== null && <BackupSwitch on={backupOn} encrypts={encryptsBackup} busy={syncing} onChoose={chooseBackup} />}
             </div>
             {lastSync && (
               <p className="text-[11px] mt-2 flex items-center gap-1.5" style={{ color: T.jade }}>

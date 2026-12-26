@@ -9,6 +9,7 @@ import { useOnline } from "../../lib/useOnline";
 import { Sovereign } from "../../components/EssaBrand";
 import RecoveryCodeModal from "../../components/RecoveryCodeModal";
 import Field from "../../components/form/Field";
+import { BACKUP_ANY_ACCOUNT } from "../../lib/backupWords";
 import {
   DEVICE_UNLOCK, canOfferDeviceUnlock, deviceUnlockAccount, unlockWithDevice, turnOnDeviceUnlock,
   declineDeviceUnlock, wasDeviceUnlockDeclined,
@@ -214,7 +215,7 @@ export default function SignInPage() {
         {/* A1, app readiness (owner-approved wording, 2026-11-05): was "Your data is stored privately in your
             browser. Connect a database to sync across devices.", a note to a developer. */}
         Your data is encrypted and stored in this browser. It&apos;s copied to our server only if you turn on
-        backup, and that copy isn&apos;t end-to-end encrypted: the server can read it.
+        backup. That copy {BACKUP_ANY_ACCOUNT}
       </p>
       {/* Its own line, at least 44 px tall to tap (owner, 2026-11-05); it was inline in 10 px text, about 12 px tall. */}
       <Link

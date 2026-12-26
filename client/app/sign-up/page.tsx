@@ -147,8 +147,8 @@ export default function SignUpPage() {
       {/* Session 42 (item E): body-text size and colour, was text-[10px] in T.mute (small print). */}
       <p className="text-xs leading-relaxed mt-2 text-center max-w-xs" style={{ color: T.text }}>
         {/* Session 41 (item C): was "Your records are private to you.", true of this browser's copy only. */}
-        Each account&apos;s data is stored separately, encrypted in this browser. If you turn on backup, the copy on
-        our server is not end-to-end encrypted: the server can read it.
+        Each account&apos;s data is stored separately, encrypted in this browser. If you turn on backup, a new
+        account&apos;s copy on our server is encrypted on this device first, so our server can&apos;t read it.
       </p>
 
       {recoveryCode && <RecoveryCodeModal code={recoveryCode} onContinue={finishSignUp} />}

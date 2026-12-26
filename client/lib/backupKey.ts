@@ -207,6 +207,12 @@ export async function backupKeyForUpload(userId: string, dek: Uint8Array): Promi
   return { bk, wraps, hasCode: true };
 }
 
+/** Whether backupKeyForUpload would give a key, without making one: what this device sends next is encrypted, or readable. */
+export async function canSealUpload(userId: string, dek: Uint8Array): Promise<boolean> {
+  const kept = await readKept(userId, dek);
+  return kept.bk && kept.wraps ? !!kept.wraps.recovery : !!kept.pw && !!kept.rc;
+}
+
 /** A secret typed for this one read (sign-in on a new device, recovery), before the account exists here. */
 export type BackupUnlock = { password: string } | { recoveryCode: string };
 

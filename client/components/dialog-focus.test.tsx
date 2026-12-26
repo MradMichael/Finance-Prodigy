@@ -23,7 +23,7 @@ const tab = (shift = false) => fireEvent.keyDown(document.activeElement ?? docum
 
 describe("the blocking backup prompt", () => {
   function show() {
-    const view = render(<ThemeProvider><button>Overview</button><SyncChoicePrompt hasServerCopy busy={false} onChoose={vi.fn()} /></ThemeProvider>);
+    const view = render(<ThemeProvider><button>Overview</button><SyncChoicePrompt hasServerCopy encrypts busy={false} onChoose={vi.fn()} /></ThemeProvider>);
     const dialog = screen.getByRole("dialog");
     const choices = Array.from(dialog.querySelectorAll("button"));
     return { view, dialog, choices };

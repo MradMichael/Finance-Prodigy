@@ -8,7 +8,7 @@ afterEach(cleanup);
 
 describe("BackupSwitch", () => {
   it("off: says so, and states both costs of leaving it off", () => {
-    render(<BackupSwitch on={false} busy={false} onChoose={vi.fn()} />);
+    render(<BackupSwitch on={false} encrypts busy={false} onChoose={vi.fn()} />);
     expect(screen.getByRole("switch", { name: /automatic backup/i }).getAttribute("aria-checked")).toBe("false");
     const text = document.body.textContent ?? "";
     expect(text).toMatch(/can.t sign in on another device/i);
@@ -18,30 +18,32 @@ describe("BackupSwitch", () => {
   // LB0 (session 41): "off" can mean a copy was KEPT on the server (off-keep).
   // The switch can't tell which, so its text must be true either way: never
   // "stays in this browser only" unconditionally.
-  it("off: never claims the data is in this browser only, and says a kept copy stays readable on the server", () => {
-    render(<BackupSwitch on={false} busy={false} onChoose={vi.fn()} />);
+  it("off: never claims the data is in this browser only, and says a kept copy stays on the server and may be readable", () => {
+    render(<BackupSwitch on={false} encrypts busy={false} onChoose={vi.fn()} />);
     const text = (document.body.textContent ?? "").replace(/\s+/g, " ");
     expect(text).not.toMatch(/stays in this browser only/i);
     expect(text).toMatch(/kept the existing copy, it stays on our server/i);
-    expect(text).toMatch(/server can read it/i);
+    expect(text).toMatch(/if that copy was sent before ESSA encrypted your backups, our server can read it/i);
   });
 
   it("turning on is one act", () => {
     const onChoose = vi.fn();
-    render(<BackupSwitch on={false} busy={false} onChoose={onChoose} />);
+    render(<BackupSwitch on={false} encrypts busy={false} onChoose={onChoose} />);
     fireEvent.click(screen.getByRole("switch", { name: /automatic backup/i }));
     expect(onChoose).toHaveBeenCalledWith("on");
   });
 
-  it("on: says what is uploaded and that the server can read it", () => {
-    render(<BackupSwitch on busy={false} onChoose={vi.fn()} />);
+  it("on: says what is uploaded and who can read it", () => {
+    const { rerender } = render(<BackupSwitch on encrypts busy={false} onChoose={vi.fn()} />);
     expect(screen.getByRole("switch", { name: /automatic backup/i }).getAttribute("aria-checked")).toBe("true");
-    expect(document.body.textContent).toMatch(/server can read it/i);
+    expect(document.body.textContent).toMatch(/our server can't read it/i);
+    rerender(<BackupSwitch on encrypts={false} busy={false} onChoose={vi.fn()} />);
+    expect(document.body.textContent).toMatch(/our server can read what it sends/i);
   });
 
   it("turning off asks delete-or-keep, and chooses nothing until answered", () => {
     const onChoose = vi.fn();
-    render(<BackupSwitch on busy={false} onChoose={onChoose} />);
+    render(<BackupSwitch on encrypts busy={false} onChoose={onChoose} />);
     fireEvent.click(screen.getByRole("switch", { name: /automatic backup/i }));
     expect(onChoose).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: /turn off and delete the server copy/i }));
@@ -50,7 +52,7 @@ describe("BackupSwitch", () => {
 
   it("off, keep is its own answer", () => {
     const onChoose = vi.fn();
-    render(<BackupSwitch on busy={false} onChoose={onChoose} />);
+    render(<BackupSwitch on encrypts busy={false} onChoose={onChoose} />);
     fireEvent.click(screen.getByRole("switch", { name: /automatic backup/i }));
     fireEvent.click(screen.getByRole("button", { name: /turn off, keep the existing copy/i }));
     expect(onChoose).toHaveBeenCalledWith("off-keep");
@@ -58,7 +60,7 @@ describe("BackupSwitch", () => {
 
   it("cancel leaves backup on and chooses nothing", () => {
     const onChoose = vi.fn();
-    render(<BackupSwitch on busy={false} onChoose={onChoose} />);
+    render(<BackupSwitch on encrypts busy={false} onChoose={onChoose} />);
     fireEvent.click(screen.getByRole("switch", { name: /automatic backup/i }));
     fireEvent.click(screen.getByRole("button", { name: /^cancel$/i }));
     expect(onChoose).not.toHaveBeenCalled();

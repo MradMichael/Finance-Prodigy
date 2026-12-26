@@ -11,7 +11,7 @@ describe("an account WITH a server copy", () => {
   // Shown to an account from before ESSA asked, and after a restore over data that didn't open
   // (docs/plans/restore-keeps-backup-choice.md): the words hold for both.
   it("is told there's a copy, that this device has no record of a choice, and that backup is paused", () => {
-    render(<SyncChoicePrompt hasServerCopy busy={false} onChoose={vi.fn()} />);
+    render(<SyncChoicePrompt hasServerCopy encrypts busy={false} onChoose={vi.fn()} />);
     const text = (document.body.textContent ?? "").replace(/\s+/g, " ");
     expect(screen.getByRole("heading").textContent).toBe("Keep backing up to ESSA's server?");
     expect(text).toContain("ESSA's server has a copy of your data, but this device has no record of you choosing backup, so backup is paused until you choose.");
@@ -20,7 +20,7 @@ describe("an account WITH a server copy", () => {
 
   it("is offered all three answers, delete included", () => {
     const onChoose = vi.fn();
-    render(<SyncChoicePrompt hasServerCopy busy={false} onChoose={onChoose} />);
+    render(<SyncChoicePrompt hasServerCopy encrypts busy={false} onChoose={onChoose} />);
     fireEvent.click(screen.getByRole("button", { name: /keep backing up/i }));
     fireEvent.click(screen.getByRole("button", { name: /stop, and delete the copy/i }));
     fireEvent.click(screen.getByRole("button", { name: /stop, but keep the existing copy/i }));
@@ -31,7 +31,7 @@ describe("an account WITH a server copy", () => {
 describe("an account with NO server copy", () => {
   it("is asked plainly, with backup off unless turned on, and no delete to offer", () => {
     const onChoose = vi.fn();
-    render(<SyncChoicePrompt hasServerCopy={false} busy={false} onChoose={onChoose} />);
+    render(<SyncChoicePrompt hasServerCopy={false} encrypts busy={false} onChoose={onChoose} />);
     expect(document.body.textContent).toMatch(/off unless you turn it on/i);
     expect(screen.queryByRole("button", { name: /delete/i })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /turn backup on/i }));
@@ -42,7 +42,7 @@ describe("an account with NO server copy", () => {
 
 describe("both variants", () => {
   it.each([true, false])("state both costs of backup off (hasServerCopy=%s)", (has) => {
-    render(<SyncChoicePrompt hasServerCopy={has} busy={false} onChoose={vi.fn()} />);
+    render(<SyncChoicePrompt hasServerCopy={has} encrypts busy={false} onChoose={vi.fn()} />);
     const text = document.body.textContent ?? "";
     expect(text).toMatch(/can.t sign in on another device/i);
     expect(text).toMatch(/recovery code only works on this device/i);
@@ -55,13 +55,13 @@ describe("both variants", () => {
   // also does since SYNC-1 step 3, in the privacy page's approved sentence,
   // right after what the copy is for.
   it.each([true, false])("say that backup on also fetches the copy on open (hasServerCopy=%s)", (has) => {
-    render(<SyncChoicePrompt hasServerCopy={has} busy={false} onChoose={vi.fn()} />);
+    render(<SyncChoicePrompt hasServerCopy={has} encrypts busy={false} onChoose={vi.fn()} />);
     const main = screen.getByRole("dialog").querySelector("h2 + p")?.textContent?.replace(/\s+/g, " ") ?? "";
-    expect(main).toMatch(/so the server can read it\. With backup on, each of your devices also fetches the copy when you open or return to ESSA, and combines it with what it already has\.$/);
+    expect(main).toMatch(/so our server can't read it\. .*With backup on, each of your devices also fetches the copy when you open or return to ESSA, and combines it with what it already has\.$/);
   });
 
   it("is a blocking dialog: no close or cancel", () => {
-    render(<SyncChoicePrompt hasServerCopy busy={false} onChoose={vi.fn()} />);
+    render(<SyncChoicePrompt hasServerCopy encrypts busy={false} onChoose={vi.fn()} />);
     expect(screen.getByRole("dialog").getAttribute("aria-modal")).toBe("true");
     expect(screen.queryByRole("button", { name: /close|cancel|later|not now/i })).toBeNull();
   });
