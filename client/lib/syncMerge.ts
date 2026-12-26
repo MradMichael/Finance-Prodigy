@@ -142,8 +142,9 @@ export function restoreFromExport(current: LocalFinancials, file: LocalFinancial
  * Item 3b (owner, session 25): a restore never carries the backup choice
  * over. Profile's two restores, a file and "Restore from database", replace
  * this device's data but keep its `syncChoice` exactly: its own when it has
- * one, none when it has none or its record couldn't be read (the backup
- * prompt then asks). Before, a file without a choice dropped the device's
+ * one, none when it has none or its record doesn't open (the backup
+ * prompt then asks; localData's deviceBackupChoice reads it out of a record
+ * that opens but can't be read). Before, a file without a choice dropped the device's
  * (the prompt came back saying ESSA had backed up "without asking"), and a
  * file saved with backup on turned it back on after the person had turned it
  * off. A merge already keeps this device's choice (mergeFinancials spreads

@@ -2565,6 +2565,19 @@ export async function keepUnreadableRecord(userId: string, now: Date = new Date(
   return key;
 }
 
+/**
+ * This device's backup choice, for a restore to keep (docs/plans/restore-keeps-backup-choice.md): read out of the stored
+ * record even when the rest of it can't be. Null when there's none, or when the record or the choice itself is broken.
+ */
+export async function deviceBackupChoice(userId: string): Promise<Pick<LocalFinancials, "syncChoice"> | null> {
+  const raw = localStorage.getItem(storageKey(userId));
+  if (raw === null) return null;
+  let parsed: unknown;
+  try { parsed = await parseStored(raw); } catch { return null; }
+  const c = (parsed as { syncChoice?: unknown } | null)?.syncChoice as Partial<NonNullable<LocalFinancials["syncChoice"]>> | null | undefined;
+  return c && typeof c.enabled === "boolean" && typeof c.decidedAt === "string" ? { syncChoice: { enabled: c.enabled, decidedAt: c.decidedAt } } : null;
+}
+
 /** The save's own check, for a record this tab never read: one that can't be read is kept, once, before it's replaced. */
 async function keepBeforeReplacing(key: string, raw: string): Promise<void> {
   try { await openStored(raw); return; } catch (err) {

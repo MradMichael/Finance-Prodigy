@@ -10,12 +10,13 @@ import { useDialogFocus } from "./useDialogFocus";
  * 2.4.153, opt-in sync part 3).
  *
  * EXISTING ACCOUNTS MUST NOT SILENTLY STOP, AND MUST NOT SILENTLY BE KEPT.
- * Until now every signed-in session uploaded automatically. So an account
- * with a server copy is told that plainly and asked what happens next --
- * keep backing up, stop and delete the copy, or stop and keep it. It is
- * asked on its next open, and until it answers nothing uploads (the part 1
- * gate treats undecided as paused), so the upload neither continues behind
- * its back nor ends without its knowing.
+ * An account with a server copy is told that plainly and asked what happens
+ * next -- keep backing up, stop and delete the copy, or stop and keep it. It
+ * is asked on its next open, and until it answers nothing uploads (the part
+ * 1 gate treats undecided as paused), so the upload neither continues behind
+ * its back nor ends without its knowing. Two kinds of account come here with
+ * a copy: one from before ESSA asked, and one whose record on this device
+ * didn't open, so its choice went with it. The words hold for both.
  *
  * `hasServerCopy` is true if EITHER this device has synced before OR the
  * server reports a copy for this email. Either alone can be wrong -- a new
@@ -67,13 +68,13 @@ export default function SyncChoicePrompt({ hasServerCopy, busy, onChoose }: {
         style={{ background: T.panel, border: `1px solid ${T.line}` }}
       >
         <h2 id="sync-choice-title" className="text-lg" style={{ color: T.text, fontFamily: "Spectral, Georgia, serif" }}>
-          {hasServerCopy ? "Your data has been backed up automatically" : "Back up to ESSA's server?"}
+          {hasServerCopy ? "Keep backing up to ESSA's server?" : "Back up to ESSA's server?"}
         </h2>
 
         {hasServerCopy ? (
           <p className="text-sm leading-relaxed" style={{ color: T.mute }}>
-            Until now, ESSA copied your data to its server automatically whenever you were signed in, without
-            asking. That was never a choice you made, so it is paused until you make one. The server copy lets you
+            ESSA&apos;s server has a copy of your data, but this device has no record of you choosing backup, so
+            backup is paused until you choose. The server copy lets you
             sign in and restore on another device; it is protected by your password but is not end-to-end
             encrypted, so the server can read it. {FETCH_ON_OPEN}
           </p>
