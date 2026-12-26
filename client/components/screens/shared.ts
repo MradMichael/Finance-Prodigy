@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { Currency } from "../../lib/localData";
+import type { Currency, StoredTransaction } from "../../lib/localData";
 import { AMOUNT_MISSING, isMissing } from "../../lib/amount";
 import { currencyMeta } from "../../lib/currencyBook";
 
@@ -71,3 +71,13 @@ export const fmtCur = (amt: number | null, cur: Currency) => {
 };
 /** 9-N phase 4a: a currency's own symbol ("$", "L£", "€", "KWD"). */
 export const currencySign = (cur: string | undefined) => currencyMeta(cur ?? "USD").symbol;
+/**
+ * An entry's figure as a list shows it. A balance correction moves no money (its amount is 0), so it shows how far it moved
+ * the balance, with its sign: the safety net's in dollars, a goal's or a debt's in its own currency.
+ */
+export const entryFigure = (t: Pick<StoredTransaction, "amount" | "currency" | "efAmount" | "debtAdjustment" | "goalAmount">): string => {
+  const currency = t.currency ?? "USD";
+  // A debt's correction is taken off what's owed (derivedDebtBalance).
+  const [moved, cur] = t.debtAdjustment ? [-t.debtAdjustment, currency] : t.goalAmount ? [t.goalAmount, currency] : [t.efAmount ?? 0, "USD" as Currency];
+  return t.amount === 0 && moved ? `${moved > 0 ? "+" : ""}${fmtCur(moved, cur)}` : fmtCur(t.amount, currency);
+};

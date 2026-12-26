@@ -171,6 +171,15 @@ export default function CloseCycleModal({
     return usd === null ? NaN : round2(usd);
   };
   const unpriced = (r: CloseRow) => usdAtClose(1, r.tb.currency) === null;
+  // The expected figure in the account's own currency, beside its dollars: the box under it asks for that currency. Turned
+  // back from whole cents, so it's "about", and lira goes to the nearest thousand. The comparison stays in dollars.
+  const expectedOwn = (r: CloseRow): string | null => {
+    const code = r.tb.currency ?? "USD";
+    const dollars = code === "USD" ? null : usdAtClose(1_000_000, code);
+    if (!dollars) return null;
+    const own = (r.expectedAtClose / dollars) * 1_000_000;
+    return fmtCur(code === "LBP" ? Math.round(own / 1000) * 1000 : own, code);
+  };
 
   /** What the row prints, what the threshold uses, what the record stores. */
   const gapUSDOf = (r: CloseRow) => {
@@ -257,7 +266,7 @@ export default function CloseCycleModal({
               <div key={r.tb.id} className="rounded-xl p-3.5 space-y-2" style={{ background: T.ink, border: `1px solid ${T.line}` }}>
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="text-sm font-medium" style={{ color: T.text }}>{r.tb.name}</span>
-                  <span className="text-[10px]" style={{ color: T.mute }}>expected {fmtCur(r.expectedAtClose, "USD")}</span>
+                  <span className="text-[10px]" style={{ color: T.mute }}>{expectedOwn(r) ? `expected about ${expectedOwn(r)} (${fmtCur(r.expectedAtClose, "USD")})` : `expected ${fmtCur(r.expectedAtClose, "USD")}`}</span>
                 </div>
                 <Label htmlFor={`close-amt-${r.tb.id}`}>What {r.tb.name} actually holds ({currencyMeta(r.tb.currency ?? "USD").symbol})</Label>
                 <MoneyInput

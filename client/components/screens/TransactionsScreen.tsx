@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { LocalFinancials, StoredRecurring } from "../../lib/localData";
 import { fmtDate, historizedRecurringContribution, categoryLabel as categoryLabelShared, categoryIcon as categoryIconShared, activeTransactions, cycleMonthDivergence, purgeTransaction, undeleteTransaction, paydayOf, todayISO, makeToUSDOn, makeToUSDLive } from "../../lib/localData";
 import { useTheme } from "../../contexts/ThemeContext";
-import { SERIF, NUMS, money, fmtCur } from "./shared";
+import { SERIF, NUMS, money, fmtCur, entryFigure } from "./shared";
 import Donut from "../charts/Donut";
 import { fmtForeign } from "../../lib/foreignCash";
 import { MISSING_EDIT } from "../../lib/missing";
@@ -429,7 +429,7 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
                     </p>
                   </div>
                   <div className="text-right flex-shrink-0">
-                    <p className="text-sm font-medium tabular-nums" style={{ color: T.mute }}>{money(t.amount === null ? null : toUSDOn(t.amount, t.currency, t.date), 2)}</p>
+                    <p className="text-sm font-medium tabular-nums" style={{ color: T.mute }}>{t.amount === 0 ? entryFigure(t) : money(t.amount === null ? null : toUSDOn(t.amount, t.currency, t.date), 2)}</p>
                   </div>
                   <button
                     onClick={() => restoreTransaction(t.id)}
@@ -679,9 +679,9 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
                       {/* T8 (session 33): the entry's own currency first, as My Finances shows it; a lira entry's dollars beneath. */}
                       {/* TODO 152, PR B (M6): a missing amount says so, in place of the figure. */}
                       {t.amount === null ? <MissingRowLine text={MISSING_EDIT} /> : (<>
-                      <p className="text-sm font-medium tabular-nums" style={{ color: BC[t.bucket] }}>{fmtCur(t.amount, t.currency ?? "USD")}</p>
+                      <p className="text-sm font-medium tabular-nums" style={{ color: BC[t.bucket] }}>{entryFigure(t)}</p>
                       {/* 9-N phase 4b: and any other currency's, at its own day's rate. */}
-                      {(t.currency ?? "USD") !== "USD" && (
+                      {(t.currency ?? "USD") !== "USD" && t.amount !== 0 && (
                         <p className="text-[10px]" style={{ color: T.mute }}>{money(toUSDOn(t.amount, t.currency, t.date), 2)}</p>
                       )}
                       </>)}

@@ -8,7 +8,7 @@ import type { LocalFinancials, StoredCard, StoredTransaction } from "../../lib/l
 import { fmtDate, categoryIcon, categoryLabel } from "../../lib/localData";
 import { logAgainEntry } from "../../lib/logAgain";
 import { useTheme } from "../../contexts/ThemeContext";
-import { fmtCur } from "../screens/shared";
+import { entryFigure } from "../screens/shared";
 import { isMissing } from "../../lib/amount";
 import { MISSING_EDIT } from "../../lib/missing";
 
@@ -72,7 +72,7 @@ export default function EntryRow({ variant, tx, b, divergence, financials, cards
               up, beside the amount as before. */}
           <div className="flex flex-col items-end gap-0.5 md:flex-row md:items-center md:gap-1.5">
             {!missing && <span className="text-xs font-semibold tabular-nums" style={{ color: b.color }}>
-              {fmtCur(tx.amount, tx.currency ?? "USD")}
+              {entryFigure(tx)}
             </span>}
             {logAgainEntry(tx, cards) && (
               <button
@@ -120,7 +120,7 @@ export default function EntryRow({ variant, tx, b, divergence, financials, cards
         <div className="flex items-center gap-1.5 flex-shrink-0">
           {/* Session 54 (owner): as in This month, under the amount below md. */}
           <div className="flex flex-col items-end gap-0.5 md:flex-row md:items-center md:gap-1.5">
-            {!missing && <span className="text-xs tabular-nums font-medium" style={{ color: b.color }}>{fmtCur(tx.amount, tx.currency ?? "USD")}</span>}
+            {!missing && <span className="text-xs tabular-nums font-medium" style={{ color: b.color }}>{entryFigure(tx)}</span>}
             {logAgainEntry(tx, cards) && (
               <button
                 onClick={() => logAgain(tx)}
