@@ -5,7 +5,7 @@
 import type { Payday } from "../../lib/period";
 import { useMemo, useState } from "react";
 import type { LocalFinancials, Currency, PaymentMethod, StoredCard, StoredRecurring, RecurringFrequency, makeToUSDLive } from "../../lib/localData";
-import { uid, todayISO, fmtDate, lbpRateOf, edited, recordDeletion, moneyMaxFor, FREQ_LABELS, FREQ_MONTHLY, nominalMonthlyEquivalent, isRecurringActive, nextConfirmTarget, isCycleConfirmed, recurringPaidSoFar, remainingInstallments, buildExtraPaymentTx, ledgerCodes } from "../../lib/localData";
+import { uid, todayISO, fmtDate, lbpRateOf, edited, recordDeletion, moneyMaxFor, FREQ_LABELS, FREQ_MONTHLY, nominalMonthlyEquivalent, isRecurringActive, nextConfirmTarget, isCycleConfirmed, recurringPaidSoFar, remainingInstallments, buildExtraPaymentTx, ledgerCodes, cardUnpicked } from "../../lib/localData";
 import { cycleKeyForISO, cycleLabel, type periodNoun } from "../../lib/period";
 import type { calendarDayOf } from "../../lib/calendarDay";
 import { useTheme } from "../../contexts/ThemeContext";
@@ -503,7 +503,7 @@ export default function RecurringSection({ financials, update, lbpRate, cards, s
 
               <div>
                 <PaymentMethodPicker label={PAID_WITH.label} value={rPaidWith} onChange={setRPaidWith} cardId={rCardId} onCardIdChange={setRCardId} cards={cards} onSaveCard={saveCard} />
-                <p className="text-[10px] mt-1 px-1" style={{ color: T.mute }}>{rPaidWith === "card" && !rCardId ? PAID_WITH.chooseCard : PAID_WITH.hint}</p>
+                {!cardUnpicked(cards, rPaidWith, rCardId) && <p className="text-[10px] mt-1 px-1" style={{ color: T.mute }}>{rPaidWith === "card" && !rCardId ? PAID_WITH.chooseCard : PAID_WITH.hint}</p>}
               </div>
 
               <div>

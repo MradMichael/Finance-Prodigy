@@ -18,7 +18,7 @@
 //   - Cash received (decision 4): a sheet entry in, with no USD effect.
 import { useState } from "react";
 import type { Currency, LocalFinancials, PaymentMethod, StoredCard } from "../lib/localData";
-import { fmtDate, moneyMaxFor, recordDeletion, todayISO, saveCard as storeCard, lbpRateOf } from "../lib/localData";
+import { fmtDate, moneyMaxFor, recordDeletion, todayISO, saveCard as storeCard, lbpRateOf, cardUnpicked } from "../lib/localData";
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, DateFieldDMY, CurrencyToggle, PaymentMethodPicker } from "./form/Primitives";
 import { buildChangeBack, buildForeignEntry, editForeignEntry, fmtForeign, isValidForeignCode, sheet, sheetCodes } from "../lib/foreignCash";
@@ -248,7 +248,7 @@ export default function ForeignCashPanel({ financials, onChange }: { financials:
           <TripSelect id="fx-cb-trip" value={cbTrip} onPick={setCbTripPick} financials={financials} />
           {shortBy(backCode, cbDate, num(given))}
           <div role="status">{cbError && <p className="text-[11px]" style={{ color: T.coral }}>{cbError}</p>}</div>
-          <button type="submit" disabled={overLimit(given, moneyMaxFor("USD", lbpRate)) || overLimit(cbReceived, moneyMaxFor(cbCurrency, lbpRate)) /* TODO 152, PR C (M9) */} className="w-full py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save change-back</button>
+          <button type="submit" disabled={cardUnpicked(cards, cbMethod, cbCardId) || overLimit(given, moneyMaxFor("USD", lbpRate)) || overLimit(cbReceived, moneyMaxFor(cbCurrency, lbpRate)) /* TODO 152, PR C (M9) */} className="w-full py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save change-back</button>
         </form>
       )}
 

@@ -8,7 +8,7 @@ import type { LocalFinancials, StoredTransaction, StoredCard, Currency, PaymentM
 import {
   fmtDate, looksRecurring, buildQuickRecurring, quickRecurringStart, cycleMonthDivergence,
   roundMoney, retagBucketAmount, moneyMaxFor, paydayOf, edited, saveCard as storeCard, cardRef, lbpRateOf, toUSDOn, fromUSDOn, ledgerCodes,
-  isTransferLeg, categoryLabel, onlyCardId } from "../lib/localData";
+  isTransferLeg, categoryLabel, onlyCardId, cardUnpicked } from "../lib/localData";
 import { borrowedForPick, BORROWED_TEXT } from "../lib/borrowedFor";
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, DateFieldDMY, CurrencyToggle, PM_OPTIONS, CardPicker } from "./form/Primitives";
@@ -198,7 +198,9 @@ export default function EditTransactionSheet({
   const [dateUnfinished, setDateUnfinished] = useState(false);
   const canSave = amountOk(parseAmount(amt)) && !overLimit(amt, boxMax) && !overLimit(fx.shown, moneyMaxFor("USD", lbpRateOf(financials)))
     && !(efAmount != null && overLimit(efAmount, boxMax, true)) && !(debtAdjustment != null && overLimit(debtAdjustment, boxMax, true))
-    && !dateUnfinished;
+    && !dateUnfinished
+    // An entry saved earlier with no card can still have its other details edited: this is only for a way of paying changed here.
+    && !(payment.typed !== null && cardUnpicked(cards, payMethod, cardId));
 
   // What Save would write, unit by unit. A unit not typed isn't in it, so the entry keeps it as it is now.
   const amtNum = parseAmount(amt);

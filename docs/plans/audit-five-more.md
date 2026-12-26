@@ -33,3 +33,15 @@ Test: `components/screens/lent-afford-currencies.test.tsx`.
   Not for its name, icon, category or how it's paid, nor for a bill whose payments are all confirmed one by one.
 
 Tests: `lib/closedCycleNotice.bills.test.ts`, `app/page.closed-cycle-change.test.tsx`.
+
+## 4. With cards saved and none picked, a form asks which card before it saves
+
+- With several cards saved, tapping Card picked none of them, and the entry was saved as "paid by card" with no card on it. No
+  card's balance counted it (`only-card.md` left this open).
+- Under the cards it now says "Choose a card, or add one.", and the Save button waits until one is picked. On Log an entry, Edit
+  entry, Pay a debt, a goal contribution, and foreign cash. A transfer already waited; now it says why.
+- With no card saved there's nothing to choose from, so Card alone still saves, as before. A recurring bill doesn't wait: it asks
+  how it was paid at its first payment.
+- An entry already saved with no card stays as it is, and its other details can still be edited without picking one.
+
+Test: `components/which-card.test.tsx`.

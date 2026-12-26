@@ -276,6 +276,11 @@ export function onlyCardId(cards: StoredCard[]): string | null {
   return cards.length === 1 ? cards[0].id : null;
 }
 
+/** Card is chosen, there are cards to choose from, and none is picked: a save now would name no card, so no balance would count it. */
+export function cardUnpicked(cards: StoredCard[], method: PaymentMethod | null, cardId: string | null): boolean {
+  return method === "card" && cards.length > 0 && !cards.some((c) => c.id === cardId);
+}
+
 export interface StoredCard {
   id: string;
   type: "Visa" | "Mastercard" | "Amex" | "Other";

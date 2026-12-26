@@ -3,7 +3,8 @@
 import { useState, useEffect, useRef, useId } from "react";
 import { flushSync } from "react-dom";
 import type { Currency, PaymentMethod, StoredCard } from "../../lib/localData";
-import { onlyCardId } from "../../lib/localData";
+import { cardUnpicked, onlyCardId } from "../../lib/localData";
+import { PAID_WITH } from "../../lib/paidWith";
 import { useTheme } from "../../contexts/ThemeContext";
 import { settleAmount, overLimit, limitLine, cutLine, withDecimalPoint } from "../../lib/amount";
 import { currencyMeta } from "../../lib/currencyBook";
@@ -677,6 +678,7 @@ export function CardPicker({
           </div>
         </div>
       )}
+      {cardUnpicked(cards, "card", cardId) && <p className="text-[11px] px-1" style={{ color: T.brass }}>{PAID_WITH.chooseCard}</p>}
     </div>
   );
 }

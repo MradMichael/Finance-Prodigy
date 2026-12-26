@@ -13,7 +13,7 @@
 // "fx-ex" and "fx-sp"; a trip card passes its own).
 import { useState } from "react";
 import type { Currency, LocalFinancials, PaymentMethod, StoredCard } from "../lib/localData";
-import { makeToUSDOn, moneyMaxFor, todayISO, saveCard as storeCard, lbpRateOf, ledgerCodes } from "../lib/localData";
+import { makeToUSDOn, moneyMaxFor, todayISO, saveCard as storeCard, lbpRateOf, ledgerCodes, cardUnpicked } from "../lib/localData";
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, DateFieldDMY, CurrencyToggle, PaymentMethodPicker } from "./form/Primitives";
 import { buildExchange, buildLedgerExchange, buildForeignEntry, exchangeKind, exchangePaidCodes, fmtForeign, isValidForeignCode, sheet, sheetCodes } from "../lib/foreignCash";
@@ -159,7 +159,7 @@ export function ExchangeForm({ financials, onChange, onDone, presetTripId, idPre
       {!toLedger && paidUSD > 0 && <p className="text-[11px]" style={{ color: T.text }}>{`Counts as Travel spending of ${usd(paidUSD)}.`}</p>}
       {toLedger && paidUSD > 0 && <p className="text-[11px]" style={{ color: T.text }}>{`Moves ${usd(paidUSD)} into ${lira ? "lira" : codeUpper} ${toWhere}. Not counted as spending.`}</p>}
       <div role="status">{error && <p className="text-[11px]" style={{ color: T.coral }}>{error}</p>}</div>
-      <button type="submit" disabled={overLimit(paid, paidMax) || overLimit(received, receivedMax) /* TODO 152, PR C (M9) */} className="w-full py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save exchange</button>
+      <button type="submit" disabled={cardUnpicked(cards, payMethod, cardId) || (toLedger && cardUnpicked(cards, toMethod, toCardId)) || overLimit(paid, paidMax) || overLimit(received, receivedMax) /* TODO 152, PR C (M9) */} className="w-full py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save exchange</button>
     </form>
   );
 }
