@@ -3,7 +3,7 @@
 exports[`period primitive — zero-diff gate > headline figures, asserted explicitly so the gate survives a snapshot regeneration 1`] = `
 {
   "alertIds": [
-    "balance-tb1",
+    "below-zero-tb1",
     "ef-underfunded",
     "renewal-r1",
     "renewal-r2",
@@ -94,8 +94,8 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
       "severity": "critical",
     },
     {
-      "id": "balance-tb1",
-      "message": "Wallet doesn't match what you logged",
+      "id": "below-zero-tb1",
+      "message": "Wallet is below zero, so it's worth a recount",
       "screen": "balancecheck",
       "severity": "warning",
     },
@@ -456,8 +456,8 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
       "severity": "critical",
     },
     {
-      "id": "balance-tb1",
-      "message": "Wallet doesn't match what you logged",
+      "id": "below-zero-tb1",
+      "message": "Wallet is below zero, so it's worth a recount",
       "screen": "balancecheck",
       "severity": "warning",
     },
@@ -818,8 +818,8 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
       "severity": "critical",
     },
     {
-      "id": "balance-tb1",
-      "message": "Wallet doesn't match what you logged",
+      "id": "below-zero-tb1",
+      "message": "Wallet is below zero, so it's worth a recount",
       "screen": "balancecheck",
       "severity": "warning",
     },
