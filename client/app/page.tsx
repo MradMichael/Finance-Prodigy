@@ -1084,13 +1084,14 @@ export default function Home() {
     return (
       <div className="min-h-screen flex flex-col" style={{ background: T.ink }}>
         <div className="flex flex-1 overflow-hidden">
-          <div className="hidden md:block flex-shrink-0 animate-pulse" style={{ width: 220, background: T.panel, borderRight: `1px solid ${T.line}` }} />
+          {!loadFailed && <div className="hidden md:block flex-shrink-0 animate-pulse" style={{ width: 220, background: T.panel, borderRight: `1px solid ${T.line}` }} />}
           <div ref={loadingScrollRef} className="flex-1 overflow-y-auto px-4 py-8 md:px-10">
             <div className="max-w-3xl mx-auto space-y-6">
               <div className="flex items-center gap-3">
                 <Signet size={40} />
-                <div className="animate-pulse rounded-lg" style={{ width: 120, height: 16, background: T.panel }} />
+                {!loadFailed && <div className="animate-pulse rounded-lg" style={{ width: 120, height: 16, background: T.panel }} />}
               </div>
+              {!loadFailed && <>
               <div className="animate-pulse rounded-2xl" style={{ height: 120, background: T.panel, border: `1px solid ${T.line}` }} />
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 {[0, 1, 2].map((i) => (
@@ -1098,6 +1099,7 @@ export default function Home() {
                 ))}
               </div>
               <div className="animate-pulse rounded-2xl" style={{ height: 200, background: T.panel, border: `1px solid ${T.line}` }} />
+              </>}
             </div>
           </div>
         </div>

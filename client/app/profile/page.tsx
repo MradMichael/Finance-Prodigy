@@ -10,7 +10,7 @@ import BackupSwitch from "../../components/BackupSwitch";
 import { useEncryptsBackup } from "../../components/useEncryptsBackup";
 import ResetDataPanel from "../../components/ResetDataPanel";
 import type { Session } from "../../lib/auth";
-import { loadData, saveData, deviceBackupChoice, canReadCopy, keepUnreadableRecord, removeUnreadableCopies, hasUnreadableCopies, activeTransactions, syncAllowed, resetFinancials, saveFailureKind, SAVE_FAILURE_REASON, listKeptCopies, removeKeptCopy, fmtDate, isoLocalDay } from "../../lib/localData";
+import { loadData, saveData, deviceBackupChoice, canReadCopy, DATA_UNREADABLE, keepUnreadableRecord, removeUnreadableCopies, hasUnreadableCopies, activeTransactions, syncAllowed, resetFinancials, saveFailureKind, SAVE_FAILURE_REASON, listKeptCopies, removeKeptCopy, fmtDate, isoLocalDay } from "../../lib/localData";
 import { computeDashboard } from "../../lib/computeDashboard";
 import { buildReportHtml } from "../../lib/printReport";
 import { pushToServer, pullFromServer, getLastSyncTime, confirmOverwriteIfNeeded, mergeAndPush, recordMergeStored, recordRestoreStored, buildMergeNoticeText, applyBackupChoice, NEWER_BACKUP_MESSAGE, OUTDATED_BUILD_MESSAGE, mergeCopyIntoLocal, FIRST_PUSH_BASE, type BackupChoice } from "../../lib/syncService";
@@ -57,6 +57,9 @@ const MERGED_NO_BACKUP = "✓ There was no backup on the server, so this device'
 /** TODO 153 (D2): Restore with no backup. (It said the pull's text, which ended by telling people to push.) */
 const NOTHING_TO_RESTORE = "✗ There's no backup on the server yet, so there's nothing to restore.";
 
+/** An instant's local time, HH:MM. */
+const localTime = (iso: string) => { const d = new Date(iso); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+
 export default function ProfilePage() {
   const router  = useRouter();
   const T       = useTheme();
@@ -89,6 +92,8 @@ export default function ProfilePage() {
   const encryptsBackup = useEncryptsBackup(session?.email, `${newRecoveryCode ?? ""}|${syncing}`);
   // Session 23, item 4 (owner): the data saved in this browser couldn't be opened (ERR-04's case).
   const [unreadable,    setUnreadable]    = useState<LoadFailure | null>(null);
+  // The message at the top says the backup can be restored, so the section that holds that button is open.
+  useEffect(() => { if (unreadable) setAdvancedOpen(true); }, [unreadable]);
   const [originalMsg,   setOriginalMsg]   = useState("");
   const [resetCounts,   setResetCounts]   = useState<{ transactions: number; goals: number; debts: number; recurring: number } | null>(null);
   const [resetMsg,      setResetMsg]      = useState("");
@@ -335,7 +340,7 @@ export default function ProfilePage() {
     // already uses the same native-dialog pattern elsewhere.
     // Owner's pick (18 Dec 2026): nothing for an account this device never synced, which has no server copy from it.
     if (!serverCleanupOk && everSynced) {
-      alert("Your local data has been deleted. We couldn't confirm your server backup was also removed -- this doesn't affect your device, but a copy may still exist on the server.");
+      alert("Your local data has been deleted. We couldn't confirm your server backup was also removed. This doesn't affect your device, but a copy may still exist on the server.");
     }
     router.push("/sign-in");
   }
@@ -447,6 +452,7 @@ export default function ProfilePage() {
       const current = await loadData(session.userId).catch(() => null);
       // Item 3b (session 25): this device's backup choice stays as it is, also when the rest of its record can't be read.
       const restored = current ? restoreFromExport(current, parsed as LocalFinancials) : withDeviceBackupChoice(parsed as LocalFinancials, await deviceBackupChoice(session.userId));
+      if (!canReadCopy(restored)) throw new Error(DATA_UNREADABLE); // as the save would, before anything is kept
       if (!current) await keepUnreadableRecord(session.userId); // item 4 (owner): an unreadable record is kept, not overwritten
       await saveData(restored, session.userId);
       forgetSyncBase(session.userId);
@@ -885,7 +891,7 @@ export default function ProfilePage() {
             </p>
           )}</div>
           <p className="text-[10px]" style={{ color: T.mute }}>
-            Restores from a previously downloaded export — replaces this device&apos;s current data, same as Restore from database above, just from a file instead of the server.
+            Import from file restores a file you downloaded here before. It replaces this device&apos;s data, and your backup too if backup is on.
           </p>
 
           {/* PDF report options */}
@@ -965,11 +971,11 @@ export default function ProfilePage() {
         {keptCopies.length > 0 && (
           <div className="rounded-2xl p-6 space-y-4" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
             <h2 className="text-sm font-semibold" style={{ color: T.text, fontFamily: "Spectral, Georgia, serif" }}>Copies kept on this device</h2>
-            <p className="text-xs leading-relaxed" style={{ color: T.mute }}>These are copies of data this browser couldn&apos;t open, kept so nothing is lost. Enter the password one was locked with to merge it into your data.</p>
+            <p className="text-xs leading-relaxed" style={{ color: T.mute }}>These are copies of data ESSA couldn&apos;t open or read, kept so nothing is lost. To try one again, after an update for example, enter your password, or the one you had when it was kept. If it opens, it&apos;s merged into your data.</p>
             <p className="text-xs" style={{ color: T.mute }}>{keptCopies.length === 1 ? "1 copy kept" : `${keptCopies.length} copies kept`}</p>
             {keptCopies.map((c) => (
               <div key={c.key} className="space-y-2 pt-3" style={{ borderTop: `1px solid ${T.line}` }}>
-                <p className="text-sm" style={{ color: T.text }}>{`Kept on ${fmtDate(isoLocalDay(new Date(c.keptAt)))}`}</p>
+                <p className="text-sm" style={{ color: T.text }}>{`Kept on ${fmtDate(isoLocalDay(new Date(c.keptAt)))} at ${localTime(c.keptAt)}`}</p>
                 <Field label="Password it was locked with" type="password" value={copyPasswords[c.key] ?? ""} onChange={(v) => setCopyPasswords((m) => ({ ...m, [c.key]: v }))} placeholder="••••••••" autoComplete="off" />
                 <button
                   onClick={() => handleOpenCopy(c.key)}
