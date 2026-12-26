@@ -41,3 +41,15 @@ Test: `components/FinancialDashboard.budget-carried.test.tsx`.
   starting the waiting day here would undo it.
 
 Test: `components/waiting-payday-this-cycle.screens.test.tsx`.
+
+## 4. An early salary can start the new cycle on the day it came
+
+- "My salary came early" keeps the cycle as it is, and "I got paid today" starts a new one. Someone who tapped the first and
+  wanted the second had to undo it and pick the day again.
+- Under "Your salary came early, on 18/12/2026", Setup now offers "Start the new cycle that day". It shows both cycles' dates
+  and how many entries move, and "Start it" saves.
+- Only that cycle's first day moves. Later paydays stay as they are, a change still waiting included, and the salary stays in
+  its balance from the same day.
+- While the cycle before is closed it says to reopen it first. Not offered at calendar months, which have no payday to move.
+
+Test: `components/early-salary-new-cycle.screens.test.tsx`.
