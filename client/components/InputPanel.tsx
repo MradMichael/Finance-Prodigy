@@ -319,7 +319,7 @@ export default function InputPanel({ financials, dashData, onChange, session, on
 
         {/* This month */}
         <Section
-          title="This month" icon="📋"
+          title={`This ${noun}`} icon="📋"
           badge={monthTx.length + recurRowsThisMonth.length}
           defaultOpen={monthTx.length + recurRowsThisMonth.length > 0}
         >

@@ -2,22 +2,23 @@
 // history and the devaluation stress test for a currency beyond USD and LBP, from its own dated rate log.
 // Rates are units of the currency per 1 USD (currencyBook.ts), so a higher rate is a weaker currency.
 import { CURRENCY_FROM_START, type RateBook } from "./currencyBook";
+import { cycleKeyForISO, type CycleKey, type Payday } from "./period";
 
-/** One line of a currency's rate history: the month (YYYY-MM) and the last rate in effect that month. */
-export type MonthRate = { ym: string; value: number };
+/** One line of a currency's rate history: the cycle, and the last rate set in it. */
+export type CycleRate = { ym: CycleKey; value: number };
 
 /**
- * A currency's dated log as one line per month that has a rate entry, newest first. The first rate covers the days before
- * it (it is logged from 1970-01-01), so it is shown in the month the currency was added.
+ * A currency's dated log as one line per cycle that has a rate entry, newest first, as the lira's history goes. The first
+ * rate covers the days before it (it is logged from 1970-01-01), so it is shown in the cycle the currency was added.
  */
-export function monthlyRates(book: RateBook | undefined, addedAt: string): MonthRate[] {
+export function ratesByCycle(book: RateBook | undefined, addedAt: string, payday: Payday): CycleRate[] {
   if (!book) return [];
-  const byMonth = new Map<string, number>();
+  const byCycle = new Map<CycleKey, number>();
   for (const e of [...book.log].sort((a, b) => a.from.localeCompare(b.from))) {
     const day = e.from === CURRENCY_FROM_START ? addedAt : e.from;
-    if (Number.isFinite(e.value) && e.value > 0) byMonth.set(day.slice(0, 7), e.value);
+    if (Number.isFinite(e.value) && e.value > 0) byCycle.set(cycleKeyForISO(day.slice(0, 10), payday), e.value);
   }
-  return [...byMonth.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([ym, value]) => ({ ym, value }));
+  return [...byCycle.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([ym, value]) => ({ ym, value }));
 }
 
 /** What `native` units are worth in dollars at a rate of `rate` per $1; 0 for no usable rate. */

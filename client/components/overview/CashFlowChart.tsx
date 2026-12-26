@@ -4,7 +4,7 @@
 // after the first paint (../charts.lazy.tsx); its box and height stay in the Overview.
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { useTheme } from "../../contexts/ThemeContext";
-import { cycleTickLabel, cycleLabelLong, ymKeyToCycleKey } from "../../lib/period";
+import { cycleTicks, cycleLabelLong, ymKeyToCycleKey } from "../../lib/period";
 import { money } from "./format";
 import type { Payday } from "../../lib/period";
 
@@ -14,11 +14,11 @@ import type { Payday } from "../../lib/period";
  * form (a), under a cycle-titled chart (2.4.101). Ticks now carry the
  * cycle's start date and the tooltip carries the full range.
  */
-const ymTick = (ymKey: number, startDay: Payday) => cycleTickLabel(ymKeyToCycleKey(ymKey), startDay);
 const ymFull = (ymKey: number, startDay: Payday) => cycleLabelLong(ymKeyToCycleKey(ymKey), startDay);
 
 export default function CashFlowChart({ data, startDay }: { data: { ymKey: number; income: number; spend: number }[]; startDay: Payday }) {
   const T = useTheme();
+  const ymTick = cycleTicks(data.map((d) => d.ymKey), startDay);
   return (
     <ResponsiveContainer>
       <AreaChart data={data} margin={{ top: 8, right: 4, left: -18, bottom: 0 }}>
@@ -29,7 +29,7 @@ export default function CashFlowChart({ data, startDay }: { data: { ymKey: numbe
           </linearGradient>
         </defs>
         <CartesianGrid stroke={T.line} strokeDasharray="2 6" vertical={false} />
-        <XAxis dataKey="ymKey" tickFormatter={(v) => ymTick(Number(v), startDay)} tick={{ fill: T.mute, fontSize: 11 }} axisLine={false} tickLine={false} />
+        <XAxis dataKey="ymKey" interval={0} tickFormatter={(v) => ymTick(Number(v))} tick={{ fill: T.mute, fontSize: 10 }} axisLine={false} tickLine={false} />
         <YAxis tick={{ fill: T.mute, fontSize: 11 }} axisLine={false} tickLine={false} />
         <Tooltip
           contentStyle={{ background: T.panelSoft, border: `1px solid ${T.line}`, borderRadius: 12, color: T.text }}

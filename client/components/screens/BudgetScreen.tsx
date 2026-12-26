@@ -315,7 +315,7 @@ export default function BudgetScreen({
           </div>
         ) : (
           <div className="rounded-2xl p-5 space-y-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-            <h2 className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>This month vs target</h2>
+            <h2 className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>This {noun} vs target</h2>
 
             {buckets.map(({ key, bucket, label, color, actual: act, target: tgt, pct }) => {
               const barPct = tgt > 0 ? (act / tgt) * 100 : 0;
