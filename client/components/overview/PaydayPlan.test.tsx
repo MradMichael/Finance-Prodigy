@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import PaydayPlanCard, { PAYDAY_PLAN_KEY } from "./PaydayPlan";
 import { ThemeProvider } from "../../contexts/ThemeContext";
-import { DEFAULT_DATA, type LocalFinancials, type StoredRecurring } from "../../lib/localData";
+import { DEFAULT_DATA, buildDebtPaymentTx, type LocalFinancials, type StoredDebt, type StoredRecurring } from "../../lib/localData";
 import { computeDashboard } from "../../lib/computeDashboard";
 
 const rent: StoredRecurring = {
@@ -54,6 +54,32 @@ describe("the Payday plan card", () => {
     expect(c.textContent).toContain("Gym (5 times), Rent"); // 3, 10, 17, 24 and 31 Dec
     expect(c.textContent).not.toContain("more");
     expect(c.textContent).toContain("-$650");
+  });
+
+  // docs/plans/debt-minimums-due.md
+  const loan: StoredDebt = { id: "d1", name: "Car loan", balance: 5000, openingBalance: 5000, apr: 8, minPayment: 200, currency: "USD", createdAt: "2026-01-01T00:00:00.000Z" };
+  const amountOf = (label: string) => Number(new RegExp(`${label}(-?)\\$([\\d,]+)`).exec(card()!.textContent!)![2].replace(/,/g, ""));
+
+  it("takes a debt's minimum payment off what's left to spend, and names the debt", () => {
+    at("2026-12-01T10:00:00");
+    show();
+    expect(card()!.textContent).not.toContain("Debt payments still due");
+    const without = amountOf("Left to spend");
+    cleanup();
+    show({ debts: [loan] });
+    expect(card()!.textContent).toContain("Debt payments still dueCar loan-$200");
+    expect(amountOf("Left to spend")).toBe(without - 200);
+  });
+
+  it("counts that payment once when it's recorded: off the spending, no longer still due", () => {
+    at("2026-12-01T10:00:00");
+    show({ debts: [loan] });
+    const before = amountOf("Left to spend");
+    cleanup();
+    show({ debts: [loan], transactions: [buildDebtPaymentTx(loan, 200, "NEEDS", 89_500, { date: "2026-12-01" })] });
+    expect(card()!.textContent).not.toContain("Debt payments still due");
+    expect(card()!.textContent).toContain("Spent so far-$200");
+    expect(amountOf("Left to spend")).toBe(before);
   });
 
   it("isn't shown a week after payday", () => {

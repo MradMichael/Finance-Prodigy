@@ -10,6 +10,7 @@ import type { DashboardPayload } from "../../lib/computeDashboard";
 import { currentCycleKey, cycleBounds } from "../../lib/period";
 import { paydayPlan } from "../../lib/paydayPlan";
 import { billsBeforePayday } from "../../lib/billsBeforePayday";
+import { debtPaymentsDue } from "../../lib/debtPaymentsDue";
 import { calendarDayOf } from "../../lib/calendarDay";
 import { exchangePlan, exchangeLine } from "../../lib/paydayExchange";
 import { useTheme } from "../../contexts/ThemeContext";
@@ -45,6 +46,7 @@ export default function PaydayPlanCard({ data, financials }: { data: DashboardPa
     savedSoFar: data.month.savingsContrib,
     // Every bill before payday, not Renewing soon's 7 days (docs/plans/bills-before-payday.md).
     bills: bills.map((r) => ({ id: r.id, name: r.name, amountUSD: toUSD(r.amount, r.currency), dueDate: r.dueDate })),
+    debts: debtPaymentsDue(financials, data.anchor),
     dayOfCycle,
     daysLeft,
   });
@@ -69,7 +71,8 @@ export default function PaydayPlanCard({ data, financials }: { data: DashboardPa
       <span className="text-sm tabular-nums" style={{ color: T.text }}>{value}</span>
     </div>
   );
-  const billNames = p.billsNamed.map((b) => (b.times > 1 ? `${b.name} (${b.times} times)` : b.name)).join(", ") + (p.billsMore > 0 ? ` and ${p.billsMore} more` : "");
+  const listed = (names: string[], more: number) => names.join(", ") + (more > 0 ? ` and ${more} more` : "");
+  const billNames = listed(p.billsNamed.map((b) => (b.times > 1 ? `${b.name} (${b.times} times)` : b.name)), p.billsMore);
 
   return (
     <section aria-label="Payday plan" className="rounded-2xl px-5 py-4" style={{ background: T.panel, border: `1px solid ${T.jade}` }}>
@@ -83,6 +86,7 @@ export default function PaydayPlanCard({ data, financials }: { data: DashboardPa
         {row("Salary", money(p.income))}
         {p.spentSoFar > 0 && row("Spent so far", `-${money(p.spentSoFar)}`)}
         {row("Bills still due", `-${money(p.billsStillDue)}`, p.billsNamed.length ? billNames : undefined)}
+        {p.debtsStillDue > 0 && row("Debt payments still due", `-${money(p.debtsStillDue)}`, listed(p.debtsNamed, p.debtsMore))}
         {row("Still to save", `-${money(p.stillToSave)}`)}
         {row("Left to spend", money(p.leftToSpend))}
       </div>

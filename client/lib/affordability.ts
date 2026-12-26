@@ -5,6 +5,7 @@ import { roundMoney, makeToUSDLive, paydayOf, type LocalFinancials } from "./loc
 import { monthSummary, type DashboardPayload } from "./computeDashboard";
 import { currentCycleKey, cycleBounds } from "./period";
 import { billsBeforePayday } from "./billsBeforePayday";
+import { debtPaymentsDue } from "./debtPaymentsDue";
 import { calendarDayOf } from "./calendarDay";
 
 export type AffordKind = "once" | "monthly";
@@ -19,6 +20,8 @@ export interface AffordInputs {
   leftThisCycle: number;
   /** Recurring bills still due before this cycle ends, overdue ones included (billsDueBefore). */
   billsStillDue: number;
+  /** Minimum debt payments still due this cycle (docs/plans/debt-minimums-due.md). */
+  debtsStillDue: number;
   /** What goes to savings each month (Budget's savings target). */
   monthlySavings: number;
   /** A usual month's income minus spending and saving (usualMonthLeft). */
@@ -39,7 +42,7 @@ export type AffordVerdict =
 
 export interface AffordResult {
   verdict: AffordVerdict;
-  /** One payment: what's free this cycle (left minus bills still due), signed. Every month: the usual month's left-over. */
+  /** One payment: what's free this cycle (left minus the bills and debt payments still due), signed. Every month: the usual month's left-over. */
   free: number;
   /** What's left after the price, when it fits (0 otherwise). */
   leftAfter: number;
@@ -75,7 +78,7 @@ export function checkAffordability(i: AffordInputs): AffordResult {
   if (!Number.isFinite(price) || price <= 0) return out;
 
   if (i.kind === "once") {
-    const free = cents(i.leftThisCycle - i.billsStillDue);
+    const free = cents(i.leftThisCycle - i.billsStillDue - i.debtsStillDue);
     out.free = free;
     const { balance, targetAmount, targetMonths } = i.safetyNet;
     const essentials = targetMonths > 0 ? targetAmount / targetMonths : 0;
@@ -139,7 +142,7 @@ const localISO = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).pad
 
 /**
  * Everything checkAffordability needs for one price, from the account and Home's figures: this cycle's left-over, the
- * bills due before the next payday, the usual month, savings, the safety net and the goals still being saved for.
+ * bills and debt payments due before the next payday, the usual month, savings, the safety net and the goals still being saved for.
  * Shared by the Can I afford it? screen and the wishlist's button (docs/plans/wishlist-check.md).
  */
 export function affordInputsFor(financials: LocalFinancials, dash: DashboardPayload, priceUSD: number, kind: AffordKind): AffordInputs {
@@ -152,6 +155,7 @@ export function affordInputsFor(financials: LocalFinancials, dash: DashboardPayl
     leftThisCycle: left,
     // Every bill before payday, not Renewing soon's 7 days (docs/plans/bills-before-payday.md).
     billsStillDue: billsDueBefore(billsBeforePayday(financials, calendarDayOf(dash.anchor), localISO(end)), localISO(end), makeToUSDLive(financials)),
+    debtsStillDue: cents(debtPaymentsDue(financials, dash.anchor).reduce((s, d) => s + d.amountUSD, 0)),
     monthlySavings: Math.max(0, dash.budgetTargets.savings),
     usualMonthLeft: usual.left, usualFromThisCycle: usual.fromThisCycle,
     safetyNet: { balance: dash.emergencyFund.balance, targetAmount: dash.emergencyFund.targetAmount, targetMonths: dash.emergencyFund.targetMonths },

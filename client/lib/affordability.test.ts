@@ -9,6 +9,7 @@ const base: AffordInputs = {
   income: 2000,
   leftThisCycle: 600,
   billsStillDue: 0,
+  debtsStillDue: 0,
   monthlySavings: 400,
   usualMonthLeft: 300,
   usualFromThisCycle: false,
@@ -18,6 +19,13 @@ const base: AffordInputs = {
 const check = (o: Partial<AffordInputs>) => checkAffordability({ ...base, ...o });
 
 describe("one payment", () => {
+  it("what's free this cycle is after the debt payments still due (docs/plans/debt-minimums-due.md)", () => {
+    const r = check({ priceUSD: 350, billsStillDue: 100, debtsStillDue: 200 });
+    expect(r.free).toBe(300);
+    expect(r.verdict).toBe("save_first");
+    expect(r.shortBy).toBe(50);
+  });
+
   it("fits when the price is at most what's free this cycle", () => {
     const r = check({ priceUSD: 450, billsStillDue: 100 });
     expect(r.verdict).toBe("fits");
@@ -179,5 +187,6 @@ describe("affordInputsFor: the figures the screen and the wishlist share", () =>
     expect(i.safetyNet.targetMonths).toBe(dash.emergencyFund.targetMonths);
     expect(i.goalsActive).toBe(0);
     expect(i.billsStillDue).toBeGreaterThanOrEqual(0);
+    expect(i.debtsStillDue).toBe(0);
   });
 });
