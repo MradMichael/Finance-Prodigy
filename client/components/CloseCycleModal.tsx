@@ -2,7 +2,7 @@
 
 import { useState, useRef } from "react";
 import { useDialogFocus } from "./useDialogFocus";
-import { toUSD, moneyMaxFor, roundMoney, type Currency, type LocalFinancials, type TrackedBalance, type PeriodCloseAcknowledgement } from "../lib/localData";
+import { toUSD, moneyMaxFor, roundMoney, takesLiraToo, type Currency, type LocalFinancials, type TrackedBalance, type PeriodCloseAcknowledgement } from "../lib/localData";
 import { currencyMeta } from "../lib/currencyBook";
 import { useTheme } from "../contexts/ThemeContext";
 import { MoneyInput, Label, FocusInput } from "./form/Primitives";
@@ -136,7 +136,7 @@ export default function CloseCycleModal({
   // have, added at the rate this close converts at (lbpRateAtClose, the closing period's own: 2.4.134), to the
   // cent. Either field may be empty, not both.
   const [liraAmounts, setLiraAmounts] = useState<Record<string, string>>({});
-  const takesLira = (tb: TrackedBalance) => tb.paymentMethod === "cash" && (tb.currency ?? "USD") === "USD";
+  const takesLira = (tb: TrackedBalance) => takesLiraToo(tb, rows.map((r) => r.tb));
   const amountOf = (id: string) => {
     const raw = (amounts[id] ?? "").replace(/,/g, "").trim();
     const tb = rows.find((r) => r.tb.id === id)?.tb;

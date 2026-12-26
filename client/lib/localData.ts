@@ -5477,6 +5477,17 @@ export function movesTrackedBalance(
 }
 
 /**
+ * Whether a dollar cash balance's count also takes the lira in hand. Not when lira cash has a balance of its own: lira
+ * entries belong to that one (entryOwnerId), so its lira would be counted twice.
+ */
+export function takesLiraToo(
+  tb: Pick<TrackedBalance, "paymentMethod" | "currency">,
+  all: readonly Pick<TrackedBalance, "paymentMethod" | "currency">[],
+): boolean {
+  return tb.paymentMethod === "cash" && (tb.currency ?? "USD") === "USD" && !all.some((b) => b.paymentMethod === "cash" && b.currency === "LBP");
+}
+
+/**
  * Plan cash-double-count (owner, 20 Dec 2026): which of the balances on one payment method an entry belongs to. With one
  * balance, that one. With several, the one in the entry's currency; else the dollar one; else the first added. So two
  * cash balances, one in dollars and one in lira, never both take the same entry.

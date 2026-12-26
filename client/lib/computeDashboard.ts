@@ -1551,7 +1551,13 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
     const pct = Math.round((inDollars / nwBreakdown.assetsUSD) * 100);
     if (inDollars / nwBreakdown.assetsUSD < 0.5) alerts.push({ id: "dollar-share", severity: "warning", message: `Only ${pct}% of what you own is in dollars`, screen: "currency" });
   }
+  // Cash below zero (docs/plans/cash-recount.md): Net worth asks for a recount, and so does this. One line for a balance.
+  const belowZero = new Set(nwBreakdown.recount.map((i) => i.id));
+  for (const i of nwBreakdown.recount) {
+    alerts.push({ id: `below-zero-${i.id}`, severity: "warning", message: `${i.name} is below zero, so it's worth a recount`, screen: "balancecheck" });
+  }
   for (const bc of balanceChecks) {
+    if (belowZero.has(bc.id)) continue;
     // Matches the same "meaningful" threshold as a rounding/timing blip vs
     // a real mismatch worth flagging -- $5 is small enough to catch a real
     // missed transaction, large enough to ignore currency-conversion noise.
