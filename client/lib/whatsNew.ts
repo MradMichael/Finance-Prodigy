@@ -14,6 +14,18 @@ export const RELEASES: readonly Release[] = [
     ],
   },
   {
+    id: "2027-02-16",
+    lines: [
+      "The Payday plan and Can I afford it? now set aside your minimum debt payments.",
+    ],
+  },
+  {
+    id: "2027-02-15",
+    lines: [
+      "Importing an older statement no longer changes a balance you've checked or closed since.",
+    ],
+  },
+  {
     id: "2027-02-14",
     lines: [
       "On iPhone, iPad and Mac, ESSA now warns if the browser may delete your data after 7 days away.",

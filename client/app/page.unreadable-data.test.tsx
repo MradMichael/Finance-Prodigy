@@ -1,7 +1,7 @@
 // Home, when the saved data opens but can't be read (docs/plans/unreadable-data.md): the real load and the real store.
 // It says so with the way out, shows no empty account, and saves and uploads nothing.
 import { it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 
 const SESSION = { userId: "u1", email: "u1@example.com", name: "U One" };
 const ROUTER = { replace: vi.fn(), push: vi.fn() };
@@ -44,4 +44,8 @@ it("an empty account whose backup can't be read opens, and says the backup is st
   pull.mockResolvedValue({ ok: false, unreadable: true, error: text });
   render(<Home />);
   expect(await screen.findByText(text, undefined, { timeout: 10000 })).toBeTruthy();
+  // Opening saves the month's figures, for real. The test waits for that save: one still running after the test's
+  // window is gone fails the whole run.
+  await waitFor(() => expect(localStorage.getItem(KEY)).not.toBeNull(), { timeout: 10000 });
+  await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
 });

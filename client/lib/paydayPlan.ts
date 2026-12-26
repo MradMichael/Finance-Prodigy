@@ -1,6 +1,7 @@
 // Payday plan (owner, 22 Dec 2026: "Build Payday plan"; plan docs/plans/payday-plan.md).
 // Where this cycle's salary goes: bills still due, still to save, and what's left to spend a day. Reads only.
 import { roundMoney } from "./localData";
+import type { DebtPaymentDue } from "./debtPaymentsDue";
 
 /** The days Home shows the plan, from payday. */
 export const PAYDAY_PLAN_DAYS = 7;
@@ -22,6 +23,8 @@ export interface PaydayPlanInputs {
   savedSoFar: number;
   /** Recurring bills dated before the next payday, overdue ones included, in dollars. */
   bills: readonly PaydayPlanBill[];
+  /** Minimum debt payments still due this cycle, in dollars (docs/plans/debt-minimums-due.md). */
+  debts: readonly DebtPaymentDue[];
   /** 0 on payday. */
   dayOfCycle: number;
   /** Days left in the cycle, today included. */
@@ -37,6 +40,10 @@ export interface PaydayPlan {
   billsNamed: PaydayPlanNamed[];
   /** How many more bills there are (bills, not dates). */
   billsMore: number;
+  debtsStillDue: number;
+  /** The first three debts by name, and how many more there are. */
+  debtsNamed: string[];
+  debtsMore: number;
   stillToSave: number;
   leftToSpend: number;
   /** Left to spend over the days left; null when nothing is left. */
@@ -54,7 +61,8 @@ export function paydayPlan(i: PaydayPlanInputs): PaydayPlan {
   }
   const billsStillDue = roundMoney(bills.reduce((s, b) => s + b.amountUSD, 0));
   const stillToSave = roundMoney(Math.max(0, i.savingsTarget - i.savedSoFar));
-  const leftToSpend = roundMoney(i.income - i.spentSoFar - billsStillDue - stillToSave);
+  const debtsStillDue = roundMoney(i.debts.reduce((s, d) => s + d.amountUSD, 0));
+  const leftToSpend = roundMoney(i.income - i.spentSoFar - billsStillDue - debtsStillDue - stillToSave);
   const days = Math.max(1, i.daysLeft);
   return {
     show: i.income > 0 && i.dayOfCycle >= 0 && i.dayOfCycle < PAYDAY_PLAN_DAYS,
@@ -63,6 +71,9 @@ export function paydayPlan(i: PaydayPlanInputs): PaydayPlan {
     billsStillDue,
     billsNamed: [...named.values()].slice(0, 3),
     billsMore: Math.max(0, named.size - 3),
+    debtsStillDue,
+    debtsNamed: i.debts.slice(0, 3).map((d) => d.name),
+    debtsMore: Math.max(0, i.debts.length - 3),
     stillToSave,
     leftToSpend,
     perDay: leftToSpend > 0 ? roundMoney(leftToSpend / days) : null,

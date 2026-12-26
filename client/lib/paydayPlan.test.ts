@@ -13,6 +13,7 @@ const base: PaydayPlanInputs = {
     { id: "r3", name: "Generator", amountUSD: 70, dueDate: "2027-01-02" },
     { id: "r4", name: "Gym", amountUSD: 40, dueDate: "2027-01-05" },
   ],
+  debts: [],
   dayOfCycle: 0,
   daysLeft: 31,
 };
@@ -64,6 +65,16 @@ describe("the payday plan", () => {
     expect(p.leftToSpend).toBe(-140);
     expect(p.short).toBe(140);
     expect(p.perDay).toBeNull();
+  });
+
+  it("takes off the debt payments still due, names the first three and counts the rest (docs/plans/debt-minimums-due.md)", () => {
+    const owed = (id: string, amountUSD: number) => ({ id, name: `Debt ${id}`, amountUSD });
+    const p = plan({ debts: [owed("a", 100), owed("b", 60), owed("c", 30), owed("d", 10)] });
+    expect(p.debtsStillDue).toBe(200);
+    expect(p.leftToSpend).toBe(660); // 2000 - 740 - 200 - 400
+    expect(p.debtsNamed).toEqual(["Debt a", "Debt b", "Debt c"]);
+    expect(p.debtsMore).toBe(1);
+    expect(plan().debtsStillDue).toBe(0);
   });
 
   it("shown for the first seven days of the cycle only", () => {
