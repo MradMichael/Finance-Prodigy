@@ -5,7 +5,7 @@ import type { LocalFinancials, TrackedBalance, PaymentMethod, StoredCard, Curren
 import {
   uid, todayISO, fmtDate, fmtLocalDay, withRate, reanchorTrackedBalance, moneyMaxFor, toUSDAtClose,
   paydayOf, unclosedCycles, closableCycleKey, planClose,
-  closeMovesBaselineBackwards, canReopen, reopenCycle, planReopen, activeCloseForCycle, rateForMonth,
+  closeMovesBaselineBackwards, canReopen, reopenCycle, planReopen, activeCloseForCycle, rateForCycle,
   derivedEfBalance, derivedDebtBalance, recordDeletion, closeHistoryFor, saveCard as storeCard, rateOn, isoLocalDay, lbpRateOf, ledgerCodes } from "../../lib/localData";
 import { balanceCheckReconciliation, trackedBalanceExpectedAsOf, trackedBalanceLeftOutAsOf, type computeDashboard } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
@@ -138,12 +138,12 @@ export default function BalanceCheckScreen({
     // undo of EF/debt corrections was computed and never saved.
     update({ trackedBalances: next.trackedBalances, periodCloses: next.periodCloses, transactions: next.transactions });
   }
-  // THE rate for this close, chosen in one place. rateForMonth against the
+  // THE rate for this close, chosen in one place. rateForCycle against the
   // CLOSING cycle, not the live rate: a late close states what an account
   // held at the cycle end, and expectedAtClose is already built from
   // historized rates, so converting the stated figure at today's rate would
   // compare two moments -- 2.4.134's fault in a second dimension.
-  const lbpRateAtClose = rateForMonth(financials.lbpRateHistory, closingKey, lbpRate);
+  const lbpRateAtClose = rateForCycle(financials, closingKey);
 
   // Phase 5a. The fund appears only if it is in use, and a debt only while
   // something is owed -- an account with nothing in it is not a question
