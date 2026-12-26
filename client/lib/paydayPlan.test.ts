@@ -73,6 +73,28 @@ describe("the payday plan", () => {
     expect(p.perDay).toBeNull();
   });
 
+  // docs/plans/payday-plan-savings-bill.md
+  const saving = (amountUSD: number) => ({ id: "s1", name: "Savings plan", amountUSD, dueDate: "2027-01-10", saves: true });
+
+  it("a Savings bill still due counts toward the target, so it's set aside once", () => {
+    const p = plan({ bills: [...base.bills, saving(150)] });
+    expect(p.billsStillDue).toBe(890); // 740 + 150
+    expect(p.stillToSave).toBe(250); // 400 - 150
+    expect(p.leftToSpend).toBe(860); // as with no Savings bill
+  });
+
+  it("paying that bill leaves what's left to spend as it was", () => {
+    const due = plan({ bills: [...base.bills, saving(150)] });
+    const paid = plan({ savedSoFar: 150 });
+    expect(due.leftToSpend).toBe(paid.leftToSpend);
+  });
+
+  it("a Savings bill past the target: nothing more to save, and the extra comes off what's left to spend", () => {
+    const p = plan({ bills: [...base.bills, saving(500)] });
+    expect(p.stillToSave).toBe(0);
+    expect(p.leftToSpend).toBe(760); // 2000 - 740 - 500
+  });
+
   it("short of money: how much, and no figure a day", () => {
     const p = plan({ income: 1000 });
     expect(p.leftToSpend).toBe(-140);
