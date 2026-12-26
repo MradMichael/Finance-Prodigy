@@ -2563,8 +2563,9 @@ export async function keepUnreadableRecord(userId: string, now: Date = new Date(
   const raw = localStorage.getItem(storageKey(userId));
   if (raw === null) return null;
   try { await openStored(raw); return null; } catch { /* it can't be opened or read: keep it */ }
-  const key = `${UNREADABLE_PREFIX}${userId}_${now.toISOString()}`;
-  localStorage.setItem(key, raw);
+  // The same record is kept once, however often a restore is tried.
+  const key = listKeptCopies(userId).find((c) => localStorage.getItem(c.key) === raw)?.key ?? `${UNREADABLE_PREFIX}${userId}_${now.toISOString()}`;
+  if (localStorage.getItem(key) === null) localStorage.setItem(key, raw);
   // The caller replaces the record: there's nothing in it for the save to combine with, whatever this tab read before.
   tabViews.delete(storageKey(userId));
   return key;

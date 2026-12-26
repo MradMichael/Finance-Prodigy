@@ -88,3 +88,21 @@ it("a kept copy that opens but can't be read says so, and is still kept", async 
   expect(localStorage.getItem(kept)).toBe(raw);
   expect((await loadData("u1")).income).toBe(4200);
 });
+
+it("opens Advanced, where Restore from database is", async () => {
+  open();
+  await screen.findByRole("alert");
+  await waitFor(() => expect(screen.getByRole("button", { name: "Advanced: replace one copy with the other" }).getAttribute("aria-expanded")).toBe("true"));
+});
+
+it("a refused import keeps no copy, however often it's tried", async () => {
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+  open();
+  await screen.findByRole("alert");
+  for (let i = 0; i < 2; i++) {
+    fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files: [new File([BROKEN], "essa.json", { type: "application/json" })] } });
+    expect(await screen.findByText("✗ Couldn't restore that file. Nothing was changed.")).toBeTruthy();
+  }
+  expect(listKeptCopies("u1")).toEqual([]);
+  expect(localStorage.getItem(KEY)).toBe(raw);
+});
