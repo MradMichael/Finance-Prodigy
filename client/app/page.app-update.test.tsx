@@ -85,3 +85,17 @@ it("in the app, a backup from a newer version does the same, and Not now leaves 
   expect(screen.getByText(APP_UPDATE.newer)).toBeTruthy(); // the notice (an alert behind a closed dialog stays assertive: behindDialog.ts)
   expect(screen.queryByText(S1)).toBeNull();
 });
+
+it("in ESSA Test, the screen opens the test files' page, and Home says when a newer file is ready", async () => {
+  vi.stubEnv("NEXT_PUBLIC_ESSA_TEST_BUILD", "57");
+  const file = "https://github.com/MradMichael/Finance-Prodigy/releases/download/phone-test-58/essa-test-58.apk";
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify([{ tag_name: "phone-test-58", draft: false, assets: [{ name: "essa-test-58.apk", browser_download_url: file }] }]), { status: 200 })));
+  try {
+    push.mockResolvedValue({ ok: false, outdatedBuild: true });
+    await editAndUpload();
+    expect(screen.getByRole("link", { name: "Download it", hidden: true }).getAttribute("href")).toBe(file);
+    await screen.findByRole("dialog", { name: "Update ESSA" });
+    expect(screen.getByRole("link", { name: "Open the download page" }).getAttribute("href")).toBe("https://github.com/MradMichael/Finance-Prodigy/releases");
+    expect(screen.queryByRole("link", { name: "Open Google Play" })).toBeNull();
+  } finally { vi.unstubAllGlobals(); vi.unstubAllEnvs(); }
+});

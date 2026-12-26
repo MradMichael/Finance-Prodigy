@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- The test app's name on the phone, so it's told apart from ESSA (docs/plans/android-test-build.md). -->
+<resources>
+    <string name="app_name">ESSA Test</string>
+    <string name="title_activity_main">ESSA Test</string>
+</resources>
