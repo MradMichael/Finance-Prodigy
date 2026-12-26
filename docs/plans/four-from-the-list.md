@@ -67,3 +67,14 @@ Owner, 26 Dec 2026: "Yes, do both". Same way of working, one pull request each, 
 - The bars, their targets and their own lines stay as they are: they add up to this cycle's income.
 
 Test: `components/screens/BudgetScreen.with-past.test.tsx`.
+
+## 6. "I got paid today" with a payday early in the month
+
+- With payday the 5th, a salary on 28 Dec counted as December's, 23 days late: the old cycle ran 5 Nov to 27 Dec (53 days)
+  and the new one 28 Dec to 4 Jan (8 days).
+- The salary now belongs to the nearer payday. 28 Dec is January's, a week early: the old cycle runs 5 to 27 Dec and the new
+  one starts on the 28th. "Back to the 5th" runs it to 4 Feb, "keep the 28th" to 27 Jan.
+- Setup still shows both cycles' dates before anything is saved. Cycles saved earlier stay as they are.
+- Paydays late in the month don't change: with the 26th, 15 Dec is still early and 28 Jan is still late.
+
+Test: `lib/payday-paid-early-month.test.ts`.
