@@ -4,7 +4,7 @@ import { useState, useRef } from "react";
 import { useDialogFocus } from "./useDialogFocus";
 import { useDismiss } from "./useDismiss";
 import type { LocalFinancials, StoredDebt, PaymentMethod, StoredCard } from "../lib/localData";
-import { buildDebtPaymentTx, derivedDebtBalance, derivedEfBalance, roundMoney, moneyMaxFor, todayISO, toUSDOn, saveCard as storeCard, cardRef, lbpRateOf } from "../lib/localData";
+import { buildDebtPaymentTx, derivedDebtBalance, derivedEfBalance, roundMoney, moneyMaxFor, todayISO, toUSDOn, saveCard as storeCard, cardRef, lbpRateOf, cardUnpicked } from "../lib/localData";
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, MoneyInput, DateFieldDMY, PaymentMethodPicker } from "./form/Primitives";
 import { fmtCur } from "./screens/shared";
@@ -188,7 +188,7 @@ export default function PayDebtSheet({
         </div>
 
         <div className="flex gap-2 mt-5">
-          <button onClick={save} disabled={overLimit(amt, moneyMaxFor(debt.currency, lbpRateOf(financials), financials.rates)) || (fromEF && overLimit(efAmt, moneyMaxFor(debt.currency, lbpRateOf(financials), financials.rates))) /* TODO 152, PR C (M9) */} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
+          <button onClick={save} disabled={cardUnpicked(cards, method, cardId) || overLimit(amt, moneyMaxFor(debt.currency, lbpRateOf(financials), financials.rates)) || (fromEF && overLimit(efAmt, moneyMaxFor(debt.currency, lbpRateOf(financials), financials.rates))) /* TODO 152, PR C (M9) */} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
           <button onClick={onClose} className="px-3 py-2 rounded-xl text-sm" style={{ color: T.mute }}>Cancel</button>
         </div>
       </div>

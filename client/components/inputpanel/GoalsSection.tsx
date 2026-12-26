@@ -7,7 +7,7 @@ import type { LocalFinancials, Currency, PaymentMethod, StoredCard } from "../..
 import { MISSING_EDIT, goalMissing, goalSavedMissing } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
 import { goalEntriesLeftOut } from "../../lib/missingEntries";
-import { buildNewGoal, goalProgress, goalAchievement, goalPercent, todayISO, fmtDate, lbpRateOf, edited, recordDeletion, moneyMaxFor, cardRef, applyGoalContribution, ledgerCodes } from "../../lib/localData";
+import { buildNewGoal, goalProgress, goalAchievement, goalPercent, todayISO, fmtDate, lbpRateOf, edited, recordDeletion, moneyMaxFor, cardRef, applyGoalContribution, ledgerCodes, cardUnpicked } from "../../lib/localData";
 import { currencySign } from "../screens/shared";
 import { achievedWhenFrom, ACHIEVED_FROM_START } from "../../lib/goalAchieved";
 import { useTheme } from "../../contexts/ThemeContext";
@@ -73,7 +73,7 @@ export default function GoalsSection({ financials, update, lbpRate, cards, saveC
   // here). "Let me fix the amount" pays nothing; "No, save it as … LBP" pays.
   function contributeToGoal(goalId: string) {
     const amt = parseAmount(contributeGoalAmt);
-    if (!amt || amt <= 0) return;
+    if (!amt || amt <= 0 || cardUnpicked(cards, contributeMethod, contributeCardId)) return;
     const goal = financials.goals.find((g) => g.id === goalId);
     if (!goal) return;
     if (looksLikeMistypedIn(financials, amt, goal.currency)) { setLbpConfirm({ amount: amt, forGoal: true, currency: goal.currency, proceed: () => commitContribution(goalId, amt) }); return; } // 9-N phase 4b
@@ -232,7 +232,7 @@ export default function GoalsSection({ financials, update, lbpRate, cards, saveC
                   </div>
                   <button
                     onClick={() => contributeToGoal(g.id)}
-                    disabled={overLimit(contributeGoalAmt, moneyMaxFor(g.currency, lbpRate, financials.rates))} // TODO 152, PR C (M9)
+                    disabled={cardUnpicked(cards, contributeMethod, contributeCardId) || overLimit(contributeGoalAmt, moneyMaxFor(g.currency, lbpRate, financials.rates))} // TODO 152, PR C (M9)
                     className="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none"
                     style={{ background: T.jade, color: T.ink }}
                   >Save</button>

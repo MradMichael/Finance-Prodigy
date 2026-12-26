@@ -6,7 +6,8 @@
 import { currentCycleKey, cycleKeyForISO, type Payday } from "../../lib/period";
 import { useState, useEffect, useMemo, useRef } from "react";
 import type { LocalFinancials, Currency, PaymentMethod, StoredCard, StoredTransaction, BudgetRuleKey } from "../../lib/localData";
-import { uid, todayISO, BUDGET_RULES, withRate, looksRecurring, buildQuickRecurring, quickRecurringStart, matchCategoryRule, roundMoney, moneyMaxFor, cardRef, onlyCardId, edited, saveCard as storeCard, toUSDOn, lbpRateOf, ledgerCodes, liveRateFor, buildNewDebt, earlySalaryPatch, fmtDate } from "../../lib/localData";
+import { uid, todayISO, BUDGET_RULES, withRate, looksRecurring, buildQuickRecurring, quickRecurringStart, matchCategoryRule, roundMoney, moneyMaxFor, cardRef, onlyCardId, cardUnpicked, edited, saveCard as storeCard, toUSDOn, lbpRateOf, ledgerCodes, liveRateFor, buildNewDebt, earlySalaryPatch, fmtDate } from "../../lib/localData";
+import { PAID_WITH } from "../../lib/paidWith";
 import type { Session } from "../../lib/auth";
 import type { computeDashboard } from "../../lib/computeDashboard";
 import type { periodNoun } from "../../lib/period";
@@ -300,6 +301,8 @@ export default function EntrySection({ financials, dashData, session, update, lb
       <button type="button" onClick={() => setTxDate(todayDate)} className="text-[11px] font-semibold underline" style={{ color: T.text }}>Use today</button>
     </div>
   );
+  // A new card typed in full is saved with the entry (resolveCard), so it counts as picked.
+  const needsCard = cardUnpicked(cards, txPayMethod, txCardId) && !(showAddCard && newCardLast4.length === 4);
   /** ", on 22/12/2026" after an entry that isn't dated today. */
   const onDay = txDate === todayDate ? "" : `, on ${fmtDate(txDate)}`;
 
@@ -776,6 +779,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
                 </div>
               </div>
             )}
+            {needsCard && <p className="text-[11px] px-1" style={{ color: T.brass }}>{PAID_WITH.chooseCard}</p>}
           </div>
         )}
       </div>
@@ -783,7 +787,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
       <PrimaryBtn
         onClick={txSplitMode ? addSplitTransaction : addTransaction}
         color={T.jade}
-        disabled={!txBucket || (txSplitMode ? !((parseAmount(txSplitUSD) ?? 0) > 0 && (parseAmount(txSplitLBP) ?? 0) > 0) : !((parseAmount(txAmt) ?? 0) > 0))
+        disabled={!txBucket || needsCard || (txSplitMode ? !((parseAmount(txSplitUSD) ?? 0) > 0 && (parseAmount(txSplitLBP) ?? 0) > 0) : !((parseAmount(txAmt) ?? 0) > 0))
           // TODO 152, PR C (M9): off while a box is past its limit, until it's left and cut.
           || (txSplitMode ? overLimit(txSplitUSD, splitMaxA) || overLimit(txSplitLBP, splitMaxB) : overLimit(txAmt, moneyMaxFor(txCurrency, lbpRate, financials.rates)))
           || ((txAddToEF || txFromEF) && overLimit(txEfAmt, moneyMaxFor(txCurrency, lbpRate, financials.rates)))}

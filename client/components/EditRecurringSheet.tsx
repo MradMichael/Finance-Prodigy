@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useDialogFocus } from "./useDialogFocus";
 import { useDismiss } from "./useDismiss";
 import type { LocalFinancials, StoredRecurring, StoredCard, PaymentMethod, RecurringFrequency, Currency } from "../lib/localData";
-import { FREQ_LABELS, fmtDate, pendingBackfillCycles, moneyMaxFor, edited, lbpRateOf, categoryLabel, ledgerCodes, saveCard as storeCard } from "../lib/localData";
+import { FREQ_LABELS, fmtDate, pendingBackfillCycles, moneyMaxFor, edited, lbpRateOf, categoryLabel, ledgerCodes, saveCard as storeCard, cardUnpicked } from "../lib/localData";
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, DateFieldDMY, CurrencyToggle, PaymentMethodPicker } from "./form/Primitives";
 import { PAID_WITH, paidWithName, pickedPaidWith, savedPaidWith, withPaidWith } from "../lib/paidWith";
@@ -229,7 +229,7 @@ export default function EditRecurringSheet({
           <div>
             <PaymentMethodPicker label={PAID_WITH.label} value={paid.shown.method} onChange={(method) => paid.set({ method, cardId: null })}
               cardId={paid.shown.cardId} onCardIdChange={(cardId) => { if (cardId) paid.set({ method: "card", cardId }); }} cards={cards} onSaveCard={saveCard} />
-            <p className="text-[10px] mt-1 px-1" style={{ color: T.mute }}>{paid.shown.method === "card" && !paid.shown.cardId ? PAID_WITH.chooseCard : PAID_WITH.hint}</p>
+            {!cardUnpicked(cards, paid.shown.method, paid.shown.cardId) && <p className="text-[10px] mt-1 px-1" style={{ color: T.mute }}>{paid.shown.method === "card" && !paid.shown.cardId ? PAID_WITH.chooseCard : PAID_WITH.hint}</p>}
             <ElsewhereLine id={elsewhereId("edit-rec-paid")} text={lines.paid} />
           </div>
           <div>

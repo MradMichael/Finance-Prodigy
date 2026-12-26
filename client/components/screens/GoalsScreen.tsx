@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { LocalFinancials, PaymentMethod, StoredCard } from "../../lib/localData";
-import { todayISO, applyGoalContribution, paydayOf, edited, saveCard as storeCard, cardRef, lbpRateOf, moneyMaxFor } from "../../lib/localData";
+import { todayISO, applyGoalContribution, paydayOf, edited, saveCard as storeCard, cardRef, cardUnpicked, lbpRateOf, moneyMaxFor } from "../../lib/localData";
 import { looksLikeMistypedIn } from "../../lib/entryGuards";
 import LbpMistypeDialog from "../LbpMistypeDialog";
 import type { computeDashboard } from "../../lib/computeDashboard";
@@ -78,9 +78,10 @@ export default function GoalsScreen({
   // D-f (owner, session 56): the custom amount is the money field, with the lira mistype check an entry has.
   // The field applies its limit when it is left; Enter pays without leaving it, so the limit is applied here
   // too: the field shows the limit and nothing is paid until the next press.
+  const needsCard = cardUnpicked(financials.cards ?? [], payMethod, payCardId);
   function pay(dashGoalId: number, storedId: string) {
     const amt = parseAmount(payAmt);
-    if (!amt || amt <= 0) return;
+    if (!amt || amt <= 0 || needsCard) return;
 
     const rawGoal = storedGoal(storedId);
     if (!rawGoal) return;
@@ -404,7 +405,7 @@ export default function GoalsScreen({
                             </div>
                             <button
                               onClick={() => pay(g.id, g.storedId)}
-                              disabled={!((parseAmount(payAmt) ?? 0) > 0) || overLimit(payAmt, moneyMaxFor(g.currency, lbpRate)) /* TODO 152, PR C (M9) */}
+                              disabled={needsCard || !((parseAmount(payAmt) ?? 0) > 0) || overLimit(payAmt, moneyMaxFor(g.currency, lbpRate)) /* TODO 152, PR C (M9) */}
                               className="px-4 py-2 rounded-xl text-xs font-bold transition-all hover:opacity-90 disabled:opacity-40"
                               style={{ background: T.jade, color: T.ink }}
                             >
