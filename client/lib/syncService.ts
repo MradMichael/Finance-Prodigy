@@ -436,10 +436,11 @@ export async function applyBackupChoice(
 
 /**
  * The first upload of a backup just turned on (docs/plans/damaged-backup-kept.md). An upload doesn't look at the copy it
- * replaces, so this reads it first, and sends nothing when the read fails: the reason comes back as the result.
+ * replaces, so this reads it first, and sends nothing when the read fails: the reason comes back as the result. The read
+ * waits out the server's wake-up, as the fetch on opening does.
  */
 async function uploadOverReadable(email: string, data: LocalFinancials): Promise<SyncResult> {
-  const there = await pullFromServer(email);
+  const there = await pullFromServer(email, { timeoutMs: FETCH_TIMEOUT_MS });
   if (!there.ok && !there.notFound) {
     const { ok, error, unreadable, unreachable, credentialsRefused } = there;
     return { ok, error, ...(unreadable ? { unreadable } : {}), ...(unreachable ? { unreachable } : {}), ...(credentialsRefused ? { credentialsRefused } : {}) };
