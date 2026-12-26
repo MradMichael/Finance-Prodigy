@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import AffordScreen from "./AffordScreen";
 import { ThemeProvider } from "../../contexts/ThemeContext";
-import { DEFAULT_DATA, type LocalFinancials, type StoredRecurring, type StoredTransaction } from "../../lib/localData";
+import { DEFAULT_DATA, type LocalFinancials, type StoredDebt, type StoredRecurring, type StoredTransaction } from "../../lib/localData";
 import { computeDashboard } from "../../lib/computeDashboard";
 import { NAV } from "./shared";
 
@@ -64,6 +64,14 @@ describe("Can I afford it?", () => {
     typePrice("500");
     expect(answer()!.textContent).toContain("Not from this cycle. You'd need to save for it first.");
     expect(answer()!.textContent).toContain("Free this cycle, after the bills still due$200");
+  });
+
+  it("takes off a debt's minimum payment still due, and says so in the line (docs/plans/debt-minimums-due.md)", () => {
+    const debts: StoredDebt[] = [{ id: "d1", name: "Car loan", balance: 5000, openingBalance: 5000, apr: 8, minPayment: 200, currency: "USD", createdAt: "2026-01-01T00:00:00.000Z" }];
+    show({ debts });
+    typePrice("1600");
+    expect(answer()!.textContent).toContain("Not from this cycle. You'd need to save for it first.");
+    expect(answer()!.textContent).toContain("Free this cycle, after bills and debt payments still due$1,500"); // 2,000 - 300 - 200
   });
 
   it("a price past what's free says to save for it first, with the months it takes", () => {
