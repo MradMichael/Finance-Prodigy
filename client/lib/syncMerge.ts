@@ -28,7 +28,7 @@
  * two records' canonical text, the same way from both sides.
  */
 import {
-  mergeTransactions, undoCloseEffects, periodCloseKey, DELETED_COLLECTIONS,
+  mergeTransactions, undoCloseEffects, periodCloseKey, closeInForceOn, DELETED_COLLECTIONS,
   deletedKeySet, itemKeysByCollection, restoreGeneration, SETTING_KEYS, type SettingKey,
   type LocalFinancials, type PeriodClose, type TrackedBalance, type DeletedKeys, type Tombstone, type RevivedKeys, type MergeTransactionsResult,
   type StoredCard, type StoredRecurring, type StoredTransaction, type Currency,
@@ -931,9 +931,8 @@ export function mergeFinancials(localIn: LocalFinancials, serverIn: LocalFinanci
   // cycle (owner, sessions 8-9): its edits, its adds, and its deletes (named
   // from this device's copy: a purged one is scrubbed). With a record only,
   // like the rule; a first merge is today's merge.
-  const liveCloses = closes.filter((c) => !c.reopenedAt);
   const inClosed = (kind: ClosedEdit["kind"], t: StoredTransaction): ClosedEdit[] => {
-    const c = liveCloses.find((x) => t.date >= x.rangeStart && t.date <= x.rangeEnd);
+    const c = closeInForceOn(closes, t.date);
     return c ? [{ kind, description: t.description, amount: t.amount, currency: t.currency, cycleLabel: closeLabelLong(c) }] : [];
   };
   const closedEdits: ClosedEdit[] = txRule ? [

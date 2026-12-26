@@ -4,9 +4,10 @@ import { useState, useRef, useEffect } from "react";
 import { useDialogFocus } from "./useDialogFocus";
 import { useDismiss } from "./useDismiss";
 import { useScrollFocus } from "./useScrollFocus";
-import type { LocalFinancials, StoredCard, StoredTransaction, TrackedBalance } from "../lib/localData";
-import { uid, todayISO, matchCategoryRule, activeTransactions, reanchorTrackedBalance, MONEY_MAX_USD, saveCard as storeCard, rateOn, moneyEquals, statementBalanceIn, statementAgainst, localDayEndInstant, fmtDate } from "../lib/localData";
+import type { LocalFinancials, PeriodClose, StoredCard, StoredTransaction, TrackedBalance } from "../lib/localData";
+import { uid, todayISO, matchCategoryRule, activeTransactions, reanchorTrackedBalance, MONEY_MAX_USD, saveCard as storeCard, rateOn, moneyEquals, statementBalanceIn, statementAgainst, localDayEndInstant, fmtDate, closeInForceOn } from "../lib/localData";
 import { trackedBalanceExpectedAsOf } from "../lib/computeDashboard";
+import { closeLabelLong } from "../lib/period";
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, DateFieldDMY } from "./form/Primitives";
 import { extractPositionedText, readerNeedsNetwork, TooManyPagesError, CancelledError, LoadTimeoutError } from "../lib/statementImport/pdfText";
@@ -33,6 +34,10 @@ const BALANCE_TEXT = {
   updated: (name: string, amount: number, statementDay: string) => ` ${name}'s Balance Check is now ${fmtCur(amount, "USD")}, as of ${fmtDate(statementDay)}.`,
   unchanged: (name: string) => ` ${name}'s Balance Check wasn't changed.`,
 } as const;
+
+/** What the review says about rows dated in a closed cycle (docs/plans/import-names-closed-cycle.md; a draft for the owner's word). */
+const CLOSED_CYCLE_SENTENCE = (rows: number, cycle: string) =>
+  `${rows} of these ${rows === 1 ? "is" : "are"} dated in ${cycle}, a cycle you've closed. Importing ${rows === 1 ? "it" : "them"} changes that cycle's totals.`;
 
 type Step = "pick" | "parsing" | "error" | "card" | "review";
 
@@ -317,7 +322,16 @@ export default function ImportStatement({
     onClose();
   }
 
-  const includedCount = rows.filter((r) => r.include && isRowValid(r)).length;
+  const included = rows.filter((r) => r.include && isRowValid(r));
+  const includedCount = included.length;
+  /** The rows to import that change a closed cycle, by close, the earliest first. */
+  const inClosed = new Map<PeriodClose, number>();
+  for (const r of [...included].sort((a, b) => a.date.localeCompare(b.date))) {
+    const c = closeInForceOn(financials.periodCloses, r.date);
+    if (c) inClosed.set(c, (inClosed.get(c) ?? 0) + 1);
+  }
+  const closedText = inClosed.size === 0 ? ""
+    : [...[...inClosed].map(([c, n]) => CLOSED_CYCLE_SENTENCE(n, closeLabelLong(c))), "Untick any you don't want."].join(" ");
   const reviewed = step === "review" && closingBalance !== null ? heldBalance(chosenCardId()) : null;
   const keptText = !reviewed || reviewed.against.balance === "older" ? null
     : reviewed.against.balance === "closed" ? BALANCE_TEXT.closed(reviewed.tb.name, reviewed.against.setOn)
@@ -495,6 +509,8 @@ export default function ImportStatement({
               ))}
             </div>
 
+            {/* Always in place, empty with nothing to say, so a screen reader hears it change. */}
+            <p role="status" aria-label="Closed cycles" className={closedText ? "text-xs font-semibold" : "sr-only"} style={{ color: T.brass }}>{closedText}</p>
             {keptText && <p className="text-xs" style={{ color: T.mute }}>{keptText}</p>}
             {closingBalance !== null && !keptText && (
               <label className="flex items-start gap-2.5 cursor-pointer">
