@@ -7,7 +7,11 @@ import type { DebtPaymentDue } from "./debtPaymentsDue";
 export const PAYDAY_PLAN_DAYS = 7;
 
 /** One payment of a bill: a weekly bill gives one for each date, all with its id. */
-export interface PaydayPlanBill { id: string; name: string; amountUSD: number; dueDate: string }
+export interface PaydayPlanBill {
+  id: string; name: string; amountUSD: number; dueDate: string;
+  /** In the Savings bucket: paying it is saving, so it counts toward the target. */
+  saves?: boolean;
+}
 
 /** A bill as the plan names it: once, with how many of its payments are still due. */
 export interface PaydayPlanNamed { name: string; times: number }
@@ -45,6 +49,7 @@ export interface PaydayPlan {
   /** The first three debts by name, and how many more there are. */
   debtsNamed: string[];
   debtsMore: number;
+  /** The target, less what's saved and the Savings bills still due. */
   stillToSave: number;
   leftToSpend: number;
   /** Left to spend over the days left; null when nothing is left. */
@@ -61,7 +66,8 @@ export function paydayPlan(i: PaydayPlanInputs): PaydayPlan {
     if (seen) seen.times += 1; else named.set(b.id, { name: b.name, times: 1 });
   }
   const billsStillDue = roundMoney(bills.reduce((s, b) => s + b.amountUSD, 0));
-  const stillToSave = roundMoney(Math.max(0, i.savingsTarget - i.savedSoFar));
+  const savedByBills = bills.reduce((s, b) => s + (b.saves ? b.amountUSD : 0), 0);
+  const stillToSave = roundMoney(Math.max(0, i.savingsTarget - i.savedSoFar - savedByBills));
   const debtsStillDue = roundMoney(i.debts.reduce((s, d) => s + d.amountUSD, 0));
   const leftToSpend = roundMoney(i.income - i.spentSoFar - i.savedSoFar - billsStillDue - debtsStillDue - stillToSave);
   const days = Math.max(1, i.daysLeft);

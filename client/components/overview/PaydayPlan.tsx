@@ -39,13 +39,14 @@ export default function PaydayPlanCard({ data, financials }: { data: DashboardPa
   const toUSD = makeToUSDLive(financials);
   const endISO = localISO(end);
   const bills = billsBeforePayday(financials, calendarDayOf(data.anchor), endISO);
+  const savingsBills = new Set((financials.recurring ?? []).filter((r) => r.bucket === "SAVINGS").map((r) => r.id));
   const p = paydayPlan({
     income: data.month.income,
     spentSoFar: data.month.needsSpend + data.month.wantsSpend,
     savingsTarget: Math.max(0, data.budgetTargets.savings),
     savedSoFar: data.month.savingsContrib,
     // Every bill before payday, not Renewing soon's 7 days (docs/plans/bills-before-payday.md).
-    bills: bills.map((r) => ({ id: r.id, name: r.name, amountUSD: toUSD(r.amount, r.currency), dueDate: r.dueDate })),
+    bills: bills.map((r) => ({ id: r.id, name: r.name, amountUSD: toUSD(r.amount, r.currency), dueDate: r.dueDate, saves: savingsBills.has(r.id) })),
     debts: debtPaymentsDue(financials, data.anchor),
     dayOfCycle,
     daysLeft,

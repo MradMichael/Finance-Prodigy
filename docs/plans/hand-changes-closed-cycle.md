@@ -33,7 +33,8 @@ The sentence above, and the What's new line "Changing an entry in a cycle you've
 
 ## Not covered
 
-- A change to a recurring bill's own amount, or to a past exchange rate, can also move a closed cycle's totals.
+- A recurring bill from before ESSA asked to confirm each payment is counted from its own amount, so editing that amount can
+  also move a closed cycle's totals.
 - A category edited in a closed cycle moves its spending by category, not its totals.
 
 No schema change and no data change.
