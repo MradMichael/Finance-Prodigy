@@ -14,6 +14,12 @@ export const RELEASES: readonly Release[] = [
     ],
   },
   {
+    id: "2027-02-18",
+    lines: [
+      "The Payday plan no longer counts money you've already saved as left to spend.",
+    ],
+  },
+  {
     id: "2027-02-17",
     lines: [
       "My Finances now says your data is backed up only when it is, and tells you when it isn't yet.",
