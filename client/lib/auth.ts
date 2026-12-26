@@ -146,13 +146,76 @@ function legacyHashPw(pw: string): string {
   return h.toString(36);
 }
 
-function getUsers(): StoredUser[] {
-  try { return JSON.parse(localStorage.getItem(USERS_KEY) ?? "[]"); }
-  catch { return []; }
+/**
+ * The accounts on this device. The list holds the keys that open each account's data, so what can't be read of it is
+ * never taken for an empty list and written over (docs/plans/four-from-the-list.md, 1): `unreadText` is a list that
+ * can't be read at all, `brokenRows` the rows of one that can.
+ */
+function readUserList(): { users: StoredUser[]; brokenRows: unknown[]; unreadText: string | null } {
+  let raw: string | null;
+  try { raw = localStorage.getItem(USERS_KEY); } catch { raw = null; }
+  const list = { users: [] as StoredUser[], brokenRows: [] as unknown[], unreadText: null as string | null };
+  if (raw === null || raw.trim() === "") return list;
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { return { ...list, unreadText: raw }; }
+  if (parsed === null) return list;
+  if (!Array.isArray(parsed)) return { ...list, unreadText: raw };
+  for (const row of parsed as (Partial<StoredUser> | null)[]) {
+    if (typeof row?.id === "string" && typeof row.email === "string") list.users.push(row as StoredUser);
+    else list.brokenRows.push(row);
+  }
+  return list;
 }
 
+function getUsers(): StoredUser[] {
+  return readUserList().users;
+}
+
+/** Whether any of the device's account list can't be read. */
+function accountsUnread(): boolean {
+  const { brokenRows, unreadText } = readUserList();
+  return unreadText !== null || brokenRows.length > 0;
+}
+
+/** Where a list that can't be read is kept before a new one replaces it, with the time it was kept. */
+const KEPT_LIST_PREFIX = "essa_unreadable_users_";
+
+/** Broken rows stay in the list as they are. Throws, with nothing replaced, when storage refuses to keep an unread list. */
 function putUsers(users: StoredUser[]): void {
-  localStorage.setItem(USERS_KEY, JSON.stringify(users));
+  const { brokenRows, unreadText } = readUserList();
+  if (unreadText !== null) {
+    if (users.length === 0) return;
+    const kept = Object.keys(localStorage).some((k) => k.startsWith(KEPT_LIST_PREFIX) && localStorage.getItem(k) === unreadText);
+    if (!kept) localStorage.setItem(`${KEPT_LIST_PREFIX}${new Date().toISOString()}`, unreadText);
+  }
+  localStorage.setItem(USERS_KEY, JSON.stringify([...users, ...brokenRows]));
+}
+
+/**
+ * Delete account: what couldn't be read of the list goes too, kept copies included, once no data is left here of an
+ * account the list doesn't name. Until then it may hold the only key to that data.
+ */
+function forgetUnreadAccounts(): void {
+  const { users, brokenRows, unreadText } = readUserList();
+  const known = users.map((u) => u.id);
+  const keys = Object.keys(localStorage);
+  const keptLists = keys.filter((k) => k.startsWith(KEPT_LIST_PREFIX));
+  const nobodys = (k: string) =>
+    (k.startsWith("essa_data_") && !known.some((id) => k === `essa_data_${id}`)) ||
+    (k.startsWith("essa_unreadable_") && !keptLists.includes(k) && !known.some((id) => k.startsWith(`essa_unreadable_${id}_`)));
+  if (keys.some(nobodys)) return;
+  for (const k of keptLists) localStorage.removeItem(k);
+  if (unreadText !== null || brokenRows.length > 0) localStorage.setItem(USERS_KEY, JSON.stringify(users));
+}
+
+// Wording drafted for the owner's word.
+export const ACCOUNTS_UNREAD = "ESSA couldn't read the list of accounts on this device, so it couldn't look for yours here, and no backup opened with these details. Nothing has been deleted, so don't clear this browser's data. Reload first: an update may fix it.";
+export const ACCOUNTS_UNREAD_SIGN_UP = "ESSA couldn't read the list of accounts on this device. Data already saved here stays, but a new account won't show it. If you have a backup, press Cancel and sign in instead.\n\nCreate a new account anyway?";
+const CANCELLED = "Cancelled — nothing on this device was changed.";
+
+/** "No account found" is only true of a list that was read. */
+function noAccountText(error: string): string {
+  return error.startsWith("No account found with this email") && accountsUnread() ? ACCOUNTS_UNREAD : error;
 }
 
 export async function signUp(
@@ -169,6 +232,7 @@ export async function signUp(
   const users = getUsers();
   if (users.some((u) => u.email.toLowerCase() === email.toLowerCase().trim()))
     return { ok: false, error: "An account with this email already exists." };
+  if (accountsUnread() && !confirm(ACCOUNTS_UNREAD_SIGN_UP)) return { ok: false, error: CANCELLED };
 
   // The account id doubles as the salt for every KEK derivation (see
   // crypto.ts) — it needs real entropy, not just uniqueness. Math.random()
@@ -275,7 +339,7 @@ async function signInFromSync(
   // silently reverted a real debt payment and ~12 transactions (2.4.33).
   const { confirmOverwriteIfNeeded } = await import("./syncService");
   if (!(await confirmOverwriteIfNeeded(undefined, "your account on the server"))) {
-    return { ok: false, error: "Cancelled — nothing on this device was changed." };
+    return { ok: false, error: CANCELLED };
   }
 
   if (!crypto.randomUUID) return { ok: false, error: "This browser doesn't support the security features ESSA needs. Please use an up-to-date browser over HTTPS." };
@@ -335,7 +399,10 @@ export async function signIn(
   // successful pull using the password-derived sync token is equally
   // strong proof the password is correct: a wrong password derives a
   // different token and the server rejects it. See signInFromSync.
-  if (!user) return signInFromSync(email, password);
+  if (!user) {
+    const joined = await signInFromSync(email, password);
+    return joined.ok ? joined : { ok: false, error: noAccountText(joined.error) };
+  }
 
   let valid: boolean;
   if (user.pwHash.startsWith("pbkdf2:")) {
@@ -782,7 +849,7 @@ async function recoverFromSync(
   const { confirmOverwriteIfNeeded } = await import("./syncService");
   if (!(await confirmOverwriteIfNeeded(existingId, "your account on the server"))) {
     dropKeptCopy(kept);
-    return { ok: false, error: "Cancelled — nothing on this device was changed." };
+    return { ok: false, error: CANCELLED };
   }
 
   putUsers(existing ? users.map((u) => (u.id === existingId ? record : u)) : [...users, record]);
@@ -842,7 +909,10 @@ export async function recoverAccount(
   forgetDeviceUnlockFor(email); // app plan item 3: the password changes, so the phone's saved backup token is stale
   if (newPassword.length < 10) return { ok: false, error: "Password must be at least 10 characters." };
   const user = getUsers().find((u) => u.email === email.toLowerCase().trim());
-  if (!user) return recoverFromSync(email, recoveryCode, newPassword);
+  if (!user) {
+    const recovered = await recoverFromSync(email, recoveryCode, newPassword);
+    return recovered.ok ? recovered : { ok: false, error: noAccountText(recovered.error) };
+  }
   if (!user.wrappedDekRecovery) {
     return { ok: false, error: "Recovery isn't set up for this account yet. It needs one successful sign-in first." };
   }
@@ -1009,6 +1079,7 @@ async function deleteAccountLocallyThenServer(userId: string): Promise<{ serverC
   // Session 23, item 4: and any copy kept of a record that couldn't be opened (localData's keepUnreadableRecord);
   // the privacy page says Delete account removes your financial data from your browser.
   (await import("./localData")).removeUnreadableCopies(userId);
+  forgetUnreadAccounts();
   // Plan H 5b: this device's sync fingerprints (lib/syncSeen.ts) go with it.
   localStorage.removeItem(`essa_seen_${userId}`);
   // Plan H 5d: and its memory of the clash notices it has shown (lib/clashNotice.ts).
