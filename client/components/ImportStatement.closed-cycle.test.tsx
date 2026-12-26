@@ -4,7 +4,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import ImportStatement from "./ImportStatement";
 import { ThemeProvider } from "../contexts/ThemeContext";
-import { DEFAULT_DATA, periodTotals, planClose, reopenCycle, type LocalFinancials, type StoredCard, type TrackedBalance } from "../lib/localData";
+import { periodTotals } from "../lib/computeDashboard";
+import { DEFAULT_DATA, planClose, reopenCycle, type LocalFinancials, type StoredCard, type TrackedBalance } from "../lib/localData";
 import { asCycleKey, type CycleKey } from "../lib/period";
 import { parseNeoStatement, type ParseResult } from "../lib/statementImport/neoBankAudiParser";
 
