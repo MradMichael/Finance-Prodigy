@@ -22,7 +22,7 @@ import { NAV, type Screen, type SyncStatus } from "../components/screens/shared"
 import { paydayOf, loadData, saveData, isEmptyFinancials, buildRecurringConfirmLog, billPayment, fmtDate, recurringAmountDue, nextConfirmTarget, isCycleConfirmed, autoPurgeExpired, syncAllowed, saveFailureKind, SAVE_FAILURE_REASON, lbpRateOf, watchStoredCopy, confirmCurrencyRate } from "../lib/localData";
 import type { LocalFinancials, StoredRecurring } from "../lib/localData";
 import { computeDashboard } from "../lib/computeDashboard";
-import {currentCycleKey, calendarKeyForDate, type CycleKey, type CycleHistory } from "../lib/period";
+import { closeLabelLong, currentCycleKey, calendarKeyForDate, type CycleKey, type CycleHistory } from "../lib/period";
 import { getSession, hasValidSession, signOut } from "../lib/auth";
 import { useSignOut } from "../components/useSignOut";
 import { isBehind } from "../lib/signOutBackup";
@@ -38,6 +38,7 @@ import { pushToServer, pullFromServer, hasAutoPulled, markAutoPulled, mergeAndPu
 import { sealAheadForServer } from "../lib/sealedAhead";
 import { saveSeen, loadSeen } from "../lib/syncSeen";
 import { takeUnseenClashes } from "../lib/clashNotice";
+import { closedCyclesChanged, CLOSED_TOTALS_SENTENCE } from "../lib/closedCycleNotice";
 import { useTheme } from "../contexts/ThemeContext";
 import { Signet } from "../components/EssaBrand";
 import RecurringModelNoticeModal from "../components/RecurringModelNoticeModal";
@@ -97,6 +98,8 @@ export default function Home() {
   // money changing is exactly what the owner asked this to avoid (2026-09-01)
   // -- it stays until manually dismissed, whatever the conflict count.
   const [mergeNotice, setMergeNotice] = useState<{ text: string; showReviewLink: boolean } | null>(null);
+  // A change by hand moved a closed cycle's totals (docs/plans/hand-changes-closed-cycle.md). Stays until dismissed too.
+  const [closedNotice, setClosedNotice] = useState<string | null>(null);
   // Mirrors loggingRecurringRef for rendering (disables the Confirm button
   // while its own write is in flight) -- the ref below is the actual
   // guard; this is display-only and can lag it by a render.
@@ -570,6 +573,7 @@ export default function Home() {
    */
   async function handleChange(updated: LocalFinancials, { automatic = false } = {}): Promise<boolean> {
     if (!session) return false;
+    const before = financialsRef.current;
     financialsRef.current = updated;
     setFinancials(updated);
     // ERR-01: nothing was stored, so there's nothing to back up either.
@@ -577,6 +581,8 @@ export default function Home() {
     const stored = await persist(updated, session.userId);
     savingRef.current--;
     if (!stored) return false;
+    const closed = before ? closedCyclesChanged(before, updated) : [];
+    if (closed.length > 0) setClosedNotice(CLOSED_TOTALS_SENTENCE(closed.map(closeLabelLong)));
     if (signingOutRef.current) return true; // TODO 142: the sign-out uploads it, or release() does
 
     // Debounced auto-sync: reset the timer on every change
@@ -1315,6 +1321,20 @@ export default function Home() {
           >
             ✕
           </button>
+        </div>
+      )}
+      </div>
+
+      {/* A change by hand in a closed cycle, said once it's saved. Above the "Deleted" line, which shares the corner; a merge
+          notice goes first. On the page before it has words, so it's announced. */}
+      <div role="status">
+      {closedNotice && !mergeNotice && (
+        <div
+          className="fixed bottom-[calc(8rem+env(safe-area-inset-bottom))] md:bottom-16 left-4 right-4 md:left-auto md:right-4 md:max-w-md rounded-2xl px-4 py-3 shadow-2xl z-40 flex items-start gap-3"
+          style={{ background: T.panel, border: `1px solid ${T.brass}` }}
+        >
+          <span className="text-sm flex-1" style={{ color: T.text }}>{closedNotice}</span>
+          <button onClick={() => setClosedNotice(null)} aria-label="Dismiss" className="flex-shrink-0 text-xs px-1.5 py-0.5 rounded-lg" style={{ color: T.mute }}>✕</button>
         </div>
       )}
       </div>
