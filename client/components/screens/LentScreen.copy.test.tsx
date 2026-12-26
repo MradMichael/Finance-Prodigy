@@ -9,7 +9,7 @@ beforeEach(() => { vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeo
 afterEach(() => { cleanup(); clipboard(undefined); vi.useRealTimers(); });
 
 const clipboard = (value: unknown) => Object.defineProperty(navigator, "clipboard", { value, configurable: true });
-const FAILED = "Couldn't copy. Press and hold the words to copy them.";
+const FAILED = "Couldn't copy. Select the words above and copy them yourself.";
 
 function openReminder() {
   const d = { ...DEFAULT_DATA, lbpRate: 89500, moneyLent: [{ id: "l1", person: "Rami", amount: 200, currency: "USD", date: "2026-12-01", repayments: [], createdAt: "2026-12-01T09:00:00.000Z" }] } as LocalFinancials;

@@ -63,6 +63,12 @@ describe("the README matches the code", () => {
     expect(flat(README)).toMatch(/app\/api\/\[\.\.\.path\]\/route\.ts/);
   });
 
+  it("says product analytics are on by default, as the app and its Privacy page do", () => {
+    expect(flat(read("app", "profile", "page.tsx"))).toContain("On by default, sends anonymous counts"); // premise
+    expect(flat(README)).not.toMatch(/off by default/);
+    expect(flat(README)).toMatch(/product analytics \(on by default/);
+  });
+
   it("says, as the Security page does, that the backup copy is encrypted on the device", () => {
     const page = flat(read("app", "security", "page.tsx"));
     expect(page).toContain("encrypted on your device before it is sent"); // premise: the page's wording

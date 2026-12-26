@@ -59,3 +59,26 @@ Tests: `components/cycle-labels.test.tsx`.
 
 Tests: `app/page.unreadable-blocks.test.tsx`, `app/profile/page.unreadable-data.test.tsx`,
 `app/profile/page.kept-copies.test.tsx`, `lib/keep-unreadable.test.ts`.
+
+## 6. Small words, labels and ways out
+
+- Money you lent: "Paid back" has a Cancel. "Press and hold the words" was a phone's instruction on a computer; the line fits
+  both now.
+- Reopening a cycle asks without "--" in its text. It keeps the browser's own question box, as every other question in ESSA does.
+- Goals: "Add one in My Finances" is a button. It opens My Finances on Manage with Goals open.
+- Sign-up's last message goes once something is typed, so it no longer stays beside the browser's own.
+- The README says product analytics are on by default, as the app and the Privacy page do.
+- For a screen reader: My Finances is the page's main part, and a date's month and year boxes have names.
+- The wide menu's rows close up on a short window. All 21 screens fit at 800 px, where the last five needed scrolling.
+
+Tests: `components/small-words.test.tsx`, `app/sign-up/page.stale-error.test.tsx`, `readme-matches-code.test.ts`.
+
+## Looked at and left
+
+- Home's "(expected)" shows whole dollars where Balance Check shows cents. The whole dollars are chosen so that the lines add up
+  to the total on the Net worth card (`net-worth-row-lines.md`).
+
+## The owner's to choose, not built
+
+- A payday moved from the 1st to the 26th makes the cycle before it 55 days long, judged against one salary.
+- Euros, or any added currency, in Money you lent and in Can I afford it?
