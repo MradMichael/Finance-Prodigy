@@ -7,12 +7,13 @@ import { render, screen, cleanup } from "@testing-library/react";
 import InputPanel from "./InputPanel";
 import { computeDashboard } from "../lib/computeDashboard";
 import { DEFAULT_DATA, type LocalFinancials } from "../lib/localData";
+import type { BackupState } from "../lib/backupLabel";
 
 afterEach(cleanup);
 
-function renderPanel(over: Partial<LocalFinancials> = {}) {
+function renderPanel(over: Partial<LocalFinancials> = {}, backup?: BackupState) {
   const data = { ...DEFAULT_DATA, income: 3000, ...over } as LocalFinancials;
-  render(<InputPanel financials={data} dashData={computeDashboard(data)} onChange={vi.fn()} onEdit={vi.fn()} onPay={vi.fn()} />);
+  render(<InputPanel financials={data} dashData={computeDashboard(data)} onChange={vi.fn()} onEdit={vi.fn()} onPay={vi.fn()} backup={backup} />);
 }
 
 describe("My Finances has no reset", () => {
@@ -27,8 +28,12 @@ describe("My Finances has no reset", () => {
     renderPanel();
     expect(document.body.textContent).toMatch(/Saved in your browser/);
     expect(document.body.textContent).not.toMatch(/backed up/i);
-    cleanup();
-    renderPanel({ syncChoice: { enabled: true, decidedAt: "2026-09-28T10:00:00.000Z" } });
-    expect(document.body.textContent).toMatch(/backed up to ESSA's server/i);
+    const on = { syncChoice: { enabled: true, decidedAt: "2026-09-28T10:00:00.000Z" } };
+    const says = (backup?: BackupState) => { cleanup(); renderPanel(on, backup); return screen.getByText(/^Saved in your browser/).textContent; };
+    expect(says("done")).toBe("Saved in your browser · backed up to ESSA's server");
+    expect(says("waiting")).toBe("Saved in your browser · not backed up yet");
+    expect(says("stopped")).toBe("Saved in your browser · backup has stopped on this device");
+    expect(says("checking")).toBe("Saved in your browser");
+    expect(says()).toBe("Saved in your browser"); // on isn't the same as backed up
   });
 });
