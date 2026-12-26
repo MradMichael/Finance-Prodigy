@@ -10,7 +10,7 @@ import { emailSchema, tokenSchema } from "../lib/validation";
 import { lockedSentence, type AccountLimit } from "../lib/accountLimit";
 import { COPY_LIMIT_SENTENCE, type CopyCreationLimit } from "../lib/copyCreationLimit";
 import { clientAddress } from "../lib/clientKey";
-import { buildSchema, belowBuildFloor, minClientBuiltAt, pushedSchemaVersion, storedSchemaVersion, isSealedData, isSealedJson, OUTDATED_BUILD_SENTENCE, OUTDATED_SCHEMA_SENTENCE, SEALED_COPY_SENTENCE } from "../lib/clientVersion";
+import { buildSchema, belowBuildFloor, minClientBuiltAt, pushedSchemaVersion, storedSchemaVersion, isSealedData, OUTDATED_BUILD_SENTENCE, OUTDATED_SCHEMA_SENTENCE, SEALED_COPY_SENTENCE, OLD_APP_REWRAP_SENTENCE, rewrapSchema, storedSealed, withoutPrevious, sameWraps, type StoredSealed } from "../lib/clientVersion";
 
 // SEC-07 (owner, session 25, item 4b; amended session 26; merged in session 28): pull, push, relink
 // and delete count wrong credentials per account and client address (lib/accountLimit.ts); an address that
@@ -101,6 +101,9 @@ const pushSchema = z.object({
   // TODO 137 (owner, 2026-12-09, D2's guard): the upload a page sends as it goes away carries no recovery token, so it
   // only ever updates a copy that exists. With none, nothing is created; the app's ordinary upload creates it.
   existingOnly: z.boolean().optional(),
+  // Sealed backup keys (docs/plans/sealed-backup-keys.md): this app understands stale_push for older wraps and
+  // recovery_code_changed. One that doesn't is told to reload instead.
+  knowsWraps: z.boolean().optional(),
   data: z.record(z.string(), z.unknown()).refine( // zod 4 (session 30): the key schema is required
     // .length counts UTF-16 code units, not bytes — a payload heavy in
     // multi-byte UTF-8 characters (e.g. Arabic text in transaction notes,
@@ -128,6 +131,12 @@ const relinkSchema = z.object({
   token: tokenSchema,             // new sync token, derived from the new password
   recoveryToken: tokenSchema,     // new recovery token, derived from the newly-issued recovery code
   oldRecoveryToken: tokenSchema.optional(), // proof of the previous recovery token — required whenever one was already registered
+  rewrap: rewrapSchema.optional(), // a sealed copy's new wraps: required when the stored copy is sealed
+});
+
+const recoverySavedSchema = z.object({
+  email: emailSchema,
+  recoveryToken: tokenSchema, // the new code's, just saved by the person
 });
 
 const deleteSchema = z.object({
@@ -173,18 +182,25 @@ class WriteRaceError extends Error {}
 class NoCopyError extends Error {}
 /** Encrypted server backup: a plain copy sent over a sealed one. */
 class PlainOverSealedError extends Error {}
+/** Sealed backup keys: a first sealed copy made under a recovery code that isn't the registered one. */
+class RecoveryCodeChangedError extends Error {}
+/** Sealed backup keys: new credentials for a sealed copy came without wraps made for it as it stands. */
+class RewrapNeededError extends Error {
+  constructor(readonly copy: Record<string, unknown>, readonly syncedAt: Date) { super("rewrap"); }
+}
 
 // POST /api/sync/push  — body: { email, data, token, baseSyncedAt? }
 router.post("/push", async (req, res, next) => {
   try {
-    const { email: normalizedEmail, data, token, recoveryToken, baseSyncedAt, build, existingOnly } = pushSchema.parse(req.body);
+    const { email: normalizedEmail, data, token, recoveryToken, baseSyncedAt, build, existingOnly, knowsWraps } = pushSchema.parse(req.body);
     const pushedVersion = pushedSchemaVersion(data);
     if (refuseIfLocked(req, res, normalizedEmail)) return;
     const tokenHash = hashToken(token);
     const recoveryTokenHash = recoveryToken ? hashToken(recoveryToken) : undefined;
     // Computed once and reused in both the create and update branches below —
     // this payload can be up to ~2MB, no reason to re-serialize it twice more.
-    const dataJson = JSON.stringify(data);
+    const sealedIn = isSealedData(data);
+    const pushedJson = JSON.stringify(sealedIn ? withoutPrevious(data) : data);
 
     // The token check-then-write must be one atomic unit: with two plain
     // await calls, two concurrent pushes to the same not-yet-registered
@@ -212,7 +228,8 @@ router.post("/push", async (req, res, next) => {
         }
         // Encrypted server backup (owner, 23 Dec 2026): after the token check, before the floors. A device without the
         // backup key yet is told to sign in again, not to update.
-        if (existing && isSealedJson(existing.dataJson) && !isSealedData(data)) throw new PlainOverSealedError();
+        const stored = existing ? storedSealed(existing.dataJson) : null;
+        if (stored && !sealedIn) throw new PlainOverSealedError();
         // TODO 154 (owner, 2026-12-07): the floors, after the token check (nothing is said to an unknown caller) and
         // before the stale check (an outdated app is told to reload, not to pull). The build floor first: it holds
         // whatever is stored. A first copy has no schema floor.
@@ -237,6 +254,23 @@ router.post("/push", async (req, res, next) => {
           logger.warn("push_denied_stale", { emailRef: emailRef(normalizedEmail), userAgent: req.header("user-agent") ?? null, baseSyncedAt, serverSyncedAt: existing.syncedAt });
           throw new SyncConflictError();
         }
+        // Sealed backup keys: a push never changes the wraps (only /relink does, with the credentials they answer to), so
+        // over a sealed copy it carries the copy's own. A device with older ones merges, which takes the copy's.
+        if (stored && !sameWraps(stored, data)) {
+          if (!knowsWraps) throw new OutdatedClientError("build", storedVersion, pushedVersion);
+          logger.warn("push_denied_old_wraps", { emailRef: emailRef(normalizedEmail), userAgent: req.header("user-agent") ?? null });
+          throw new SyncConflictError();
+        }
+        // A first sealed copy over a readable one opens with the code it was made under, so that code must be the
+        // registered one.
+        if (existing?.recoveryTokenHash && sealedIn && !stored && recoveryTokenHash !== existing.recoveryTokenHash) {
+          if (!knowsWraps) throw new OutdatedClientError("build", storedVersion, pushedVersion);
+          logger.warn("push_denied_recovery_code_changed", { emailRef: emailRef(normalizedEmail), userAgent: req.header("user-agent") ?? null });
+          throw new RecoveryCodeChangedError();
+        }
+        // The code before the current one stays good until a push carries the current one: the phone that made it has it.
+        const keepPrevious = stored?.previousRecovery && recoveryTokenHash !== existing?.recoveryTokenHash;
+        const dataJson = keepPrevious ? JSON.stringify({ ...withoutPrevious(data), previousRecovery: stored?.previousRecovery }) : pushedJson;
         // TODO 154: strictly after the copy it replaces, so the condition below can't match a newer write made in the
         // same millisecond.
         const now = new Date(Math.max(Date.now(), (existing?.syncedAt.getTime() ?? 0) + 1));
@@ -279,6 +313,7 @@ router.post("/push", async (req, res, next) => {
         logger.warn("push_denied_plain_over_sealed", { emailRef: emailRef(normalizedEmail), userAgent: req.header("user-agent") ?? null });
         return res.status(409).json({ code: "sealed_copy", error: SEALED_COPY_SENTENCE });
       }
+      if (err instanceof RecoveryCodeChangedError) return res.status(409).json({ code: "recovery_code_changed", error: STALE_PUSH_SENTENCE });
       if (err instanceof CopyLimitError) {
         logger.warn("push_denied_copy_limit", { emailRef: emailRef(normalizedEmail), userAgent: req.header("user-agent") ?? null });
         return res.status(429).json({ error: COPY_LIMIT_SENTENCE });
@@ -382,7 +417,7 @@ const pull: RequestHandler = async (req, res, next) => {
     // the fresh one it must still generate locally -- otherwise every new
     // device shows a "save your recovery code" modal forever, not just once.
     accountLimit(req).succeed(email, clientAddress(req));
-    res.json({ ok: true, data: JSON.parse(record.dataJson), syncedAt: record.syncedAt, hasRecoveryCode: !!record.recoveryTokenHash });
+    res.json({ ok: true, data: withoutPrevious(JSON.parse(record.dataJson)), syncedAt: record.syncedAt, hasRecoveryCode: !!record.recoveryTokenHash });
   } catch (err) {
     next(err);
   }
@@ -398,7 +433,7 @@ router.post("/pull", pull);
 // or recovery code itself to the server.
 router.post("/relink", async (req, res, next) => {
   try {
-    const { email, token, recoveryToken, oldRecoveryToken } = relinkSchema.parse(req.body);
+    const { email, token, recoveryToken, oldRecoveryToken, rewrap } = relinkSchema.parse(req.body);
     const tokenHash = hashToken(token);
     const recoveryTokenHash = hashToken(recoveryToken);
     const meta = { emailRef: emailRef(email), userAgent: req.header("user-agent") ?? null };
@@ -424,21 +459,41 @@ router.post("/relink", async (req, res, next) => {
           throw new SyncAuthError();
         }
 
-        if (!oldRecoveryToken || !hashesEqual(hashToken(oldRecoveryToken), existing.recoveryTokenHash)) {
+        // Sealed backup keys (docs/plans/sealed-backup-keys.md): the code before the current one proves it too, until the
+        // current one is saved, so a change whose answer was lost can be made again with the code the person holds.
+        const stored = storedSealed(existing.dataJson);
+        const previous = stored?.previousRecovery;
+        const proof = oldRecoveryToken ? hashToken(oldRecoveryToken) : null;
+        const byCurrent = proof !== null && hashesEqual(proof, existing.recoveryTokenHash);
+        if (proof === null || !(byCurrent || (previous && hashesEqual(proof, previous.tokenHash)))) {
           logger.warn("relink_denied_old_recovery_token_mismatch", { ...meta, hadOldRecoveryToken: !!oldRecoveryToken });
           guessed = true;
           throw new SyncAuthError();
         }
 
+        // A sealed copy's wraps change in the same write as the credentials, or nothing does: without wraps made for the
+        // copy as it stands, it goes back with the wrap the proven code opens, to be wrapped again.
+        let resealed: { dataJson: string } | undefined;
+        if (stored) {
+          const provenWrap = byCurrent ? stored.wraps?.recovery : previous?.wrap;
+          if (!rewrap || new Date(rewrap.copySyncedAt).getTime() !== existing.syncedAt.getTime()) {
+            throw new RewrapNeededError({ ...withoutPrevious(stored), wraps: { ...stored.wraps, recovery: provenWrap } }, existing.syncedAt);
+          }
+          const next: StoredSealed = { ...stored, wraps: rewrap.wraps, previousRecovery: { tokenHash: proof, wrap: provenWrap } };
+          resealed = { dataJson: JSON.stringify(next) };
+        }
+
         logger.info("relink_succeeded", meta);
         await tx.userSync.update({
           where: { email },
-          data: { authTokenHash: tokenHash, recoveryTokenHash },
+          data: { authTokenHash: tokenHash, recoveryTokenHash, ...resealed },
         });
       }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }));
     } catch (err) {
       // DD-14: the app tells a wrong code on this device from "no backup" by this code.
       if (err instanceof NoCopyError) return res.status(404).json({ code: "no_copy", error: "No backup found for this account." });
+      // The error is for an app that doesn't know this step; the others read the code.
+      if (err instanceof RewrapNeededError) return res.status(409).json({ code: "rewrap_needed", data: err.copy, syncedAt: err.syncedAt, error: OLD_APP_REWRAP_SENTENCE });
       if (err instanceof SyncAuthError) {
         if (guessed) accountLimit(req).fail(email, clientAddress(req));
         return res.status(401).json({ error: "Could not verify ownership of this account's sync data." });
@@ -450,6 +505,32 @@ router.post("/relink", async (req, res, next) => {
     }
 
     accountLimit(req).succeed(email, clientAddress(req));
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/sync/recovery-saved — body: { email, recoveryToken }
+// Sealed backup keys: the person has saved the new recovery code, so the one before it ends. Proved by the new code's
+// token. A copy with nothing kept is a no-op.
+router.post("/recovery-saved", async (req, res, next) => {
+  try {
+    const { email, recoveryToken } = recoverySavedSchema.parse(req.body);
+    if (refuseIfLocked(req, res, email)) return;
+    const ok = await withTransactionRetry(() => prisma.$transaction(async (tx) => {
+      const existing = await tx.userSync.findUnique({ where: { email } });
+      const stored = existing ? storedSealed(existing.dataJson) : null;
+      if (!stored) return true;
+      if (!existing?.recoveryTokenHash || !hashesEqual(existing.recoveryTokenHash, hashToken(recoveryToken))) return false;
+      if (stored.previousRecovery) await tx.userSync.update({ where: { email }, data: { dataJson: JSON.stringify(withoutPrevious(stored)) } });
+      return true;
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }));
+    if (!ok) {
+      logger.warn("recovery_saved_denied_token_mismatch", { emailRef: emailRef(email), userAgent: req.header("user-agent") ?? null });
+      accountLimit(req).fail(email, clientAddress(req));
+      return res.status(401).json({ error: "Could not verify ownership of this account's sync data." });
+    }
     res.json({ ok: true });
   } catch (err) {
     next(err);

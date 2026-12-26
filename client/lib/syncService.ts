@@ -7,7 +7,7 @@ import { canReadCopy, isEmptyFinancials, isFromNewerVersion, migrateIfOlder, sch
 import { mergeFinancials, stableStringify, unknownFieldsOf, MERGED_FIELDS, RULE_FIELDS, type MergeFinancialsResult, type MergeClash } from "./syncMerge";
 import { closeLabelLong, dayLabel } from "./period";
 import { getSyncToken } from "./crypto";
-import { isSealedCopy, sealCopy, openSealedCopy, adoptBackupKey, backupKeyForUpload, keepsBackupKeys, type BackupUnlock, type BackupWraps, type SealedCopy } from "./backupKey";
+import { isSealedCopy, sealCopy, openSealedCopy, adoptBackupKey, backupKeyForUpload, dropOutdatedCode, keepsBackupKeys, type BackupUnlock, type BackupWraps, type SealedCopy } from "./backupKey";
 import { markBackupSealedElsewhere, SEALED_ELSEWHERE_MESSAGE } from "./syncRefused";
 import { keysHere, sealAheadForServer, sealedAheadFor } from "./sealedAhead";
 import { getRecoveryTokenForSync, getSession } from "./auth";
@@ -136,12 +136,14 @@ export const BACKUP_NOT_READ = "ESSA couldn't read your backup on the server. It
 /** This device couldn't encrypt the copy (storage or the browser's encryption refused); nothing was sent (a draft). */
 export const SEAL_FAILED = "This device couldn't encrypt your backup, so nothing was sent. Try again in a minute.";
 
-/** The body's `data`: the copy sealed when this device has a backup key, else as before. */
-async function uploadBody(email: string, data: LocalFinancials): Promise<LocalFinancials | SealedCopy> {
+/**
+ * The body's `data`: the copy sealed when this device has a backup key, else as before. `sendCode` is false for a sealed
+ * copy this device's own recovery code doesn't open: that code must not be registered for it.
+ */
+async function uploadBody(email: string, data: LocalFinancials): Promise<{ body: LocalFinancials | SealedCopy; sendCode: boolean }> {
   const here = keysHere(email);
-  if (!here) return data;
-  const k = await backupKeyForUpload(here.userId, here.dek);
-  return k ? sealCopy(data, k.bk, k.wraps) : data;
+  const k = here ? await backupKeyForUpload(here.userId, here.dek) : null;
+  return k ? { body: await sealCopy(data, k.bk, k.wraps), sendCode: k.hasCode } : { body: data, sendCode: true };
 }
 
 /** A downloaded copy opened, when it's sealed. A key found here is kept for this account. */
@@ -307,7 +309,7 @@ export async function pushToServer(
   // exists locally) so a future password reset can relink sync via
   // relinkSync below instead of hitting the old "server rejects every push
   // after a reset" limitation. Not when leaving (TODO 137, D2).
-  const recoveryToken = leaving ? undefined : await getRecoveryTokenForSync(email);
+  let recoveryToken = leaving ? undefined : await getRecoveryTokenForSync(email);
   // 2.4.38: the last syncedAt this device actually observed (from its own
   // last successful push or pull) -- lets the server tell "I'm still
   // building on what I last saw" apart from "something else has moved the
@@ -329,12 +331,16 @@ export async function pushToServer(
     if (ahead) body = ahead;
     else if (id && keepsBackupKeys(id)) return { ok: false, notSent: true };
   } else {
-    try { body = await uploadBody(email, data); } catch { return { ok: false, error: SEAL_FAILED }; }
+    try {
+      const made = await uploadBody(email, data);
+      body = made.body;
+      if (!made.sendCode) recoveryToken = undefined;
+    } catch { return { ok: false, error: SEAL_FAILED }; }
   }
   try {
     const res = await sendPush(JSON.stringify({
       email, data: body, token, ...(recoveryToken ? { recoveryToken } : {}), ...(baseSyncedAt ? { baseSyncedAt } : {}), ...(build ? { build } : {}),
-      ...(leaving ? { existingOnly: true } : {}),
+      ...(leaving ? { existingOnly: true } : {}), ...(isSealedCopy(body) ? { knowsWraps: true } : {}),
     }));
     const json = await parseJsonSafe(res);
     // TODO 154 (owner, 2026-12-07): the server refused an app older than the stored copy (reason "schema": the same stop
@@ -351,6 +357,16 @@ export async function pushToServer(
       const id = syncingUserId(email);
       if (id) markBackupSealedElsewhere(id);
       return { ok: false, credentialsRefused: true, error: SEALED_ELSEWHERE_MESSAGE };
+    }
+    // Sealed backup keys (docs/plans/sealed-backup-keys.md): the server's readable copy has a newer recovery code than
+    // this device's, which therefore can't encrypt it. It goes as before instead.
+    if (res.status === 409 && json?.code === "recovery_code_changed") {
+      if (leaving) return { ok: false, notSent: true };
+      const here = keysHere(email);
+      if (here && isSealedCopy(body)) {
+        await dropOutdatedCode(here.userId, here.dek);
+        return pushToServer(email, data, { allowEmptyOverwrite: true, record, baseSyncedAt: base }); // an empty copy was asked about above
+      }
     }
     if (!res.ok) return { ok: false, error: errorText(json, serverTrouble(res.status)) };
     // TODO 137 (D2's guard): no copy on the server, so the leaving upload created none (the server's quiet answer).
@@ -466,18 +482,46 @@ export async function probeServerCopy(email: string): Promise<ServerCopyProbe> {
  * auth.ts's recoverAccount; a failure here just leaves the pre-existing
  * "push rejected until manually cleared" limitation in place, not a new
  * regression.
+ *
+ * Sealed backup keys (docs/plans/sealed-backup-keys.md): with an encrypted copy the server changes nothing until it also
+ * gets the copy's backup key wrapped for the new credentials. It hands the copy back, `rewrap` makes the wraps, and
+ * they go with the credentials in one request (again, if the copy changed in between). An answer that's lost is asked
+ * for once more: the old code still proves it. `cannotOpen`: nothing here opens the copy, so nothing was changed.
+ * `uncertain`: the wraps were sent and no answer came.
  */
 export async function relinkSync(
   email: string, token: string, recoveryToken: string, oldRecoveryToken?: string,
-): Promise<SyncResult> {
+  rewrap?: (copy: SealedCopy) => Promise<Rewrapped | null>,
+): Promise<SyncResult & { cannotOpen?: true; uncertain?: true; rewrapped?: Rewrapped }> {
+  let made: { keys: Rewrapped; copySyncedAt: string } | undefined;
+  let lost = false;
+  for (let attempt = 1; ; attempt++) {
+    const r = await sendRelink(email, token, recoveryToken, oldRecoveryToken, made && { wraps: made.keys.wraps, copySyncedAt: made.copySyncedAt });
+    if (r.ok) return made ? { ok: true, rewrapped: made.keys } : { ok: true };
+    if (r.unreachable && made && !lost) { lost = true; made = undefined; continue; }
+    if (!r.copy || !rewrap || attempt >= 5) return { ok: r.ok, error: r.error, ...(r.noCopy ? { noCopy: true } : {}), ...(r.unreachable ? { unreachable: true } : {}), ...(lost ? { uncertain: true as const } : {}) };
+    const keys = await rewrap(r.copy.data);
+    if (!keys) return { ok: false, cannotOpen: true, error: CANNOT_OPEN_COPY };
+    made = { keys, copySyncedAt: r.copy.syncedAt };
+  }
+}
+export type Rewrapped = { bk: Uint8Array; wraps: BackupWraps };
+
+/** One request of relinkSync's. `copy`: the encrypted copy, handed back to be wrapped again; nothing was changed. */
+async function sendRelink(
+  email: string, token: string, recoveryToken: string, oldRecoveryToken?: string, rewrap?: { wraps: BackupWraps; copySyncedAt: string },
+): Promise<SyncResult & { copy?: { data: SealedCopy; syncedAt: string } }> {
   try {
     const res = await fetch(apiUrl("/api/sync/relink"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, token, recoveryToken, ...(oldRecoveryToken ? { oldRecoveryToken } : {}) }),
+      body: JSON.stringify({ email, token, recoveryToken, ...(oldRecoveryToken ? { oldRecoveryToken } : {}), ...(rewrap ? { rewrap } : {}) }),
       signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
     });
     const json = await parseJsonSafe(res);
+    if (res.status === 409 && json?.code === "rewrap_needed" && isSealedCopy(json.data) && typeof json.syncedAt === "string") {
+      return { ok: false, copy: { data: json.data, syncedAt: json.syncedAt }, error: "Your backup is being updated by another device. Try again in a minute." };
+    }
     // DD-14: the server holds no copy for this address, so there was nothing to relink.
     if (res.status === 404 && json?.code === "no_copy") return { ok: false, noCopy: true, error: errorText(json, serverTrouble(res.status)) };
     if (!res.ok) return { ok: false, error: errorText(json, serverTrouble(res.status)) };
@@ -485,6 +529,18 @@ export async function relinkSync(
   } catch {
     return { ok: false, unreachable: true, error: UNREACHABLE };
   }
+}
+
+/** Tells the server the person has saved their new recovery code, so the one before it ends. Best effort: this device's next upload does the same. */
+export async function endOldRecoveryCode(email: string, recoveryToken: string): Promise<void> {
+  try {
+    await fetch(apiUrl("/api/sync/recovery-saved"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, recoveryToken }),
+      signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
+    });
+  } catch { /* the next upload */ }
 }
 
 /**

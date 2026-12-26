@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { getSession, hasValidSession, updateProfile, deleteAccount, signOut, ensureFirstUserIsAdmin, regenerateRecoveryCode, openKeptCopy } from "../../lib/auth";
+import { getSession, hasValidSession, updateProfile, deleteAccount, signOut, ensureFirstUserIsAdmin, regenerateRecoveryCode, confirmRecoveryCodeSaved, openKeptCopy } from "../../lib/auth";
 import RecoveryCodeModal from "../../components/RecoveryCodeModal";
 import { useSignOut } from "../../components/useSignOut";
 import BackupSwitch from "../../components/BackupSwitch";
@@ -1006,7 +1006,7 @@ export default function ProfilePage() {
 
       {signOutDialog}
       {newRecoveryCode && (
-        <RecoveryCodeModal code={newRecoveryCode} note={newRecoveryNote} onContinue={() => { setNewRecoveryCode(null); setNewRecoveryNote(undefined); }} />
+        <RecoveryCodeModal code={newRecoveryCode} note={newRecoveryNote} onContinue={() => { void confirmRecoveryCodeSaved(); setNewRecoveryCode(null); setNewRecoveryNote(undefined); }} />
       )}
     </div>
   );

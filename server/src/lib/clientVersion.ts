@@ -80,3 +80,35 @@ export function isSealedJson(dataJson: string): boolean {
     return false;
   }
 }
+
+// The wraps of a sealed copy change only together with the credentials they answer to (owner, 25 Dec 2026: "Fix it
+// now"; docs/plans/sealed-backup-keys.md).
+/** For an app that doesn't know how to send new wraps with new credentials (a draft). */
+export const OLD_APP_REWRAP_SENTENCE = "Your backup is encrypted, and this version of ESSA is too old to change its password or recovery code. Reload ESSA to update it, then try again.";
+
+const envelopeSchema = z.object({ v: z.literal(1), iv: z.string().min(1).max(100), ct: z.string().min(1).max(400) });
+type Envelope = z.infer<typeof envelopeSchema>;
+/** New wraps for the copy as it stood at `copySyncedAt`, sent with the credentials they answer to. */
+export const rewrapSchema = z.object({
+  wraps: z.object({ password: envelopeSchema, recovery: envelopeSchema }),
+  copySyncedAt: z.string().datetime(),
+});
+
+/** A stored sealed copy. `previousRecovery` is the server's own: the code that proved the last change, until the new one is saved. */
+export interface StoredSealed extends Record<string, unknown> {
+  wraps?: { password?: Envelope; recovery?: Envelope };
+  previousRecovery?: { tokenHash: string; wrap?: Envelope };
+}
+export function storedSealed(dataJson: string): StoredSealed | null {
+  return isSealedJson(dataJson) ? (JSON.parse(dataJson) as StoredSealed) : null;
+}
+/** The copy as a phone gets it: without what the server keeps for itself. */
+export function withoutPrevious<T extends Record<string, unknown>>(copy: T): T {
+  const { previousRecovery: _own, ...rest } = copy;
+  return rest as T;
+}
+const wrapsKey = (copy: Record<string, unknown>): string => {
+  const w = copy.wraps as StoredSealed["wraps"];
+  return JSON.stringify([w?.password, w?.recovery].map((e) => [e?.iv ?? null, e?.ct ?? null]));
+};
+export const sameWraps = (a: Record<string, unknown>, b: Record<string, unknown>): boolean => wrapsKey(a) === wrapsKey(b);

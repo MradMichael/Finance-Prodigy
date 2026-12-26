@@ -34,6 +34,13 @@ const CASES: { event: string; seed?: () => void; send: () => PromiseLike<unknown
   // Encrypted server backup (owner, 23 Dec 2026): a plain copy sent over a sealed one.
   { event: "push_denied_plain_over_sealed", seed: seed({ authTokenHash: hash("right"), dataJson: JSON.stringify({ format: "essa-sealed-v2", schemaVersion: 1012, iv: "x", ct: "y", wraps: {} }) }),
     send: () => push({ token: "right", data: { schemaVersion: 12 } }) },
+  // Sealed backup keys (owner, 25 Dec 2026): older wraps over newer ones, and a first sealed copy under an old code.
+  { event: "push_denied_old_wraps", seed: seed({ authTokenHash: hash("right"), dataJson: JSON.stringify({ format: "essa-sealed-v2", schemaVersion: 1012, iv: "x", ct: "y", wraps: {} }) }),
+    send: () => push({ token: "right", knowsWraps: true, data: { format: "essa-sealed-v2", schemaVersion: 1012, iv: "x", ct: "y", wraps: { password: { v: 1, iv: "a", ct: "b" } } } }) },
+  { event: "push_denied_recovery_code_changed", seed: seed({ authTokenHash: hash("right"), recoveryTokenHash: hash("new") }),
+    send: () => push({ token: "right", knowsWraps: true, recoveryToken: "old", data: { format: "essa-sealed-v2", schemaVersion: 1012, iv: "x", ct: "y", wraps: {} } }) },
+  { event: "recovery_saved_denied_token_mismatch", seed: seed({ authTokenHash: hash("s"), recoveryTokenHash: hash("new"), dataJson: JSON.stringify({ format: "essa-sealed-v2", wraps: {} }) }),
+    send: () => api().post("/api/sync/recovery-saved").set("User-Agent", UA).send({ email: A, recoveryToken: "guess" }) },
   { event: "pull_denied_no_record", send: () => pull("any") },
   { event: "pull_denied_no_token_registered", seed: seed({ authTokenHash: null }), send: () => pull("any") },
   { event: "pull_denied_token_mismatch", seed: seed({ authTokenHash: hash("right") }), send: () => pull("wrong") },

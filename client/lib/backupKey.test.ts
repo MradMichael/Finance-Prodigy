@@ -4,7 +4,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import {
   BACKUP_KDF_ITERATIONS, SEALED_FORMAT, SEALED_SCHEMA_OFFSET, setBackupKdfIterationsForTests, deriveWrapKey, newBackupKey,
   wrapBackupKey, unwrapBackupKey, sealCopy, openCopy, isSealedCopy, storeBackupSecrets, adoptBackupKey, backupKeyForUpload,
-  openSealedCopy, keepsBackupKeys, forgetBackupKeys, backupKeysStorageKey,
+  openSealedCopy, rewrapSealedCopy, keepsBackupKeys, forgetBackupKeys, backupKeysStorageKey,
 } from "./backupKey";
 import { DEFAULT_DATA, isFromNewerVersion, type LocalFinancials } from "./localData";
 
@@ -124,10 +124,12 @@ describe("what a device keeps", () => {
     expect(await openSealedCopy(sealed, EMAIL, null, { recoveryCode: "AAAA-BBBB-CCCC-DDDD" })).toBeNull();
   });
 
-  it("a new password or a new recovery code re-wraps the kept key, so the next upload carries the new wraps", async () => {
+  it("a new password or recovery code re-wraps the kept key, for a first upload; the same one changes nothing", async () => {
     const d = dek();
     await storeBackupSecrets("u1", d, EMAIL, { password: PW, recoveryCode: CODE });
     const k = (await backupKeyForUpload("u1", d))!;
+    await storeBackupSecrets("u1", d, EMAIL, { password: PW }); // an ordinary sign-in here
+    expect((await backupKeyForUpload("u1", d))!.wraps).toEqual(k.wraps); // the server takes only the copy's own wraps
     await storeBackupSecrets("u1", d, EMAIL, { password: "a brand new password", recoveryCode: "ZZZZ-YYYY-XXXX-WWWW" });
     const next = (await backupKeyForUpload("u1", d))!;
     expect(next.bk).toEqual(k.bk);
@@ -137,14 +139,29 @@ describe("what a device keeps", () => {
     expect(await openSealedCopy(sealed, EMAIL, null, { password: PW })).toBeNull();
   });
 
-  it("adopting a copy keeps a recovery wrap made here over the copy's older one", async () => {
+  it("adopting a copy takes its wraps as they are, and drops a recovery code of this device's that no longer opens it", async () => {
     const d = dek();
     await storeBackupSecrets("u1", d, EMAIL, { password: PW, recoveryCode: CODE });
     const k = (await backupKeyForUpload("u1", d))!;
-    await storeBackupSecrets("u1", d, EMAIL, { recoveryCode: "ZZZZ-YYYY-XXXX-WWWW" });
-    await adoptBackupKey("u1", d, k.bk, k.wraps); // the server's copy still holds the old code's wrap
-    const sealed = await sealCopy(DATA, k.bk, (await backupKeyForUpload("u1", d))!.wraps);
-    expect(await openSealedCopy(sealed, EMAIL, null, { recoveryCode: "ZZZZ-YYYY-XXXX-WWWW" })).not.toBeNull();
+    expect(k.hasCode).toBe(true);
+    const newer = { ...k.wraps, recovery: await wrapBackupKey(k.bk, await deriveWrapKey("recovery", "ZZZZ-YYYY-XXXX-WWWW", EMAIL)) };
+    await adoptBackupKey("u1", d, k.bk, newer); // another device made a newer code
+    const after = (await backupKeyForUpload("u1", d))!;
+    expect(after.wraps).toEqual(newer);
+    expect(after.hasCode).toBe(false);
+  });
+
+  it("new credentials for a copy: its key wrapped again under what's new, the rest as it was", async () => {
+    const d = dek();
+    await storeBackupSecrets("u1", d, EMAIL, { password: PW, recoveryCode: CODE });
+    const k = (await backupKeyForUpload("u1", d))!;
+    const sealed = await sealCopy(DATA, k.bk, k.wraps);
+    const codeOnly = (await rewrapSealedCopy(sealed, EMAIL, { userId: "u1", dek: d }, { recoveryCode: "ZZZZ-YYYY-XXXX-WWWW" }))!;
+    expect(codeOnly.wraps.password).toEqual(k.wraps.password);
+    expect((await openSealedCopy({ ...sealed, wraps: codeOnly.wraps }, EMAIL, null, { recoveryCode: "ZZZZ-YYYY-XXXX-WWWW" }))!.data).toEqual(DATA);
+    const both = (await rewrapSealedCopy(sealed, EMAIL, null, { password: "a brand new password", recoveryCode: "ZZZZ-YYYY-XXXX-WWWW" }, { recoveryCode: CODE }))!;
+    expect((await openSealedCopy({ ...sealed, wraps: both.wraps }, EMAIL, null, { password: "a brand new password" }))!.data).toEqual(DATA);
+    expect(await rewrapSealedCopy(sealed, EMAIL, null, { recoveryCode: "ZZZZ-YYYY-XXXX-WWWW" }, { recoveryCode: "AAAA-BBBB-CCCC-DDDD" })).toBeNull(); // nothing here opens it
   });
 
   it("another data key opens nothing kept", async () => {

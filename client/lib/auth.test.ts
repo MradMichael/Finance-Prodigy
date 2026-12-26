@@ -408,7 +408,7 @@ describe("recoverAccount", () => {
 
     const { deriveRecoveryToken } = await import("./crypto");
     const expectedOldToken = await deriveRecoveryToken(reg.recoveryCode, "e@test.com");
-    expect(relinkSync).toHaveBeenCalledWith("e@test.com", expect.any(String), expect.any(String), expectedOldToken);
+    expect(relinkSync).toHaveBeenCalledWith("e@test.com", expect.any(String), expect.any(String), expectedOldToken, expect.any(Function));
   });
 
   it("reports a real failure when the server-side relink fails, instead of silently succeeding locally (state A -- the core 2.2.11 bug this replaces)", async () => {

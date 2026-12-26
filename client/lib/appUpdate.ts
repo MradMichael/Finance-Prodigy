@@ -5,6 +5,7 @@
 // store app updates only from the store, so in the app the same stops say to update from Google Play and open a
 // screen that links there (components/AppUpdateScreen.tsx). Wording for the owner to approve.
 import { isAppBuild } from "./appTarget";
+import { RELEASES_PAGE, testBuildNumber } from "./testApp";
 
 export type SyncStop = "newer" | "outdated";
 
@@ -19,10 +20,24 @@ export const APP_UPDATE = {
   later: "Not now",
 } as const;
 
+/** ESSA Test (docs/plans/android-test-build.md) isn't on Google Play: the same stops point to its own files. For the owner to approve. */
+const TEST_APP_UPDATE = {
+  ...APP_UPDATE,
+  newer: "Your backup was saved by a newer version of ESSA, so this phone has stopped syncing. Install the newest ESSA Test. Until then, changes stay on this phone.",
+  outdated: "This version of ESSA is out of date, so this phone has stopped syncing. Install the newest ESSA Test. Until then, changes stay on this phone.",
+  open: "Open the download page",
+} as const;
+
+/** What this app says when it needs an update: the test app's words in ESSA Test, the store's in any other app build. */
+export function updateWords(): { [K in keyof typeof APP_UPDATE]: string } { return testBuildNumber() === null ? APP_UPDATE : TEST_APP_UPDATE; }
+
+/** Where this app is updated from. */
+export function updateUrl(): string { return testBuildNumber() === null ? storeUrl() : RELEASES_PAGE; }
+
 /** The app's page on Google Play. Android opens it in the Play Store app; until ESSA is published it finds nothing. */
 export function storeUrl(): string { return `https://play.google.com/store/apps/details?id=${APP_ID}`; }
 
 /** The sentence for a sync stop: the website's own on the website, the store's in the app. */
 export function syncStopText(kind: SyncStop, websiteText: string): string {
-  return isAppBuild() ? APP_UPDATE[kind] : websiteText;
+  return isAppBuild() ? updateWords()[kind] : websiteText;
 }

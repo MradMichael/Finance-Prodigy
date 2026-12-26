@@ -1,7 +1,7 @@
 "use client";
 
 import { clearSyncRefused, isSyncRefused, clearBackupSealedStop } from "./syncRefused";
-import { storeBackupSecrets, adoptBackupKey, forgetBackupKeys, type BackupWraps } from "./backupKey";
+import { storeBackupSecrets, adoptBackupKey, forgetBackupKeys, rewrapSealedCopy, type BackupWraps } from "./backupKey";
 import { appStorageSettled } from "./appStorage";
 import { clearSharedFiles } from "./phoneShare";
 import { forgetDeviceUnlockFor } from "./deviceUnlock";
@@ -39,7 +39,7 @@ export interface StoredUser {
    * the server's code with a new one. Recovery itself never reads it: it
    * derives its proof from the code the user types. It can be opened only
    * while the account is unlocked. Absent on devices that joined by signing
-   * in, and on accounts older than recovery codes.
+   * in to a backup that has a code, and on accounts older than recovery codes.
    */
   recoveryTokenEnc?: string;
   /**
@@ -223,13 +223,15 @@ const verifyFailed = (r: { error: string; unreachable?: boolean }) =>
   r.unreachable ? `Couldn't verify your account: the server couldn't be reached. ${STARTING_UP}` : `Couldn't verify your account right now. ${r.error}`;
 const resetFailed = (r: { error?: string; unreachable?: boolean }) =>
   r.unreachable ? `Couldn't reach the server, so your password wasn't reset. ${STARTING_UP}` : `Your password wasn't reset. ${r.error ?? ""}`.trimEnd();
+/** An encrypted backup's reset whose answer never came: the same code works either way (a draft). */
+const RESET_UNCERTAIN = "The server didn't answer, so your password may or may not have been reset. Try again in a minute with the same recovery code.";
 
 async function signInFromSync(
   email: string, password: string,
 ): Promise<{ ok: true; session: Session; recoveryCode?: string } | { ok: false; error: string }> {
   if (!password) return { ok: false, error: "No account found with this email." };
   const normalizedEmail = email.toLowerCase().trim();
-  const { initSyncToken, createEnvelopes, activateSessionKey } = await import("./crypto");
+  const { initSyncToken, createEnvelopes, activateSessionKey, deriveRecoveryToken } = await import("./crypto");
   await initSyncToken(password, normalizedEmail);
   const { pullFromServer } = await import("./syncService");
   const pulled = await pullFromServer(normalizedEmail, { unlock: { password } });
@@ -284,6 +286,8 @@ async function signInFromSync(
     isAdmin:   users.length === 0,
     wrappedDekPassword: wrappedPassword,
     wrappedDekRecovery: wrappedRecovery,
+    // The code shown below when the backup has none: the next upload registers it.
+    ...(pulled.hasRecoveryCode ? {} : { recoveryTokenEnc: await sealWithDek(dek, await deriveRecoveryToken(recoveryCode, normalizedEmail)) }),
   }]);
 
   const session: Session = { userId: id, email: normalizedEmail, name };
@@ -498,11 +502,13 @@ export async function restartDeviceFromServer(
     const { saveFailureKind, SAVE_FAILURE_REASON } = await import("./localData");
     return { ok: false, error: "Couldn't save the server's copy on this device. " + SAVE_FAILURE_REASON[saveFailureKind(err)] + " Nothing was changed." };
   }
-  const { createEnvelopes, activateSessionKey } = await import("./crypto");
+  const { createEnvelopes, activateSessionKey, deriveRecoveryToken } = await import("./crypto");
   const [{ wrappedPassword, wrappedRecovery, recoveryCode, dek }, pwHash] = await Promise.all([createEnvelopes(newPassword, user.id), hashPassword(newPassword)]);
   const name = check.data.userName || user.name;
+  // The code shown when the backup has none: the next upload registers it.
+  const recoveryTokenEnc = check.hasRecoveryCode ? undefined : await sealWithDek(dek, await deriveRecoveryToken(recoveryCode, user.email));
   putUsers(getUsers().map((u) => (u.id === user.id
-    ? withoutLegacyToken({ ...u, name, pwHash, wrappedDekPassword: wrappedPassword, wrappedDekRecovery: wrappedRecovery, recoveryTokenEnc: undefined })
+    ? withoutLegacyToken({ ...u, name, pwHash, wrappedDekPassword: wrappedPassword, wrappedDekRecovery: wrappedRecovery, recoveryTokenEnc })
     : u)));
   const session: Session = { userId: user.id, email: user.email, name };
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
@@ -613,16 +619,33 @@ export async function regenerateRecoveryCode(
 
   const current = await getRecoveryTokenForSync(user.email);
   if (!current) return { ok: false, error: REGENERATE.notOnThisDevice };
-  const relinked = await relinkSync(user.email, syncToken, newToken, current);
+  const relinked = await relinkSync(user.email, syncToken, newToken, current,
+    (copy) => rewrapSealedCopy(copy, user.email, { userId, dek }, { recoveryCode }));
+  if (relinked.cannotOpen) return { ok: false, error: REGENERATE.cannotOpen };
+  if (relinked.uncertain) return { ok: false, error: REGENERATE.noAnswer };
   if (!relinked.ok && relinked.noCopy) return keepHereOnly(syncAllowed(data) ? REGENERATE.noCopyYet : REGENERATE.noServerCopy);
   if (!relinked.ok) {
     return { ok: false, error: relinked.error?.includes("verify ownership") ? REGENERATE.notTheBackupsCode : REGENERATE.unreachable };
   }
-  // The server has it, and the old code is dead there. A failed write here
-  // still shows the code, because it works (see acceptedNotStored).
+  if (relinked.rewrapped) codeToConfirm = { email: user.email, token: newToken };
+  // The server has it. A failed write here still shows the code, because it
+  // works (see acceptedNotStored).
   try { keep(); } catch { return { ok: true, recoveryCode, note: REGENERATE.acceptedNotStored }; }
-  await keepBackupKeys(userId, dek, user.email, { recoveryCode }); // encrypted server backup: the new code opens it too
+  await keepBackupKeys(userId, dek, user.email, { recoveryCode }, relinked.rewrapped); // encrypted server backup: the new code opens it too
   return { ok: true, recoveryCode };
+}
+
+/**
+ * The new recovery code an encrypted backup just took, until the person says they've saved it. The code before it keeps
+ * working on the server until then (docs/plans/sealed-backup-keys.md).
+ */
+let codeToConfirm: { email: string; token: string } | null = null;
+
+/** The person has saved the new recovery code (RecoveryCodeModal's Continue): the one before it ends. */
+export async function confirmRecoveryCodeSaved(): Promise<void> {
+  const c = codeToConfirm;
+  codeToConfirm = null;
+  if (c) await (await import("./syncService")).endOldRecoveryCode(c.email, c.token);
 }
 
 /**
@@ -705,9 +728,11 @@ async function recoverFromSync(
   ]);
   const newRecoveryToken = await deriveRecoveryToken(newRecoveryCode, normalizedEmail);
 
-  const relinked = await relinkSync(normalizedEmail, newToken, newRecoveryToken, oldRecoveryToken);
+  const relinked = await relinkSync(normalizedEmail, newToken, newRecoveryToken, oldRecoveryToken,
+    (copy) => rewrapSealedCopy(copy, normalizedEmail, null, { password: newPassword, recoveryCode: newRecoveryCode }, { recoveryCode }));
   if (!relinked.ok) {
     dropKeptCopy(kept);
+    if (relinked.uncertain) return { ok: false, error: RESET_UNCERTAIN };
     // DD-14: with no copy on the server, nothing proves this code, and there is nothing to pull or replace.
     if (relinked.noCopy || relinked.error?.includes("verify ownership")) {
       return { ok: false, error: "No account found with this email, or that recovery code doesn't match it." };
@@ -715,7 +740,7 @@ async function recoverFromSync(
     return { ok: false, error: resetFailed(relinked) };
   }
 
-  const pulled = await pullFromServer(normalizedEmail, { unlock: { recoveryCode } });
+  const pulled = await pullFromServer(normalizedEmail, { unlock: { password: newPassword } });
   if (!pulled.ok) {
     dropKeptCopy(kept);
     return { ok: false, error: `Your password was reset, but retrieving your data failed (${pulled.error}). Try signing in now — the new password should work.` };
@@ -769,6 +794,7 @@ async function recoverFromSync(
   // Session 7: a joining device takes the copy's clash records as already shown.
   await (await import("./clashNotice")).takeUnseenClashes(id, pulled.data, undefined, { firstSync: true });
 
+  if (relinked.rewrapped) codeToConfirm = { email: normalizedEmail, token: newRecoveryToken };
   return { ok: true, session, newRecoveryCode };
 }
 
@@ -834,9 +860,11 @@ export async function recoverAccount(
   const newRecoveryTokenForSync = await deriveRecoveryToken(newRecoveryCode, user.email);
 
   const { relinkSync } = await import("./syncService");
-  const relinked = await relinkSync(user.email, newToken, newRecoveryTokenForSync, oldRecoveryToken);
+  const relinked = await relinkSync(user.email, newToken, newRecoveryTokenForSync, oldRecoveryToken,
+    (copy) => rewrapSealedCopy(copy, user.email, { userId: user.id, dek }, { password: newPassword, recoveryCode: newRecoveryCode }, { recoveryCode }));
   // DD-14: the code opened this device's own key; with no copy on the server there is nothing there to move.
   if (!relinked.ok && !relinked.noCopy) {
+    if (relinked.uncertain) return { ok: false, error: RESET_UNCERTAIN };
     if (relinked.error?.includes("verify ownership")) {
       return { ok: false, error: "Invalid recovery code." };
     }
@@ -852,7 +880,8 @@ export async function recoverAccount(
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
   clearSyncRefused(session.userId); // SEC-07 amended (session 26): the server accepted this sign-in or recovery
   activateSessionKey(dek);
-  await keepBackupKeys(user.id, dek, user.email, { password: newPassword, recoveryCode: newRecoveryCode });
+  await keepBackupKeys(user.id, dek, user.email, { password: newPassword, recoveryCode: newRecoveryCode }, relinked.rewrapped);
+  if (relinked.rewrapped) codeToConfirm = { email: user.email, token: newRecoveryTokenForSync };
   return { ok: true, session, newRecoveryCode };
 }
 
