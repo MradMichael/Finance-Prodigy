@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import PaydayPlanCard, { PAYDAY_PLAN_KEY } from "./PaydayPlan";
 import { ThemeProvider } from "../../contexts/ThemeContext";
-import { DEFAULT_DATA, buildDebtPaymentTx, type LocalFinancials, type StoredDebt, type StoredRecurring, type StoredTransaction } from "../../lib/localData";
+import { DEFAULT_DATA, buildDebtPaymentTx, buildRecurringConfirmLog, type LocalFinancials, type StoredDebt, type StoredRecurring, type StoredTransaction } from "../../lib/localData";
 import { computeDashboard } from "../../lib/computeDashboard";
 
 const rent: StoredRecurring = {
@@ -98,6 +98,25 @@ describe("the Payday plan card", () => {
     expect(card()!.textContent).toContain("Saved so far-$150");
     expect(card()!.textContent).toContain("Still to save-$250");
     expect(amountOf("Left to spend")).toBe(before);
+  });
+
+  // docs/plans/payday-plan-savings-bill.md
+  it("a recurring Savings bill still due is set aside once, before and after it's paid", () => {
+    at("2026-12-01T10:00:00");
+    show();
+    const without = amountOf("Left to spend");
+    cleanup();
+    const plan: StoredRecurring = { ...rent, id: "r5", name: "Savings plan", amount: 150, bucket: "SAVINGS", startDate: "2026-12-10" };
+    show({ recurring: [rent, plan] });
+    expect(card()!.textContent).toContain("Savings plan");
+    expect(card()!.textContent).toContain("Still to save-$250");
+    expect(amountOf("Left to spend")).toBe(without);
+    cleanup();
+    const paid = buildRecurringConfirmLog(plan, 89_500, new Date("2026-12-10T00:00:00.000Z"), new Date("2026-12-01T00:00:00.000Z"))!.tx;
+    show({ recurring: [rent, plan], transactions: [paid] });
+    expect(card()!.textContent).toContain("Saved so far-$150");
+    expect(card()!.textContent).toContain("Still to save-$250");
+    expect(amountOf("Left to spend")).toBe(without);
   });
 
   it("saving past the target comes off what's left to spend", () => {
