@@ -23,3 +23,14 @@ Tests: `components/balances-in-full.test.tsx`.
   line, which opens Balance Check. It takes the place of that balance's "doesn't match what you logged".
 
 Tests: `components/cash-checks.test.tsx`.
+
+## 3. An entry that isn't dated today says so
+
+Log an entry keeps the last date typed, so several entries from one day don't need it again. But the next entry landed on that
+day with nothing said: three meant for today went to 22 Dec, in the cycle before.
+
+- The date is still kept. While it isn't today, a line under it says "This entry is dated 22/12/2026, in an earlier cycle." (or
+  "not today."), with "Use today".
+- "Logged Bakery, $5.00, on 22/12/2026." after saving one.
+
+Tests: `components/entry-date.test.tsx`.

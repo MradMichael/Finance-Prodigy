@@ -3,7 +3,7 @@
 // InputPanel split, S12 (session 55): My Finances' Log an entry section, moved here line for line, with the
 // functions that save an entry. The section's header stays in InputPanel, and so do the things other sections
 // share: the toast, the lira dialog, saving a card, and "Log again" (which fills this form from a row).
-import type { Payday } from "../../lib/period";
+import { currentCycleKey, cycleKeyForISO, type Payday } from "../../lib/period";
 import { useState, useEffect, useMemo, useRef } from "react";
 import type { LocalFinancials, Currency, PaymentMethod, StoredCard, StoredTransaction, BudgetRuleKey } from "../../lib/localData";
 import { uid, todayISO, BUDGET_RULES, withRate, looksRecurring, buildQuickRecurring, quickRecurringStart, matchCategoryRule, roundMoney, moneyMaxFor, cardRef, onlyCardId, edited, saveCard as storeCard, toUSDOn, lbpRateOf, ledgerCodes, liveRateFor, buildNewDebt, earlySalaryPatch, fmtDate } from "../../lib/localData";
@@ -227,7 +227,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
     setTxAmt(""); setTxDesc(""); setTxPayNote(""); setTxAddToEF(false); setTxFromEF(false); setTxEfAmt(""); setTxCategory(""); setTxTripPick(null);
     afterSaveType();
     rememberEntry(session?.userId, { currency: txCurrency, paymentMethod: txPayMethod, cardId });
-    showToast(`Logged ${description}, ${fmtCur(amt, txCurrency)}.`); // U4 (session 33): the reminder's approved text
+    showToast(`Logged ${description}, ${fmtCur(amt, txCurrency)}${onDay}.`); // U4 (session 33): the reminder's approved text
   }
 
   // Batch C: one real payment, two currency legs, sharing everything except
@@ -280,7 +280,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
     setTxSplitUSD(""); setTxSplitLBP(""); setTxSplitMode(false); setTxDesc(""); setTxPayNote(""); setTxCategory(""); setTxTripPick(null); setTxKeptAsIncome(false);
     afterSaveType();
     rememberEntry(session?.userId, { currency: txCurrency, paymentMethod: txPayMethod, cardId });
-    showToast(`Logged ${description}, ${fmtCur(amtUSDLeg, splitA)} + ${fmtCur(amtLBPLeg, splitB)}.`); // U4 (session 33)
+    showToast(`Logged ${description}, ${fmtCur(amtUSDLeg, splitA)} + ${fmtCur(amtLBPLeg, splitB)}${onDay}.`); // U4 (session 33)
   }
 
   /** Quick-add a Recurring item from a transaction that looksRecurring flagged — monthly, editable further in the Recurring screen. Past transactions are left untouched; this only affects future months. Session 62 (TODO 117): it starts one month after the latest payment of that bill, this entry's date included (the entry is logged right after), so this period is never asked for again. */
@@ -289,6 +289,19 @@ export default function EntrySection({ financials, dashData, session, update, lb
     if (!rec) return;
     update({ recurring: [...(financials.recurring ?? []), edited(rec)] });
   }
+
+  // The date is kept after a save, for several entries from one day; while it isn't today, the form says so.
+  const todayDate = todayISO();
+  const dateNote = txDate !== todayDate && (
+    <div id="tx-date-note" className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5 px-1">
+      <p role="status" className="text-[11px]" style={{ color: T.brass }}>
+        This entry is dated {fmtDate(txDate)}, {cycleKeyForISO(txDate, startDay) < currentCycleKey(new Date(), startDay) ? `in an earlier ${noun}` : "not today"}.
+      </p>
+      <button type="button" onClick={() => setTxDate(todayDate)} className="text-[11px] font-semibold underline" style={{ color: T.text }}>Use today</button>
+    </div>
+  );
+  /** ", on 22/12/2026" after an entry that isn't dated today. */
+  const onDay = txDate === todayDate ? "" : `, on ${fmtDate(txDate)}`;
 
   return (
     <>
@@ -306,7 +319,8 @@ export default function EntrySection({ financials, dashData, session, update, lb
           </div>
           <div>
             <Label htmlFor="tx-date">Date</Label>
-            <DateFieldDMY id="tx-date" value={txDate} onChange={setTxDate} />
+            <DateFieldDMY id="tx-date" value={txDate} onChange={setTxDate} describedBy={dateNote ? "tx-date-note" : undefined} />
+            {dateNote}
           </div>
         </div>
       ) : (
@@ -325,7 +339,8 @@ export default function EntrySection({ financials, dashData, session, update, lb
           </div>
           <div>
             <Label htmlFor="tx-date">Date</Label>
-            <DateFieldDMY id="tx-date" value={txDate} onChange={setTxDate} />
+            <DateFieldDMY id="tx-date" value={txDate} onChange={setTxDate} describedBy={dateNote ? "tx-date-note" : undefined} />
+            {dateNote}
           </div>
         </>
       )}
