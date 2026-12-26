@@ -1,7 +1,7 @@
 import { Router, type Request, type RequestHandler, type Response } from "express";
 import { createHash, timingSafeEqual } from "crypto";
 import { z } from "zod";
-import { Prisma } from "@prisma/client";
+import { Prisma } from "../generated/prisma/client";
 import { deleteAllDataForEmail } from "../lib/normalizeSync";
 import { emailRef } from "../lib/emailRef";
 import { logger } from "../lib/logger";
@@ -49,11 +49,22 @@ const router = Router();
  * should decide whether to retry). A short bounded retry keeps a routine
  * push/relink from failing outright on a blip that a fraction of a second
  * would have resolved on its own.
+ *
+ * Through the pg driver adapter, "can't reach the database" arrives as a
+ * known request error with a connection code rather than as an
+ * initialization error, so both shapes are covered.
  */
-function isRetryableTransactionError(err: unknown): boolean {
+const CONNECTION_ERROR_CODES = new Set([
+  "P1001", // can't reach the database server
+  "P1002", // the server was reached but timed out
+  "P1017", // the server closed the connection
+  "P2028", // unable to start a transaction in the given time
+]);
+
+export function isRetryableTransactionError(err: unknown): boolean {
   if (err instanceof WriteRaceError) return true; // TODO 154: read again, and check again against what's there now
   if (err instanceof Prisma.PrismaClientInitializationError) return true;
-  if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2028") return true;
+  if (err instanceof Prisma.PrismaClientKnownRequestError && CONNECTION_ERROR_CODES.has(err.code)) return true;
   return false;
 }
 
