@@ -3043,6 +3043,28 @@ export function closeMovesBaselineBackwards(
   if (!tb.startingAt) return false;
   return cycleEndInstant <= tb.startingAt;
 }
+
+/**
+ * What a statement's closing balance, true at the end of `statementDay`, does to a tracked balance
+ * (docs/plans/import-keeps-newer-balance.md). It never replaces a newer figure:
+ *
+ * - "newer": the balance was set, or last checked, after that day ended. `setOn` is that later day.
+ * - "closed": a close in force set it at that very moment. The close's figure is the person's own count, so it stays.
+ * - "older": the statement is the newer of the two, or an import set the balance for that same day.
+ */
+export function statementAgainst(
+  tb: Pick<TrackedBalance, "id" | "startingDate" | "startingAt" | "actualBalanceDate">,
+  statementDay: string,
+  closes: readonly PeriodClose[] | undefined,
+): { balance: "older" } | { balance: "newer" | "closed"; setOn: string } {
+  const checkedOn = tb.actualBalanceDate ? localDayOf(tb.actualBalanceDate) : "";
+  const setOn = checkedOn > tb.startingDate ? checkedOn : tb.startingDate;
+  const dayEnd = localDayEndInstant(statementDay);
+  if (setOn > statementDay || (tb.startingAt && tb.startingAt > dayEnd)) return { balance: "newer", setOn };
+  const byClose = tb.startingAt === dayEnd && (closes ?? []).some((c) =>
+    !c.reopenedAt && c.accounts.some((a) => a.trackedBalanceId === tb.id && (a.anchoredAt ?? closeEndInstant(c)) === dayEnd));
+  return byClose ? { balance: "closed", setOn } : { balance: "older" };
+}
 export type ReopenRefusal = "not-closed" | "already-reopened" | "not-latest" | "incomplete-record";
 
 /**
@@ -3263,6 +3285,9 @@ function restoreTrackedBalance(
     startingBalance: prior.startingBalance,
     startingDate: prior.startingDate,
   };
+  // A mark on the balance being undone names a statement imported since the close (ImportStatement): its closing day's
+  // rows were inside that balance, not inside the one put back.
+  delete out.startingImportId;
   for (const k of optional) {
     if (prior[k] === undefined) delete out[k];
     else (out as unknown as Record<string, unknown>)[k] = prior[k];
