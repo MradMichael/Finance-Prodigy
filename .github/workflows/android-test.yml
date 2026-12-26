@@ -38,6 +38,8 @@ jobs:
     env:
       NEXT_PUBLIC_ESSA_API_BASE: ${{ vars.ESSA_API_BASE }}
       ESSA_TEST_BUILD_NUMBER: ${{ github.run_number }}
+      # The same number in the pages, so the app can tell when a newer file is ready (client/lib/testApp.ts).
+      NEXT_PUBLIC_ESSA_TEST_BUILD: ${{ github.run_number }}
     steps:
       - name: Check the test key and the server address are set
         id: check

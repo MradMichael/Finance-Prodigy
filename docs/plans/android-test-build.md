@@ -68,7 +68,7 @@ file that installs over ESSA Test, but only if the owner installed it.
 | Item | Status |
 |---|---|
 | 1. A file after each merge | Pull request 183 |
-| 2. The app says when a newer file is ready | Not started |
+| 2. The app says when a newer file is ready | Pull request 184 |
 | Installed on the owner's phone, then updated in place | Waits on the key |
 
 ## §6.5 readiness
