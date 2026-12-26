@@ -6,7 +6,7 @@ import {
   uid, todayISO, fmtDate, fmtLocalDay, withRate, reanchorTrackedBalance, moneyMaxFor, toUSDAtClose,
   paydayOf, unclosedCycles, closableCycleKey, planClose,
   closeMovesBaselineBackwards, canReopen, reopenCycle, planReopen, activeCloseForCycle, rateForCycle,
-  derivedEfBalance, derivedDebtBalance, recordDeletion, closeHistoryFor, saveCard as storeCard, rateOnFor, isoLocalDay, lbpRateOf, ledgerCodes } from "../../lib/localData";
+  derivedEfBalance, derivedDebtBalance, recordDeletion, closeHistoryFor, saveCard as storeCard, rateOnFor, isoLocalDay, lbpRateOf, ledgerCodes, takesLiraToo } from "../../lib/localData";
 import { balanceCheckReconciliation, trackedBalanceExpectedAsOf, trackedBalanceLeftOutAsOf, type computeDashboard } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
 import CloseCycleModal, { type CloseRow, type AdjustmentRow } from "../CloseCycleModal";
@@ -183,7 +183,7 @@ export default function BalanceCheckScreen({
   const [actualInputs, setActualInputs] = useState<Record<string, string>>({});
   // T6 (owner, session 35; label approved): a dollar Cash balance also takes the lira you have.
   const [liraInputs, setLiraInputs] = useState<Record<string, string>>({});
-  const takesLira = (tb: TrackedBalance) => tb.paymentMethod === "cash" && (tb.currency ?? "USD") === "USD";
+  const takesLira = (tb: TrackedBalance) => takesLiraToo(tb, tracked);
   const [tbName, setTbName] = useState("");
   const [tbMethod, setTbMethod] = useState<PaymentMethod>("cash");
   const [tbCardId, setTbCardId] = useState("");
