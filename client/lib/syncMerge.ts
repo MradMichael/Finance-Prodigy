@@ -29,7 +29,7 @@
  */
 import {
   mergeTransactions, undoCloseEffects, periodCloseKey, closeInForceOn, DELETED_COLLECTIONS,
-  deletedKeySet, itemKeysByCollection, restoreGeneration, SETTING_KEYS, type SettingKey,
+  deletedKeySet, itemKeysByCollection, recordDeletion, restoreGeneration, SETTING_KEYS, type SettingKey,
   type LocalFinancials, type PeriodClose, type TrackedBalance, type DeletedKeys, type Tombstone, type RevivedKeys, type MergeTransactionsResult,
   type StoredCard, type StoredRecurring, type StoredTransaction, type Currency,
 } from "./localData";
@@ -172,6 +172,36 @@ function restoreFile(current: LocalFinancials, file: LocalFinancials): LocalFina
 }
 
 /**
+ * A restore with backup on (docs/plans/import-replaces-backup.md): restoreFromExport over what this device and the
+ * server's copy hold together, plus a deletion for everything of theirs the file lacks, at the restore's own generation.
+ * Another device's next merge then removes it there too, while what that device never sent is new and stays. `before`
+ * carries both copies' deletion records as they were. The reset this account last had stays known: a file from before it
+ * would otherwise look like another device's reset.
+ */
+export function restoreOverBackup(
+  current: LocalFinancials, server: LocalFinancials | null, file: LocalFinancials, now: Date = new Date(),
+): { restored: LocalFinancials; before: LocalFinancials } {
+  const before = server ? withRecords(current, mergeDeletedKeys(current.deletedKeys, server.deletedKeys), mergeRevivedKeys(current.revivedKeys, server.revivedKeys)) : current;
+  const restored = restoreFromExport(before, file);
+  const inFile = itemKeysByCollection(file), here = itemKeysByCollection(current), there = server ? itemKeysByCollection(server) : null;
+  let deletedKeys: DeletedKeys = restored.deletedKeys ?? {};
+  for (const c of DELETED_COLLECTIONS) {
+    const kept = new Set(inFile[c]);
+    for (const key of new Set([...here[c], ...(there?.[c] ?? [])])) {
+      if (!kept.has(key)) deletedKeys = recordDeletion({ deletedKeys, revivedKeys: restored.revivedKeys }, c, key, now);
+    }
+  }
+  const resetAt = server?.resetAt ?? current.resetAt ?? file.resetAt;
+  return { restored: { ...withRecords(restored, deletedKeys, restored.revivedKeys), ...(resetAt ? { resetAt } : {}) }, before };
+}
+
+/** The copy with these deletion records and revivals, each left out when there are none. */
+function withRecords(d: LocalFinancials, deletedKeys: DeletedKeys | undefined, revivedKeys: RevivedKeys | undefined): LocalFinancials {
+  const some = deletedKeys && DELETED_COLLECTIONS.some((c) => (deletedKeys[c] ?? []).length > 0);
+  return { ...d, ...(some ? { deletedKeys } : {}), ...(revivedKeys ? { revivedKeys } : {}) };
+}
+
+/**
  * Tracked balances: the later check-in wins. A check-in (and a close) moves
  * `startingAt`, the baseline instant, so the copy with the later one holds
  * the newer observation. Equal baselines fall back to the later recorded
@@ -186,7 +216,21 @@ function pickTrackedBalance(a: TrackedBalance, b: TrackedBalance): TrackedBalanc
   return stableStringify(a) === stableStringify(b) ? a : tieBreak(a, b);
 }
 
-function mergeTrackedBalances(local: TrackedBalance[], server: TrackedBalance[], tombstones: Tombstone[], revived?: Record<string, number>): TrackedBalance[] {
+/**
+ * A restored file's balance is usually the older check, so the rule above would put the newer one back
+ * (docs/plans/import-replaces-backup.md). A restore raises the generation of every key it holds: the side that has a later
+ * one restored the balance, and the other side takes it, unless that side changed the balance since this device's last
+ * sync. Without a record of that sync, or with equal generations, the rule above decides.
+ */
+type RestoreMarks = { local?: Record<string, number>; server?: Record<string, number>; seen?: Record<string, string> };
+function restoredBalance(l: TrackedBalance, s: TrackedBalance, marks: RestoreMarks): TrackedBalance | null {
+  const gl = marks.local?.[l.id] ?? 0, gs = marks.server?.[l.id] ?? 0, base = marks.seen?.[l.id];
+  if (gl === gs || base === undefined) return null;
+  const [restored, other] = gl > gs ? [l, s] : [s, l];
+  return fingerprint(other) === base ? restored : null;
+}
+
+function mergeTrackedBalances(local: TrackedBalance[], server: TrackedBalance[], tombstones: Tombstone[], revived: Record<string, number> | undefined, marks: RestoreMarks): TrackedBalance[] {
   const deleted = deletedKeySet(tombstones, revived);
   const serverById = new Map(server.map((s) => [s.id, s]));
   const localIds = new Set(local.map((l) => l.id));
@@ -194,7 +238,7 @@ function mergeTrackedBalances(local: TrackedBalance[], server: TrackedBalance[],
   for (const l of local) {
     if (deleted.has(l.id)) continue;
     const s = serverById.get(l.id);
-    out.push(s ? pickTrackedBalance(l, s) : l);
+    out.push(s ? restoredBalance(l, s, marks) ?? pickTrackedBalance(l, s) : l);
   }
   for (const s of server) if (!localIds.has(s.id) && !deleted.has(s.id)) out.push(s);
   return out;
@@ -964,7 +1008,9 @@ export function mergeFinancials(localIn: LocalFinancials, serverIn: LocalFinanci
     // Travel slice 0: what newer code wrote, kept rather than dropped.
     ...unknownFieldsOf(serverIn),
     transactions: transactions.transactions,
-    trackedBalances: mergeTrackedBalances(localU.trackedBalances ?? [], serverU.trackedBalances ?? [], deletedKeys?.trackedBalances ?? [], revivedKeys?.trackedBalances),
+    trackedBalances: mergeTrackedBalances(localU.trackedBalances ?? [], serverU.trackedBalances ?? [], deletedKeys?.trackedBalances ?? [], revivedKeys?.trackedBalances, {
+      local: localIn.revivedKeys?.trackedBalances, server: serverIn.revivedKeys?.trackedBalances, seen: seen?.kinds.trackedBalances,
+    }),
     wishlist: mergeByKey(local.wishlist ?? [], server.wishlist ?? [], (w) => w.id, deletedKeys?.wishlist, revivedKeys?.wishlist),
     // Written only when a copy has trips, so a merge of two copies without any adds no empty list (the fetch compares fields).
     ...(local.trips || server.trips ? { trips: mergeByKey(local.trips ?? [], server.trips ?? [], (t) => t.id, deletedKeys?.trips, revivedKeys?.trips) } : {}),

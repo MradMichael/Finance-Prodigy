@@ -17,6 +17,8 @@ import { PUSH_NOT_RECORDED, RESTORE_NOT_RECORDED_NOTICE } from "../../lib/storag
 import { saveSeen, loadSeen } from "../../lib/syncSeen";
 import { takeUnseenClashes } from "../../lib/clashNotice";
 import { restoreFromExport, withDeviceBackupChoice } from "../../lib/syncMerge";
+import { restoreFileEverywhere } from "../../lib/restoreFile";
+import { forgetSyncBase } from "../../lib/syncBase";
 import { REGENERATE } from "../../lib/recoveryMessages";
 import { BACKUP_DAMAGED_STOP } from "../../lib/damagedBackup";
 import { backupOffDeleteFailed } from "../../lib/backupOffMessages";
@@ -426,6 +428,11 @@ export default function ProfilePage() {
       return;
     }
 
+    // docs/plans/import-replaces-backup.md: with backup on, the file replaces the backup too, and asks in its own words.
+    const here = await loadData(session.userId).catch(() => null);
+    const choice = here ?? await deviceBackupChoice(session.userId);
+    if (choice && syncAllowed(choice)) { await importWithBackup(parsed as LocalFinancials, here, choice); return; }
+
     if (!(await confirmOverwriteIfNeeded(session.userId, "the file you selected"))) return;
 
     setImporting(true);
@@ -439,22 +446,45 @@ export default function ProfilePage() {
       const restored = current ? restoreFromExport(current, parsed as LocalFinancials) : withDeviceBackupChoice(parsed as LocalFinancials, await deviceBackupChoice(session.userId));
       if (!current) await keepUnreadableRecord(session.userId); // item 4 (owner): an unreadable record is kept, not overwritten
       await saveData(restored, session.userId);
+      forgetSyncBase(session.userId);
       setImportMsg("✓ Data restored from file. Reloading…");
       // Same reload requirement as handlePull — see its own comment.
       reloadSoon(700);
     } catch (err) {
-      // Name the cause. "Couldn't restore that file" blamed the file even when
-      // the file was fine and this browser couldn't hold that much (DI-07, and
-      // a genuinely full store). Only an unrecognised failure, most likely the
-      // file's own content, still points at the file.
-      const kind = saveFailureKind(err);
-      setImportMsg(
-        kind === "full" ? "✗ That file is too large to store in this browser. Nothing was changed."
-        : kind === "unknown" ? "✗ Couldn't restore that file. Nothing was changed."
-        : "✗ Couldn't restore the file on this device. " + SAVE_FAILURE_REASON[kind] + " Nothing was changed.",
-      );
+      setImportMsg(importFailed(err));
       setImporting(false);
     }
+  }
+
+  async function importWithBackup(file: LocalFinancials, current: LocalFinancials | null, choice: Pick<LocalFinancials, "syncChoice">) {
+    if (!session) return;
+    setImporting(true);
+    try {
+      const r = await restoreFileEverywhere({ userId: session.userId, email: session.email, current, choice, file, ask: (question) => confirm(question) });
+      if (r.kind === "restored") {
+        if (r.syncedAt) setLastSync(r.syncedAt);
+        setImportMsg(r.notYet === undefined
+          ? "✓ Data restored from file, on this device and in your backup. Reloading…"
+          : "✓ Data restored from file on this device. Your backup hasn't been replaced yet: " + r.notYet + " ESSA tries again when it opens. Reloading…");
+        reloadSoon(r.notYet === undefined ? 700 : 4000);
+        return;
+      }
+      if (r.kind === "refused") setImportMsg("✗ " + r.text);
+    } catch (err) {
+      setImportMsg(importFailed(err));
+    }
+    setImporting(false);
+  }
+
+  // Name the cause. "Couldn't restore that file" blamed the file even when
+  // the file was fine and this browser couldn't hold that much (DI-07, and
+  // a genuinely full store). Only an unrecognised failure, most likely the
+  // file's own content, still points at the file.
+  function importFailed(err: unknown): string {
+    const kind = saveFailureKind(err);
+    return kind === "full" ? "✗ That file is too large to store in this browser. Nothing was changed."
+      : kind === "unknown" ? "✗ Couldn't restore that file. Nothing was changed."
+      : "✗ Couldn't restore the file on this device. " + SAVE_FAILURE_REASON[kind] + " Nothing was changed.";
   }
 
   // "Download as PDF" is just printing a report to the browser's own Save
