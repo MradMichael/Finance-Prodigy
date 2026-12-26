@@ -516,7 +516,7 @@ export default function ImportStatement({
               <label className="flex items-start gap-2.5 cursor-pointer">
                 <input type="checkbox" checked={addBalanceCheck} onChange={(e) => setAddBalanceCheck(e.target.checked)} className="mt-0.5" />
                 <span className="text-xs" style={{ color: T.mute }}>
-                  Also update this card&apos;s Balance Check with the statement&apos;s closing balance (${closingBalance.toFixed(2)}).
+                  Also update this card&apos;s Balance Check with the statement&apos;s closing balance ({fmtCur(closingBalance, "USD")}).
                 </span>
               </label>
             )}

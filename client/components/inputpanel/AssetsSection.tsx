@@ -5,7 +5,7 @@
 import { useState } from "react";
 import type { LocalFinancials, Currency } from "../../lib/localData";
 import { uid, withRate, lbpRateOf, edited, recordDeletion, moneyMaxFor, ledgerCodes } from "../../lib/localData";
-import { currencySign } from "../screens/shared";
+import { fmtCur } from "../screens/shared";
 import { useTheme } from "../../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle } from "../form/Primitives";
 import { parseAmount, isMissing, overLimit } from "../../lib/amount";
@@ -65,7 +65,7 @@ export default function AssetsSection({ financials, update, lbpRate, form, onEdi
                 {/* TODO 152, PR B (M2): the line for a row with Edit (TODO 145 added it; before, "remove it and add it again"). */}
                 {isMissing(a.value) ? <MissingRowLine text={MISSING_EDIT} /> : (
                 <p className="text-xs tabular-nums" style={{ color: T.jade }}>
-                  {`${currencySign(a.currency)}${a.value.toLocaleString("en-US")}`}
+                  {fmtCur(a.value, a.currency)}
                 </p>
                 )}
               </div>

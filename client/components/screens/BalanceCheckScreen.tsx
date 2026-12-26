@@ -6,12 +6,12 @@ import {
   uid, todayISO, fmtDate, fmtLocalDay, withRate, reanchorTrackedBalance, moneyMaxFor, toUSDAtClose,
   paydayOf, unclosedCycles, closableCycleKey, planClose,
   closeMovesBaselineBackwards, canReopen, reopenCycle, planReopen, activeCloseForCycle, rateForCycle,
-  derivedEfBalance, derivedDebtBalance, recordDeletion, closeHistoryFor, saveCard as storeCard, rateOn, isoLocalDay, lbpRateOf, ledgerCodes } from "../../lib/localData";
+  derivedEfBalance, derivedDebtBalance, recordDeletion, closeHistoryFor, saveCard as storeCard, rateOnFor, isoLocalDay, lbpRateOf, ledgerCodes } from "../../lib/localData";
 import { balanceCheckReconciliation, trackedBalanceExpectedAsOf, trackedBalanceLeftOutAsOf, type computeDashboard } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
 import CloseCycleModal, { type CloseRow, type AdjustmentRow } from "../CloseCycleModal";
 import { currentCycleKey, cycleCloseInstant, cycleBounds, cycleLabel as fmtCycle, closeLabelLong, type CycleKey } from "../../lib/period";
-import { SERIF, NUMS, money, fmtCur, currencySign } from "./shared";
+import { SERIF, NUMS, money, fmtCur } from "./shared";
 import {
   Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY, CardPicker,
 } from "../form/Primitives";
@@ -47,11 +47,13 @@ export default function BalanceCheckScreen({
   const lbpRate = lbpRateOf(financials);
   const cards = financials.cards ?? [];
   const tracked = financials.trackedBalances ?? [];
-  // J3 (plan J) and COPY-06 (session 25, item 3e): one rule for every lira figure on this screen. A lira
-  // balance reads in lira at the rate on its last check's day, or its start day before any check
-  // (CUR-04's day). Null for a dollar balance, which reads in dollars.
-  const liraRate = (currency: string | undefined, checkedAt: string | null | undefined, startDay: string | undefined): number | null =>
-    currency !== "LBP" ? null : checkedAt ? rateOn(financials, isoLocalDay(new Date(checkedAt))) : startDay ? rateOn(financials, startDay) : null;
+  // J3 (plan J) and COPY-06 (session 25, item 3e): one rule for every figure outside dollars on this screen. A balance reads
+  // in its own currency at the rate on its last check's day, or its start day before any check (CUR-04's day). Null for a
+  // dollar balance, and for a currency with no rate that day: those read in dollars.
+  const ownRate = (currency: string | undefined, checkedAt: string | null | undefined, startDay: string | undefined): number | null => {
+    const day = checkedAt ? isoLocalDay(new Date(checkedAt)) : startDay;
+    return !currency || currency === "USD" || !day ? null : rateOnFor(financials, currency, day);
+  };
   const update = (patch: Partial<LocalFinancials>) => onChange({ ...financials, ...patch });
 
   // ── Period close (docs/PERIOD_CLOSE_PLAN.md Phase 2) ──
@@ -361,9 +363,9 @@ export default function BalanceCheckScreen({
                 const { residual, explainedByActivity, netActivitySinceCheck } = balanceCheckReconciliation(gap, b.changeSinceCheck);
                 const residualStillOpen = Math.abs(residual) >= 1;
                 const expectedAsOfCheck = Math.round((b.expected - b.changeSinceCheck) * 100) / 100;
-                // J3 (plan J, merged in session 23, bafa688): a lira balance reads in lira, at the rate on its check's own day.
-                const checkRate = liraRate(b.currency, b.actualDate, tracked.find((t) => t.id === b.id)?.startingDate);
-                const shown = (usd: number) => (checkRate ? fmtCur(Math.round(usd * checkRate), "LBP") : money(usd));
+                // J3 (plan J, merged in session 23, bafa688): a balance reads in its own currency, at the rate on its check's own day.
+                const checkRate = ownRate(b.currency, b.actualDate, tracked.find((t) => t.id === b.id)?.startingDate);
+                const shown = (usd: number) => (checkRate ? fmtCur(usd * checkRate, b.currency as Currency) : money(usd));
                 const saidNative = (financials.trackedBalances ?? []).find((t) => t.id === b.id)?.actualBalance;
                 const hasActivitySince = Math.abs(netActivitySinceCheck) >= 0.01;
                 return (
@@ -380,7 +382,7 @@ export default function BalanceCheckScreen({
                     </div>
                     <div className="flex items-baseline justify-between text-xs mt-1" style={{ color: T.mute }}>
                       <span>You said you had</span>
-                      <span style={{ ...NUMS, color: T.text }}>{checkRate && saidNative != null ? fmtCur(saidNative, "LBP") : money(b.actual ?? 0)}</span>
+                      <span style={{ ...NUMS, color: T.text }}>{checkRate && saidNative != null ? fmtCur(saidNative, b.currency as Currency) : money(b.actual ?? 0)}</span>
                     </div>
                     {mismatch && (
                       <div className="flex items-baseline justify-between text-xs mt-1" style={{ color: T.mute }}>
@@ -403,7 +405,7 @@ export default function BalanceCheckScreen({
                           : explainedByActivity
                             ? "Activity logged since the check accounts for this gap — nothing further to chase."
                             : residualStillOpen
-                              ? `Activity since the check explains part of it; about ${money(Math.abs(residual))} is still unaccounted for.`
+                              ? `Activity since the check explains part of it; about ${shown(Math.abs(residual))} is still unaccounted for.`
                               : "Activity since the check has closed the gap."}
                       </p>
                     )}
@@ -445,7 +447,7 @@ export default function BalanceCheckScreen({
                     <div className="pt-2 space-y-1.5" style={{ borderTop: `1px solid ${T.line}` }}>
                       {tb.actualBalance != null && (
                         <p className="text-[10px]" style={{ color: T.mute }}>
-                          Last checked: <span style={{ color: T.text }}>{currencySign(tb.currency)}{tb.actualBalance.toLocaleString("en-US")}</span>
+                          Last checked: <span style={{ color: T.text }}>{fmtCur(tb.actualBalance, tb.currency ?? "USD")}</span>
                           {tb.actualBalanceDate && ` on ${fmtDate(tb.actualBalanceDate)}`}
                         </p>
                       )}
