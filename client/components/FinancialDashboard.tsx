@@ -30,7 +30,8 @@ import WeeklyRecapCard from "./overview/WeeklyRecap";
 import { moneyEquals, type LocalFinancials, paydayOf } from "../lib/localData";
 import { getLastSyncTime, serverCopyExists } from "../lib/syncService";
 import { getSession } from "../lib/auth";
-import { exportReminderState, snoozeExportReminder } from "../lib/exportReminder";
+import { exportReminderState, snoozeExportReminder, weekRuleDue } from "../lib/exportReminder";
+import { WEEK_RULE, weekRuleBrowser } from "../lib/weekRule";
 import { downloadDataFile } from "../lib/exportData";
 import { periodTotals, bucketDisplayState, monthSummary, monthSpentLine, monthLeftLine, type DashboardPayload } from "../lib/computeDashboard";
 import OnboardingChecklist from "./OnboardingChecklist";
@@ -186,11 +187,17 @@ export default function FinancialDashboard({
   // D3 (owner, 2026-11-05): with backup off, a reminder after 14 days without a download of the data
   // (lib/exportReminder.ts). Read in an effect: the times are kept in this browser. Wording approved (session 52).
   const backupOff = financials?.syncChoice?.enabled === false;
+  // Where the browser deletes a site's data after 7 days away (Safari; lib/weekRule.ts), the warning about that takes the
+  // reminder's place, from the first time there's something to lose.
   const [exportDue, setExportDue] = useState(false);
+  const [weekRule, setWeekRule] = useState<string | null>(null);
+  const somethingToLose = data.month.income > 0 || data.hasLoggedTransactions;
   useEffect(() => {
     const s = getSession();
-    setExportDue(!!s && exportReminderState(s.userId, backupOff));
-  }, [backupOff]);
+    const browser = weekRuleBrowser();
+    setWeekRule(s && backupOff && browser && somethingToLose && weekRuleDue(s.userId) ? browser : null);
+    setExportDue(!!s && !browser && exportReminderState(s.userId, backupOff));
+  }, [backupOff, somethingToLose]);
 
   // 2.4.55 sub-phase 3 -- past-month review. Deliberately NOT a
   // parameterized version of this whole live dashboard: health score,
@@ -307,21 +314,30 @@ export default function FinancialDashboard({
         {/* COPY-05 (owner, 2026-09-30): with backup off, nothing prompts an
             upload -- the choice was made, and Profile already says what it
             means. On, or still undecided, the banner shows as before. */}
-        {exportDue && financials && (
+        {(exportDue || weekRule) && financials && (
           <div className="rounded-2xl px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2" style={{ background: T.brass + "12", border: `1px solid ${T.brass}30` }}>
             <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: T.brass }} />
             <span className="text-sm flex-1 min-w-[12rem]" style={{ color: T.text }}>
-              Backup is off, so your data is only on this device. Download a copy every couple of weeks to keep one safe.
+              {weekRule ? WEEK_RULE.home(weekRule) : "Backup is off, so your data is only on this device. Download a copy every couple of weeks to keep one safe."}
             </span>
             <button
-              onClick={() => { const s = getSession(); if (s) void downloadDataFile(financials, s.userId); setExportDue(false); }}
+              onClick={() => { const s = getSession(); if (s) void downloadDataFile(financials, s.userId); setExportDue(false); setWeekRule(null); }}
               className="text-xs font-semibold px-3 py-1.5 rounded-lg hover:opacity-90 transition-opacity"
               style={{ background: T.brass, color: T.ink }}
             >
               Download my data
             </button>
+            {weekRule && (
+              <button
+                onClick={() => router.push("/profile")}
+                className="text-xs font-semibold px-3 py-1.5 rounded-lg hover:opacity-90 transition-opacity"
+                style={{ border: `1px solid ${T.brass}`, color: T.text }}
+              >
+                {WEEK_RULE.profile}
+              </button>
+            )}
             <button
-              onClick={() => { const s = getSession(); if (s) snoozeExportReminder(s.userId); setExportDue(false); }}
+              onClick={() => { const s = getSession(); if (s) snoozeExportReminder(s.userId); setExportDue(false); setWeekRule(null); }}
               className="text-xs px-2 py-1.5 rounded-lg transition-opacity"
               style={{ color: T.mute }}
             >

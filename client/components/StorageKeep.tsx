@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
+import { WEEK_RULE, weekRuleBrowser } from "../lib/weekRule";
 
 // PWA P3, owner-approved wording (2026-11-05). Each line reports the browser's own answer.
 export const STORAGE_HEADING = "Storage on this device";
@@ -22,6 +23,9 @@ type State = "checking" | "kept" | "notYet" | "asking" | "declined" | "unsupport
 export default function StorageKeep() {
   const T = useTheme();
   const [state, setState] = useState<State>("checking");
+  // Safari and its kin delete a site's data after 7 days away, whatever this browser answers above (lib/weekRule.ts).
+  const [weekRule, setWeekRule] = useState<string | null>(null);
+  useEffect(() => { setWeekRule(weekRuleBrowser()); }, []);
 
   useEffect(() => {
     let live = true;
@@ -50,6 +54,7 @@ export default function StorageKeep() {
     <div className="space-y-2 pt-2" style={{ borderTop: `1px solid ${T.line}` }}>
       <h3 className="text-xs font-semibold" style={{ color: T.text }}>{STORAGE_HEADING}</h3>
       <p role="status" className="text-xs leading-relaxed" style={{ color: T.mute }}>{line}</p>
+      {weekRule && <p className="text-xs leading-relaxed" style={{ color: T.mute }}>{WEEK_RULE.storage(weekRule)}</p>}
       {(state === "notYet" || state === "asking") && (
         <button
           onClick={ask}
