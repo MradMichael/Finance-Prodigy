@@ -1893,6 +1893,46 @@ export function lastCyclePatch(
   return { paydayLog, ...settingsEdited(d, ["payday"], at) };
 }
 
+/**
+ * docs/plans/four-from-the-list.md, 4: the cycle an early salary is for, started on the day it came. Only that cycle's
+ * first day moves: the one before ends the day before, and the cycles after keep their dates, a change still waiting
+ * included. `prevClosed`: the cycle before is closed, so nothing is saved. Null with no early salary counted now
+ * (earlySalaryFor), and at calendar months, which have no payday to move.
+ */
+export function earlySalaryCycle(
+  d: LocalFinancials, now: Date = new Date(),
+): { key: CycleKey; day: string; prevKey: CycleKey; prevClosed: boolean; log: PaydayEntry[] } | null {
+  const early = earlySalaryFor(d, now);
+  const today = isoLocalDay(now);
+  if (!early || early.day > today) return null;
+  const { key, day } = early;
+  const log = logOf(d);
+  if (paydayFor(log, key) <= 1) return null;
+  const entry = (fromKey: CycleKey, n: number, before: boolean): PaydayEntry => (before ? { fromKey, day: n, before: true } : { fromKey, day: n });
+  const next = cycleKeyMinus(key, -1);
+  const usual = log.some((e) => e.fromKey === next) ? [] : [entry(next, paydayFor(log, next), startsBefore(log, next))];
+  const tried = [...log.filter((e) => e.fromKey !== key), entry(key, Number(day.slice(8, 10)), day.slice(0, 7) < key), ...usual]
+    .sort((a, b) => a.fromKey.localeCompare(b.fromKey));
+  const prevKey = periodBefore(key, tried);
+  const start = cycleBounds(key, tried).start;
+  if (isoLocalDay(start) !== day || cycleBounds(prevKey, tried).start >= start || currentCycleKey(now, tried) !== key) return null;
+  const prevClosed = (d.periodCloses ?? []).some((c) => c.cycleKey === prevKey && !c.reopenedAt);
+  return { key, day, prevKey, prevClosed, log: tried };
+}
+
+/** The save for earlySalaryCycle: the day becomes that cycle's payday, so it's no longer early. Setup's payday field keeps its day. */
+export function earlySalaryCyclePatch(
+  d: LocalFinancials, now: Date = new Date(),
+): Pick<LocalFinancials, "paydayLog" | "cycleStartDayChangedAt" | "salaryArrivals" | "settingsUpdatedAt"> | null {
+  const c = earlySalaryCycle(d, now);
+  if (!c || c.prevClosed) return null;
+  const at = now.toISOString();
+  return {
+    paydayLog: c.log, cycleStartDayChangedAt: at, salaryArrivals: (d.salaryArrivals ?? []).filter((a) => a.key !== c.key),
+    ...settingsEdited(d, ["payday", "earlySalary"], at),
+  };
+}
+
 /** PR 2: a payday change still waiting to apply: the new day, the day its first period starts, and the day until then. */
 export function pendingPayday(
   d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog">, now: Date = new Date(),
