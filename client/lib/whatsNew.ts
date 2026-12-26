@@ -12,6 +12,7 @@ export const RELEASES: readonly Release[] = [
     lines: [
       "A payday change that's waiting for your next cycle can now start from this one, in Setup.",
       "Salary came early? Setup can now start your new cycle on the day it came.",
+      "Paid in the last days of the month? I got paid today now ends the old cycle there, not a month late.",
     ],
   },
   {
