@@ -271,6 +271,11 @@ export function cardRef(cards: StoredCard[], method: PaymentMethod, cardId: stri
   return card ? { cardId: card.id, cardLabel: card.label } : {};
 }
 
+/** The card that choosing Card picks by itself: the only one saved, or none when there are several to choose from. */
+export function onlyCardId(cards: StoredCard[]): string | null {
+  return cards.length === 1 ? cards[0].id : null;
+}
+
 export interface StoredCard {
   id: string;
   type: "Visa" | "Mastercard" | "Amex" | "Other";

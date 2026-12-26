@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useId } from "react";
 import { flushSync } from "react-dom";
 import type { Currency, PaymentMethod, StoredCard } from "../../lib/localData";
+import { onlyCardId } from "../../lib/localData";
 import { useTheme } from "../../contexts/ThemeContext";
 import { settleAmount, overLimit, limitLine, cutLine, withDecimalPoint } from "../../lib/amount";
 import { currencyMeta } from "../../lib/currencyBook";
@@ -664,7 +665,7 @@ export function CardPicker({
             </button>
             <button
               type="button"
-              onClick={() => setShowAddCard(false)}
+              onClick={() => { setShowAddCard(false); onCardIdChange(onlyCardId(cards)); }}
               className="px-3 py-1.5 rounded-lg text-xs transition-all"
               style={{ color: T.mute }}
             >
@@ -703,7 +704,7 @@ export function PaymentMethodPicker({
           <button
             key={p.value}
             type="button"
-            onClick={() => { onChange(p.value); onCardIdChange(null); }}
+            onClick={() => { onChange(p.value); onCardIdChange(p.value === "card" ? onlyCardId(cards) : null); }}
             aria-pressed={value === p.value}
             className="flex flex-col items-center gap-1 py-2 rounded-xl text-xs font-medium transition-all"
             style={{
