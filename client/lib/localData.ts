@@ -1719,7 +1719,8 @@ export function paydayMoves(
 /**
  * Owner, 2026-12-17 ("I want each month to have a payday and the cycle begin the payday"; "By default it's last month
  * but the user can update it"): "I got paid today" makes the day picked (today by default; up to 14 days back since
- * 2026-12-20, paidDayRange) the payday of its month. Null outside paidDayRange, so on the day a cycle starts.
+ * 2026-12-20, paidDayRange) the payday of the cycle it starts (paidKey). Null outside paidDayRange, so on the day a
+ * cycle starts.
  * `prevClosed`: the cycle before it, which gets shorter or longer, is closed, so nothing is saved.
  */
 export function paidToday(
@@ -1753,12 +1754,18 @@ export function paidDayRange(d: Pick<LocalFinancials, "cycleStartDay" | "paydayL
 
 /**
  * The cycle a salary on `day` (YYYY-MM-DD) starts: the one keyed by its month, or, where the log's cycles start the
- * month before their key (PR B), the next month's.
+ * month before their key (PR B), the next month's. The next month's too when `day` is nearer to its payday than to this
+ * month's (docs/plans/four-from-the-list.md, 6): with payday the 5th, a salary on 28 Dec is January's, early, and not
+ * December's, 23 days late.
  */
 function paidKey(log: PaydayEntry[], day: string): CycleKey {
   const month = day.slice(0, 7) as CycleKey;
   const next = cycleKeyMinus(month, -1);
-  return startsBefore(log, next) ? next : month;
+  if (startsBefore(log, next)) return next;
+  if (paydayFor(log, month) < 1 || paydayFor(log, next) < 1) return month; // a month that starts no period
+  const [y, m, n] = day.split("-").map(Number);
+  const paid = new Date(y, m - 1, n);
+  return daysBetween(paid, cycleBounds(next, log).start) < daysBetween(cycleBounds(month, log).start, paid) ? next : month;
 }
 
 /**
