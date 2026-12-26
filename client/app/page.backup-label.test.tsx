@@ -66,6 +66,7 @@ const line = () => screen.getByText(/^Saved in your browser/).textContent;
 async function open() {
   render(<Home />);
   await screen.findByRole("button", { name: "Setup" }, { timeout: 10000 });
+  await pass(200); // the fetch on opening settles: a change made during it is uploaded with it, not 2.5 seconds later
 }
 function addWish(name: string) {
   go("Wishlist");
@@ -77,7 +78,6 @@ const pass = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync
 
 it("nothing waiting: it says backed up", async () => {
   await open();
-  await pass(100);
   go("My Finances");
   await waitFor(() => expect(line()).toBe(BACKED_UP));
 });
