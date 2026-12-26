@@ -61,7 +61,7 @@ async function openAfterRestore(device: LocalFinancials, file: LocalFinancials) 
 it("a file with no choice over a device that turned backup on: no \"backed up automatically … without asking\" prompt", { timeout: 30000 }, async () => {
   await openAfterRestore(record(ON), record(undefined, 3150.75));
   expect(screen.queryByText("Keep backing up to ESSA's server?")).toBeNull();
-  expect(screen.queryByRole("dialog", { name: /backed up|Back up/ })).toBeNull();
+  expect(screen.queryByRole("dialog", { name: /back(ed|ing)? up/i })).toBeNull();
 });
 
 it("a file saved with backup on over a device that turned it off: nothing is fetched from or sent to the server", { timeout: 30000 }, async () => {
