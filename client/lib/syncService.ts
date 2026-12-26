@@ -10,6 +10,7 @@ import { getSyncToken } from "./crypto";
 import { isSealedCopy, isBrokenSealedCopy, sealCopy, openSealedCopy, sealedCopyDamaged, adoptBackupKey, backupKeyForUpload, dropOutdatedCode, keepsBackupKeys, type BackupUnlock, type BackupWraps, type SealedCopy } from "./backupKey";
 import { markBackupSealedElsewhere, SEALED_ELSEWHERE_MESSAGE } from "./syncRefused";
 import { BACKUP_NOT_READ, clearBackupDamaged, isBackupDamaged, markBackupDamaged } from "./damagedBackup";
+import { newestChangeIn } from "./fileDate";
 import { keysHere, sealAheadForServer, sealedAheadFor } from "./sealedAhead";
 import { getRecoveryTokenForSync, getSession } from "./auth";
 import { canSendWhenLeaving } from "./leavingUpload";
@@ -231,11 +232,13 @@ async function emptyOverwriteAllowed(email: string): Promise<boolean> {
  *
  * Two sub-checks because the condition doesn't map onto every call site the
  * same way -- see hasRealLocalData/hasAnyLocalData's own comments.
+ *
+ * `file`: what an import is about to restore, for its own date in the question.
  */
-export async function confirmOverwriteIfNeeded(userId: string | undefined, sourceLabel: string): Promise<boolean> {
+export async function confirmOverwriteIfNeeded(userId: string | undefined, sourceLabel: string, file?: unknown): Promise<boolean> {
   const hasData = userId ? await hasRealLocalData(userId) : hasAnyLocalData();
   if (!hasData) return true; // nothing to lose -- proceed silently, no friction for the common new-device case
-  return confirm(overwriteWarningMessage(sourceLabel));
+  return confirm(file === undefined ? overwriteWarningMessage(sourceLabel) : fileWarningMessage(sourceLabel, file));
 }
 
 /**
@@ -264,6 +267,12 @@ export async function hasRealLocalData(userId: string): Promise<boolean> {
   // Session 23, item 4 (owner): a record that can't be read (DECRYPT_FAILED) counts as data to protect,
   // so the caller asks before replacing it. It threw, and Profile's Restore from database stalled on it.
   try { return !isEmptyFinancials(await loadData(userId)); } catch { return true; }
+}
+
+/** A draft (docs/plans/import-file-date.md): this device's last sync says nothing about a file, so it isn't given. */
+function fileWarningMessage(sourceLabel: string, file: unknown): string {
+  const newest = newestChangeIn(file);
+  return `This will replace your data on this device with ${sourceLabel}.\n\n${newest ? `The newest change in the file is from ${new Date(newest).toLocaleString("en-GB")}. ` : ""}Anything changed on this device after the file was saved will be lost. Continue?`;
 }
 
 function overwriteWarningMessage(sourceLabel: string): string {

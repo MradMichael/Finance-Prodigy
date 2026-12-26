@@ -8,6 +8,12 @@ export type Release = { id: string; lines: readonly string[] };
 /** Releases, newest first. The id is the date the notes were written (YYYY-MM-DD); later ids sort later. */
 export const RELEASES: readonly Release[] = [
   {
+    id: "2027-03-01",
+    lines: [
+      "Before an import replaces your data, ESSA now shows how recent the file is.",
+    ],
+  },
+  {
     id: "2027-02-28",
     lines: [
       "A new lira rate no longer changes the figures of cycles from before you set your first one.",
