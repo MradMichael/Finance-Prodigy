@@ -24,7 +24,7 @@ older copies, and a delete-account page that says the same.
 
 ## The owner's to decide
 
-- The end date for the eight copies. Until he sets it, the page says there is none.
+- The end date for the eight copies: "No date yet" (27 December 2026). The page says so, and changes when he sets one.
 - The public email address on both pages.
 
 ## Before it goes live
