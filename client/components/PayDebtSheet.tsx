@@ -11,13 +11,15 @@ import { fmtCur } from "./screens/shared";
 import CategoryOptions from "./form/CategoryOptions";
 import { parseAmount, overLimit } from "../lib/amount";
 import { debtEntriesLeftOut, safetyNetEntriesLeftOut } from "../lib/missingEntries";
+import { CARD_BILL_TEXT, looksLikeCard } from "../lib/cardBill";
 import { NotCountedLine } from "./MissingLines";
 
-type Bucket = "NEEDS" | "WANTS" | "SAVINGS";
+type Bucket = "NEEDS" | "WANTS" | "SAVINGS" | "TRANSFER";
 const BUCKET_META: { value: Bucket; label: string; icon: string }[] = [
   { value: "NEEDS",   label: "Needs",   icon: "🏠" },
   { value: "WANTS",   label: "Wants",   icon: "✨" },
   { value: "SAVINGS", label: "Savings", icon: "💰" },
+  { value: "TRANSFER", label: CARD_BILL_TEXT.type, icon: "🧾" }, // docs/plans/four-from-the-audit.md, 1
 ];
 
 /**
@@ -51,7 +53,9 @@ export default function PayDebtSheet({
   }
 
   const [amt,        setAmt]        = useState("");
-  const [bucket,     setBucket]     = useState<Bucket>("NEEDS");
+  // A debt that's a card starts with none picked: its bill is spending or not, depending on what was logged.
+  const isCard = looksLikeCard(debt.name);
+  const [bucket,     setBucket]     = useState<Bucket | null>(isCard ? null : "NEEDS");
   const [category,   setCategory]   = useState("");
   const [fromEF,     setFromEF]     = useState(false);
   const [efAmt,      setEfAmt]      = useState("");
@@ -65,7 +69,7 @@ export default function PayDebtSheet({
 
   function save() {
     const amount = parseAmount(amt);
-    if (!amount || amount <= 0) return;
+    if (!amount || amount <= 0 || !bucket) return;
     const lbpRate = lbpRateOf(financials);
     const { cardId: resolvedCardId, cardLabel: resolvedCardLabel } = cardRef(cards, method, cardId);
     // Blank efAmt means "the full payment amount," same partial-amount
@@ -76,7 +80,7 @@ export default function PayDebtSheet({
     // Plan J: at the payment's own day's rate (rateOn, guarded too).
     const efAmountUSD = efAmtRaw != null ? roundMoney(-(toUSDOn(financials, efAmtRaw, debt.currency, date || todayISO()) ?? 0)) : undefined;
     const tx = buildDebtPaymentTx(debt, amount, bucket, lbpRate, {
-      category: category || undefined,
+      category: bucket === "TRANSFER" ? undefined : category || undefined,
       efAmount: efAmountUSD,
       paymentMethod: method,
       cardId: resolvedCardId, cardLabel: resolvedCardLabel,
@@ -123,21 +127,27 @@ export default function PayDebtSheet({
             {/* Owner's explicit instruction: never default this -- a minimum
                 payment is a Need, a voluntary overpayment is closer to
                 Savings, and guessing wrong silently skews budget pace. */}
+            {isCard && <p className="text-[11px] mb-1.5" style={{ color: T.mute }}>{CARD_BILL_TEXT.forDebt}</p>}
             <div className="grid grid-cols-3 gap-1.5">
               {BUCKET_META.map((b) => (
                 <button key={b.value} onClick={() => setBucket(b.value)}
                   aria-pressed={bucket === b.value}
-                  className="py-1.5 rounded-lg text-[10px] font-medium transition-all"
+                  className={`py-1.5 rounded-lg text-[10px] font-medium transition-all${b.value === "TRANSFER" ? " col-span-3" : ""}`}
                   style={{ background: bucket === b.value ? T.jade + "22" : T.panelSoft, border: `1px solid ${bucket === b.value ? T.jade : T.line}`, color: bucket === b.value ? T.jade : T.mute }}>
                   {b.icon} {b.label}
                 </button>
               ))}
             </div>
             <p className="text-[10px] mt-1" style={{ color: T.mute }}>
-              Affects your budget pace, not this debt&apos;s balance — a minimum payment is usually a Need, extra above that is closer to Savings.
+              {bucket === "TRANSFER"
+                ? CARD_BILL_TEXT.about
+                : <>Affects your budget pace, not this debt&apos;s balance — a minimum payment is usually a Need, extra above that is closer to Savings.</>}
             </p>
+            {bucket === null && (parseAmount(amt) ?? 0) > 0 && (
+              <p role="status" className="text-[11px] mt-1 font-medium" style={{ color: T.brass }}>Pick a type for this payment.</p>
+            )}
           </div>
-          <div>
+          {bucket !== "TRANSFER" && <div>
             <Label htmlFor="pay-debt-category">Category</Label>
             <select
               id="pay-debt-category"
@@ -149,7 +159,7 @@ export default function PayDebtSheet({
               <option value="">No category</option>
               <CategoryOptions customCategories={financials.customCategories} />
             </select>
-          </div>
+          </div>}
           {/* Pay-from-EF only -- a debt payment only ever draws from the
               safety net, never contributes to it. */}
           {efBalance > 0 && (
@@ -188,7 +198,7 @@ export default function PayDebtSheet({
         </div>
 
         <div className="flex gap-2 mt-5">
-          <button onClick={save} disabled={cardUnpicked(cards, method, cardId) || overLimit(amt, moneyMaxFor(debt.currency, lbpRateOf(financials), financials.rates)) || (fromEF && overLimit(efAmt, moneyMaxFor(debt.currency, lbpRateOf(financials), financials.rates))) /* TODO 152, PR C (M9) */} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
+          <button onClick={save} disabled={bucket === null || cardUnpicked(cards, method, cardId) || overLimit(amt, moneyMaxFor(debt.currency, lbpRateOf(financials), financials.rates)) || (fromEF && overLimit(efAmt, moneyMaxFor(debt.currency, lbpRateOf(financials), financials.rates))) /* TODO 152, PR C (M9) */} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
           <button onClick={onClose} className="px-3 py-2 rounded-xl text-sm" style={{ color: T.mute }}>Cancel</button>
         </div>
       </div>
