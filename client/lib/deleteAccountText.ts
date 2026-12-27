@@ -7,5 +7,5 @@ export const DELETE_PAGE = {
   email: "If you can't sign in, email us from the address you use for ESSA and ask us to delete your account. We'll remove the copy on our server by hand and reply when it's done.",
   emailLink: "Email us to delete your account",
   removes: "Deleting removes your account, your transactions, goals, debts, recurring payments and settings, and the backup copy on our server with the records of deleted items kept in it.",
-  stays: "A copy on a device where you didn't delete the account stays on that device, where we can't reach it, until you delete the account there or uninstall the app. A few older copies on our server can only be removed by hand; the Privacy Policy explains which, and an email to us removes them.",
+  stays: "A copy on a device where you didn't delete the account stays on that device, where we can't reach it, until you delete the account there or uninstall the app. Older copies of our database, made up to 26 December 2026, aren't reached either; the Privacy Policy says what they are and how long we keep them.",
 };

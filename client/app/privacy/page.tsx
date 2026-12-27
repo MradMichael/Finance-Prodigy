@@ -2,9 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useTheme } from "../../contexts/ThemeContext";
+import { PRIVACY_UPDATED } from "../../lib/legalDates";
 
 const SERIF: React.CSSProperties = { fontFamily: "Spectral, Georgia, serif" };
-const LAST_UPDATED = "12 December 2026"; // LB6 cleanup wording and the archive (PR 80, merged 12 Dec 2026); before it the LB6 caveat, 5 November 2026
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   const T = useTheme();
@@ -33,17 +33,9 @@ export default function PrivacyPage() {
       </header>
 
       <div className="max-w-2xl mx-auto px-4 py-10 space-y-8">
-        <div
-          className="rounded-xl p-4 text-xs leading-relaxed"
-          style={{ background: T.brass + "12", border: `1px solid ${T.brass}30`, color: T.brass }}
-        >
-          Draft policy written to describe ESSA&apos;s actual behavior as of {LAST_UPDATED}. Have it reviewed by
-          a lawyer familiar with your jurisdiction before relying on it for a public launch. This is not legal advice.
-        </div>
-
         <div>
           <h1 className="text-2xl" style={{ ...SERIF, color: T.text }}>Privacy Policy</h1>
-          <p className="text-xs mt-1" style={{ color: T.mute }}>Last updated: {LAST_UPDATED}</p>
+          <p className="text-xs mt-1" style={{ color: T.mute }}>Last updated: {PRIVACY_UPDATED}</p>
         </div>
 
         <Section title="What this covers">
@@ -57,6 +49,26 @@ export default function PrivacyPage() {
             device has no record of a backup. Our server only answers yes or no; it doesn&apos;t store the address or write it to its logs.</p>
           <p><strong style={{ color: T.text }}>Financial data:</strong> transactions, goals, debts, recurring payments, trips, foreign cash and the exchange rates you record, and anything else you enter — including any notes you write, such as the explanation required when you mark a balance difference as accounted for. <strong style={{ color: T.text }}>Some entries are written by ESSA rather than typed by you</strong>: when you confirm what your emergency fund or a debt actually holds, or change what a goal has saved, and it differs from ESSA&apos;s own figure, the difference is recorded as a correction in your transaction list — visible and reversible, rather than a number changing silently. ESSA doesn&apos;t fetch exchange rates: the only rates it stores are the ones you enter. This is encrypted (AES-256-GCM) and stored in your own browser&apos;s local storage. It is copied to our servers only if you turn on backup &mdash; see the next paragraph.</p>
           <p><strong style={{ color: T.text }}>Sync backup &mdash; off unless you turn it on.</strong> If you turn on automatic backup (in Profile, or when ESSA first asks you), a copy of your data is sent to our database (currently hosted on Neon/Postgres) a few seconds after each change, so you can sign in and restore it on another device. With backup on, each of your devices also fetches the copy when you open or return to ESSA, and combines it with what it already has. When both of your devices change the same thing before they sync, ESSA keeps a short note of what was kept and what the other device had, for 30 days, in the server copy too if backup is on, so each device can tell you once. With backup off, nothing is uploaded automatically. Turning backup off lets you delete the server copy or keep it. If you delete it, or never had one, you can&apos;t sign in on another device, and your recovery code only works on this device. If you keep it, it stays on our server, this device stops updating it automatically, and you can still sign in on another device with your password. Generating a new recovery code always checks with our server first, even with backup off: that check sends your email address and your password-derived sync token, and uploads no data. Replacing a server copy&apos;s recovery code also sends tokens derived from your current and new recovery codes, never the codes themselves. <strong style={{ color: T.text }}>Until 28 September 2026, backup was automatic for every signed-in account, and earlier versions of this page wrongly said otherwise; accounts already backed up are asked the next time they open ESSA whether to keep it, delete it, or keep the existing copy without updating it.</strong> If you use ESSA on more than one device, turning backup off on one does not yet stop another device where you turned it on; turn it off on each. <strong style={{ color: T.text }}>This server-side copy is encrypted on your device before it is sent</strong>, with a backup key that only your password or your recovery code opens, so our server can&apos;t read it. A copy is encrypted once a device knows both: on an account made before this change, that happens when you sign in with your password and then tap Generate new recovery code in Profile, and until then the copy stays readable, protected by database access controls, TLS in transit and your password-derived sync token. A device that hasn&apos;t signed in since the change stops backing up until you sign in on it again.</p>
+        </Section>
+
+        {/* lib/appStorage.ts, lib/deviceUnlock.ts and lib/phoneReminders.ts; page.phone-app.test.tsx */}
+        <Section title="The Android app">
+          <p>
+            ESSA&apos;s Android app works the same way. Where this page says your browser, it means the app too: your data
+            is kept on your phone, encrypted as it is in a browser, and ESSA tells Android to leave it out of the
+            phone&apos;s own backups and transfers.
+          </p>
+          <p>
+            <strong style={{ color: T.text }}>Fingerprint or face unlock</strong> is off until you turn it on. Your
+            phone then keeps the keys that open your data, with your name and email address, in its own secure storage,
+            and gives them to ESSA only after a match. ESSA never sees your fingerprint or face. Turning it off, signing
+            out, changing your password or deleting your account on that phone removes what was kept.
+          </p>
+          <p>
+            <strong style={{ color: T.text }}>Reminders</strong> are off until you turn them on. Your phone schedules
+            and shows them by itself, and nothing about them is sent to our server. A bill&apos;s reminder shows its
+            name on your screen, never its amount.
+          </p>
         </Section>
 
         <Section title="How it's protected">
@@ -114,6 +126,21 @@ export default function PrivacyPage() {
           </p>
         </Section>
 
+        {/* The 7 days is Render's log retention for our plan (render.com/docs/logging). A change of plan or host changes
+            it; docs/plans/privacy-and-terms.md has how it was checked. */}
+        <Section title="Our server's records, and how long they're kept">
+          <p>
+            Our server writes a short record when, for example, it refuses a sign-in or a backup, or when a recovery
+            code is replaced: the time, what happened, and what your browser or phone says it is. It doesn&apos;t write
+            your email address there; at most it writes a code that stands in for it. When something fails on the server
+            itself, it writes down the technical error.
+          </p>
+          <p>
+            These records, the security and error reports above and the anonymous counts all go into one log.{" "}
+            <strong style={{ color: T.text }}>Render, the company that runs our server, keeps that log for 7 days.</strong>
+          </p>
+        </Section>
+
         <Section title="Deleting your data">
           <p>
             Profile → Danger zone → Delete account removes your account and financial data from your browser
@@ -125,6 +152,15 @@ export default function PrivacyPage() {
             best-effort basis. If you&apos;re offline at the moment you delete, or the server is unreachable, that
             part won&apos;t complete. Email us and we&apos;ll remove it by hand. The one-off archive described under
             Internal analytics isn&apos;t reached by this; it is deleted on 11 January 2027.
+          </p>
+          {/* Neon: seven "pre-merge" branches and one snapshot. Deleting any of them, or giving them an end date, is the
+              owner's choice, and this paragraph changes with it. */}
+          <p>
+            <strong style={{ color: T.text }}>Eight more copies of our database aren&apos;t reached either.</strong> We
+            made them between 12 and 26 December 2026, before updating ESSA, so we could go back if an update went
+            wrong. Each holds the backups that were on our server when it was made, and a backup that wasn&apos;t yet
+            encrypted on your device can still be read there. An account made after 26 December 2026 isn&apos;t in any
+            of them. We haven&apos;t set the day we&apos;ll delete them; when we do, this page will say it.
           </p>
           <p>
             When you delete an item, or reset all data, ESSA keeps a short record that it was deleted &mdash; its
