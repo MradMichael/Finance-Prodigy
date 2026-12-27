@@ -50,7 +50,7 @@ describe("Other Assets", () => {
     manage(/Other Assets/, base({ assets: [asset] } as Partial<LocalFinancials>));
     const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
-    expect(ask).toHaveBeenCalledWith("Remove this asset?");
+    expect(ask).toHaveBeenCalledWith("Remove this asset? You can put it back for 30 days: Transactions, Recently deleted.");
     expect(latest.assets).toHaveLength(1);
     ask.mockReturnValue(true);
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
