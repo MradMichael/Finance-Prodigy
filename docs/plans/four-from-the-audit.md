@@ -35,3 +35,17 @@ Tests: `lib/cardBill.test.ts`, `components/inputpanel/EntrySection.card-bill.tes
   the payoff dates.
 
 Tests: `lib/affordability.test.ts`, `components/screens/StatisticsScreen.forecast.test.tsx`.
+
+## 3. A one-time bonus doesn't raise the safety net target
+
+- The target is the months you chose times a month's Needs budget. That budget came from this cycle's whole income, entries
+  included, so a bonus as big as the salary doubled the target and 100% covered read 50%, until the next cycle.
+- It now comes from the monthly income in Setup. A raise saved there still moves it.
+- With no income in Setup it goes by what was logged this cycle, as before: there's nothing else to go by.
+- The months covered, the health score's safety net part and Can I afford it?'s months of essentials read the same figure, so
+  they stop moving with a bonus too. The budget for the cycle still grows with it.
+
+Tests: `lib/safety-net-bonus.test.ts`.
+
+The golden account logs its salary as an entry, so its copy (`lib/golden-9n.json`) was rewritten on purpose in CI's three zones:
+its safety net target goes from $14,400 to $7,200, and only the safety net's figures and the score they feed change.
