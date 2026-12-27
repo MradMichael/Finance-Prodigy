@@ -21,7 +21,7 @@ exports[`period primitive — zero-diff gate > headline figures, asserted explic
     "savings": 650,
     "wants": 975,
   },
-  "efRemaining": 3875,
+  "efRemaining": 3500,
   "effectiveBudgetTargets": {
     "needs": 4960,
     "savings": 2440,
@@ -77,7 +77,7 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
   "alerts": [
     {
       "id": "ef-underfunded",
-      "message": "Safety net is only 21% funded",
+      "message": "Safety net is only 22% funded",
       "screen": "setup",
       "severity": "critical",
     },
@@ -193,15 +193,15 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
   },
   "emergencyFund": {
     "balance": 1000,
-    "coverageMonths": 0.6,
-    "pctFunded": 21,
-    "remaining": 3875,
-    "targetAmount": 4875,
+    "coverageMonths": 0.7,
+    "pctFunded": 22,
+    "remaining": 3500,
+    "targetAmount": 4500,
     "targetMonths": 3,
   },
   "encouragements": [
     "4.6% saved this month. Small, but it's real. The habit matters more than the amount right now.",
-    "Safety net at 21%. Even a partial buffer changes how you handle surprises.",
+    "Safety net at 22%. Even a partial buffer changes how you handle surprises.",
   ],
   "goals": [
     {
@@ -265,10 +265,10 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
         "weight": 20,
       },
       {
-        "detail": "Safety net 21% funded",
+        "detail": "Safety net 22% funded",
         "key": "ef",
         "label": "Safety net",
-        "score": 21,
+        "score": 22,
         "weight": 25,
       },
       {
@@ -439,7 +439,7 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
   "alerts": [
     {
       "id": "ef-underfunded",
-      "message": "Safety net is only 21% funded",
+      "message": "Safety net is only 22% funded",
       "screen": "setup",
       "severity": "critical",
     },
@@ -555,15 +555,15 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
   },
   "emergencyFund": {
     "balance": 1000,
-    "coverageMonths": 0.6,
-    "pctFunded": 21,
-    "remaining": 3875,
-    "targetAmount": 4875,
+    "coverageMonths": 0.7,
+    "pctFunded": 22,
+    "remaining": 3500,
+    "targetAmount": 4500,
     "targetMonths": 3,
   },
   "encouragements": [
     "4.6% saved this month. Small, but it's real. The habit matters more than the amount right now.",
-    "Safety net at 21%. Even a partial buffer changes how you handle surprises.",
+    "Safety net at 22%. Even a partial buffer changes how you handle surprises.",
   ],
   "goals": [
     {
@@ -627,10 +627,10 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
         "weight": 20,
       },
       {
-        "detail": "Safety net 21% funded",
+        "detail": "Safety net 22% funded",
         "key": "ef",
         "label": "Safety net",
-        "score": 21,
+        "score": 22,
         "weight": 25,
       },
       {
@@ -801,7 +801,7 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
   "alerts": [
     {
       "id": "ef-underfunded",
-      "message": "Safety net is only 21% funded",
+      "message": "Safety net is only 22% funded",
       "screen": "setup",
       "severity": "critical",
     },
@@ -917,15 +917,15 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
   },
   "emergencyFund": {
     "balance": 1000,
-    "coverageMonths": 0.6,
-    "pctFunded": 21,
-    "remaining": 3875,
-    "targetAmount": 4875,
+    "coverageMonths": 0.7,
+    "pctFunded": 22,
+    "remaining": 3500,
+    "targetAmount": 4500,
     "targetMonths": 3,
   },
   "encouragements": [
     "4.6% saved this month. Small, but it's real. The habit matters more than the amount right now.",
-    "Safety net at 21%. Even a partial buffer changes how you handle surprises.",
+    "Safety net at 22%. Even a partial buffer changes how you handle surprises.",
   ],
   "goals": [
     {
@@ -989,10 +989,10 @@ exports[`period primitive — zero-diff gate > the entire computeDashboard paylo
         "weight": 20,
       },
       {
-        "detail": "Safety net 21% funded",
+        "detail": "Safety net 22% funded",
         "key": "ef",
         "label": "Safety net",
-        "score": 21,
+        "score": 22,
         "weight": 25,
       },
       {

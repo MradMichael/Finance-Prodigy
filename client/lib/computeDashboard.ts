@@ -764,7 +764,10 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   // emergency fund cover" would otherwise shift day to day for reasons
   // that have nothing to do with the fund itself. Falls back to the old
   // logic only when there's no income yet to budget against.
-  const efMonthlyBase = income > 0 ? income * targetNeedsPct : (needsSpend || income * 0.5);
+  // The monthly income is Setup's: a bonus or a gift logged this cycle doesn't make essentials cost more
+  // (docs/plans/four-from-the-audit.md, 3). With none in Setup, what was logged is all there is to go by.
+  const efIncome = data.income > 0 ? data.income : income;
+  const efMonthlyBase = efIncome > 0 ? efIncome * targetNeedsPct : needsSpend;
   const efTarget  = data.emergencyFundTargetMonths * efMonthlyBase;
   // Phase 2.6.3a: derived from emergencyFundOpeningBalance + every linked,
   // non-deleted transaction's efAmount, not read from the stored (and
