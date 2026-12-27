@@ -5305,10 +5305,11 @@ export function buildGoalCorrectionTx(goal: StoredGoal, delta: number, statement
  * caller-supplied, never defaulted: a minimum payment is a Need, a
  * voluntary overpayment is closer to Savings, and guessing wrong silently
  * miscategorizes real spend and skews budget pace (owner's explicit
- * instruction).
+ * instruction). TRANSFER is a card's bill whose purchases are already logged (lib/cardBill.ts): it moves money and
+ * lowers the debt, and isn't spending.
  */
 export function buildDebtPaymentTx(
-  debt: StoredDebt, amount: number, bucket: "NEEDS" | "WANTS" | "SAVINGS", lbpRate: number,
+  debt: StoredDebt, amount: number, bucket: "NEEDS" | "WANTS" | "SAVINGS" | "TRANSFER", lbpRate: number,
   // Phase 2.6.4: category and efAmount close 2.4.27 at its actual point of
   // use -- a debt payment can now carry a category like any other
   // transaction, and a partial EF-sourced amount ("$300 of this $325 came
@@ -5324,7 +5325,7 @@ export function buildDebtPaymentTx(
 ): StoredTransaction {
   const now = new Date().toISOString();
   return {
-    id: uid(), amount, currency: debt.currency, bucket,
+    id: uid(), amount: bucket === "TRANSFER" ? -amount : amount, currency: debt.currency, bucket, // a TRANSFER that left its pool
     description: `Debt payment: ${debt.name}`, date: opts.date || todayISO(),
     paymentMethod: opts.paymentMethod ?? "other",
     debtId: debt.id, createdAt: now, updatedAt: now,
@@ -5847,6 +5848,9 @@ export function derivedEfBalance(data: LocalFinancials): number {
  * contribute nothing -- identical arithmetic either way; the
  * undefined-vs-null distinction is for the edit form's own state, not this
  * calculation (mirrors efAmount's own comment on derivedEfBalance).
+ *
+ * A payment that isn't spending (a card's bill, lib/cardBill.ts) is a TRANSFER that left its pool, so its amount is
+ * stored below zero; it lowers the debt by its size, as any payment does (paidOnDebt).
  */
 export function derivedDebtBalance(debt: StoredDebt, transactions: StoredTransaction[], data: LocalFinancials): number {
   return roundMoney(Math.max(0, orZero(debt.openingBalance) - debtPaidSoFar(debt, transactions, data)));
@@ -5860,7 +5864,12 @@ export function derivedDebtBalance(debt: StoredDebt, transactions: StoredTransac
 export function debtPaidSoFar(debt: StoredDebt, transactions: StoredTransaction[], data: LocalFinancials): number {
   return countedTransactions(transactions)
     .filter((t) => t.debtId === debt.id)
-    .reduce((s, t) => s + inCurrencyOn(data, t.amount + (t.debtAdjustment ?? 0), t.currency, debt.currency, t.date), 0);
+    .reduce((s, t) => s + inCurrencyOn(data, paidOnDebt(t) + (t.debtAdjustment ?? 0), t.currency, debt.currency, t.date), 0);
+}
+
+/** What a row linked to a debt pays on it, in its own currency: its size, whichever way a TRANSFER's sign says it moved its pool. */
+export function paidOnDebt(t: Pick<CountedTransaction, "amount" | "bucket">): number {
+  return t.bucket === "TRANSFER" ? Math.abs(t.amount) : t.amount;
 }
 
 /**
@@ -5883,7 +5892,7 @@ export function debtPayoff(debt: StoredDebt, transactions: StoredTransaction[], 
   let on: string | null = null;
   for (const t of rows) {
     const before = roundMoney(balance);
-    balance -= inCurrencyOn(data, t.amount + (t.debtAdjustment ?? 0), t.currency, debt.currency, t.date);
+    balance -= inCurrencyOn(data, paidOnDebt(t) + (t.debtAdjustment ?? 0), t.currency, debt.currency, t.date);
     const after = roundMoney(balance);
     if (before > 0 && after <= 0) on = t.date;
   }

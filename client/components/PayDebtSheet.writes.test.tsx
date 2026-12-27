@@ -22,7 +22,9 @@ function pay(debt: StoredDebt, amount: string, opts: { bucket?: string; fromSafe
   const onClose = vi.fn();
   render(<ThemeProvider><PayDebtSheet debt={debt} financials={data} onChange={onChange} onClose={onClose} /></ThemeProvider>);
   fireEvent.change(screen.getByLabelText("Amount", { exact: true }), { target: { value: amount } });
-  if (opts.bucket) fireEvent.click(screen.getByRole("button", { name: new RegExp(opts.bucket) }));
+  // A debt that's a card starts with no type picked (PayDebtSheet.card-bill.test.tsx).
+  const bucket = opts.bucket ?? (debt === CARD ? "Needs" : null);
+  if (bucket) fireEvent.click(screen.getByRole("button", { name: new RegExp(bucket) }));
   if (opts.fromSafetyNet) fireEvent.click(screen.getByRole("button", { name: /Pay this from Safety net/ }));
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   return { onChange, onClose, written: onChange.mock.calls.at(-1)?.[0] };

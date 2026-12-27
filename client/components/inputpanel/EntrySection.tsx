@@ -20,6 +20,7 @@ import RateAgeChip from "../RateAgeChip";
 import { looksLikeMistypedIn, entryDescription } from "../../lib/entryGuards";
 import { looksBorrowedOrPaidBack } from "../../lib/notIncome";
 import { borrowedForPick, NEW_DEBT } from "../../lib/borrowedFor";
+import { CARD_BILL_TEXT, OTHER_CARD, buildCardBill, cardBillPick, cardBillTargets, looksLikeCardBill } from "../../lib/cardBill";
 import type { LbpAbout } from "../LbpMistypeDialog";
 import { parseAmount, overLimit } from "../../lib/amount";
 import { NotCountedLine } from "../MissingLines";
@@ -96,7 +97,10 @@ export function useEntryForm(session: Session | undefined, financials: LocalFina
   const [txBorrowedFor, setTxBorrowedFor] = useState("");
   // Step E (session 69): "Keep as income" hides the gentle question until the form is cleared (an entry saved).
   const [txKeptAsIncome, setTxKeptAsIncome] = useState(false);
-  return { txKeptAsIncome, setTxKeptAsIncome, txBorrowedFor, setTxBorrowedFor, remembered, txAmt, setTxAmt, txBucket, setTxBucket, bucketTouched, setBucketTouched, txCategory, setTxCategory, txDesc, setTxDesc, txDate, setTxDate, txTripPick, setTxTripPick, txCurrency, setTxCurrency, txSplitMode, setTxSplitMode, txSplitUSD, setTxSplitUSD, txSplitLBP, setTxSplitLBP, txSplitA, setTxSplitA, txSplitB, setTxSplitB, txPayMethod, setTxPayMethod, txPayNote, setTxPayNote, txAddToEF, setTxAddToEF, txFromEF, setTxFromEF, txEfAmt, setTxEfAmt, txCardId, setTxCardId, showAddCard, setShowAddCard, newCardType, setNewCardType, newCardLast4, setNewCardLast4 };
+  // Paying off a card (docs/plans/four-from-the-audit.md, 1): a Transfer that leaves its pool, for the card picked.
+  const [txCardBill, setTxCardBill] = useState(false);
+  const [txCardBillFor, setTxCardBillFor] = useState("");
+  return { txCardBill, setTxCardBill, txCardBillFor, setTxCardBillFor, txKeptAsIncome, setTxKeptAsIncome, txBorrowedFor, setTxBorrowedFor, remembered, txAmt, setTxAmt, txBucket, setTxBucket, bucketTouched, setBucketTouched, txCategory, setTxCategory, txDesc, setTxDesc, txDate, setTxDate, txTripPick, setTxTripPick, txCurrency, setTxCurrency, txSplitMode, setTxSplitMode, txSplitUSD, setTxSplitUSD, txSplitLBP, setTxSplitLBP, txSplitA, setTxSplitA, txSplitB, setTxSplitB, txPayMethod, setTxPayMethod, txPayNote, setTxPayNote, txAddToEF, setTxAddToEF, txFromEF, setTxFromEF, txEfAmt, setTxEfAmt, txCardId, setTxCardId, showAddCard, setShowAddCard, newCardType, setNewCardType, newCardLast4, setNewCardLast4 };
 }
 
 export default function EntrySection({ financials, dashData, session, update, lbpRate, cards, saveCard, showToast, setLbpConfirm, TX_BUCKETS, activeTx, noun, startDay, savOut, txTrip, looksLikeSalary, form }: {
@@ -119,12 +123,16 @@ export default function EntrySection({ financials, dashData, session, update, lb
   form: ReturnType<typeof useEntryForm>;
 }) {
   const T = useTheme();
-  const { txKeptAsIncome, setTxKeptAsIncome, txBorrowedFor, setTxBorrowedFor, txAmt, setTxAmt, txBucket, setTxBucket, setBucketTouched, txCategory, setTxCategory, txDesc, setTxDesc, txDate, setTxDate, setTxTripPick, txCurrency, setTxCurrency, txSplitMode, setTxSplitMode, txSplitUSD, setTxSplitUSD, txSplitLBP, setTxSplitLBP, txSplitA, setTxSplitA, txSplitB, setTxSplitB, txPayMethod, setTxPayMethod, txPayNote, setTxPayNote, txAddToEF, setTxAddToEF, txFromEF, setTxFromEF, txEfAmt, setTxEfAmt, txCardId, setTxCardId, showAddCard, setShowAddCard, newCardType, setNewCardType, newCardLast4, setNewCardLast4 } = form;
+  const { txCardBill, setTxCardBill, txCardBillFor, setTxCardBillFor, txKeptAsIncome, setTxKeptAsIncome, txBorrowedFor, setTxBorrowedFor, txAmt, setTxAmt, txBucket, setTxBucket, setBucketTouched, txCategory, setTxCategory, txDesc, setTxDesc, txDate, setTxDate, setTxTripPick, txCurrency, setTxCurrency, txSplitMode, setTxSplitMode, txSplitUSD, setTxSplitUSD, txSplitLBP, setTxSplitLBP, txSplitA, setTxSplitA, txSplitB, setTxSplitB, txPayMethod, setTxPayMethod, txPayNote, setTxPayNote, txAddToEF, setTxAddToEF, txFromEF, setTxFromEF, txEfAmt, setTxEfAmt, txCardId, setTxCardId, showAddCard, setShowAddCard, newCardType, setNewCardType, newCardLast4, setNewCardLast4 } = form;
 
   // TODO 139 (owner, session 69's follow-ups): "Money borrowed for", one value shown, described and saved. Only on a
   // Transfer that isn't split; a pick left from an earlier type, or whose debt left the list, isn't saved.
   const borrowed = useMemo(() => borrowedForPick(txBorrowedFor, financials.debts, financials.transactions), [txBorrowedFor, financials.debts, financials.transactions]);
-  const loanPick = txBucket === "TRANSFER" && !txSplitMode ? borrowed.value : "";
+  // Any other type picked, here or by the page, ends "Paying off a card".
+  const cardBill = txCardBill && txBucket === "TRANSFER" && !txSplitMode;
+  const cardTargets = cardBill ? cardBillTargets(financials, { method: txPayMethod, cardId: txCardId }) : [];
+  const cardPick = cardBill ? cardBillPick(txCardBillFor, cardTargets) : "";
+  const loanPick = txBucket === "TRANSFER" && !txSplitMode && !cardBill ? borrowed.value : "";
   // 9-N phase 6: the split's two currencies, each one of the person's and never the same.
   const splitCodes = ledgerCodes(financials);
   const manyCodes = splitCodes.length > 2;
@@ -152,8 +160,13 @@ export default function EntrySection({ financials, dashData, session, update, lb
     if (txBucket === "INCOME" || txBucket === "TRANSFER") setTxBucket(null);
   }
 
+  function pickCardBill() {
+    setTxCardBill(true); setTxBucket("TRANSFER"); setBucketTouched(true);
+    setTxBorrowedFor(""); setTxAddToEF(false); setTxFromEF(false); setTxEfAmt("");
+  }
+
   // TODO 138 (owner, session 69's follow-ups): the lira check's words. The form's Transfer is always money arriving.
-  const lbpAbout: LbpAbout | undefined = txBucket === "INCOME" || txBucket === "TRANSFER" ? "moneyIn" : undefined;
+  const lbpAbout: LbpAbout | undefined = !cardBill && (txBucket === "INCOME" || txBucket === "TRANSFER") ? "moneyIn" : undefined;
 
   function addTransaction() {
     const amt = parseAmount(txAmt);
@@ -188,6 +201,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
   function commitTransaction() {
     const amt = parseAmount(txAmt);
     if (!amt || amt <= 0 || !txBucket) return;
+    if (cardBill) { commitCardBill(amt); return; }
     const { cardId, cardLabel, cards: withNewCard } = resolveCard();
     const description = entryDescription(txDesc, txBucket);
     // "If null only": a category rule only ever fills in a category the
@@ -229,6 +243,24 @@ export default function EntrySection({ financials, dashData, session, update, lb
     afterSaveType();
     rememberEntry(session?.userId, { currency: txCurrency, paymentMethod: txPayMethod, cardId });
     showToast(`Logged ${description}, ${fmtCur(amt, txCurrency)}${onDay}.`); // U4 (session 33): the reminder's approved text
+  }
+
+  function commitCardBill(amount: number) {
+    if (cardPick === "") return;
+    const { cardId, cardLabel, cards: withNewCard } = resolveCard();
+    const rows = buildCardBill(financials, {
+      amount, currency: txCurrency, date: txDate, description: txDesc, target: cardPick,
+      from: {
+        paymentMethod: txPayMethod,
+        ...(txPayMethod === "other" && txPayNote.trim() ? { paymentNote: txPayNote.trim() } : {}),
+        ...(cardId ? { cardId, cardLabel } : {}),
+      },
+    }, lbpRateOf(financials));
+    update({ transactions: [...rows, ...financials.transactions], ...(withNewCard ? { cards: withNewCard } : {}) });
+    setTxAmt(""); setTxDesc(""); setTxPayNote(""); setTxCategory(""); setTxTripPick(null); setTxCardBill(false); setTxCardBillFor("");
+    afterSaveType();
+    rememberEntry(session?.userId, { currency: txCurrency, paymentMethod: txPayMethod, cardId });
+    showToast(`Card bill logged, ${fmtCur(amount, txCurrency)}${onDay}. Not counted as spending.`);
   }
 
   // Batch C: one real payment, two currency legs, sharing everything except
@@ -352,7 +384,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
           paid as $10 + L£200,000. Writes two ordinary transactions
           sharing everything below except amount/currency, tagged only
           for display grouping (localData.ts's linkedPaymentId). */}
-      <button
+      {!cardBill && <button
         type="button"
         onClick={() => setTxSplitMode((v) => !v)}
         className="text-[11px] font-medium transition-opacity"
@@ -361,7 +393,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
         {manyCodes
           ? (txSplitMode ? "✓ Split across two currencies" : "Split across two currencies?")
           : (txSplitMode ? "✓ Split across USD and LBP" : "Split across USD and LBP?")}
-      </button>
+      </button>}
 
       <div>
         <Label>Type</Label>
@@ -369,20 +401,65 @@ export default function EntrySection({ financials, dashData, session, update, lb
           {TX_BUCKETS.map((b) => (
             <button
               key={b.value}
-              onClick={() => { setTxBucket(b.value); setBucketTouched(true); }}
-              aria-pressed={txBucket === b.value}
+              onClick={() => { setTxBucket(b.value); setBucketTouched(true); setTxCardBill(false); }}
+              aria-pressed={txBucket === b.value && !cardBill}
               className="flex flex-col items-center gap-1 py-2.5 rounded-xl text-xs font-medium transition-all duration-150"
               style={{
-                background: txBucket === b.value ? b.color + "22" : T.panelSoft,
-                border: `1px solid ${txBucket === b.value ? b.color : T.line}`,
-                color: txBucket === b.value ? b.color : T.mute,
+                background: txBucket === b.value && !cardBill ? b.color + "22" : T.panelSoft,
+                border: `1px solid ${txBucket === b.value && !cardBill ? b.color : T.line}`,
+                color: txBucket === b.value && !cardBill ? b.color : T.mute,
               }}
             >
               <span>{b.icon}</span>
               <span>{b.label}</span>
             </button>
           ))}
+          {!txSplitMode && (
+            <button
+              onClick={pickCardBill}
+              aria-pressed={cardBill}
+              className="flex flex-col items-center gap-1 py-2.5 rounded-xl text-xs font-medium transition-all duration-150"
+              style={{
+                background: cardBill ? T.sky + "22" : T.panelSoft,
+                border: `1px solid ${cardBill ? T.sky : T.line}`,
+                color: cardBill ? T.sky : T.mute,
+              }}
+            >
+              <span>🧾</span>
+              <span>{CARD_BILL_TEXT.type}</span>
+            </button>
+          )}
         </div>
+        {cardBill && (
+          <div className="mt-1.5 space-y-2">
+            <p className="text-[11px] px-1" style={{ color: T.mute }}>{CARD_BILL_TEXT.about}</p>
+            {cardTargets.length > 0 && (
+              <div>
+                <Label htmlFor="tx-card-bill">{CARD_BILL_TEXT.which}</Label>
+                <select
+                  id="tx-card-bill"
+                  value={cardPick}
+                  onChange={(e) => setTxCardBillFor(e.target.value)}
+                  className="w-full rounded-xl px-3 py-2.5 text-sm"
+                  style={{ background: T.panelSoft, border: `1px solid ${T.line}`, color: T.text, outline: "none", colorScheme: "dark" }}
+                >
+                  {cardPick === "" && <option value="">{CARD_BILL_TEXT.pick}</option>}
+                  {cardTargets.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                  <option value={OTHER_CARD}>{CARD_BILL_TEXT.other}</option>
+                </select>
+              </div>
+            )}
+          </div>
+        )}
+        {(txBucket === "NEEDS" || txBucket === "WANTS") && !txSplitMode && looksLikeCardBill(txDesc, financials.debts) && (
+          <div className="mt-1.5 px-1 space-y-1.5">
+            <p role="status" className="text-[11px] font-medium" style={{ color: T.brass }}>{CARD_BILL_TEXT.question}</p>
+            <button type="button" className="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg transition-all" style={{ color: T.brass, border: `1px solid ${T.brass}60` }}
+              onClick={() => { pickCardBill(); focusNext.current = "description"; }}>
+              It&apos;s a card bill
+            </button>
+          </div>
+        )}
         {/* TODO 140 (owner, session 69's follow-ups, S27): "+ Add entry" waits for it. */}
         {txBucket === null && (
           <p role="status" className="text-[11px] mt-1.5 px-1 font-medium" style={{ color: T.brass }}>
@@ -428,7 +505,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
         {txBucket === "INCOME" && !txSplitMode && !txKeptAsIncome && (() => {
           const q = looksBorrowedOrPaidBack(txDesc, financials);
           if (!q.asks) return null;
-          const toTransfer = () => { setTxBucket("TRANSFER"); setBucketTouched(true); };
+          const toTransfer = () => { setTxBucket("TRANSFER"); setBucketTouched(true); setTxCardBill(false); };
           const btn = "shrink-0 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg transition-all";
           return (
             <div className="mt-1.5 px-1 space-y-1.5">
@@ -452,14 +529,14 @@ export default function EntrySection({ financials, dashData, session, update, lb
             </div>
           );
         })()}
-        {txBucket === "TRANSFER" && (
+        {txBucket === "TRANSFER" && !cardBill && (
           <p className="text-[10px] mt-1.5 px-1" style={{ color: T.mute }}>
             For money arriving that isn&apos;t real income — a reimbursement, a repayment. Not counted as
             spending or income, excluded from every budget total. Moving money between your own Cash/Card/Other
             pools has its own form in Manage → Transfer.
           </p>
         )}
-        {txBucket === "TRANSFER" && !txSplitMode && (() => {
+        {txBucket === "TRANSFER" && !txSplitMode && !cardBill && (() => {
           const newAmt = parseAmount(txAmt) ?? 0;
           return (
             <div className="mt-2">
@@ -490,7 +567,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
         })()}
       </div>
 
-      <div>
+      {!cardBill && <div>
         <Label htmlFor="tx-category">Category</Label>
         <select
           id="tx-category"
@@ -502,9 +579,9 @@ export default function EntrySection({ financials, dashData, session, update, lb
           <option value="">No category</option>
           <CategoryOptions customCategories={financials.customCategories} />
         </select>
-      </div>
+      </div>}
 
-      {(financials.trips ?? []).length > 0 && (
+      {!cardBill && (financials.trips ?? []).length > 0 && (
       <div>
         <Label htmlFor="tx-trip">Trip</Label>
         <select id="tx-trip" value={txTrip} onChange={(e) => setTxTripPick(e.target.value)}
@@ -634,7 +711,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
           id="tx-desc"
           value={txDesc}
           onChange={(e) => setTxDesc(e.target.value)}
-          placeholder={txBucket === "INCOME" ? "Bonus, freelance gig, gift…" : txBucket === "TRANSFER" ? "Dad paid me back for gas…" : "Rent, groceries, gym…"}
+          placeholder={cardBill ? "Card bill, October…" : txBucket === "INCOME" ? "Bonus, freelance gig, gift…" : txBucket === "TRANSFER" ? "Dad paid me back for gas…" : "Rent, groceries, gym…"}
           onKeyDown={(e) => e.key === "Enter" && (txSplitMode ? addSplitTransaction() : addTransaction())}
         />
         {!txSplitMode && txBucket !== null && txBucket !== "INCOME" && txBucket !== "TRANSFER" && looksRecurring(txDesc, txDate, activeTx, financials.recurring ?? [], startDay) && (
@@ -787,7 +864,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
       <PrimaryBtn
         onClick={txSplitMode ? addSplitTransaction : addTransaction}
         color={T.jade}
-        disabled={!txBucket || needsCard || (txSplitMode ? !((parseAmount(txSplitUSD) ?? 0) > 0 && (parseAmount(txSplitLBP) ?? 0) > 0) : !((parseAmount(txAmt) ?? 0) > 0))
+        disabled={!txBucket || needsCard || (cardBill && cardPick === "") || (txSplitMode ? !((parseAmount(txSplitUSD) ?? 0) > 0 && (parseAmount(txSplitLBP) ?? 0) > 0) : !((parseAmount(txAmt) ?? 0) > 0))
           // TODO 152, PR C (M9): off while a box is past its limit, until it's left and cut.
           || (txSplitMode ? overLimit(txSplitUSD, splitMaxA) || overLimit(txSplitLBP, splitMaxB) : overLimit(txAmt, moneyMaxFor(txCurrency, lbpRate, financials.rates)))
           || ((txAddToEF || txFromEF) && overLimit(txEfAmt, moneyMaxFor(txCurrency, lbpRate, financials.rates)))}

@@ -144,7 +144,7 @@ describe("notice only, nothing set aside", () => {
 
   it("9c. the other way, from real rows: a debt row that raises it is up; a goal row that lowers it is down; changes that cancel out aren't reported", () => {
     const row = (o: Partial<StoredTransaction>) => ({ id: "m", currency: "USD", description: "x", date: "2026-11-05", createdAt: at("10:00"), updatedAt: at("10:00"), ...o }) as StoredTransaction;
-    const debtUp = settle(copy([row({ amount: -100, bucket: "TRANSFER", debtId: "d1" })]), copy([debtFix("l", "10:05", 5200, 5000)])).clashes[0];
+    const debtUp = settle(copy([row({ amount: -100, bucket: "NEEDS", debtId: "d1" })]), copy([debtFix("l", "10:05", 5200, 5000)])).clashes[0];
     expect(debtUp).toMatchObject({ moved: 100, movedDirection: "up", result: 5300 });
     const goalDown = settle(copy([row({ amount: -50, bucket: "TRANSFER", goalId: "g1" })]), copy([goalFix("l", "10:05", 600, 500)])).clashes[0];
     expect(goalDown).toMatchObject({ moved: -50, movedDirection: "down", result: 550 });

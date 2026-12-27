@@ -93,8 +93,8 @@ export default function InputPanel({ financials, dashData, onChange, session, on
   // unpaired half of one of those, which is exactly the case this entry
   // point does NOT build. No gained/lost toggle: unlike
   // EditTransactionSheet's retag (which can start from either a spend or
-  // an income transaction), a brand-new entry here only ever represents
-  // money arriving.
+  // an income transaction), a brand-new Transfer here only ever represents
+  // money arriving. "Paying off a card" (lib/cardBill.ts) is its own choice, beside these.
   const TX_BUCKETS: { value: TxBucket; label: string; icon: string; color: string }[] = [
     ...BUCKETS,
     { value: "INCOME", label: "Income", icon: "📥", color: T.jade },

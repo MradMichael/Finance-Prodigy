@@ -121,7 +121,7 @@ function figures(data: LocalFinancials, key: CycleKey) {
   const billPairs: [string, number][] = [];
   for (const t of rows) {
     if (t.recurringId != null) billPairs.push([data.recurring?.find((r) => r.id === t.recurringId)?.name ?? t.description, usd(t)]);
-    else if (t.debtId != null && t.debtAdjustment == null && t.amount !== 0) billPairs.push([data.debts?.find((d) => d.id === t.debtId)?.name ?? t.description, usd(t)]);
+    else if (t.debtId != null && t.debtAdjustment == null && t.amount !== 0) billPairs.push([data.debts?.find((d) => d.id === t.debtId)?.name ?? t.description, t.bucket === "TRANSFER" ? Math.abs(usd(t)) : usd(t)]); // a card's bill is stored below zero
   }
   const billLines = grouped(billPairs);
 
