@@ -8,6 +8,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), back: vi.
 
 import PrivacyPage from "./page";
 import { ThemeProvider } from "../../contexts/ThemeContext";
+import { PRIVACY_UPDATED } from "../../lib/legalDates";
 
 afterEach(cleanup);
 const text = () => { render(<ThemeProvider><PrivacyPage /></ThemeProvider>); return (document.body.textContent ?? "").replace(/\s+/g, " "); };
@@ -21,5 +22,5 @@ it("ESSA doesn't fetch exchange rates", () => {
 });
 
 it("is dated the day these sentences shipped", () => {
-  expect(text()).toContain("Last updated: 12 December 2026"); // moved since by INF-02 (session 31), the LB6 caveat (merged in session 43) and the LB6 cleanup wording (12 December 2026)
+  expect(text()).toContain(`Last updated: ${PRIVACY_UPDATED}`);
 });
