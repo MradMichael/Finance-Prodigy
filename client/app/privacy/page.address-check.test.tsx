@@ -21,6 +21,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), back: vi.
 
 import PrivacyPage from "./page";
 import { ThemeProvider } from "../../contexts/ThemeContext";
+import { PRIVACY_UPDATED } from "../../lib/legalDates";
 
 afterEach(cleanup);
 
@@ -36,8 +37,8 @@ describe("the plain address check (owner's wording, session 12)", () => {
     expect(text).not.toContain("only checks whether a backup exists for it"); // session 11's draft, replaced
   });
 
-  it("moves the date at the top (moved again since: travel slice 1, 12 October 2026; INF-02, 30 October 2026; LB6 caveat, 5 November 2026; LB6 cleanup wording, 12 December 2026)", () => {
+  it("moves the date at the top", () => {
     render(<ThemeProvider><PrivacyPage /></ThemeProvider>);
-    expect(document.body.textContent).toContain("Last updated: 12 December 2026");
+    expect(document.body.textContent).toContain(`Last updated: ${PRIVACY_UPDATED}`);
   });
 });

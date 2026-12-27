@@ -9,6 +9,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), back: vi.
 
 import PrivacyPage from "./page";
 import { ThemeProvider } from "../../contexts/ThemeContext";
+import { PRIVACY_UPDATED } from "../../lib/legalDates";
 
 afterEach(cleanup);
 
@@ -26,6 +27,6 @@ describe("error reports", () => {
 
   it("the page's date moved with it", () => {
     render(<ThemeProvider><PrivacyPage /></ThemeProvider>);
-    expect(document.body.textContent).toContain("Last updated: 12 December 2026");
+    expect(document.body.textContent).toContain(`Last updated: ${PRIVACY_UPDATED}`);
   });
 });
