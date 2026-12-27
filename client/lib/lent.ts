@@ -3,7 +3,8 @@
 // log no entry, so nothing here touches cash, cards, income or spending. Merged between devices like trips
 // (lib/syncMerge.ts): by id, a two-sided change to the later edit.
 import type { Currency, LocalFinancials } from "./localData";
-import { uid, withRate, edited, recordDeletion, roundMoney } from "./localData";
+import { uid, withRate, edited, roundMoney } from "./localData";
+import { deleteItem } from "./recentlyDeleted";
 import { isMissing } from "./amount";
 
 export interface LentRepayment {
@@ -98,7 +99,7 @@ export function reopenLent(data: LocalFinancials, id: string, now: Date = new Da
 }
 
 export function deleteLent(data: LocalFinancials, id: string, now: Date = new Date()): LocalFinancials {
-  return { ...data, moneyLent: (data.moneyLent ?? []).filter((l) => l.id !== id), deletedKeys: recordDeletion(data, "moneyLent", id, now) };
+  return deleteItem(data, "moneyLent", id, now);
 }
 
 /** What open loans still owe you, in dollars at today's rates, and how many people; a loan with no figure is named. */

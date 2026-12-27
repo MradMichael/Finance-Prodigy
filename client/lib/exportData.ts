@@ -11,7 +11,7 @@ export function setShareForTests(s: Share | null): void { shareOverride = s; }
  * "Download my data": the account's data as a JSON file, as Profile has always written it. A soft-deleted
  * transaction still has its full payload -- it's filtered from every calculation, not stripped. Left unfiltered
  * here, every transaction ever deleted (with description, amount, everything) would leave the device the moment
- * this file does. D3: one function for Profile's button and the Overview's export reminder, and it records the
+ * this file does. The same for the goals, debts, bills and the rest kept 30 days after they're deleted. D3: one function for Profile's button and the Overview's export reminder, and it records the
  * time on this device for the reminder.
  *
  * App plan item 6: in the phone app the same file goes to the phone's share sheet (lib/phoneShare.ts), since the
@@ -19,7 +19,7 @@ export function setShareForTests(s: Share | null): void { shareOverride = s; }
  * happens before this returns, as it always has.
  */
 export function downloadDataFile(data: LocalFinancials, userId: string): Promise<"downloaded" | ShareResult> {
-  const exportData = { ...data, transactions: activeTransactions(data.transactions) };
+  const exportData = { ...data, transactions: activeTransactions(data.transactions), recentlyDeleted: undefined };
   const text = JSON.stringify(exportData, null, 2);
   if (isAppBuild()) {
     return (shareOverride ?? shareFileFromApp)({ name: exportFileName(), text, title: "Your ESSA data" }).then((r) => {

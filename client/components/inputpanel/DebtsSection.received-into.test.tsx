@@ -128,7 +128,7 @@ describe("deleting a debt", () => {
     debtsForm(base({ debts: [DEBT], transactions: [RECEIPT, OLD] }));
     const ask = vi.spyOn(window, "confirm").mockReturnValue(true);
     fireEvent.click(screen.getByRole("button", { name: "Delete debt" }));
-    expect(ask).toHaveBeenCalledWith("Delete this debt? The money you received for it stays in your entries.");
+    expect(ask).toHaveBeenCalledWith("Delete this debt? The money you received for it stays in your entries. You can put it back for 30 days: Transactions, Recently deleted.");
     expect(latest.debts).toHaveLength(0);
     expect(latest.transactions).toEqual([RECEIPT, OLD]);
   });
@@ -137,7 +137,7 @@ describe("deleting a debt", () => {
     debtsForm(base({ debts: [DEBT], transactions: [{ ...RECEIPT, deletedAt: "2026-11-01T00:00:00.000Z" }, OLD] }));
     const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
     fireEvent.click(screen.getByRole("button", { name: "Delete debt" }));
-    expect(ask).toHaveBeenCalledWith("Delete this debt?");
+    expect(ask).toHaveBeenCalledWith("Delete this debt? You can put it back for 30 days: Transactions, Recently deleted.");
     expect(latest.debts).toHaveLength(1);
   });
 });

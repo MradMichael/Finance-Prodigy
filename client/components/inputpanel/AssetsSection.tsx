@@ -4,7 +4,8 @@
 // header (title and count) stays in InputPanel; a closed section doesn't build this at all.
 import { useState } from "react";
 import type { LocalFinancials, Currency } from "../../lib/localData";
-import { uid, withRate, lbpRateOf, edited, recordDeletion, moneyMaxFor, ledgerCodes } from "../../lib/localData";
+import { deleteItem, KEPT_30_DAYS } from "../../lib/recentlyDeleted";
+import { uid, withRate, lbpRateOf, edited, moneyMaxFor, ledgerCodes } from "../../lib/localData";
 import { fmtCur } from "../screens/shared";
 import { useTheme } from "../../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle } from "../form/Primitives";
@@ -47,8 +48,8 @@ export default function AssetsSection({ financials, update, lbpRate, form, onEdi
   }
 
   function deleteAsset(id: string) {
-    if (!confirm("Remove this asset?")) return;
-    update({ assets: (financials.assets ?? []).filter((a) => a.id !== id), deletedKeys: recordDeletion(financials, "assets", id) });
+    if (!confirm(`Remove this asset? ${KEPT_30_DAYS}`)) return;
+    update(deleteItem(financials, "assets", id));
   }
 
   return (

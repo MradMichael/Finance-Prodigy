@@ -1211,6 +1211,11 @@ export interface LocalFinancials {
   // Money you lent (docs/plans/money-lent.md; schema 19): who owes you (lib/lent.ts), merged like trips.
   moneyLent?: StoredLent[];
   /**
+   * docs/plans/four-from-the-audit.md, 4: what was deleted in the last 30 days, in full, so it can be put back
+   * (lib/recentlyDeleted.ts). Beside deletedKeys, which alone says an item is deleted and is kept for good. Schema 20.
+   */
+  recentlyDeleted?: DeletedItem[];
+  /**
    * Phase 9-N, phase 1 (schema 15): every currency the account uses, USD and LBP as ledger currencies and each foreign
    * cash code as a cash currency (lib/currencyBook.ts). Nothing reads it yet.
    */
@@ -1225,6 +1230,20 @@ export interface LocalFinancials {
 
 /** Keys a restore brought back, per collection, each with its restore generation. */
 export type RevivedKeys = Partial<Record<(typeof DELETED_COLLECTIONS)[number], Record<string, number>>>;
+
+/** The collections whose deleted items are kept 30 days (lib/recentlyDeleted.ts). Entries keep themselves (`deletedAt`). */
+export type KeptCollection = "goals" | "debts" | "recurring" | "trips" | "assets" | "trackedBalances" | "moneyLent";
+/** A deleted item kept so it can be put back. */
+export interface DeletedItem {
+  collection: KeptCollection;
+  key: string;
+  deletedAt: string; // UTC instant
+  /** The item as it was. Absent once "Delete permanently" removed it. */
+  item?: { id: string; [field: string]: unknown };
+  /** A recurring bill's: the entries its deletion detached. `paid`: linked as a payment, with the cycle it had, if any. */
+  payments?: { id: string; paid?: true; cycleDate?: string | null; extra?: true }[];
+  forgottenAt?: string;
+}
 
 /** A deleted item's key and when it was deleted (SYNC-1 step 2). */
 export interface Tombstone {
@@ -1396,7 +1415,8 @@ export function recordDeletion(
 // v15 (Phase 9-N, phase 1, 2026-12-12): the currency list and the rates map (lib/currencyBook.ts).
 // v16 (plan D, 2026-12-12): the planned categories (plannedCategories, lib/plannedCategories.ts).
 // v19 (docs/plans/money-lent.md, 2026-12-21): money you lent (moneyLent, lib/lent.ts).
-export const CURRENT_SCHEMA_VERSION = 19;
+// v20 (docs/plans/four-from-the-audit.md, 2026-12-27): deleted items kept 30 days (recentlyDeleted, lib/recentlyDeleted.ts).
+export const CURRENT_SCHEMA_VERSION = 20;
 
 // The reference rate a new account starts with, and the fallback used
 // anywhere financials.lbpRate is momentarily absent. Single source of
@@ -2347,6 +2367,9 @@ export const MIGRATIONS: { fromVersion: number; migrate: (d: LocalFinancials) =>
   // docs/plans/money-lent.md: nothing to move. A copy can now hold money you lent (`moneyLent`); the version stops an
   // older build from pushing a copy without it over one that has it.
   { fromVersion: 18, migrate: (d) => ({ ...d, schemaVersion: 19 }) },
+  // docs/plans/four-from-the-audit.md: nothing to move. A copy can now hold what was deleted lately (`recentlyDeleted`); the
+  // version stops an older build from pushing a copy without it over one that has it.
+  { fromVersion: 19, migrate: (d) => ({ ...d, schemaVersion: 20 }) },
 ];
 
 /** TODO 171, v12 -> v13: the payday log's first entry, from 1970-01 (before any data), with the payday as it is. A copy that has a log keeps it. */

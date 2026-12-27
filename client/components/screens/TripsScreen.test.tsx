@@ -85,7 +85,7 @@ it("deleting a trip records it and keeps its rows' tags", () => {
   const taxi = { id: "taxi", amount: 30, currency: "USD", bucket: "NEEDS", description: "Airport taxi", date: "2026-11-02", tripId: "trip-lis" } as StoredTransaction;
   const { written } = show(fin([taxi], [LISBON]));
   fireEvent.click(within(screen.getByRole("region", { name: "Lisbon" })).getByRole("button", { name: "Delete trip" }));
-  expect(window.confirm).toHaveBeenCalledWith("Delete this trip? Its entries stay as they are, but won't count toward any trip."); // owner, session 17, item 4
+  expect(window.confirm).toHaveBeenCalledWith("Delete this trip? Its entries stay as they are, but won't count toward any trip. You can put it back for 30 days: Transactions, Recently deleted."); // owner, session 17, item 4
   expect(written().trips).toEqual([]);
   expect(written().deletedKeys?.trips?.map((t) => t.key)).toEqual(["trip-lis"]);
   expect(written().transactions[0].tripId).toBe("trip-lis");

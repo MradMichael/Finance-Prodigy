@@ -1,7 +1,8 @@
 # Four from the audit of 25 December
 
 Owner, 27 Dec 2026: "Build all four". Four pull requests, one behaviour each, stacked in this order. Client only: no server
-change, no schema change, and nothing already saved is rewritten. The wording is a draft for the owner's word.
+change, and nothing already saved is rewritten. Part 4 adds one field to an account's data (schema 20). The wording is a draft
+for the owner's word.
 
 ## 1. Paying off a card isn't spending
 
@@ -49,3 +50,27 @@ Tests: `lib/safety-net-bonus.test.ts`.
 
 The golden account logs its salary as an entry, so its copy (`lib/golden-9n.json`) was rewritten on purpose in CI's three zones:
 its safety net target goes from $14,400 to $7,200, and only the safety net's figures and the score they feed change.
+
+## 4. Deleted goals, debts, bills and trips are kept 30 days
+
+- Deleting one removed it for good, on every device at the next backup. A deleted entry could be put back for 30 days.
+- Now Transactions' Recently deleted lists them above the entries, with Restore and Delete permanently. It covers goals, debts,
+  recurring payments, trips, assets, tracked balances and money you lent. The question asked before deleting says where they go.
+- Deleting still takes the item out of its list and records the deletion as before, so no figure changes and an older copy on
+  another device can't bring it back. A copy is kept beside that record, in a new field, `recentlyDeleted`.
+- Restore puts it back as it was, on every device: a revival one generation on, as a restored entry has. Deleting it again wins
+  over that.
+- A bill's payments stay when it's deleted and are detached from it. Restoring the bill links them again, so a cycle already
+  paid isn't asked for twice.
+- After 30 days the copy is removed. Delete permanently removes it at once, here and on the other devices. Reset all data clears
+  them. Download my data leaves them out, as it does deleted entries.
+- The copies are part of the account's data, so they're encrypted and backed up with it. The privacy page says they're kept; that
+  sentence is a draft for the owner's word.
+- Schema 20: the version goes up so that a device on older code, which would drop the new field, stops and asks to update first.
+  Nothing is moved.
+
+Not covered: deleted foreign cash entries, categories, category rules and wishlist items are still gone at once. Anything deleted
+before this version can't be put back.
+
+Tests: `lib/recentlyDeleted.test.ts`, `components/screens/TransactionsScreen.deleted-items.test.tsx`, `lib/exportData.test.ts`,
+and the two-device server test (`server/test/sync-every-kind.test.ts`), which deletes the way the screens now do.

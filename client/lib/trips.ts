@@ -14,7 +14,8 @@
 // the card shows them in euros, by category (tripForeignSpends).
 // Units (2.4.138): every `…USD` figure is USD; tripForeignSpends' amounts are
 // in their currency `code`.
-import { activeTransactions, countedTransactions, isCounted, edited, makeToUSDOn, recordDeletion, uid, roundMoney, TRAVEL_CATEGORY_KEYS, type LocalFinancials, type StoredTransaction } from "./localData";
+import { activeTransactions, countedTransactions, isCounted, edited, makeToUSDOn, uid, roundMoney, TRAVEL_CATEGORY_KEYS, type LocalFinancials, type StoredTransaction } from "./localData";
+import { deleteItem } from "./recentlyDeleted";
 import { COUNTRY_CODES } from "./countryCodes";
 
 /**
@@ -194,7 +195,7 @@ export function tripForeignSpends(data: LocalFinancials, trip: StoredTrip): { co
 
 /** Deletes a trip, recording the deletion so other devices drop it too. Its rows keep their tags. */
 export function deleteTrip(data: LocalFinancials, tripId: string, now: Date = new Date()): LocalFinancials {
-  return { ...data, trips: (data.trips ?? []).filter((t) => t.id !== tripId), deletedKeys: recordDeletion(data, "trips", tripId, now) };
+  return deleteItem(data, "trips", tripId, now);
 }
 
 // ── Session 22, items 1c and 1d (owner; approved and merged in session 23, 2f5d30c) ──────────────────────────────

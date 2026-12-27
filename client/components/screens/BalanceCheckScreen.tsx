@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import type { LocalFinancials, TrackedBalance, PaymentMethod, StoredCard, Currency } from "../../lib/localData";
+import { deleteItem, KEPT_30_DAYS } from "../../lib/recentlyDeleted";
 import {
   uid, todayISO, fmtDate, fmtLocalDay, withRate, reanchorTrackedBalance, moneyMaxFor, toUSDAtClose,
   paydayOf, unclosedCycles, closableCycleKey, planClose,
   closeMovesBaselineBackwards, canReopen, reopenCycle, planReopen, activeCloseForCycle, rateForCycle,
-  derivedEfBalance, derivedDebtBalance, recordDeletion, closeHistoryFor, saveCard as storeCard, rateOnFor, isoLocalDay, lbpRateOf, ledgerCodes, takesLiraToo } from "../../lib/localData";
+  derivedEfBalance, derivedDebtBalance, closeHistoryFor, saveCard as storeCard, rateOnFor, isoLocalDay, lbpRateOf, ledgerCodes, takesLiraToo } from "../../lib/localData";
 import { balanceCheckReconciliation, trackedBalanceExpectedAsOf, trackedBalanceLeftOutAsOf, type computeDashboard } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
 import CloseCycleModal, { type CloseRow, type AdjustmentRow } from "../CloseCycleModal";
@@ -247,9 +248,9 @@ export default function BalanceCheckScreen({
   }
 
   function deleteTrackedBalance(id: string) {
-    if (!confirm("Remove this tracked balance?")) return;
+    if (!confirm(`Remove this tracked balance? ${KEPT_30_DAYS}`)) return;
     // SYNC-1 step 2: recorded, so the removal reaches the other devices instead of the balance coming back from them.
-    update({ trackedBalances: tracked.filter((tb) => tb.id !== id), deletedKeys: recordDeletion(financials, "trackedBalances", id) });
+    update(deleteItem(financials, "trackedBalances", id));
   }
 
   return (

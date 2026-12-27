@@ -29,6 +29,8 @@ it("says what a deletion leaves behind, and for how long, under Deleting your da
     // "Recently deleted" and "Delete permanently" are the Transactions
     // screen's own labels, verbatim (checked below).
     "A deleted transaction is kept in full for up to 30 days, so you can restore it under Recently deleted, or remove it at once with Delete permanently; after that, the next time ESSA is opened, only its date, currency and budget bucket remain with that record. " +
+    // docs/plans/four-from-the-audit.md, 4: the other kinds, 30 days too (a draft for the owner's word).
+    "A deleted goal, debt, recurring payment, trip, asset, tracked balance or loan is kept in full for up to 30 days in the same place, and nothing of it remains after that but that record. " +
     "These records are stored with the rest of your data, in the server copy too if backup is on, and are kept until you delete your account, which removes them.",
   );
 });

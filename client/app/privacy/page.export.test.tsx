@@ -21,7 +21,7 @@ it("says the export is all your data, and what it leaves out", () => {
   expect((section.textContent ?? "").replace(/\s+/g, " ").trim()).toBe(
     "Taking your data with you" +
     "Profile → Download my data exports all your data: transactions, goals, debts, recurring payments, settings, as a JSON file, anytime, with no restriction. " +
-    "It leaves out only transactions you've deleted, and the small records each device keeps to combine copies and to tell you about a change only once, which aren't your data. " +
+    "It leaves out only what you've deleted, and the small records each device keeps to combine copies and to tell you about a change only once, which aren't your data. " +
     "Yours to keep, move elsewhere, or back up by hand.",
   );
 });

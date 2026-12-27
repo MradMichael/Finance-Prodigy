@@ -24,6 +24,7 @@ import {
   type LocalFinancials,
 } from "../../client/lib/localData";
 import { currentCycleKey, cycleCloseInstant, periodBefore } from "../../client/lib/period";
+import { deleteItem } from "../../client/lib/recentlyDeleted";
 import { buildTrip, editTrip, deleteTrip } from "../../client/lib/trips";
 import { buildForeignEntry, editForeignEntry } from "../../client/lib/foreignCash";
 import { buildLent, addLent, addRepayment, deleteLent } from "../../client/lib/lent";
@@ -113,7 +114,7 @@ const KINDS: Kind[] = [
     // EditGoalSheet.save: a new target
     edit: (d, key, v, at) => ({ ...d, goals: (d.goals ?? []).map((g) => (g.id !== key ? g : edited({ ...g, targetAmount: 1500 + 100 * v }, iso(at)))) }),
     // InputPanel's goal delete
-    del: (d, key) => ({ ...d, goals: (d.goals ?? []).filter((g) => g.id !== key), deletedKeys: recordDeletion(d, "goals", key) }),
+    del: (d, key, at) => deleteItem(d, "goals", key, at),
   },
   {
     name: "debts",
@@ -128,7 +129,7 @@ const KINDS: Kind[] = [
     // EditDebtSheet.save: a new minimum payment
     edit: (d, key, v, at) => ({ ...d, debts: (d.debts ?? []).map((x) => (x.id !== key ? x : edited({ ...x, minPayment: 150 + 10 * v }, iso(at)))) }),
     // InputPanel's debt delete
-    del: (d, key) => ({ ...d, debts: (d.debts ?? []).filter((x) => x.id !== key), deletedKeys: recordDeletion(d, "debts", key) }),
+    del: (d, key, at) => deleteItem(d, "debts", key, at),
   },
   {
     name: "recurring items",
@@ -143,7 +144,7 @@ const KINDS: Kind[] = [
     // EditRecurringSheet.save: a new amount
     edit: (d, key, v, at) => ({ ...d, recurring: (d.recurring ?? []).map((r) => (r.id !== key ? r : edited({ ...r, amount: 40 + v }, iso(at)))) }),
     // InputPanel's recurring delete
-    del: (d, key) => ({ ...d, recurring: (d.recurring ?? []).filter((r) => r.id !== key), deletedKeys: recordDeletion(d, "recurring", key) }),
+    del: (d, key, at) => deleteItem(d, "recurring", key, at),
   },
   {
     name: "assets",
@@ -156,7 +157,7 @@ const KINDS: Kind[] = [
       return { data: { ...d, assets: [...(d.assets ?? []), edited(asset, iso(at))] }, key: asset.id };
     },
     // InputPanel.deleteAsset
-    del: (d, key) => ({ ...d, assets: (d.assets ?? []).filter((a) => a.id !== key), deletedKeys: recordDeletion(d, "assets", key) }),
+    del: (d, key, at) => deleteItem(d, "assets", key, at),
     none: { edit: "an asset is added and removed, never edited", both: "an asset is never edited", bothLater: "an asset is never edited" },
   },
   {
@@ -213,7 +214,7 @@ const KINDS: Kind[] = [
     // BalanceCheckScreen.updateActualBalance: a check-in (re-anchored at that moment)
     edit: (d, key, v, at) => ({ ...d, trackedBalances: (d.trackedBalances ?? []).map((t) => (t.id !== key ? t : reanchorTrackedBalance(t, 180 + v, undefined, rate(d), iso(at)))) }),
     // BalanceCheckScreen.deleteTrackedBalance
-    del: (d, key) => ({ ...d, trackedBalances: (d.trackedBalances ?? []).filter((t) => t.id !== key), deletedKeys: recordDeletion(d, "trackedBalances", key) }),
+    del: (d, key, at) => deleteItem(d, "trackedBalances", key, at),
     // Session 38, held fix A: told on both devices, in either order.
   },
   {

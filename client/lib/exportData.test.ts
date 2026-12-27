@@ -3,6 +3,7 @@
 // time on this device for the reminder.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { downloadDataFile, setShareForTests } from "./exportData";
+import { deleteItem } from "./recentlyDeleted";
 import { DEFAULT_DATA, exportFileName, type LocalFinancials, type StoredTransaction } from "./localData";
 
 let blobs: Blob[];
@@ -28,6 +29,14 @@ describe("downloadDataFile", () => {
     expect(written.income).toBe(3000);
     expect(written.transactions.map((t: StoredTransaction) => t.id)).toEqual(["t1"]);
     expect(names).toEqual([exportFileName(new Date())]);
+  });
+
+  it("leaves out the goals, debts and bills kept 30 days after they're deleted", async () => {
+    const goal = { id: "g1", name: "Laptop", emoji: "💻", targetAmount: 1200, currentAmount: 0, openingAmount: 0, currency: "USD", targetDate: "2027-06-01" } as unknown as LocalFinancials["goals"][number];
+    downloadDataFile(deleteItem({ ...DEFAULT_DATA, goals: [goal] } as LocalFinancials, "goals", "g1"), "u1");
+    const written = await blobs[0].text();
+    expect(written).not.toContain("Laptop");
+    expect(JSON.parse(written)).not.toHaveProperty("recentlyDeleted");
   });
 
   it("records the time on this device, for this account only", () => {

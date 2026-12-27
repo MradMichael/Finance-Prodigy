@@ -20,6 +20,7 @@ import BottomNav from "../components/shell/BottomNav";
 import TopBar from "../components/shell/TopBar";
 import { NAV, type Screen, type SyncStatus } from "../components/screens/shared";
 import { paydayOf, loadData, saveData, isEmptyFinancials, buildRecurringConfirmLog, billPayment, fmtDate, recurringAmountDue, nextConfirmTarget, isCycleConfirmed, autoPurgeExpired, syncAllowed, saveFailureKind, SAVE_FAILURE_REASON, lbpRateOf, watchStoredCopy, confirmCurrencyRate } from "../lib/localData";
+import { unexpiredDeleted } from "../lib/recentlyDeleted";
 import type { LocalFinancials, StoredRecurring } from "../lib/localData";
 import { computeDashboard } from "../lib/computeDashboard";
 import { closeLabelLong, currentCycleKey, calendarKeyForDate, type CycleKey, type CycleHistory } from "../lib/period";
@@ -984,8 +985,9 @@ export default function Home() {
     // own render runs this effect again, on top of it.
     if (financialsRef.current !== financials) return;
     const purged = autoPurgeExpired(financials.transactions);
-    if (purged === financials.transactions) return;
-    handleChange({ ...financials, transactions: purged }, { automatic: true });
+    const kept = unexpiredDeleted(financials.recentlyDeleted); // the same 30 days for deleted goals, debts, bills...
+    if (purged === financials.transactions && kept === financials.recentlyDeleted) return;
+    handleChange({ ...financials, transactions: purged, ...(kept === financials.recentlyDeleted ? {} : { recentlyDeleted: kept }) }, { automatic: true });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [financials]);
 

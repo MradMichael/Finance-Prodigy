@@ -4,6 +4,8 @@ import { categoryKey, spentByBucket, spentByCategory, spendingEffect, totalSpent
 import { useState } from "react";
 import type { LocalFinancials, StoredRecurring } from "../../lib/localData";
 import { fmtDate, historizedRecurringContribution, categoryLabel as categoryLabelShared, categoryIcon as categoryIconShared, activeTransactions, cycleMonthDivergence, purgeTransaction, undeleteTransaction, paydayOf, todayISO, makeToUSDOn, makeToUSDLive } from "../../lib/localData";
+import { restorable } from "../../lib/recentlyDeleted";
+import DeletedItems from "../DeletedItems";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, NUMS, money, fmtCur, entryFigure } from "./shared";
 import Donut from "../charts/Donut";
@@ -118,7 +120,8 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
   // The pill badge counts what's actually actionable -- a purged row has
   // nothing left to restore, so counting it would inflate "N things you
   // might want to check" with entries that aren't things anymore.
-  const restorableCount = deletedTx.filter((t) => t.purgedAt == null).length;
+  const deletedItems = restorable(financials);
+  const restorableCount = deletedTx.filter((t) => t.purgedAt == null).length + deletedItems.length;
 
   // DI-14: a revival at a new generation, so the restore survives a merge
   // with a device that still holds the deleted copy (undeleteTransaction).
@@ -383,8 +386,9 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
           </div>
         </div>
 
-        {showDeleted ? (
-          <div className="rounded-2xl overflow-hidden" style={{ border: `1px solid ${T.line}` }}>
+        {showDeleted ? (<>
+          <DeletedItems items={deletedItems} financials={financials} onChange={onChange} />
+          {(deletedTx.length > 0 || deletedItems.length === 0) && <div className="rounded-2xl overflow-hidden" style={{ border: `1px solid ${T.line}` }}>
             {deletedTx.length === 0 ? (
               <div className="text-center py-20">
                 <p className="text-sm" style={{ color: T.mute }}>Nothing deleted.</p>
@@ -449,8 +453,8 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
                 </div>
               ))
             )}
-          </div>
-        ) : (
+          </div>}
+        </>) : (
         <>
         {/* Bucket summary */}
         <div className="grid grid-cols-3 gap-3">
