@@ -8,6 +8,7 @@ import { useScrollFocus } from "../useScrollFocus";
 import { SERIF, NUMS, money } from "./shared";
 import { paydayToday,currentCycleKey, periodBefore, cycleBounds, cycleLabel, ymKeyToCycleKey, periodNoun } from "../../lib/period";
 import { calendarDayOf } from "../../lib/calendarDay";
+import { usualMonthKept } from "../../lib/affordability";
 import { usualMonth, usualSentence, USUAL_TEXT } from "../../lib/usualMonth";
 import { pricesOverTime, priceSentence, PRICES_TEXT } from "../../lib/pricesOverTime";
 import { isMissing } from "../../lib/amount";
@@ -77,8 +78,7 @@ export default function StatisticsScreen({
     { label: "Savings", a: thisMonth.savings, b: lastMonth.savings },
     // AUD-09 (external audit, 2026-08-28): omitted savings, overstating Net
     // by exactly the savings amount and disagreeing with the canonical
-    // dashData.month.netCashFlow (income - needs - wants - savings) this
-    // same screen already shows in the Net worth forecast section below.
+    // dashData.month.netCashFlow (income - needs - wants - savings).
     { label: "Net", a: thisMonth.income - thisMonth.needs - thisMonth.wants - thisMonth.savings, b: lastMonth.income - lastMonth.needs - lastMonth.wants - lastMonth.savings },
   ];
   const hasComparisonActivity = comparisonRows.some((r) => r.a !== 0 || r.b !== 0);
@@ -109,13 +109,13 @@ export default function StatisticsScreen({
   const timelineTotal = timeline.reduce((s, t) => s + t.amountUSD, 0);
 
   // ── Balance forecast: a light, directional projection (current net
-  // worth carried forward at this month's net cash flow) -- distinct
+  // worth carried forward at what a usual month keeps) -- distinct
   // from Projections' detailed debt/goal payoff planning, which already
   // covers "when will X be paid off," not "where does my overall number
   // trend." ──
-  const netCashFlow = dashData.month.netCashFlow;
   const currentNetWorth = dashData.netWorth.total;
-  const forecastCheckpoints = [3, 6, 12].map((months) => ({ months, projected: currentNetWorth + netCashFlow * months }));
+  const usualKept = usualMonthKept(trend);
+  const forecastCheckpoints = usualKept === null ? [] : [3, 6, 12].map((months) => ({ months, projected: currentNetWorth + usualKept.kept * months }));
 
   return (
     <main className="min-h-screen px-4 py-8 md:px-10" style={{ background: T.ink }}>
@@ -297,8 +297,11 @@ export default function StatisticsScreen({
         {/* Balance forecast */}
         <div className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
           <p className="text-xs uppercase tracking-widest mb-1" style={{ color: T.mute }}>Net worth forecast</p>
+          {usualKept === null ? (
+            <p className="text-sm" style={{ color: T.mute }}>Your forecast shows once you&apos;ve finished a {noun} with income and spending logged.</p>
+          ) : (<>
           <p className="text-[11px] mb-4" style={{ color: T.mute }}>
-            Today&apos;s net worth ({money(currentNetWorth)}) carried forward at this {noun}&apos;s net cash flow ({netCashFlow >= 0 ? "+" : ""}{money(netCashFlow)}/mo). A directional estimate, not a plan — see Projections for debt/goal payoff timing.
+            Today&apos;s net worth ({money(currentNetWorth)}) carried forward at your usual {noun}: {usualKept.kept >= 0 ? "+" : ""}{money(usualKept.kept)}, what you didn&apos;t spend{usualKept.cycles.length === 1 ? ` in your last finished ${noun}` : ` on average in your last ${usualKept.cycles.length} finished ${noun}s`}, savings included. A directional estimate, not a plan — see Projections for debt/goal payoff timing.
           </p>
           <div className="grid grid-cols-3 gap-3">
             {forecastCheckpoints.map((c) => (
@@ -308,6 +311,8 @@ export default function StatisticsScreen({
               </div>
             ))}
           </div>
+          <NotCountedLine names={cyclesEntriesLeftOut(financials, usualKept.cycles.map(ymKeyToCycleKey), startDay)} className="text-xs mt-3" />
+          </>)}
         </div>
 
         {/* Cash flow table / monthly book */}

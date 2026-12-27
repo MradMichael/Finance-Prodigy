@@ -114,6 +114,25 @@ export function checkAffordability(i: AffordInputs): AffordResult {
   return { ...out, verdict: "doesnt_fit", shortAfterSavings: cents(gap - savings) };
 }
 
+/** The cycles a usual month is worked out from: the last three FINISHED ones that had income. */
+function usualCycles<T extends { income: number }>(trend: readonly T[]): T[] {
+  return trend.slice(0, -1).filter((r) => r.income > 0).slice(-3);
+}
+
+/**
+ * What a usual month adds to net worth (docs/plans/four-from-the-audit.md, 2): income minus Needs and Wants, averaged
+ * over the same cycles as usualMonthLeft. Saving is put back, since `spend` holds it and what's saved is still owned.
+ * Null with no finished cycle: this one, part way through, says nothing about a month.
+ */
+export function usualMonthKept(
+  trend: readonly { ymKey: number; income: number; spend: number; savingsContrib: number }[],
+): { kept: number; cycles: number[] } | null {
+  const finished = usualCycles(trend);
+  if (finished.length === 0) return null;
+  const sum = finished.reduce((s, r) => s + (r.income - r.spend + r.savingsContrib), 0);
+  return { kept: cents(sum / finished.length), cycles: finished.map((r) => r.ymKey) };
+}
+
 /**
  * A usual month's left-over: income minus spending and saving (the cash flow chart's figures, whose `spend` already
  * holds saving), averaged over the last three FINISHED cycles that had income. The trend's last row is the cycle
@@ -123,7 +142,7 @@ export function usualMonthLeft(
   trend: readonly { income: number; spend: number }[],
   thisCycleLeft: number,
 ): { left: number; fromThisCycle: boolean } {
-  const finished = trend.slice(0, -1).filter((r) => r.income > 0).slice(-3);
+  const finished = usualCycles(trend);
   if (finished.length === 0) return { left: cents(thisCycleLeft), fromThisCycle: true };
   const sum = finished.reduce((s, r) => s + (r.income - r.spend), 0);
   return { left: cents(sum / finished.length), fromThisCycle: false };
