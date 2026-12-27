@@ -4,10 +4,11 @@
 // (title and count) stays in InputPanel; a closed section doesn't build this at all.
 import { useState } from "react";
 import type { LocalFinancials, Currency, PaymentMethod, StoredCard } from "../../lib/localData";
+import { deleteItem, KEPT_30_DAYS } from "../../lib/recentlyDeleted";
 import { MISSING_EDIT, goalMissing, goalSavedMissing } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
 import { goalEntriesLeftOut } from "../../lib/missingEntries";
-import { buildNewGoal, goalProgress, goalAchievement, goalPercent, todayISO, fmtDate, lbpRateOf, edited, recordDeletion, moneyMaxFor, cardRef, applyGoalContribution, ledgerCodes, cardUnpicked } from "../../lib/localData";
+import { buildNewGoal, goalProgress, goalAchievement, goalPercent, todayISO, fmtDate, lbpRateOf, edited, moneyMaxFor, cardRef, applyGoalContribution, ledgerCodes, cardUnpicked } from "../../lib/localData";
 import { currencySign } from "../screens/shared";
 import { achievedWhenFrom, ACHIEVED_FROM_START } from "../../lib/goalAchieved";
 import { useTheme } from "../../contexts/ThemeContext";
@@ -204,7 +205,7 @@ export default function GoalsSection({ financials, update, lbpRate, cards, saveC
                     >+add</button>
                     )}
                     <button
-                      onClick={() => { if (confirm("Delete this goal?")) update({ goals: financials.goals.filter((x) => x.id !== g.id), deletedKeys: recordDeletion(financials, "goals", g.id) }); }}
+                      onClick={() => { if (confirm(`Delete this goal? ${KEPT_30_DAYS}`)) update(deleteItem(financials, "goals", g.id)); }}
                       aria-label="Delete goal"
                       className="text-xs glyph-hover"
                       style={{ color: T.mute }}

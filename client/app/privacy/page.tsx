@@ -131,7 +131,8 @@ export default function PrivacyPage() {
             internal key (for a custom category, its name in lowercase) and when &mdash; and when you last reset all
             data, so your other devices remove it too. A deleted transaction is kept in full for up to 30 days, so you can restore it under Recently
             deleted, or remove it at once with Delete permanently; after that, the next time ESSA is opened, only its
-            date, currency and budget bucket remain with that record. These records are stored
+            date, currency and budget bucket remain with that record. A deleted goal, debt, recurring payment, trip, asset, tracked
+            balance or loan is kept in full for up to 30 days in the same place, and nothing of it remains after that but that record. These records are stored
             with the rest of your data, in the server copy too if backup is on, and are kept until you delete your
             account, which removes them.
           </p>
@@ -140,7 +141,7 @@ export default function PrivacyPage() {
         <Section title="Taking your data with you">
           <p>
             Profile → Download my data exports all your data: transactions, goals, debts, recurring payments,
-            settings, as a JSON file, anytime, with no restriction. It leaves out only transactions you&apos;ve deleted,
+            settings, as a JSON file, anytime, with no restriction. It leaves out only what you&apos;ve deleted,
             and the small records each device keeps to combine copies and to tell you about a change only once,
             which aren&apos;t your data. Yours to keep, move elsewhere, or back up by hand.
           </p>

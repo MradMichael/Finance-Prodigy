@@ -4,7 +4,8 @@
 // (title and count) stays in InputPanel; a closed section doesn't build this at all.
 import { useState } from "react";
 import type { LocalFinancials, Currency, PaymentMethod } from "../../lib/localData";
-import { lbpRateOf, edited, recordDeletion, moneyMaxFor, debtPayoff, derivedDebtBalance, fmtDate, todayISO, buildNewDebt, buildLoanReceiptTx, hasLoanReceipt, ledgerCodes } from "../../lib/localData";
+import { deleteItem, KEPT_30_DAYS } from "../../lib/recentlyDeleted";
+import { lbpRateOf, edited, moneyMaxFor, debtPayoff, derivedDebtBalance, fmtDate, todayISO, buildNewDebt, buildLoanReceiptTx, hasLoanReceipt, ledgerCodes } from "../../lib/localData";
 import { looksLikeMistypedIn } from "../../lib/entryGuards";
 import type { LbpAbout } from "../LbpMistypeDialog";
 import { useTheme } from "../../contexts/ThemeContext";
@@ -141,7 +142,7 @@ export default function DebtsSection({ financials, update, lbpRate, onEdit, onPa
                       >pay</button>
                     )}
                     <button
-                      onClick={() => { if (confirm(hasLoanReceipt(d.id, financials.transactions) ? "Delete this debt? The money you received for it stays in your entries." : "Delete this debt?")) update({ debts: financials.debts.filter((x) => x.id !== d.id), deletedKeys: recordDeletion(financials, "debts", d.id) }); }}
+                      onClick={() => { if (confirm(hasLoanReceipt(d.id, financials.transactions) ? `Delete this debt? The money you received for it stays in your entries. ${KEPT_30_DAYS}` : `Delete this debt? ${KEPT_30_DAYS}`)) update(deleteItem(financials, "debts", d.id)); }}
                       aria-label="Delete debt"
                       className="text-xs glyph-hover"
                       style={{ color: T.mute }}

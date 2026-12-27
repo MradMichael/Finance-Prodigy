@@ -13,6 +13,7 @@
 // forms, its trip preset (session 20, item 1; approved labels only).
 import { Fragment, useCallback, useEffect, useState, type ComponentType } from "react";
 import type { LocalFinancials } from "../../lib/localData";
+import { KEPT_30_DAYS } from "../../lib/recentlyDeleted";
 import { categoryLabel, fmtDate, moneyEquals, MONEY_MAX_USD } from "../../lib/localData";
 import { dayLabel } from "../../lib/period";
 import { useTheme } from "../../contexts/ThemeContext";
@@ -315,7 +316,7 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
   }
 
   function remove(trip: StoredTrip) {
-    if (!confirm("Delete this trip? Its entries stay as they are, but won't count toward any trip.")) return;
+    if (!confirm(`Delete this trip? Its entries stay as they are, but won't count toward any trip. ${KEPT_30_DAYS}`)) return;
     onChange(deleteTrip(financials, trip.id));
   }
 

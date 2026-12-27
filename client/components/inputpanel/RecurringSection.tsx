@@ -5,7 +5,8 @@
 import type { Payday } from "../../lib/period";
 import { useMemo, useState } from "react";
 import type { LocalFinancials, Currency, PaymentMethod, StoredCard, StoredRecurring, RecurringFrequency, makeToUSDLive } from "../../lib/localData";
-import { uid, todayISO, fmtDate, lbpRateOf, edited, recordDeletion, moneyMaxFor, FREQ_LABELS, FREQ_MONTHLY, nominalMonthlyEquivalent, isRecurringActive, nextConfirmTarget, isCycleConfirmed, recurringPaidSoFar, remainingInstallments, buildExtraPaymentTx, ledgerCodes, cardUnpicked } from "../../lib/localData";
+import { deleteItem, KEPT_30_DAYS } from "../../lib/recentlyDeleted";
+import { uid, todayISO, fmtDate, lbpRateOf, edited, moneyMaxFor, FREQ_LABELS, FREQ_MONTHLY, nominalMonthlyEquivalent, isRecurringActive, nextConfirmTarget, isCycleConfirmed, recurringPaidSoFar, remainingInstallments, buildExtraPaymentTx, ledgerCodes, cardUnpicked } from "../../lib/localData";
 import { cycleKeyForISO, cycleLabel, type periodNoun } from "../../lib/period";
 import type { calendarDayOf } from "../../lib/calendarDay";
 import { useTheme } from "../../contexts/ThemeContext";
@@ -258,30 +259,8 @@ export default function RecurringSection({ financials, update, lbpRate, cards, s
                               )}
                               <button
                                 onClick={() => {
-                                  if (!confirm("Delete this recurring payment?")) return;
-                                  // 2.4.35: every transaction confirmed against this item would
-                                  // otherwise keep a permanently dangling recurringId/cycleDate --
-                                  // detach both, same as the edit-transaction form's own Detach
-                                  // button does deliberately (cycleDate: null, recurringId has no
-                                  // sentinel need per its own comment, so undefined). The
-                                  // transaction itself is real spend/income and stays.
-                                  update({
-                                    recurring: recs.filter((x) => x.id !== r.id),
-                                    deletedKeys: recordDeletion(financials, "recurring", r.id),
-                                    // 2.4.126: extraForRecurringId is cleared here too. It is a
-                                    // link to this same item and would dangle exactly the way
-                                    // 2.4.35 describes -- but it gets no cycleDate sentinel,
-                                    // because an extra payment never settled a cycle to detach
-                                    // from. Undefined is the whole of its cleared state.
-                                    transactions: financials.transactions.map((t) =>
-                                      t.recurringId !== r.id && t.extraForRecurringId !== r.id ? t : {
-                                        ...t,
-                                        ...(t.recurringId === r.id ? { recurringId: undefined, cycleDate: null } : {}),
-                                        ...(t.extraForRecurringId === r.id ? { extraForRecurringId: undefined } : {}),
-                                        updatedAt: new Date().toISOString(),
-                                      }
-                                    ),
-                                  });
+                                  // The entries that paid it stay, detached from it (deleteItem).
+                                  if (confirm(`Delete this recurring payment? ${KEPT_30_DAYS}`)) update(deleteItem(financials, "recurring", r.id));
                                 }}
                                 aria-label="Delete recurring payment"
                                 className="text-xs glyph-hover"

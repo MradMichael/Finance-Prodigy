@@ -40,6 +40,7 @@ import { closeLabelLong } from "./period";
 import { mergeCurrencyBook } from "./currencyBook";
 import type { ClosedEdit } from "./closedEditNotice";
 import type { ResetElsewhere } from "./resetNotice";
+import { mergeRecentlyDeleted } from "./recentlyDeleted";
 import { settleConcurrentCorrections, type CorrectionClash } from "./concurrentCorrections";
 
 export type { Tombstone } from "./localData";
@@ -134,8 +135,8 @@ function mergeRevivedKeys(a: RevivedKeys | undefined, b: RevivedKeys | undefined
  * the deletion records. Undo: resetting again records deletions at this
  * generation, and at the same generation a deletion beats a revival.
  */
-export function restoreFromExport(current: LocalFinancials, file: LocalFinancials): LocalFinancials {
-  return withDeviceBackupChoice(restoreFile(current, file), current);
+export function restoreFromExport(current: LocalFinancials, file: LocalFinancials, now: Date = new Date()): LocalFinancials {
+  return withDeviceBackupChoice(restoreFile(current, file, now), current);
 }
 
 /**
@@ -157,7 +158,7 @@ export function withDeviceBackupChoice(restored: LocalFinancials, current: Pick<
   return out;
 }
 
-function restoreFile(current: LocalFinancials, file: LocalFinancials): LocalFinancials {
+function restoreFile(current: LocalFinancials, file: LocalFinancials, now: Date): LocalFinancials {
   const gen = Math.max(restoreGeneration(current), restoreGeneration(file)) + 1;
   const revivedKeys: RevivedKeys = mergeRevivedKeys(current.revivedKeys, file.revivedKeys) ?? {};
   const live = { ...file, transactions: (file.transactions ?? []).filter((t) => t.deletedAt == null && t.purgedAt == null) } as LocalFinancials;
@@ -168,7 +169,9 @@ function restoreFile(current: LocalFinancials, file: LocalFinancials): LocalFina
     for (const key of restored[c]) revivedKeys[c]![key] = gen;
   }
   const deletedKeys = mergeDeletedKeys(current.deletedKeys, file.deletedKeys);
-  return { ...file, ...(deletedKeys ? { deletedKeys } : {}), revivedKeys };
+  // What was deleted lately can still be put back, unless the file brought it back.
+  const recentlyDeleted = mergeRecentlyDeleted(current, file, deletedKeys, revivedKeys, now);
+  return { ...file, ...(deletedKeys ? { deletedKeys } : {}), revivedKeys, ...(recentlyDeleted || file.recentlyDeleted ? { recentlyDeleted } : {}) };
 }
 
 /**
@@ -182,7 +185,7 @@ export function restoreOverBackup(
   current: LocalFinancials, server: LocalFinancials | null, file: LocalFinancials, now: Date = new Date(),
 ): { restored: LocalFinancials; before: LocalFinancials } {
   const before = server ? withRecords(current, mergeDeletedKeys(current.deletedKeys, server.deletedKeys), mergeRevivedKeys(current.revivedKeys, server.revivedKeys)) : current;
-  const restored = restoreFromExport(before, file);
+  const restored = restoreFromExport(before, file, now);
   const inFile = itemKeysByCollection(file), here = itemKeysByCollection(current), there = server ? itemKeysByCollection(server) : null;
   let deletedKeys: DeletedKeys = restored.deletedKeys ?? {};
   for (const c of DELETED_COLLECTIONS) {
@@ -347,7 +350,7 @@ function applyMergedUndos(side: LocalFinancials, merged: PeriodClose[]): LocalFi
 /** The fields mergeFinancials combines; every other field is this device's copy. */
 export const MERGED_FIELDS = [
   "transactions", "trackedBalances", "wishlist", "customCategories", "categoryRules", "periodCloses", "deletedKeys", "revivedKeys",
-  "clashRecords", "transactionClashRecords", "balanceClashRecords", "correctionClashRecords", "trips", "foreignEntries", "moneyLent",
+  "clashRecords", "transactionClashRecords", "balanceClashRecords", "correctionClashRecords", "trips", "foreignEntries", "moneyLent", "recentlyDeleted",
 ] as const satisfies readonly (keyof LocalFinancials)[];
 
 /**
@@ -885,7 +888,7 @@ const KNOWN_FIELDS = {
   cycleStartDayChangedAt: true, paydayLog: true, budgetRule: true, budgetCustomNeeds: true, budgetSplitHealedAt: true,
   budgetSplitHealedFrom: true, budgetCustomWants: true, customCategories: true, categoryRules: true, wishlist: true,
   recurringModelNoticeSeen: true, syncChoice: true, periodCloses: true, deletedKeys: true, resetAt: true,
-  revivedKeys: true, clashRecords: true, transactionClashRecords: true, balanceClashRecords: true, correctionClashRecords: true, trips: true, foreignEntries: true, moneyLent: true,
+  revivedKeys: true, clashRecords: true, transactionClashRecords: true, balanceClashRecords: true, correctionClashRecords: true, trips: true, foreignEntries: true, moneyLent: true, recentlyDeleted: true,
   lbpRateLog: true, salaryIntoBalanceId: true, salaryArrivals: true, freedMoneyTo: true, billHintsSetAside: true, plannedCategories: true,
   // Phase 9-N, phase 1: this device's copy for now (rates.LBP is rebuilt from the merged LBP fields at the next
   // migration; the list is rebuilt from the merged rows). Phase 4 adds their own merge before a currency can be added.
@@ -1003,6 +1006,7 @@ export function mergeFinancials(localIn: LocalFinancials, serverIn: LocalFinanci
   })), now);
   // The reset this copy carries: the server's when it has one (a new reset is taken), else this device's. No clocks.
   const resetAt = serverIn.resetAt ?? localIn.resetAt;
+  const recentlyDeleted = mergeRecentlyDeleted(localIn, serverIn, deletedKeys, revivedKeys, now);
   const merged: LocalFinancials = {
     ...local,
     // Travel slice 0: what newer code wrote, kept rather than dropped.
@@ -1018,6 +1022,8 @@ export function mergeFinancials(localIn: LocalFinancials, serverIn: LocalFinanci
     ...(local.foreignEntries || server.foreignEntries ? { foreignEntries: mergeByKey(local.foreignEntries ?? [], server.foreignEntries ?? [], (e) => e.id, deletedKeys?.foreignEntries, revivedKeys?.foreignEntries) } : {}),
     // Money you lent: likewise.
     ...(local.moneyLent || server.moneyLent ? { moneyLent: mergeByKey(local.moneyLent ?? [], server.moneyLent ?? [], (l) => l.id, deletedKeys?.moneyLent, revivedKeys?.moneyLent) } : {}),
+    // What was deleted in the last 30 days, from both devices (docs/plans/four-from-the-audit.md, 4).
+    ...(recentlyDeleted || local.recentlyDeleted ? { recentlyDeleted } : {}),
     customCategories: mergeByKey(local.customCategories ?? [], server.customCategories ?? [], (c) => c.value, deletedKeys?.customCategories, revivedKeys?.customCategories),
     categoryRules: mergeByKey(local.categoryRules ?? [], server.categoryRules ?? [], (r) => r.id, deletedKeys?.categoryRules, revivedKeys?.categoryRules),
     periodCloses: closes,
