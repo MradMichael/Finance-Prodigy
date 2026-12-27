@@ -87,6 +87,20 @@
 //     Re-derived by hand: -500 with the pool left out; -0.17 months is
 //     "Almost positive". Layer 2's headline assertions passed untouched.
 //
+//   2026-12-27, the safety net target ignores a one-time bonus
+//   (docs/plans/four-from-the-audit.md, 3). In each zone's baseline, the
+//   safety net's figures, the texts that quote them and the score they
+//   feed, and `efRemaining` in the headline assertions:
+//
+//       emergencyFund.targetAmount    4875 -> 4500
+//       emergencyFund.remaining       3875 -> 3500
+//       emergencyFund.pctFunded         21 -> 22
+//       emergencyFund.coverageMonths   0.6 -> 0.7
+//
+//     Re-derived by hand: Setup's $3,000 x 50% x 3 months = $4,500. The
+//     fixture's $250 INCOME entry (t19) had been counted too: $3,250 x 50%
+//     x 3 = $4,875.
+//
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { computeDashboard } from "./computeDashboard";
 import { DEFAULT_DATA, type LocalFinancials, type StoredTransaction } from "./localData";
