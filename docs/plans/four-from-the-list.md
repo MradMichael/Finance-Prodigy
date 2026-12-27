@@ -78,3 +78,15 @@ Test: `components/screens/BudgetScreen.with-past.test.tsx`.
 - Paydays late in the month don't change: with the 26th, 15 Dec is still early and 28 Jan is still late.
 
 Test: `lib/payday-paid-early-month.test.ts`.
+
+## 7. A second one-off goes back to the usual payday
+
+Owner, 26 Dec 2026: "Yes, do both" (put the six live, and fix this one).
+
+- "I got paid today, back to the 26th" on 18 Dec starts a cycle on the 18th. Paid early again on 24 Jan, Setup offered
+  "back to the 18th" and saved the 18th as the payday, because it read the day of the cycle in force.
+- Where the cycle in force has a first day of its own and later cycles go by another, the later one is the usual payday.
+- Unchanged: "Keep the 18th" makes the 18th the usual payday; a payday change still waiting is dropped, as fix 1 of
+  `payday-gaps.md` has it.
+
+Tests: `lib/payday-one-off-again.test.ts`, and one in `components/payday-paid-today.screens.test.tsx`.

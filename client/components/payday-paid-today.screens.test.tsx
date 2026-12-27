@@ -37,6 +37,14 @@ describe("Setup: I got paid today", () => {
     expect(saved.cycleStartDay).toBe(24);
   });
 
+  it("paid early again after a one-off: goes back to the usual payday, not the last one-off's day", () => {
+    at(new Date(2027, 0, 24, 12));
+    const onChange = renderSetup(base({ paydayLog: [...log26, { fromKey: asCycleKey("2026-12"), day: 18 }, { fromKey: asCycleKey("2027-01"), day: 26 }] }));
+    fireEvent.click(screen.getByRole("button", { name: "I got paid today" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start it, back to the 26th" }));
+    expect((onChange.mock.calls.at(-1)![0] as LocalFinancials).cycleStartDay).toBe(26);
+  });
+
   it("Cancel closes the confirm and saves nothing", () => {
     at(new Date(2027, 0, 24, 12));
     const onChange = renderSetup(base());

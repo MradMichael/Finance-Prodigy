@@ -2,7 +2,7 @@
 
 import type { CycleKey, CycleHistory, CalendarHistory, PaydayEntry, Payday } from "./period";
 import type { ClashRecord } from "./syncMerge";
-import {CYCLE_START_DAY, paydayFor, cycleKeyForISO, cycleLabel, cycleBounds, cycleKeyMinus, periodBefore, periodAfter, currentCycleKey, cycleCloseInstant, paydayToday, startsBefore } from "./period";
+import {CYCLE_START_DAY, paydayFor, cycleKeyForISO, cycleLabel, cycleBounds, cycleKeyMinus, periodBefore, periodAfter, currentCycleKey, cycleCloseInstant, startsBefore } from "./period";
 import { stableStringify, tieBreak } from "./canonical";
 import { type CalendarDay, asCalendarDay, storedDay, calendarDayOf, todayCalendarDay, dayStart, occurrenceDay, addDays } from "./calendarDay";
 export type { CycleKey, CalendarKey, CycleHistory, CalendarHistory, PaydayEntry, Payday } from "./period";
@@ -1782,7 +1782,7 @@ function paidTodayLog(log: PaydayEntry[], key: CycleKey, day: string): PaydayEnt
 
 /**
  * Owner, 2026-12-20 ("Build, one-off first"; docs/plans/payday-gaps.md, fix 1): "I got paid today" as a one-off. The
- * day picked starts a cycle as with paidToday, and next month goes back to the payday in force now: on 15 Dec with
+ * day picked starts a cycle as with paidToday, and next month goes back to the usual payday (usualPayday): on 15 Dec with
  * payday the 26th, this cycle runs 15 Dec to 25 Jan and the next from 26 Jan. Returns that day and this cycle's last
  * day; null where paidToday offers nothing.
  */
@@ -1793,15 +1793,26 @@ export function paidTodayOneOff(
   if (!here) return null;
   const log = oneOffLog(logOf(d), here.key, day, now);
   const b = cycleBounds(here.key, log);
-  return { usual: paydayToday(logOf(d), now), end: isoLocalDay(new Date(b.end.getTime() - 1)) };
+  return { usual: usualPayday(logOf(d), now).day, end: isoLocalDay(new Date(b.end.getTime() - 1)) };
 }
 
-/** paidTodayLog, then next month back at the payday in force now, starting in the month it does now. */
+/**
+ * The payday a one-off goes back to: the one in force now, unless the cycle in force was given a first day of its own
+ * and later cycles have another ("I got paid today", then back to the usual day). Then it's the later one, or a second
+ * one-off would take the first one's day for the usual payday.
+ */
+function usualPayday(log: PaydayEntry[], now: Date): { day: number; before: boolean } {
+  const cur = currentCycleKey(now, log);
+  const later = log.some((e) => e.fromKey === cur)
+    ? log.filter((e) => e.fromKey > cur && e.day > 0).sort((a, b) => a.fromKey.localeCompare(b.fromKey))[0] : undefined;
+  return later ? { day: later.day, before: later.before === true } : { day: paydayFor(log, cur), before: startsBefore(log, cur) };
+}
+
+/** paidTodayLog, then next month back at the usual payday, starting in the month it does. */
 function oneOffLog(log: PaydayEntry[], key: CycleKey, day: string, now: Date): PaydayEntry[] {
   const base = paidTodayLog(log, key, day);
   const next = cycleKeyMinus(key, -1);
-  const usual = paydayToday(log, now);
-  const early = startsBefore(log, currentCycleKey(now, log));
+  const { day: usual, before: early } = usualPayday(log, now);
   if (paydayFor(base, next) === usual && startsBefore(base, next) === early) return base;
   return [...base, early ? { fromKey: next, day: usual, before: true } : { fromKey: next, day: usual }];
 }
@@ -1820,7 +1831,7 @@ export function paidDayMoves(
 
 /**
  * The save for "I got paid today" on `opts.day` (today by default), or null where `paidToday` offers none or the cycle
- * before is closed. With `oneOff`, next month goes back to the payday in force now and Setup's field keeps it.
+ * before is closed. With `oneOff`, next month goes back to the usual payday and Setup's field shows it.
  */
 export function paidTodayPatch(
   d: Pick<LocalFinancials, "cycleStartDay" | "paydayLog" | "settingsUpdatedAt" | "periodCloses">, now: Date = new Date(),
@@ -1832,7 +1843,7 @@ export function paidTodayPatch(
   const at = now.toISOString();
   const log = logOf(d);
   if (opts.oneOff) {
-    return { paydayLog: oneOffLog(log, here.key, picked, now), cycleStartDay: paydayToday(log, now), cycleStartDayChangedAt: at, ...settingsEdited(d, ["payday"], at) };
+    return { paydayLog: oneOffLog(log, here.key, picked, now), cycleStartDay: usualPayday(log, now).day, cycleStartDayChangedAt: at, ...settingsEdited(d, ["payday"], at) };
   }
   return { paydayLog: paidTodayLog(log, here.key, picked), cycleStartDay: Number(picked.slice(8, 10)), cycleStartDayChangedAt: at, ...settingsEdited(d, ["payday"], at) };
 }
