@@ -15,6 +15,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), back: vi.
 
 import PrivacyPage from "./page";
 import { ThemeProvider } from "../../contexts/ThemeContext";
+import { PRIVACY_UPDATED } from "../../lib/legalDates";
 
 afterEach(cleanup);
 
@@ -50,7 +51,7 @@ describe("LB6: the unreachable analytics copies are gone", () => {
     );
   });
 
-  it("the deletion section promises removal of the backup and what came from it, and names the archive as the one exception", () => {
+  it("the deletion section promises removal of the backup and what came from it, and names the archive as an exception", () => {
     const t = text();
     expect(t).toContain("also removes that backup copy (and anything derived from it) from our server automatically");
     expect(t).toContain(
@@ -59,8 +60,8 @@ describe("LB6: the unreachable analytics copies are gone", () => {
   });
 });
 
-describe("LB6: the date at the top moves to the day the new wording went live", () => {
-  it("says Last updated: 12 December 2026", () => {
-    expect(text()).toContain("Last updated: 12 December 2026");
+describe("LB6: the date at the top is the day the wording last went live", () => {
+  it("says when the page was last updated", () => {
+    expect(text()).toContain(`Last updated: ${PRIVACY_UPDATED}`);
   });
 });
