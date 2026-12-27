@@ -3,9 +3,9 @@
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useTheme } from "../../contexts/ThemeContext";
+import { TERMS_UPDATED } from "../../lib/legalDates";
 
 const SERIF: React.CSSProperties = { fontFamily: "Spectral, Georgia, serif" };
-const LAST_UPDATED = "6 July 2026";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   const T = useTheme();
@@ -34,18 +34,9 @@ export default function TermsPage() {
       </header>
 
       <div className="max-w-2xl mx-auto px-4 py-10 space-y-8">
-        <div
-          className="rounded-xl p-4 text-xs leading-relaxed"
-          style={{ background: T.brass + "12", border: `1px solid ${T.brass}30`, color: T.brass }}
-        >
-          Draft terms written to describe ESSA&apos;s actual behavior as of {LAST_UPDATED}, including a placeholder
-          governing-law jurisdiction below. Have this reviewed by a lawyer familiar with your jurisdiction before
-          relying on it for a public launch. This is not legal advice.
-        </div>
-
         <div>
           <h1 className="text-2xl" style={{ ...SERIF, color: T.text }}>Terms of Service</h1>
-          <p className="text-xs mt-1" style={{ color: T.mute }}>Last updated: {LAST_UPDATED}</p>
+          <p className="text-xs mt-1" style={{ color: T.mute }}>Last updated: {TERMS_UPDATED}</p>
         </div>
 
         <Section title="Acceptance">
@@ -53,7 +44,7 @@ export default function TermsPage() {
         </Section>
 
         <Section title="What ESSA is">
-          <p>ESSA is a personal budgeting and financial-tracking tool. Your financial data is stored encrypted in your own browser; an optional backup feature copies it to our database if you turn it on.</p>
+          <p>ESSA is a personal budgeting and financial-tracking tool. Your financial data is stored encrypted in your own browser, or on your phone in the Android app; an optional backup feature copies it to our database if you turn it on.</p>
         </Section>
 
         <Section title="Eligibility">
@@ -104,7 +95,7 @@ export default function TermsPage() {
         </Section>
 
         <Section title="Governing law">
-          <p>[Placeholder: specify the jurisdiction whose laws govern these terms before public launch.]</p>
+          <p>These terms are governed by the laws of Lebanon.</p>
         </Section>
 
         <Section title="Contact">
