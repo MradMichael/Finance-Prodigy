@@ -11,6 +11,7 @@ export const RELEASES: readonly Release[] = [
     id: "2027-03-19",
     lines: [
       "Paying off a card? Pick that when you log its bill, so the same spending isn't counted twice.",
+      "Statistics' net worth forecast now goes by your usual month, so it no longer jumps after payday.",
     ],
   },
   {

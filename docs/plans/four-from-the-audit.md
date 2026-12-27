@@ -23,3 +23,15 @@ Not covered: a card's bill set up as a recurring payment, which still logs as it
 
 Tests: `lib/cardBill.test.ts`, `components/inputpanel/EntrySection.card-bill.test.tsx`,
 `components/PayDebtSheet.card-bill.test.tsx`.
+
+## 2. The net worth forecast goes by the usual month
+
+- Statistics added this cycle's result so far, times 3, 6 and 12, to net worth. On day 2, right after a $2,000 salary, the
+  year ahead read $24,000 higher. It also took savings off, though what's saved is still yours.
+- It now adds what a usual month keeps: income less Needs and Wants, averaged over the last three finished cycles that had
+  income, the cycles Can I afford it? already uses. The card says the figure and how many cycles it comes from.
+- With no finished cycle yet there's no forecast, and the card says when there will be one.
+- Paying down a debt still counts as spending here, so the forecast is a little low for someone with a loan. Projections has
+  the payoff dates.
+
+Tests: `lib/affordability.test.ts`, `components/screens/StatisticsScreen.forecast.test.tsx`.
