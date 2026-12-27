@@ -148,6 +148,7 @@ describe("a payment changes nothing on the debt itself, so stamps nothing", () =
     const d = base({ debts: [{ ...DEBT, openingBalance: 50, balance: 50 }] });
     render(<ThemeProvider><PayDebtSheet debt={d.debts[0]} financials={d} onChange={onChange} onClose={vi.fn()} /></ThemeProvider>);
     fireEvent.change(document.getElementById("pay-debt-amount")!, { target: { value: amount } });
+    fireEvent.click(screen.getByRole("button", { name: /Needs/ })); // a card starts with no type picked
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     return last().debts[0];
   };
