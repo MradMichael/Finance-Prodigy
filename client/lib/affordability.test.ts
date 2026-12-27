@@ -1,7 +1,7 @@
 // Can I afford it? (owner, 21 Dec 2026: "Build everything till the end"; plan docs/plans/can-i-afford-it.md).
 // The figures behind the screen's one sentence, for one payment and for every month.
 import { describe, it, expect } from "vitest";
-import { checkAffordability, usualMonthLeft, billsDueBefore, type AffordInputs } from "./affordability";
+import { checkAffordability, usualMonthLeft, usualMonthKept, billsDueBefore, type AffordInputs } from "./affordability";
 
 const base: AffordInputs = {
   priceUSD: 100,
@@ -136,6 +136,24 @@ describe("every month", () => {
 
   it("no safety net lines for a monthly cost", () => {
     expect(check({ kind: "monthly" }).safetyNet).toBeNull();
+  });
+});
+
+describe("what a usual month adds to net worth (docs/plans/four-from-the-audit.md, 2)", () => {
+  const trend = (rows: [number, number, number][]) => rows.map(([income, spend, savingsContrib], i) => ({ ymKey: 202601 + i, income, spend, savingsContrib }));
+
+  it("income less Needs and Wants, saving put back, over the last three finished cycles with income", () => {
+    // spend holds saving; the last row is this cycle, just after payday
+    const r = usualMonthKept(trend([[2000, 2000, 0], [2000, 1800, 300], [0, 0, 0], [2000, 1900, 400], [2000, 1700, 200], [2000, 0, 0]]));
+    expect(r).toEqual({ kept: 500, cycles: [202602, 202604, 202605] }); // (500 + 500 + 500) / 3
+  });
+
+  it("a month that spent more than it earned brings it down", () => {
+    expect(usualMonthKept(trend([[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [2000, 2300, 0], [2000, 0, 0]]))).toEqual({ kept: -300, cycles: [202605] });
+  });
+
+  it("no finished cycle: nothing to go by", () => {
+    expect(usualMonthKept(trend([[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [2000, 100, 0]]))).toBeNull();
   });
 });
 
