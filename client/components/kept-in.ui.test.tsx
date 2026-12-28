@@ -95,21 +95,21 @@ describe("the Net worth card", () => {
   it("names what may be counted twice, with a way to each place that settles it", () => {
     const onNavigate = show(data());
     expect(screen.getByText("Safety net and Seoul trip: if this money sits in a balance you track, it's counted twice. Say where it's kept.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Setup" }));
-    fireEvent.click(screen.getByRole("button", { name: "Goals" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open Setup" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open Goals" }));
     expect(onNavigate.mock.calls).toEqual([["setup"], ["goals"]]);
   });
 
   it("says nothing once each has said it", () => {
     show(data({ safetyNetKeptIn: "tb-neo", goals: [{ ...trip, keptIn: null }] }));
     expect(screen.queryByText(/counted twice/)).toBeNull();
-    expect(screen.queryByRole("button", { name: "Setup" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Open Setup" })).toBeNull();
   });
 
   it("only a goal left to say it: only Goals is offered", () => {
     show(data({ safetyNetKeptIn: null }));
     expect(screen.getByText(/^Seoul trip: if this money/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Setup" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Open Setup" })).toBeNull();
   });
 
   it("the balance's row says what it includes", () => {

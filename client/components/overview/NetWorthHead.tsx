@@ -88,8 +88,8 @@ export default function NetWorthHead({ netWorth, onNavigate, children }: {
   const { keptUnsaid, keptShort } = netWorth.breakdown;
   /** The screens where each says where it's kept. */
   const places: { screen: Screen; label: string }[] = [
-    ...(keptUnsaid.some((x) => x.kind === "safetyNet") ? [{ screen: "setup" as const, label: "Setup" }] : []),
-    ...(keptUnsaid.some((x) => x.kind === "goal") ? [{ screen: "goals" as const, label: "Goals" }] : []),
+    ...(keptUnsaid.some((x) => x.kind === "safetyNet") ? [{ screen: "setup" as const, label: "Open Setup" }] : []),
+    ...(keptUnsaid.some((x) => x.kind === "goal") ? [{ screen: "goals" as const, label: "Open Goals" }] : []),
   ];
   const toggle = (side: Side) => setOpen((o) => (o === side ? null : side));
   const figure = (side: Side, label: string, value: number, color: string) => (
