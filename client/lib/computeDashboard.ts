@@ -8,7 +8,8 @@ import { rateAge } from "./rateAge";
 import { currencyMeta } from "./currencyBook";
 export { computeSpendByCurrency } from "./spendByCurrency"; // 9-N phase 4b: its own file, so this one keeps one pass over the rows per period
 import { orZero, isMissing } from "./amount";
-import { netWorthBreakdown, type NetWorthItem } from "./netWorthBreakdown";
+import { netWorthBreakdown, type NetWorthBreakdown } from "./netWorthBreakdown";
+import { keptAccount, savedInto } from "./keptIn";
 import { rateChangeSince, type RateChange } from "./rateGainLoss";
 import { achievedWhenFrom, type GoalAchievedWhen } from "./goalAchieved";
 import { debtBalanceMissing, debtTermsMissing, goalMissing, goalSavedMissing, holdingsNotCounted } from "./missing";
@@ -158,7 +159,7 @@ export interface DashboardPayload {
     tierColor: "jade" | "brass" | "coral" | "mute";
     suggestions: string[];
     /** Each item behind `assets` and `liabilities`; their `shown` figures add up exactly to those two totals. */
-    breakdown: { assets: NetWorthItem[]; liabilities: NetWorthItem[]; recount: NetWorthItem[] };
+    breakdown: Omit<NetWorthBreakdown, "assetsUSD" | "liabilitiesUSD">;
     /** What rate changes since payday did to what's held outside dollars (docs/plans/rate-gain-loss.md); null for none. */
     rateChange: RateChange | null;
   };
@@ -244,9 +245,21 @@ function expectedFromRelevantTx(
   relevantTx: CountedTransaction[],
   // Plan J (merged in session 23, bafa688): each row and the starting balance at the rate in effect on its own day.
   toUSDOn: (amount: number, currency: string | undefined, day: string) => number,
-  salaryUSD: number,
+  creditsUSD: number,
 ): number {
-  return Math.round(rawExpectedFromRelevantTx(tb, relevantTx, toUSDOn, salaryUSD) * 100) / 100;
+  return Math.round(rawExpectedFromRelevantTx(tb, relevantTx, toUSDOn, creditsUSD) * 100) / 100;
+}
+
+/**
+ * What comes into a balance without an entry of its own on it, in USD: the salary paid into it, and saving into it
+ * (lib/keptIn.ts). `asOfDay` stops both at a past day; without it the salary runs to `today` and saving, like the
+ * balance's own entries, has no last day.
+ */
+function creditsUSD(
+  tb: Pick<TrackedBalance, "id" | "startingDate" | "startingAt" | "startingImportId">, data: LocalFinancials,
+  toUSDOn: (amount: number, currency: string | undefined, day: string) => number, today: string, asOfDay?: string,
+): number {
+  return salaryCreditUSD(tb, data, asOfDay ?? today) + savedInto(tb, data, asOfDay).reduce((s, c) => s + toUSDOn(c.amount, c.currency, c.day), 0);
 }
 
 /**
@@ -255,7 +268,7 @@ function expectedFromRelevantTx(
  * Setup income (incomeHistory, as incomeForMonth reads it). The baseline day itself isn't credited: a
  * balance entered or closed on payday is taken to hold that day's salary already. A payday is a cycle's
  * first day under the current payday setting; TODO 171, A2: or the day it came, up to SALARY_EARLY_MAX_DAYS early (salaryDayFor).
- * Required by rawExpectedFromRelevantTx, so no entry point
+ * Part of creditsUSD, which rawExpectedFromRelevantTx requires, so no entry point
  * can leave it out.
  */
 /**
@@ -321,7 +334,7 @@ function salaryCredits(tb: Pick<TrackedBalance, "id" | "startingDate">, data: Lo
  * dollars and turned back at one day's rate, a lira balance drifted whenever the rate moved between its rows.
  */
 function rawExpectedNative(
-  tb: Pick<TrackedBalance, "id" | "startingBalance" | "startingDate" | "currency">,
+  tb: Pick<TrackedBalance, "id" | "startingBalance" | "startingDate" | "startingAt" | "startingImportId" | "currency">,
   relevantTx: CountedTransaction[],
   data: LocalFinancials,
   throughDay: string,
@@ -329,7 +342,8 @@ function rawExpectedNative(
   const cur = tb.currency ?? "USD";
   const moved = relevantTx.reduce((s, t) => s + (t.bucket === "INCOME" || t.bucket === "TRANSFER" ? -1 : 1) * inCurrencyOn(data, t.amount, t.currency, cur, t.date), 0);
   const salary = salaryCredits(tb, data, throughDay).reduce((s, c) => s + inCurrencyOn(data, c.usd, "USD", cur, c.day), 0);
-  return orZero(tb.startingBalance) - moved + salary;
+  const saved = savedInto(tb, data).reduce((s, c) => s + inCurrencyOn(data, c.amount, c.currency, cur, c.day), 0);
+  return orZero(tb.startingBalance) - moved + salary + saved;
 }
 
 /**
@@ -341,8 +355,8 @@ function rawExpectedFromRelevantTx(
   tb: Pick<TrackedBalance, "startingBalance" | "startingDate" | "currency">,
   relevantTx: CountedTransaction[],
   toUSDOn: (amount: number, currency: string | undefined, day: string) => number,
-  // T2 (session 33): salaryCreditUSD for this balance -- money in, raising expected like an INCOME row.
-  salaryUSD: number,
+  // creditsUSD for this balance -- money in, raising expected like an INCOME row.
+  credits: number,
 ): number {
   // INCOME transactions received on this same payment method put money IN,
   // so they subtract from "spent" (raising the expected balance) instead
@@ -357,7 +371,7 @@ function rawExpectedFromRelevantTx(
   // had no way to catch from the code alone.
   const spentOf = relevantTx.reduce((s, t) => s + (t.bucket === "INCOME" || t.bucket === "TRANSFER" ? -1 : 1) * toUSDOn(t.amount, t.currency, t.date), 0);
   const startingUSD = toUSDOn(orZero(tb.startingBalance), tb.currency, tb.startingDate);
-  return startingUSD - spentOf + salaryUSD;
+  return startingUSD - spentOf + credits;
 }
 
 /**
@@ -393,13 +407,14 @@ function rawExpectedFromRelevantTx(
  * was typed.
  */
 export function trackedBalanceExpectedAsOf(
-  tb: Pick<TrackedBalance, "id" | "paymentMethod" | "cardId" | "startingBalance" | "startingDate" | "startingAt" | "currency">,
+  tb: Pick<TrackedBalance, "id" | "paymentMethod" | "cardId" | "startingBalance" | "startingDate" | "startingAt" | "startingImportId" | "currency">,
   data: LocalFinancials,
   asOfInstant: string,
 ): number {
   const cutoff = localDayOfInstant(asOfInstant);
   const relevantTx = countedTransactions(data.transactions ?? []).filter((t) => movesTrackedBalance(t, tb, data.trackedBalances) && t.date <= cutoff);
-  return expectedFromRelevantTx(tb, relevantTx, makeToUSDOn(data), salaryCreditUSD(tb, data, cutoff));
+  const toUSDOn = makeToUSDOn(data);
+  return expectedFromRelevantTx(tb, relevantTx, toUSDOn, creditsUSD(tb, data, toUSDOn, cutoff, cutoff));
 }
 
 /**
@@ -420,10 +435,11 @@ function localDayOfInstant(iso: string): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 export function trackedBalanceExpected(
-  tb: Pick<TrackedBalance, "id" | "paymentMethod" | "cardId" | "startingBalance" | "startingDate" | "startingAt" | "currency">,
+  tb: Pick<TrackedBalance, "id" | "paymentMethod" | "cardId" | "startingBalance" | "startingDate" | "startingAt" | "startingImportId" | "currency">,
   data: LocalFinancials,
 ): number {
-  return expectedFromRelevantTx(tb, relevantTxOf(tb, data), makeToUSDOn(data), salaryCreditUSD(tb, data, calendarDayOf(new Date())));
+  const toUSDOn = makeToUSDOn(data);
+  return expectedFromRelevantTx(tb, relevantTxOf(tb, data), toUSDOn, creditsUSD(tb, data, toUSDOn, calendarDayOf(new Date())));
 }
 
 function relevantTxOf(tb: Pick<TrackedBalance, "id" | "paymentMethod" | "cardId" | "startingDate" | "startingAt" | "currency">, data: LocalFinancials): CountedTransaction[] {
@@ -589,14 +605,14 @@ export function toDebtInputs(debts: StoredDebt[], lbpRate: number, transactions:
  * DI-06 (owner, session 30): a tracked balance counts at its current figure
  * (trackedBalanceNow), the one net worth counts. It was the last confirmed
  * figure (`actualBalance ?? startingBalance`), so spending since the check-in
- * didn't reduce "cash & assets".
+ * didn't reduce "cash & assets". A goal kept in a tracked balance is in that balance's figure (lib/keptIn.ts).
  */
 export function computeHoldingsByCurrency(data: LocalFinancials, lbpRate: number): { usdAssets: number; lbpAssets: number; others: { code: string; native: number; usd: number }[]; holdingsTotalUSD: number } {
   // TODO 152, PR B: a tracked balance with no starting figure is left out (its figure would be its spending alone).
   const trackedNative = (b: TrackedBalance) => (isMissing(b.startingBalance) ? 0 : trackedBalanceNowOf(b, data).native);
   const heldIn = (code: string) => data.assets.filter((a) => a.currency === code).reduce((s, a) => s + orZero(a.value), 0)
     + data.trackedBalances.filter((b) => b.currency === code).reduce((s, b) => s + trackedNative(b), 0)
-    + data.goals.filter((g) => g.currency === code).reduce((s, g) => s + goalProgress(g, data), 0);
+    + data.goals.filter((g) => g.currency === code && !keptAccount(data, g.keptIn)).reduce((s, g) => s + goalProgress(g, data), 0);
   const usdAssets = heldIn("USD");
   const lbpAssets = heldIn("LBP");
   // 9-N phase 4a: each other currency held, in its own units and in dollars at today's rate, in the order first met.
@@ -1021,7 +1037,7 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   const balanceChecks: DashboardPayload["balanceChecks"] = data.trackedBalances.filter((tb) => !isMissing(tb.startingBalance)).map((tb) => {
     const key = `${tb.paymentMethod}|${tb.paymentMethod === "card" ? (tb.cardId ?? "") : ""}`;
     const relevantTx = (txByPaymentKey.get(key) ?? []).filter((t) => movesTrackedBalance(t, tb, data.trackedBalances)); // TODO 152, PR B3a: the one rule, on its group
-    const expectedRaw = rawExpectedFromRelevantTx(tb, relevantTx, toUSDOn, salaryCreditUSD(tb, data, calendarDayOf(now)));
+    const expectedRaw = rawExpectedFromRelevantTx(tb, relevantTx, toUSDOn, creditsUSD(tb, data, toUSDOn, calendarDayOf(now)));
     const expected = roundMoney(expectedRaw);
     const actual = tb.actualBalance != null
       // CUR-04 (plan J): at the rate on the check's own day, which a later edit can't move; it was the cycle's.
@@ -1633,7 +1649,7 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
     budgetPace,
     budgetRollover,
     effectiveBudgetTargets: { needs: bucketTargetAmt.NEEDS, wants: bucketTargetAmt.WANTS, savings: bucketTargetAmt.SAVINGS },
-    netWorth: { assets: Math.round(nwAssets), liabilities: Math.round(nwLiabilities), total: Math.round(nwTotal), ...nwData, breakdown: { assets: nwBreakdown.assets, liabilities: nwBreakdown.liabilities, recount: nwBreakdown.recount }, rateChange: nwRateChange },
+    netWorth: { assets: Math.round(nwAssets), liabilities: Math.round(nwLiabilities), total: Math.round(nwTotal), ...nwData, breakdown: { assets: nwBreakdown.assets, liabilities: nwBreakdown.liabilities, recount: nwBreakdown.recount, keptUnsaid: nwBreakdown.keptUnsaid, keptShort: nwBreakdown.keptShort }, rateChange: nwRateChange },
     anchor: now,
     budgetRule: ruleKey,
     budgetTargetPct,

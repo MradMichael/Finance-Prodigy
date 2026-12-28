@@ -2,6 +2,7 @@
 // figures on the Net worth card. The card's totals are summed from these items, so the list and the totals can't disagree.
 import { goalProgress, liveRateFor, makeToUSDLive, type LocalFinancials } from "./localData";
 import { orZero } from "./amount";
+import { keptAccount, keptInSaid, type KeptIn } from "./keptIn";
 
 export type NetWorthItemKind = "safetyNet" | "goal" | "asset" | "tracked" | "debt";
 
@@ -20,7 +21,12 @@ export interface NetWorthItem {
   usd: number;
   /** Whole dollars, as the list shows it. A list's figures add up exactly to its total on the card. */
   shown: number;
+  /** On a tracked balance: the safety net and goals kept in it, already in its figure (docs/plans/savings-kept-in.md). */
+  includes?: KeptItem[];
 }
+
+/** Savings with a figure, in their own currency. */
+export interface KeptItem { name: string; native: number; currency: string }
 
 export interface NetWorthBreakdown {
   assets: NetWorthItem[];
@@ -30,6 +36,10 @@ export interface NetWorthBreakdown {
    * owed. Left out of both lists and both totals; `native` and `usd` keep their sign (below zero).
    */
   recount: NetWorthItem[];
+  /** Savings that haven't said where they're kept, while a tracked balance holds something: they may be counted twice. */
+  keptUnsaid: { kind: "safetyNet" | "goal"; name: string }[];
+  /** Tracked balances holding less than the savings kept in them, in whole dollars. The balance's own figure is the one counted. */
+  keptShort: { name: string; holds: number; kept: number }[];
   /** Unrounded sums of the items' dollar figures: the card's Assets and Liabilities, before rounding. */
   assetsUSD: number;
   liabilitiesUSD: number;
@@ -76,7 +86,8 @@ type Draft = Omit<NetWorthItem, "shown">;
 /**
  * The items behind the card, from the same figures net worth has always used: the safety net, what each goal has saved,
  * each asset's value, each tracked balance's figure today (above zero an asset, below zero owed) and each debt's
- * balance, each in dollars at today's rate (makeToUSDLive). An item worth nothing is left out of the list.
+ * balance, each in dollars at today's rate (makeToUSDLive). An item worth nothing is left out of the list. Savings kept in
+ * a tracked balance that net worth counts aren't an item of their own: they're in that balance's figure.
  */
 export function netWorthBreakdown({ data, efBalance, debtBalance, tracked }: NetWorthInput): NetWorthBreakdown {
   const toUSD = makeToUSDLive(data);
@@ -86,13 +97,36 @@ export function netWorthBreakdown({ data, efBalance, debtBalance, tracked }: Net
     const noRate = code !== "USD" && rate === null;
     return { kind, id, name, native, currency: code, rate, noRate, usd: toUSD(native, code) };
   };
-  const assets: Draft[] = [
-    item("safetyNet", "safety-net", "Safety net", efBalance, "USD"),
-    ...data.goals.map((g) => item("goal", g.id, g.name, goalProgress(g, data), g.currency)),
-    ...data.assets.map((a) => item("asset", a.id, a.name, orZero(a.value), a.currency)),
-    ...tracked.filter((b) => b.nowNative > 0).map((b) => item("tracked", b.id, b.name, b.nowNative, b.currency)),
-  ];
   const isCash = (id: string) => (data.trackedBalances ?? []).find((t) => t.id === id)?.paymentMethod === "cash";
+  const savings: { item: Draft; keptIn: KeptIn }[] = [
+    { item: item("safetyNet", "safety-net", "Safety net", efBalance, "USD"), keptIn: data.safetyNetKeptIn },
+    ...data.goals.map((g) => ({ item: item("goal", g.id, g.name, goalProgress(g, data), g.currency), keptIn: g.keptIn })),
+  ].filter((s) => s.item.native !== 0);
+  /** The tracked balance these savings are counted in. Cash below zero isn't counted, so nothing can be counted in it. */
+  const holder = (keptIn: KeptIn) => {
+    const id = keptAccount(data, keptIn)?.id;
+    return tracked.find((b) => b.id === id && !(b.nowNative < 0 && isCash(b.id)));
+  };
+  const kept = new Map<string, Draft[]>();
+  for (const s of savings) {
+    const b = holder(s.keptIn);
+    if (b) kept.set(b.id, [...(kept.get(b.id) ?? []), s.item]);
+  }
+  const assets: Draft[] = [
+    ...savings.filter((s) => !holder(s.keptIn)).map((s) => s.item),
+    ...data.assets.map((a) => item("asset", a.id, a.name, orZero(a.value), a.currency)),
+    ...tracked.filter((b) => b.nowNative > 0).map((b) => ({
+      ...item("tracked", b.id, b.name, b.nowNative, b.currency),
+      ...(kept.has(b.id) ? { includes: kept.get(b.id)!.map(({ name, native, currency }) => ({ name, native, currency })) } : {}),
+    })),
+  ];
+  const keptShort = tracked.flatMap((b) => {
+    const holds = toUSD(b.nowNative, b.currency), inIt = (kept.get(b.id) ?? []).reduce((sum, x) => sum + x.usd, 0);
+    return inIt - holds >= 1 ? [{ name: b.name, holds: Math.round(holds), kept: Math.round(inIt) }] : [];
+  });
+  const keptUnsaid = !tracked.some((b) => b.nowNative > 0) ? [] : savings
+    .filter((s) => s.item.native > 0 && !keptInSaid(data, s.keptIn))
+    .map((s) => ({ kind: s.item.kind as "safetyNet" | "goal", name: s.item.name }));
   const liabilities: Draft[] = [
     ...data.debts.map((d) => item("debt", d.id, d.name, debtBalance(d.id), d.currency)),
     ...tracked.filter((b) => b.nowNative < 0 && !isCash(b.id)).map((b) => item("tracked", b.id, b.name, -b.nowNative, b.currency)),
@@ -109,5 +143,5 @@ export function netWorthBreakdown({ data, efBalance, debtBalance, tracked }: Net
   };
   const a = finish(assets);
   const l = finish(liabilities);
-  return { assets: a.items, liabilities: l.items, recount, assetsUSD: a.usd, liabilitiesUSD: l.usd };
+  return { assets: a.items, liabilities: l.items, recount, keptUnsaid, keptShort, assetsUSD: a.usd, liabilitiesUSD: l.usd };
 }

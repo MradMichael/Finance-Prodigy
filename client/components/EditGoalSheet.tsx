@@ -10,6 +10,8 @@ import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, DateFieldDMY } from "./form/Primitives";
 import { useTypedField, elsewhere, elsewhereId, describedBy, ElsewhereLine, named } from "./form/typedField";
 import { parseAmount, overLimit } from "../lib/amount";
+import KeptInSelect from "./form/KeptInSelect";
+import { KEPT_IN, keptInSaid } from "../lib/keptIn";
 
 /**
  * Shared edit surface for a goal -- opened from InputPanel's Manage tab and
@@ -47,6 +49,7 @@ export default function EditGoalSheet({
   const target = useTypedField(goal.targetAmount, (v) => (v === null ? "" : String(v)));
   const saved  = useTypedField(savedMissing ? null : progress, (v) => (v === null ? "" : String(v)));
   const date   = useTypedField(goal.targetDate, (v) => v);
+  const kept   = useTypedField({ in: goal.keptIn }, (v) => v); // boxed: absent (not said) and null (in no tracked balance) differ
 
   // What Save would write, field by field: undefined is no change.
   const nameNow = name.shown.trim();
@@ -62,6 +65,7 @@ export default function EditGoalSheet({
     // Plan H 5a: against the progress now; a goal not yet migrated edits its stored total, as before.
     saved: typedSaved !== null && (goal.openingAmount != null ? roundMoney(typedSaved - progress) !== 0 : typedSaved !== goal.currentAmount) ? typedSaved : undefined,
     date: date.typed !== null && date.typed !== goal.targetDate ? date.typed : undefined,
+    kept: kept.typed !== null && kept.typed.in !== goal.keptIn ? kept.typed : undefined,
   };
   const lines = {
     name: name.clash(writes.name !== undefined) ? elsewhere.text(goal.name) : null,
@@ -69,7 +73,13 @@ export default function EditGoalSheet({
     target: target.clash(writes.target !== undefined) ? elsewhere.money(goal.targetAmount, goal.currency) : null,
     saved: saved.clash(writes.saved !== undefined) ? elsewhere.money(savedMissing ? null : progress, goal.currency) : null,
     date: date.clash(writes.date !== undefined) ? elsewhere.date(goal.targetDate) : null,
+    kept: kept.clash(writes.kept !== undefined) ? elsewhere.choice(keptName(goal.keptIn)) : null,
   };
+
+  function keptName(keptIn: StoredGoal["keptIn"]): string {
+    if (!keptInSaid(financials, keptIn)) return KEPT_IN.unsaid;
+    return financials.trackedBalances.find((b) => b.id === keptIn)?.name ?? KEPT_IN.apart;
+  }
 
   // Owner, 2026-12-09: Save waits while the date is half-typed ("Finish the date to save." under it).
   const [dateUnfinished, setDateUnfinished] = useState(false);
@@ -95,6 +105,7 @@ export default function EditGoalSheet({
           ...(writes.emoji !== undefined ? { emoji: writes.emoji } : {}),
           ...(writes.target !== undefined ? { targetAmount: writes.target } : {}),
           ...(writes.date !== undefined ? { targetDate: writes.date } : {}),
+          ...(writes.kept !== undefined ? { keptIn: writes.kept.in } : {}),
           ...(!migrated && writes.saved !== undefined ? { currentAmount: writes.saved } : {}),
         };
         // TODO 152, PR B3b (G2): achieved by the one rule (goalAchievement), on the goal as saved and its ledger with the
@@ -170,6 +181,10 @@ export default function EditGoalSheet({
             <Label htmlFor="edit-goal-date">Target date</Label>
             <DateFieldDMY id="edit-goal-date" value={date.shown} onChange={date.set} onTyping={date.touch} onUnfinished={setDateUnfinished} describedBy={describedBy(lines.date && elsewhereId("edit-goal-date"))} />
             <ElsewhereLine id={elsewhereId("edit-goal-date")} text={lines.date} />
+          </div>
+          <div>
+            <KeptInSelect id="edit-goal-kept-in" label={<Label htmlFor="edit-goal-kept-in">{KEPT_IN.label}</Label>} value={kept.shown.in} financials={financials} onPick={(keptIn) => kept.set({ in: keptIn })} />
+            <ElsewhereLine id={elsewhereId("edit-goal-kept-in")} text={lines.kept} />
           </div>
         </div>
 

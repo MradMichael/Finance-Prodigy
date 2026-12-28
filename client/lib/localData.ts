@@ -657,6 +657,8 @@ export interface StoredGoal {
   createdAt: string;    // ISO — when added to ESSA
   achievedAt?: string;  // ISO — when goal was completed
   pausedAt?: string;    // ISO — when goal was paused/archived; stops counting toward pace/score until resumed (cleared)
+  /** The tracked balance its money sits in, by id; null when in none; absent until it's said (lib/keptIn.ts). */
+  keptIn?: string | null;
   // Plan H 5b: when a person last edited this record. Stamped by every user edit, never by an automatic write; it orders only a two-sided clash (the fingerprint rule decides everything else).
   updatedAt?: string;
 }
@@ -1077,6 +1079,11 @@ export interface LocalFinancials {
    * Absent means none. Synced as part of the income setting (SETTING_FIELDS).
    */
   salaryIntoBalanceId?: string;
+  /**
+   * The tracked balance the safety net sits in, by id; null when in none; absent until it's said (lib/keptIn.ts,
+   * docs/plans/savings-kept-in.md). Synced as part of the safety net's target setting (SETTING_FIELDS).
+   */
+  safetyNetKeptIn?: string | null;
   /**
    * TODO 171, A, PR 3 (A2; owner, 2026-12-11; schema 14): a salary that came before its payday, per period: `key` is
    * the period it starts (its income stays that period's), `day` the local day it came. Counted only 1 to
