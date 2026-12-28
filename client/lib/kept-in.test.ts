@@ -3,7 +3,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { computeDashboard, computeHoldingsByCurrency, trackedBalanceExpected, trackedBalanceExpectedAsOf, trackedBalanceNowOf } from "./computeDashboard";
 import {
-  DEFAULT_DATA, buildEfAdjustmentTx, buildGoalContributionTx, buildGoalCorrectionTx, migrateFinancials,
+  DEFAULT_DATA, buildDebtPaymentTx, buildEfAdjustmentTx, buildGoalContributionTx, buildGoalCorrectionTx, migrateFinancials,
   type LocalFinancials, type StoredGoal, type StoredTransaction, type TrackedBalance,
 } from "./localData";
 import { mergeFinancials } from "./syncMerge";
@@ -130,6 +130,95 @@ describe("saving into it", () => {
     expect(trackedBalanceExpected(neo, d)).toBe(5200);
     expect(trackedBalanceNowOf(neo, d).native).toBe(5200);
     expect(trackedBalanceExpectedAsOf(neo, d, new Date("2026-12-15T23:59:59").toISOString())).toBe(5200);
+    expect(trackedBalanceExpectedAsOf(neo, d, new Date("2026-12-05T23:59:59").toISOString())).toBe(5000);
+  });
+});
+
+// Kept outside the tracked balances, what the safety net covers comes to the balance that paid, and leaves with the payment
+// (docs/plans/safety-net-spent-once.md).
+describe("spending from a safety net kept apart", () => {
+  const repair = (o: Partial<StoredTransaction> = {}) => tx({ bucket: "NEEDS", description: "Car repair", efAmount: -200, ...o });
+  const apart = (transactions: StoredTransaction[], o: Partial<LocalFinancials> = {}) => data({ safetyNetKeptIn: null, transactions, ...o });
+  const byCash = { paymentMethod: "cash", cardId: undefined } as const;
+
+  it("takes $200 off net worth, not $400: the card that paid stays as it was", () => {
+    const d = apart([repair()]);
+    expect(nowIn(d, "tb-neo")).toBe(5000);
+    expect(worth(d).total).toBe(8200);
+    expect(worth(d).breakdown.assets.map((i) => [i.name, i.shown])).toEqual([["Neo card", 5000], ["Safety net", 2800], ["Cash", 400]]);
+  });
+
+  it("paid in cash, the same", () => {
+    const d = apart([repair(byCash)]);
+    expect([nowIn(d, "tb-cash"), nowIn(d, "tb-neo")]).toEqual([400, 5000]);
+    expect(worth(d).total).toBe(8200);
+  });
+
+  it("covering part of a payment, the rest still leaves the card", () => {
+    const d = apart([repair({ amount: 325, efAmount: -300 })]);
+    expect(nowIn(d, "tb-neo")).toBe(4975);
+    expect(worth(d).total).toBe(8075);
+  });
+
+  it("a share typed larger than the payment never raises the card", () => {
+    expect(nowIn(apart([repair({ amount: 100, efAmount: -300 })]), "tb-neo")).toBe(5000);
+  });
+
+  it("paying a debt from it leaves net worth where it was, for a card's bill too", () => {
+    const debt = { id: "d1", name: "Visa bill", balance: 1000, openingBalance: 1000, apr: 0, minPayment: 50, currency: "USD" } as unknown as LocalFinancials["debts"][number];
+    for (const bucket of ["NEEDS", "TRANSFER"] as const) {
+      const paid = buildDebtPaymentTx(debt, 200, bucket, 89_500, { efAmount: -200, paymentMethod: "card", cardId: "c1", date: "2026-12-10" });
+      const d = apart([paid], { debts: [debt] });
+      expect(nowIn(d, "tb-neo")).toBe(5000);
+      expect(worth(d).total).toBe(worth(apart([], { debts: [debt] })).total);
+    }
+  });
+
+  it("kept in a balance with no figure or no rate, net worth counts it on its own, so the same holds", () => {
+    const other: TrackedBalance = { ...neo, id: "tb-other", name: "Other bank", cardId: "c2" };
+    for (const gap of [{ startingBalance: null }, { currency: "JPY" }]) {
+      const d = data({ safetyNetKeptIn: "tb-other", trackedBalances: [neo, cash, { ...other, ...gap }], transactions: [repair()] });
+      expect(nowIn(d, "tb-neo")).toBe(5000);
+      expect(worth(d).total).toBe(8200);
+    }
+  });
+
+  it("kept in another tracked balance, the card that paid goes down, once", () => {
+    const d = data({ safetyNetKeptIn: "tb-neo", transactions: [repair(byCash)] });
+    expect([nowIn(d, "tb-cash"), nowIn(d, "tb-neo")]).toEqual([200, 5000]);
+    expect(worth(d).total).toBe(5200);
+  });
+
+  it("until it's said where it's kept, nothing changes, and a deleted balance is no answer", () => {
+    expect(worth(data({ transactions: [repair()] })).total).toBe(8000);
+    expect(worth(data({ safetyNetKeptIn: "tb-gone", transactions: [repair()] })).total).toBe(8000);
+  });
+
+  it("saving into it, a correction, Other, a deleted entry and one before the last check bring nothing to the card", () => {
+    expect(nowIn(apart([tx({ efAmount: 200 })]), "tb-neo")).toBe(4800);
+    expect(nowIn(apart([
+      buildEfAdjustmentTx(-500), repair({ paymentMethod: "other", cardId: undefined }),
+      repair({ deletedAt: "2026-12-11T09:00:00.000Z" }), repair({ date: "2026-11-20" }),
+    ]), "tb-neo")).toBe(5000);
+  });
+
+  it("paid in lira, the lira balance stays exact", () => {
+    const lira: TrackedBalance = { ...neo, currency: "LBP", startingBalance: 50_000_000 };
+    const d = apart([repair({ amount: 1_234_567, currency: "LBP", efAmount: -13.79 })], { trackedBalances: [lira], lbpRateLog: [{ from: "2026-01-01", value: 89_500 }], lbpRate: 89_500 });
+    expect(nowIn(d, "tb-neo")).toBe(50_000_000);
+  });
+
+  it("with two cash balances, only the one the entry belongs to", () => {
+    const lira: TrackedBalance = { ...cash, id: "tb-lira", name: "Cash LBP", currency: "LBP", startingBalance: 9_000_000 };
+    const d = apart([repair(byCash)], { trackedBalances: [cash, lira] });
+    expect([nowIn(d, "tb-cash"), nowIn(d, "tb-lira")]).toEqual([400, 9_000_000]);
+  });
+
+  it("every reading of the balance agrees, and the one as of a day stops at that day", () => {
+    const d = apart([repair({ amount: 325, efAmount: -300 })]);
+    expect(trackedBalanceExpected(neo, d)).toBe(4975);
+    expect(trackedBalanceNowOf(neo, d).native).toBe(4975);
+    expect(trackedBalanceExpectedAsOf(neo, d, new Date("2026-12-15T23:59:59").toISOString())).toBe(4975);
     expect(trackedBalanceExpectedAsOf(neo, d, new Date("2026-12-05T23:59:59").toISOString())).toBe(5000);
   });
 });

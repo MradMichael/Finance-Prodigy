@@ -9,7 +9,7 @@ import { currencyMeta } from "./currencyBook";
 export { computeSpendByCurrency } from "./spendByCurrency"; // 9-N phase 4b: its own file, so this one keeps one pass over the rows per period
 import { orZero, isMissing } from "./amount";
 import { netWorthBreakdown, type NetWorthBreakdown } from "./netWorthBreakdown";
-import { keptAccount, savedInto } from "./keptIn";
+import { keptAccount, savingsCameIn } from "./keptIn";
 import { rateChangeSince, type RateChange } from "./rateGainLoss";
 import { achievedWhenFrom, type GoalAchievedWhen } from "./goalAchieved";
 import { debtBalanceMissing, debtTermsMissing, goalMissing, goalSavedMissing, holdingsNotCounted } from "./missing";
@@ -251,15 +251,15 @@ function expectedFromRelevantTx(
 }
 
 /**
- * What comes into a balance without an entry of its own on it, in USD: the salary paid into it, and saving into it
- * (lib/keptIn.ts). `asOfDay` stops both at a past day; without it the salary runs to `today` and saving, like the
+ * What comes into a balance without an entry of its own on it, in USD: the salary paid into it, and what savings
+ * brought in (lib/keptIn.ts). `asOfDay` stops both at a past day; without it the salary runs to `today` and saving, like the
  * balance's own entries, has no last day.
  */
 function creditsUSD(
-  tb: Pick<TrackedBalance, "id" | "startingDate" | "startingAt" | "startingImportId">, data: LocalFinancials,
+  tb: Pick<TrackedBalance, "id" | "paymentMethod" | "cardId" | "currency" | "startingDate" | "startingAt" | "startingImportId">, data: LocalFinancials,
   toUSDOn: (amount: number, currency: string | undefined, day: string) => number, today: string, asOfDay?: string,
 ): number {
-  return salaryCreditUSD(tb, data, asOfDay ?? today) + savedInto(tb, data, asOfDay).reduce((s, c) => s + toUSDOn(c.amount, c.currency, c.day), 0);
+  return salaryCreditUSD(tb, data, asOfDay ?? today) + savingsCameIn(tb, data, asOfDay).reduce((s, c) => s + toUSDOn(c.amount, c.currency, c.day), 0);
 }
 
 /**
@@ -334,7 +334,7 @@ function salaryCredits(tb: Pick<TrackedBalance, "id" | "startingDate">, data: Lo
  * dollars and turned back at one day's rate, a lira balance drifted whenever the rate moved between its rows.
  */
 function rawExpectedNative(
-  tb: Pick<TrackedBalance, "id" | "startingBalance" | "startingDate" | "startingAt" | "startingImportId" | "currency">,
+  tb: Pick<TrackedBalance, "id" | "paymentMethod" | "cardId" | "startingBalance" | "startingDate" | "startingAt" | "startingImportId" | "currency">,
   relevantTx: CountedTransaction[],
   data: LocalFinancials,
   throughDay: string,
@@ -342,7 +342,7 @@ function rawExpectedNative(
   const cur = tb.currency ?? "USD";
   const moved = relevantTx.reduce((s, t) => s + (t.bucket === "INCOME" || t.bucket === "TRANSFER" ? -1 : 1) * inCurrencyOn(data, t.amount, t.currency, cur, t.date), 0);
   const salary = salaryCredits(tb, data, throughDay).reduce((s, c) => s + inCurrencyOn(data, c.usd, "USD", cur, c.day), 0);
-  const saved = savedInto(tb, data).reduce((s, c) => s + inCurrencyOn(data, c.amount, c.currency, cur, c.day), 0);
+  const saved = savingsCameIn(tb, data).reduce((s, c) => s + inCurrencyOn(data, c.amount, c.currency, cur, c.day), 0);
   return orZero(tb.startingBalance) - moved + salary + saved;
 }
 

@@ -18,7 +18,8 @@ where savings sit, and doesn't mention it.
   sits in leaves the balance as it was, since the money never left. Before, the expected figure dropped by the saving and
   Balance Check asked about the difference.
 - "Other" says nothing of where the money came from, so it raises nothing. A correction of what's saved moves no money. Money
-  spent from the safety net already leaves the balance that paid.
+  spent from the safety net leaves the balance that paid; kept outside the tracked balances, see
+  [safety-net-spent-once](safety-net-spent-once.md).
 - **Until it's said, nothing changes**, and the Net worth card names each one: "Safety net and Seoul trip: if this money sits
   in a balance you track, it's counted twice. Say where it's kept." Setup and Goals are one tap away. It shows only while a
   tracked balance holds something.

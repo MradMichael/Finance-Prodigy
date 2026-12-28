@@ -43,6 +43,15 @@ describe("Setup's safety net", () => {
     expect(last().safetyNetKeptIn).toBeNull();
   });
 
+  it("kept apart, it says what spending from it does to the balance that pays", () => {
+    const line = /Money spent from it doesn't lower the cash or card you pay with/;
+    open(data());
+    expect(screen.queryByText(line)).toBeNull();
+    cleanup();
+    open(data({ safetyNetKeptIn: null }));
+    expect(screen.getByText(line)).toBeTruthy();
+  });
+
   it("isn't there with no tracked balance", () => {
     open(data({ trackedBalances: [] }));
     expect(screen.queryByLabelText("Safety net kept in")).toBeNull();
