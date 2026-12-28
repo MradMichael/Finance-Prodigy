@@ -726,6 +726,7 @@ export default function SetupScreen({
             id="ef-kept-in"
             label={<label htmlFor="ef-kept-in" className="block text-xs mb-1.5" style={{ color: T.mute }}>{KEPT_IN.safetyNetLabel}</label>}
             value={financials.safetyNetKeptIn}
+            apart={KEPT_IN.safetyNetApart}
             financials={financials}
             onPick={(keptIn) => update({ safetyNetKeptIn: keptIn, ...settingsEdited(financials, ["efTarget"]) })}
           />

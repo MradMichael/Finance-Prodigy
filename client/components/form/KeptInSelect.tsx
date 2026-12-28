@@ -9,13 +9,15 @@ import { KEPT_IN, keptInSaid, type KeptIn } from "../../lib/keptIn";
 const APART = "apart";
 
 /** Nothing with no tracked balance: there's none to pick. */
-export default function KeptInSelect({ id, label, value, financials, onPick }: {
+export default function KeptInSelect({ id, label, value, financials, onPick, apart }: {
   id: string;
   /** The field's label, in its own form's style. */
   label: ReactNode;
   value: KeptIn;
   financials: LocalFinancials;
   onPick: (keptIn: KeptIn) => void;
+  /** What "Not in a tracked balance" does, shown while it's picked. */
+  apart?: string;
 }) {
   const T = useTheme();
   const balances = financials.trackedBalances ?? [];
@@ -35,7 +37,7 @@ export default function KeptInSelect({ id, label, value, financials, onPick }: {
         <option value={APART}>{KEPT_IN.apart}</option>
         {balances.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
       </select>
-      <p id={`${id}-help`} className="text-[11px] mt-1.5 px-1" style={{ color: T.mute }}>{KEPT_IN.help}</p>
+      <p id={`${id}-help`} className="text-[11px] mt-1.5 px-1" style={{ color: T.mute }}>{value === null && apart ? apart : KEPT_IN.help}</p>
     </div>
   );
 }
