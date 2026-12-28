@@ -44,6 +44,14 @@ describe("the payday plan", () => {
     expect(p.billsStillDue).toBe(730); // every date still counts
   });
 
+  // docs/plans/every-unpaid-date.md
+  it("says how many of a bill's payments are overdue", () => {
+    const rent = (dueDate: string, overdue: boolean) => ({ id: "r1", name: "Rent", amountUSD: 600, dueDate, overdue });
+    const p = plan({ bills: [rent("2026-10-05", true), rent("2026-11-05", true), rent("2026-12-28", false), base.bills[1]] });
+    expect(p.billsNamed).toEqual([{ name: "Rent", times: 3, overdue: 2 }, { name: "Internet", times: 1 }]);
+    expect(p.billsStillDue).toBe(1830);
+  });
+
   it("two different bills with one name stay two", () => {
     const p = plan({ bills: [{ id: "a", name: "Phone", amountUSD: 20, dueDate: "2026-12-28" }, { id: "b", name: "Phone", amountUSD: 15, dueDate: "2026-12-29" }] });
     expect(p.billsNamed).toEqual([{ name: "Phone", times: 1 }, { name: "Phone", times: 1 }]);

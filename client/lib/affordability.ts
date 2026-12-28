@@ -20,6 +20,8 @@ export interface AffordInputs {
   leftThisCycle: number;
   /** Recurring bills still due before this cycle ends, overdue ones included (billsDueBefore). */
   billsStillDue: number;
+  /** How many of those bill payments are overdue (docs/plans/every-unpaid-date.md). */
+  billsOverdue?: number;
   /** Minimum debt payments still due this cycle (docs/plans/debt-minimums-due.md). */
   debtsStillDue: number;
   /** What goes to savings each month (Budget's savings target). */
@@ -169,11 +171,14 @@ export function affordInputsFor(financials: LocalFinancials, dash: DashboardPayl
   const payday = paydayOf(financials);
   const { end } = cycleBounds(currentCycleKey(dash.anchor, payday), payday);
   const usual = usualMonthLeft(dash.sixMonthTrend, left);
+  const today = calendarDayOf(dash.anchor);
+  const bills = billsBeforePayday(financials, today, localISO(end));
   return {
     priceUSD, kind, income: financials.income ?? 0,
     leftThisCycle: left,
     // Every bill before payday, not Renewing soon's 7 days (docs/plans/bills-before-payday.md).
-    billsStillDue: billsDueBefore(billsBeforePayday(financials, calendarDayOf(dash.anchor), localISO(end)), localISO(end), makeToUSDLive(financials)),
+    billsStillDue: billsDueBefore(bills, localISO(end), makeToUSDLive(financials)),
+    billsOverdue: bills.filter((b) => b.dueDate < today).length,
     debtsStillDue: cents(debtPaymentsDue(financials, dash.anchor).reduce((s, d) => s + d.amountUSD, 0)),
     monthlySavings: Math.max(0, dash.budgetTargets.savings),
     usualMonthLeft: usual.left, usualFromThisCycle: usual.fromThisCycle,

@@ -9,6 +9,7 @@ import { lbpRateOf, makeToUSDLive, moneyMaxFor, ledgerCodes } from "../../lib/lo
 import type { DashboardPayload } from "../../lib/computeDashboard";
 import { monthSummary } from "../../lib/computeDashboard";
 import { checkAffordability, usualMonthLeft, affordInputsFor, type AffordKind, type AffordResult } from "../../lib/affordability";
+import { overdueBillsNote } from "../../lib/billsBeforePayday";
 import { parseAmount } from "../../lib/amount";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money } from "./shared";
@@ -45,6 +46,7 @@ export default function AffordScreen({ financials, dashData }: { financials: Loc
   const inputs = affordInputsFor(financials, dashData, priceUSD, kind);
   const r = checkAffordability(inputs);
   const goalsActive = inputs.goalsActive;
+  const overdueNote = overdueBillsNote(inputs.billsOverdue ?? 0);
   const usual = usualMonthLeft(dashData.sixMonthTrend, monthSummary(dashData.month).left);
 
   const good = r.verdict === "fits";
@@ -108,6 +110,7 @@ export default function AffordScreen({ financials, dashData }: { financials: Loc
             {kind === "once" && (
               <div>
                 {row(inputs.debtsStillDue > 0 ? "Free this cycle, after bills and debt payments still due" : "Free this cycle, after the bills still due", money(Math.max(0, r.free)))}
+                {overdueNote && <p className="text-xs pb-1.5" style={{ color: T.mute }}>{overdueNote}</p>}
                 {r.verdict === "fits" && row("Left after it", money(r.leftAfter))}
                 {r.verdict !== "fits" && row("Short this cycle by", money(r.shortBy))}
                 {r.monthsToSave !== null && row("Months of your savings to put it aside", `About ${r.monthsToSave}`)}

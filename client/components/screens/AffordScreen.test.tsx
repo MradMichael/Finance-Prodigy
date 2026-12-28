@@ -66,6 +66,18 @@ describe("Can I afford it?", () => {
     expect(answer()!.textContent).toContain("Free this cycle, after the bills still due$200");
   });
 
+  it("takes off every month a bill is unpaid, and says how many are overdue (docs/plans/every-unpaid-date.md)", () => {
+    const rent: StoredRecurring = {
+      id: "r1", name: "Rent", emoji: "R", amount: 300, currency: "USD", frequency: "monthly", bucket: "NEEDS",
+      startDate: "2026-08-28", endDate: null, totalAmount: null, createdAt: "2026-08-01T00:00:00.000Z",
+    };
+    show({ recurring: [rent] });
+    typePrice("600");
+    expect(answer()!.textContent).toContain("Not from this cycle. You'd need to save for it first.");
+    expect(answer()!.textContent).toContain("Free this cycle, after the bills still due$500"); // 2,000 - 300 - 4 x 300
+    expect(answer()!.textContent).toContain("3 of these payments are overdue. Paid one already? Confirm it in Recurring and it comes off.");
+  });
+
   it("takes off a debt's minimum payment still due, and says so in the line (docs/plans/debt-minimums-due.md)", () => {
     const debts: StoredDebt[] = [{ id: "d1", name: "Car loan", balance: 5000, openingBalance: 5000, apr: 8, minPayment: 200, currency: "USD", createdAt: "2026-01-01T00:00:00.000Z" }];
     show({ debts });

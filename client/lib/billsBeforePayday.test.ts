@@ -40,9 +40,35 @@ describe("bills still to pay before payday", () => {
     expect(rows(d, "2026-12-01", "2026-12-25")).toEqual(["2026-12-17 Gym 30", "2026-12-24 Gym 30"]);
   });
 
-  it("an overdue bill counts once at its first unpaid day, then its dates before payday", () => {
-    const d = data([bill({ startDate: "2026-11-05" })]);
+  // docs/plans/every-unpaid-date.md
+  it("an overdue bill counts at every unpaid day, then its dates before payday", () => {
+    const d = data([bill({ startDate: "2026-09-05" })]);
+    expect(rows(d, "2026-12-01", "2027-01-01")).toEqual([
+      "2026-09-05 Rent 600", "2026-10-05 Rent 600", "2026-11-05 Rent 600", "2026-12-05 Rent 600",
+    ]);
+  });
+
+  it("an overdue day confirmed out of order is left out, and the ones around it still count", () => {
+    const r = bill({ startDate: "2026-09-05" });
+    expect(rows(data([r], [confirmed(r, "2026-10-05")]), "2026-12-01", "2027-01-01")).toEqual([
+      "2026-09-05 Rent 600", "2026-11-05 Rent 600", "2026-12-05 Rent 600",
+    ]);
+  });
+
+  it("days before a bill's payments were confirmed at all (its cutover) aren't owed", () => {
+    const d = data([bill({ startDate: "2026-01-05", confirmCutoverDate: "2026-11-01" })]);
     expect(rows(d, "2026-12-01", "2027-01-01")).toEqual(["2026-11-05 Rent 600", "2026-12-05 Rent 600"]);
+  });
+
+  it("a capped bill's unpaid days stop at the cap too", () => {
+    const r = bill({ name: "Course", amount: 300, startDate: "2026-09-02", totalAmount: 700 });
+    expect(rows(data([r]), "2026-12-01", "2027-01-01")).toEqual(["2026-09-02 Course 300", "2026-10-02 Course 300", "2026-11-02 Course 100"]);
+    expect(rows(data([r], [confirmed(r, "2026-09-02")]), "2026-12-01", "2027-01-01")).toEqual(["2026-10-02 Course 300", "2026-11-02 Course 100"]);
+  });
+
+  it("a bill that ended with unpaid days still owes them, and nothing after", () => {
+    const d = data([bill({ startDate: "2026-09-05", endDate: "2026-10-31" })]);
+    expect(rows(d, "2026-12-01", "2027-01-01")).toEqual(["2026-09-05 Rent 600", "2026-10-05 Rent 600"]);
   });
 
   it("a bill with a total cap stops at the cap, the last payment only what's left", () => {

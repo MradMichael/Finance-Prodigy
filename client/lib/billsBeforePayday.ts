@@ -3,7 +3,7 @@
 // Can I afford it. Renewing soon's rows stop 7 days ahead and give each bill once, so a bill due 8 to 30 days before
 // payday was left out of both. Reads only.
 import {
-  nextConfirmTarget, nextOccurrence, recurringAmountDue, recurringPaidSoFar, isCycleConfirmed, dayAfter, roundMoney,
+  nextConfirmTarget, nextOccurrence, overdueCycles, recurringPaidSoFar, isCycleConfirmed, dayAfter, roundMoney,
   type Currency, type LocalFinancials, type StoredRecurring,
 } from "./localData";
 import type { CalendarDay } from "./calendarDay";
@@ -14,34 +14,29 @@ export interface BillBeforePayday {
   name: string;
   amount: number;
   currency: Currency;
-  /** YYYY-MM-DD, the day it's due (an overdue bill keeps its first unpaid day). */
+  /** YYYY-MM-DD, the day it's due. */
   dueDate: string;
 }
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
-/** Safety cap on the walk: a weekly bill over a long cycle is a handful of rows, never this many. */
+/** Safety cap on the walk from today: a weekly bill over a long cycle is a handful of rows, never this many. */
 const MAX_PER_BILL = 60;
 
 /**
- * Each bill's payments due from today up to the day before `endISO` (the next payday), soonest first.
+ * Each bill's payments still to pay before `endISO` (the next payday), soonest first: its unpaid days so far
+ * (docs/plans/every-unpaid-date.md), then its dates from today up to the day before payday that aren't confirmed.
  *
- * - An overdue bill counts once, at its first unpaid day, as Renewing soon shows it (unchanged).
- * - Then every later date of that bill before payday, each one not already confirmed.
  * - A bill with a total cap stops once the cap is paid, the last payment only what is left.
  * - A bill with a missing amount, or one that's finished, gives nothing.
  * - A date already paid and logged by hand (the due reminder's "Already logged" entry, lib/alreadyLogged.ts) is left
- *   out: that entry is already in this cycle's spending. Each entry covers one date at most
+ *   out: that entry is already in its cycle's spending. Each entry covers one date at most
  *   (docs/plans/hand-logged-bills.md).
  */
 export function billsBeforePayday(data: LocalFinancials, today: CalendarDay, endISO: string): BillBeforePayday[] {
   const out: BillBeforePayday[] = [];
   const usedByHand = new Set<string>();
   for (const r of data.recurring ?? []) {
-    const target = nextConfirmTarget(r, data.transactions, data, today);
-    if (!target) continue;
-    const first = recurringAmountDue(r, data.transactions, data);
-    if (first === null || !(first > 0)) continue;
-    const row = (amount: number, d: Date): BillBeforePayday => ({ id: r.id, name: r.name, amount, currency: r.currency, dueDate: iso(d) });
+    if (!nextConfirmTarget(r, data.transactions, data, today) || !(r.amount! > 0)) continue;
     /** True when an entry logged by hand, not yet used for another date, already pays this one. */
     const loggedByHand = (d: Date): boolean => {
       const t = loggedEntryFor(r, iso(d), data.transactions ?? []);
@@ -52,34 +47,29 @@ export function billsBeforePayday(data: LocalFinancials, today: CalendarDay, end
 
     const capped = r.totalAmount != null && r.totalAmount > 0;
     let left = capped ? roundMoney(r.totalAmount! - recurringPaidSoFar(r, data.transactions, data)) : Infinity;
-    const seen = new Set<string>();
-    const take = (d: Date): boolean => {
-      const day = iso(d);
-      if (day >= endISO) return false;
-      if (seen.has(day)) return true;
-      seen.add(day);
-      const amount = capped ? Math.min(r.amount!, left) : r.amount!;
-      if (!(amount > 0)) return false;
-      out.push(row(roundMoney(amount), d));
+    for (const d of unpaidDates(r, data, today, endISO)) {
+      if (!(left > 0)) break;
+      const amount = roundMoney(Math.min(r.amount!, left));
+      if (!loggedByHand(d)) out.push({ id: r.id, name: r.name, amount, currency: r.currency, dueDate: iso(d) });
       left = roundMoney(left - amount);
-      return left > 0;
-    };
-
-    // The first row is what Renewing soon shows: the first overdue day, or the next one not yet confirmed.
-    if (iso(target.dueDate) >= endISO) continue;
-    seen.add(iso(target.dueDate));
-    if (!loggedByHand(target.dueDate)) out.push(row(roundMoney(first), target.dueDate));
-    if (capped) left = roundMoney(left - first);
-    if (capped && !(left > 0)) continue;
-
-    // Then every later date before payday. An overdue bill's walk starts today; an upcoming one's, the day after it.
-    const uncapped: StoredRecurring = capped ? { ...r, totalAmount: null } : r;
-    let next = nextOccurrence(uncapped, target.overdueCount > 0 ? today : dayAfter(target.dueDate));
-    for (let i = 0; next && i < MAX_PER_BILL; i++) {
-      if (!isCycleConfirmed(r, next, data.transactions) && !loggedByHand(next) && !take(next)) break;
-      if (iso(next) >= endISO) break;
-      next = nextOccurrence(uncapped, dayAfter(next));
     }
   }
   return out.sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.name.localeCompare(b.name));
+}
+
+/** A bill's days not confirmed, oldest first: the overdue ones, then those from today up to the day before `endISO`. */
+function unpaidDates(r: StoredRecurring, data: LocalFinancials, today: CalendarDay, endISO: string): Date[] {
+  const dates = overdueCycles(r, data.transactions, today);
+  const uncapped: StoredRecurring = r.totalAmount != null ? { ...r, totalAmount: null } : r;
+  let next = nextOccurrence(uncapped, today);
+  for (let i = 0; next && iso(next) < endISO && i < MAX_PER_BILL; i++) {
+    if (!isCycleConfirmed(r, next, data.transactions)) dates.push(next);
+    next = nextOccurrence(uncapped, dayAfter(next));
+  }
+  return dates;
+}
+
+/** What both screens add when two or more of the payments counted are overdue. A draft for the owner's word. */
+export function overdueBillsNote(overdue: number): string | null {
+  return overdue > 1 ? `${overdue} of these payments are overdue. Paid one already? Confirm it in Recurring and it comes off.` : null;
 }

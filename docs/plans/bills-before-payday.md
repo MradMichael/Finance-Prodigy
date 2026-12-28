@@ -21,7 +21,7 @@ A new reader, `lib/billsBeforePayday.ts`, gives every recurring payment still to
 the next payday:
 
 - The first row of each bill is the one Renewing soon shows: its first overdue day, or its next date not yet
-  confirmed. Overdue bills count once, as before.
+  confirmed. Overdue bills count once, as before (since 28 Dec 2026, at every unpaid day: `every-unpaid-date.md`).
 - Then every later date of that bill before payday that isn't confirmed.
 - A bill with a total cap stops at the cap; the last payment is only what's left.
 - A bill that has ended, or has no amount, gives nothing. A bill due on payday itself belongs to the next cycle.

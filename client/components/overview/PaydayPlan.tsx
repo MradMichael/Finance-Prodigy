@@ -9,7 +9,7 @@ import { makeToUSDLive, paydayOf, lbpRateOf } from "../../lib/localData";
 import type { DashboardPayload } from "../../lib/computeDashboard";
 import { currentCycleKey, cycleBounds } from "../../lib/period";
 import { paydayPlan } from "../../lib/paydayPlan";
-import { billsBeforePayday } from "../../lib/billsBeforePayday";
+import { billsBeforePayday, overdueBillsNote } from "../../lib/billsBeforePayday";
 import { debtPaymentsDue } from "../../lib/debtPaymentsDue";
 import { calendarDayOf } from "../../lib/calendarDay";
 import { exchangePlan, exchangeLine } from "../../lib/paydayExchange";
@@ -38,7 +38,9 @@ export default function PaydayPlanCard({ data, financials }: { data: DashboardPa
   const daysLeft = Math.round((midnight(end).getTime() - today.getTime()) / DAY_MS);
   const toUSD = makeToUSDLive(financials);
   const endISO = localISO(end);
-  const bills = billsBeforePayday(financials, calendarDayOf(data.anchor), endISO);
+  const todayDay = calendarDayOf(data.anchor);
+  const bills = billsBeforePayday(financials, todayDay, endISO);
+  const overdueNote = overdueBillsNote(bills.filter((b) => b.dueDate < todayDay).length);
   const savingsBills = new Set((financials.recurring ?? []).filter((r) => r.bucket === "SAVINGS").map((r) => r.id));
   const p = paydayPlan({
     income: data.month.income,
@@ -46,7 +48,7 @@ export default function PaydayPlanCard({ data, financials }: { data: DashboardPa
     savingsTarget: Math.max(0, data.budgetTargets.savings),
     savedSoFar: data.month.savingsContrib,
     // Every bill before payday, not Renewing soon's 7 days (docs/plans/bills-before-payday.md).
-    bills: bills.map((r) => ({ id: r.id, name: r.name, amountUSD: toUSD(r.amount, r.currency), dueDate: r.dueDate, saves: savingsBills.has(r.id) })),
+    bills: bills.map((r) => ({ id: r.id, name: r.name, amountUSD: toUSD(r.amount, r.currency), dueDate: r.dueDate, saves: savingsBills.has(r.id), overdue: r.dueDate < todayDay })),
     debts: debtPaymentsDue(financials, data.anchor),
     dayOfCycle,
     daysLeft,
@@ -73,7 +75,7 @@ export default function PaydayPlanCard({ data, financials }: { data: DashboardPa
     </div>
   );
   const listed = (names: string[], more: number) => names.join(", ") + (more > 0 ? ` and ${more} more` : "");
-  const billNames = listed(p.billsNamed.map((b) => (b.times > 1 ? `${b.name} (${b.times} times)` : b.name)), p.billsMore);
+  const billNames = listed(p.billsNamed.map((b) => (b.times > 1 ? `${b.name} (${b.times} times${b.overdue ? `, ${b.overdue} overdue` : ""})` : b.name)), p.billsMore);
 
   return (
     <section aria-label="Payday plan" className="rounded-2xl px-5 py-4" style={{ background: T.panel, border: `1px solid ${T.jade}` }}>
@@ -92,6 +94,7 @@ export default function PaydayPlanCard({ data, financials }: { data: DashboardPa
         {row("Still to save", `-${money(p.stillToSave)}`)}
         {row("Left to spend", money(p.leftToSpend))}
       </div>
+      {overdueNote && <p className="text-xs mt-3" style={{ color: T.mute }}>{overdueNote}</p>}
       {exchange && <p className="text-xs mt-3" style={{ color: T.mute }}>{exchangeLine(exchange, lbpRate)}</p>}
       <button onClick={gotIt} className="mt-3 text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.line}`, color: T.mute }}>Got it</button>
     </section>

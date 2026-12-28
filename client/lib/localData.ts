@@ -4957,6 +4957,12 @@ export function recurringAmountDue(r: StoredRecurring, transactions: StoredTrans
   return Math.max(0, Math.min(r.amount, roundMoney(r.totalAmount - recurringPaidSoFar(r, transactions, data))));
 }
 
+/** Every unpaid day of a recurring item before `asOf`, oldest first (isCycleOverdue). A total cap isn't applied here. */
+export function overdueCycles(r: StoredRecurring, transactions: StoredTransaction[], asOf: CalendarDay): Date[] {
+  const uncapped: StoredRecurring = r.totalAmount != null ? { ...r, totalAmount: null } : r;
+  return dueCycles(uncapped, storedDay(r.confirmCutoverDate ?? r.startDate), asOf).filter((d) => isCycleOverdue(r, d, asOf, transactions));
+}
+
 /**
  * The single shared target for every "confirm this recurring item" action
  * (Phase 2.5.3) -- Overview's chip, InputPanel's row, the FIFO backlog
@@ -4987,8 +4993,7 @@ export function nextConfirmTarget(r: StoredRecurring, transactions: StoredTransa
   if (isMissing(r.amount)) return null; // TODO 152: nothing to confirm, so nothing is asked
   if (r.totalAmount != null && r.totalAmount > 0 && recurringPaidSoFar(r, transactions, data) >= r.totalAmount) return null;
   const uncapped: StoredRecurring = r.totalAmount != null ? { ...r, totalAmount: null } : r;
-  const from = storedDay(r.confirmCutoverDate ?? r.startDate);
-  const overdue = dueCycles(uncapped, from, asOf).filter((d) => isCycleOverdue(r, d, asOf, transactions));
+  const overdue = overdueCycles(r, transactions, asOf);
   if (overdue.length > 0) return { dueDate: overdue[0], overdueCount: overdue.length }; // dueCycles is ascending -- FIFO falls out for free
   let next = nextOccurrence(uncapped, asOf);
   for (let i = 0; next && isCycleConfirmed(r, next, transactions) && i < 5000; i++) {
