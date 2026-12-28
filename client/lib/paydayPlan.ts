@@ -11,10 +11,12 @@ export interface PaydayPlanBill {
   id: string; name: string; amountUSD: number; dueDate: string;
   /** In the Savings bucket: paying it is saving, so it counts toward the target. */
   saves?: boolean;
+  /** Due before today and not paid. */
+  overdue?: boolean;
 }
 
-/** A bill as the plan names it: once, with how many of its payments are still due. */
-export interface PaydayPlanNamed { name: string; times: number }
+/** A bill as the plan names it: once, with how many of its payments are still due, and how many of those are overdue. */
+export interface PaydayPlanNamed { name: string; times: number; overdue?: number }
 
 export interface PaydayPlanInputs {
   /** This cycle's income, in dollars. */
@@ -62,8 +64,10 @@ export function paydayPlan(i: PaydayPlanInputs): PaydayPlan {
   const bills = [...i.bills].sort((a, b) => a.dueDate.localeCompare(b.dueDate));
   const named = new Map<string, PaydayPlanNamed>();
   for (const b of bills) {
-    const seen = named.get(b.id);
-    if (seen) seen.times += 1; else named.set(b.id, { name: b.name, times: 1 });
+    const seen = named.get(b.id) ?? { name: b.name, times: 0 };
+    seen.times += 1;
+    if (b.overdue) seen.overdue = (seen.overdue ?? 0) + 1;
+    named.set(b.id, seen);
   }
   const billsStillDue = roundMoney(bills.reduce((s, b) => s + b.amountUSD, 0));
   const savedByBills = bills.reduce((s, b) => s + (b.saves ? b.amountUSD : 0), 0);
