@@ -9,6 +9,8 @@ import { SERIF } from "./shared";
 import { cycleLabel, currentCycleKey, periodNoun, paydayToday, cycleBounds, periodBefore, type CycleKey, type Payday } from "../../lib/period";
 import { parseAmount, cutLine } from "../../lib/amount";
 import { LimitLine } from "../form/Primitives";
+import KeptInSelect from "../form/KeptInSelect";
+import { KEPT_IN } from "../../lib/keptIn";
 import { fixFirstSentence } from "../../lib/missingEntries";
 import { NotCountedLine } from "../MissingLines";
 
@@ -720,6 +722,13 @@ export default function SetupScreen({
               <p className="text-[11px]" style={{ color: T.mute }}>{fixFirstSentence(dashData.notCounted.safetyNet)}</p>
             </div>
           )}
+          <KeptInSelect
+            id="ef-kept-in"
+            label={<label htmlFor="ef-kept-in" className="block text-xs mb-1.5" style={{ color: T.mute }}>{KEPT_IN.safetyNetLabel}</label>}
+            value={financials.safetyNetKeptIn}
+            financials={financials}
+            onPick={(keptIn) => update({ safetyNetKeptIn: keptIn, ...settingsEdited(financials, ["efTarget"]) })}
+          />
           {financials.income > 0 && (
             <div className="rounded-xl px-4 py-3 flex items-center justify-between" style={{ background: T.ink }}>
               <span className="text-xs" style={{ color: T.mute }}>Target amount</span>

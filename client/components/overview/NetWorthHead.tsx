@@ -7,7 +7,8 @@ import { useTheme } from "../../contexts/ThemeContext";
 import type { DashboardPayload } from "../../lib/computeDashboard";
 import type { Currency } from "../../lib/localData";
 import type { NetWorthItem } from "../../lib/netWorthBreakdown";
-import { fmtCur } from "../screens/shared";
+import { fmtCur, type Screen } from "../screens/shared";
+import { KEPT_IN } from "../../lib/keptIn";
 import { rateChangeLine } from "../../lib/rateGainLoss";
 import { money } from "./format";
 
@@ -57,6 +58,11 @@ function ItemsList({ side, items, total }: { side: Side; items: NetWorthItem[]; 
                   <p style={{ color: T.text }}>{i.name}</p>
                   <p className="text-xs" style={{ color: T.mute }}>{kindLine(i, side)}</p>
                   {cur && <p className="text-xs" style={{ ...NUMS, color: T.mute }}>{cur}</p>}
+                  {i.includes && (
+                    <p className="text-xs" style={{ ...NUMS, color: T.mute }}>
+                      {KEPT_IN.includes(i.includes.map((x) => `${x.name} (${fmtCur(x.native, x.currency as Currency)})`))}
+                    </p>
+                  )}
                 </div>
                 <span style={{ ...NUMS, color: i.noRate ? T.mute : T.text, flexShrink: 0 }}>{money(i.shown)}</span>
               </li>
@@ -72,9 +78,19 @@ function ItemsList({ side, items, total }: { side: Side; items: NetWorthItem[]; 
   );
 }
 
-export default function NetWorthHead({ netWorth, children }: { netWorth: DashboardPayload["netWorth"]; children: ReactNode }) {
+export default function NetWorthHead({ netWorth, onNavigate, children }: {
+  netWorth: DashboardPayload["netWorth"];
+  onNavigate?: (screen: Screen) => void;
+  children: ReactNode;
+}) {
   const T = useTheme();
   const [open, setOpen] = useState<Side | null>(null);
+  const { keptUnsaid, keptShort } = netWorth.breakdown;
+  /** The screens where each says where it's kept. */
+  const places: { screen: Screen; label: string }[] = [
+    ...(keptUnsaid.some((x) => x.kind === "safetyNet") ? [{ screen: "setup" as const, label: "Open Setup" }] : []),
+    ...(keptUnsaid.some((x) => x.kind === "goal") ? [{ screen: "goals" as const, label: "Open Goals" }] : []),
+  ];
   const toggle = (side: Side) => setOpen((o) => (o === side ? null : side));
   const figure = (side: Side, label: string, value: number, color: string) => (
     <button
@@ -104,6 +120,22 @@ export default function NetWorthHead({ netWorth, children }: { netWorth: Dashboa
         <p key={`recount-${i.id}`} className="text-xs mb-3" style={{ color: T.brass }}>
           {i.name} is below zero ({fmtCur(i.native, i.currency as Currency)}), which cash can&apos;t be, so net worth leaves it out. Worth a recount in Balance Check.
         </p>
+      ))}
+      {/* Savings kept in a tracked balance (docs/plans/savings-kept-in.md). Drafts for the owner's word. */}
+      {keptUnsaid.length > 0 && (
+        <div className="mb-3">
+          <p className="text-xs" style={{ color: T.brass }}>{KEPT_IN.twice(keptUnsaid.map((x) => x.name))}</p>
+          {onNavigate && (
+            <div className="flex flex-wrap gap-2 mt-2">
+              {places.map((p) => (
+                <button key={p.screen} type="button" onClick={() => onNavigate(p.screen)} className="text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.line}`, color: T.text }}>{p.label}</button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      {keptShort.map((s, n) => (
+        <p key={`short-${n}`} className="text-xs mb-3" style={{ color: T.brass }}>{KEPT_IN.short(s.name, money(s.holds), money(s.kept))}</p>
       ))}
       {/* Rate changes since payday (docs/plans/rate-gain-loss.md). A draft for the owner's word. */}
       {netWorth.rateChange && <p className="text-xs mb-3" style={{ color: T.mute }}>{rateChangeLine(netWorth.rateChange)}</p>}

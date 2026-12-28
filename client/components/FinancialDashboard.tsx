@@ -774,7 +774,7 @@ export default function FinancialDashboard({
           const nwColor = netWorth.tierColor === "jade" ? T.jade : netWorth.tierColor === "brass" ? T.brass : netWorth.tierColor === "coral" ? T.coral : T.mute;
           return (
             <Panel title="Net worth">
-              <NetWorthHead netWorth={netWorth}>
+              <NetWorthHead netWorth={netWorth} onNavigate={onNavigate}>
                 <div>
                   <p className="text-5xl font-medium" style={{ ...SERIF, ...NUMS, color: netWorth.total >= 0 ? T.jade : T.coral }}>
                     {netWorth.total >= 0 ? "+" : ""}{money(netWorth.total)}

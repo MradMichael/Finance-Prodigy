@@ -650,6 +650,17 @@ function collapseCardBalances(
   return out;
 }
 
+/** Where savings are kept (lib/keptIn.ts) follows a collapsed balance to the one kept. After the merge, so it's never taken for an edit. */
+function remapKeptIn(d: LocalFinancials, collapsed: Map<string, TrackedBalance> | null): LocalFinancials {
+  const to = (id: string | null | undefined) => (id ? collapsed?.get(id)?.id : undefined);
+  if (!to(d.safetyNetKeptIn) && !(d.goals ?? []).some((g) => to(g.keptIn))) return d;
+  return {
+    ...d,
+    ...(to(d.safetyNetKeptIn) ? { safetyNetKeptIn: to(d.safetyNetKeptIn) } : {}),
+    goals: d.goals.map((g) => (to(g.keptIn) ? { ...g, keptIn: to(g.keptIn) } : g)),
+  };
+}
+
 /** One side's balances and close records, with each collapsed balance replaced by the one kept. */
 function remapBalanceRefs(d: LocalFinancials, collapsed: Map<string, TrackedBalance>): LocalFinancials {
   if (collapsed.size === 0) return d;
@@ -889,7 +900,7 @@ const KNOWN_FIELDS = {
   budgetSplitHealedFrom: true, budgetCustomWants: true, customCategories: true, categoryRules: true, wishlist: true,
   recurringModelNoticeSeen: true, syncChoice: true, periodCloses: true, deletedKeys: true, resetAt: true,
   revivedKeys: true, clashRecords: true, transactionClashRecords: true, balanceClashRecords: true, correctionClashRecords: true, trips: true, foreignEntries: true, moneyLent: true, recentlyDeleted: true,
-  lbpRateLog: true, salaryIntoBalanceId: true, salaryArrivals: true, freedMoneyTo: true, billHintsSetAside: true, plannedCategories: true,
+  lbpRateLog: true, salaryIntoBalanceId: true, safetyNetKeptIn: true, salaryArrivals: true, freedMoneyTo: true, billHintsSetAside: true, plannedCategories: true,
   // Phase 9-N, phase 1: this device's copy for now (rates.LBP is rebuilt from the merged LBP fields at the next
   // migration; the list is rebuilt from the merged rows). Phase 4 adds their own merge before a currency can be added.
   currencies: true, rates: true,
@@ -1040,7 +1051,7 @@ export function mergeFinancials(localIn: LocalFinancials, serverIn: LocalFinanci
     balanceClashRecords: balanceClashRecords.length ? balanceClashRecords : undefined,
     ...(resetAt ? { resetAt } : {}),
   };
-  const settledData = resetHere ? withResetSettings(merged, localIn, serverIn, seen) : merged;
+  const settledData = remapKeptIn(resetHere ? withResetSettings(merged, localIn, serverIn, seen) : merged, balances);
   // Phase 2.8.5d (owner-approved, session 42): two devices' corrections to one
   // account. The later statement stays and the other side's are soft-deleted;
   // a correction crossing a movement, or a period close's row, is reported only
