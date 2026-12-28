@@ -43,4 +43,10 @@ describe("a bill already logged by hand", () => {
     const d = data([bill({ startDate: "2026-11-05" })], [byHand("t1", "Rent", 600, "2026-11-07")]);
     expect(rows(d, "2026-12-01", "2027-01-01")).toEqual(["2026-12-05 Rent 600"]);
   });
+
+  // docs/plans/every-unpaid-date.md
+  it("each overdue day logged by hand is left out, and only those", () => {
+    const d = data([bill({ startDate: "2026-09-05" })], [byHand("t1", "Rent", 600, "2026-09-06"), byHand("t2", "Rent", 600, "2026-11-04")]);
+    expect(rows(d, "2026-12-01", "2027-01-01")).toEqual(["2026-10-05 Rent 600", "2026-12-05 Rent 600"]);
+  });
 });

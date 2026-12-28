@@ -56,6 +56,28 @@ describe("the Payday plan card", () => {
     expect(c.textContent).toContain("-$650");
   });
 
+  // docs/plans/every-unpaid-date.md
+  it("a bill unpaid since September counts for each month, says how many are overdue, and where to confirm one that was paid", () => {
+    at("2026-12-01T10:00:00");
+    const unpaid = { ...rent, startDate: "2026-09-05" };
+    show({ recurring: [unpaid] });
+    const c = card()!;
+    expect(c.textContent).toContain("Rent (4 times, 3 overdue)-$2,400"); // 5 Sep, 5 Oct, 5 Nov and 5 Dec
+    expect(c.textContent).toContain("3 of these payments are overdue. Paid one already? Confirm it in Recurring and it comes off.");
+    cleanup();
+    const paid = ["2026-09-05", "2026-10-05"].map((day) => buildRecurringConfirmLog(unpaid, 89_500, new Date(`${day}T00:00:00.000Z`))!.tx);
+    show({ recurring: [unpaid], transactions: paid });
+    expect(card()!.textContent).toContain("Rent (2 times, 1 overdue)-$1,200");
+    expect(card()!.textContent).not.toContain("Spent so far"); // both were paid in past cycles
+    expect(card()!.textContent).not.toContain("Paid one already?");
+  });
+
+  it("with nothing overdue it says nothing about overdue payments", () => {
+    at("2026-12-01T10:00:00");
+    show({ recurring: [{ ...rent, startDate: "2026-12-05" }] });
+    expect(card()!.textContent).not.toContain("overdue");
+  });
+
   // docs/plans/debt-minimums-due.md
   const loan: StoredDebt = { id: "d1", name: "Car loan", balance: 5000, openingBalance: 5000, apr: 8, minPayment: 200, currency: "USD", createdAt: "2026-01-01T00:00:00.000Z" };
   const amountOf = (label: string) => Number(new RegExp(`${label}(-?)\\$([\\d,]+)`).exec(card()!.textContent!)![2].replace(/,/g, ""));
