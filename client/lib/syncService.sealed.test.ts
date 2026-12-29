@@ -2,7 +2,7 @@
 // downloads do with the sealed copy.
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { pushToServer, pullFromServer, relinkSync, sealAheadForServer, SEALED_ELSEWHERE_MESSAGE, CANNOT_OPEN_COPY } from "./syncService";
-import { getSyncToken, activateSessionKey } from "./crypto";
+import { getSyncToken, activateSessionKey, strongTokenFor } from "./crypto";
 import { getRecoveryTokenForSync } from "./auth";
 import { storeBackupSecrets, backupKeyForUpload, sealCopy, isSealedCopy, forgetBackupKeys, adoptBackupKey, wrapBackupKey, deriveWrapKey } from "./backupKey";
 import { isBackupSealedElsewhere, isSyncRefused } from "./syncRefused";
@@ -34,6 +34,8 @@ const sentData = (spy: ReturnType<typeof vi.fn>) => JSON.parse(spy.mock.calls[0]
 async function signedInWithKeys() {
   session = { userId: "u1", email: EMAIL, name: "Maya" };
   activateSessionKey(DEK);
+  sessionStorage.setItem("essa_st_v1", "token-abc");
+  await strongTokenFor(EMAIL, "token-abc");
   await storeBackupSecrets("u1", DEK, EMAIL, { password: PW, recoveryCode: "K7QM-4XPZ-9RTL-2WJC" });
 }
 
