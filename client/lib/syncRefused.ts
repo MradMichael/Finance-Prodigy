@@ -47,3 +47,20 @@ export function clearBackupSealedStop(userId: string): void {
   if (!isBackupSealedElsewhere(userId)) return;
   try { localStorage.removeItem(SEALED + userId); localStorage.removeItem(PREFIX + userId); } catch { /* nothing was kept */ }
 }
+
+// docs/plans/change-password.md: the password was changed on this device. A tab still open with the old one can set the
+// stop afterwards, though this device's own password is right. Its next sign-in then asks the server, once per change, so
+// a device whose password really is out of date still sends nothing.
+const CHANGED_HERE = "essa_password_changed_";
+
+export function markPasswordChangedHere(userId: string, now: Date = new Date()): void {
+  try { localStorage.setItem(CHANGED_HERE + userId, now.toISOString()); } catch { /* the stop then waits for a sign-in the server accepts */ }
+}
+
+export function stopMayBeFromOldTab(userId: string): boolean {
+  try { return isSyncRefused(userId) && localStorage.getItem(CHANGED_HERE + userId) !== null; } catch { return false; }
+}
+
+export function forgetPasswordChangedHere(userId: string): void {
+  try { localStorage.removeItem(CHANGED_HERE + userId); } catch { /* nothing was kept */ }
+}

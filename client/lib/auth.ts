@@ -1,12 +1,12 @@
 "use client";
 
-import { clearSyncRefused, isSyncRefused, clearBackupSealedStop } from "./syncRefused";
+import { clearSyncRefused, isSyncRefused, clearBackupSealedStop, markPasswordChangedHere, stopMayBeFromOldTab, forgetPasswordChangedHere } from "./syncRefused";
 import { storeBackupSecrets, adoptBackupKey, forgetBackupKeys, rewrapSealedCopy, sealedCopyDamaged, type BackupUnlock, type BackupWraps, type SealedCopy } from "./backupKey";
 import { appStorageSettled } from "./appStorage";
 import { clearSharedFiles } from "./phoneShare";
 import { forgetDeviceUnlockFor } from "./deviceUnlock";
 import { clearPhoneReminders } from "./phoneReminders";
-import { toB64 as b64, fromB64 as unb64, hasActiveKey, clearEncryptionKey, clearSyncToken, getActiveDek, sealWithDek, openWithDek, activateSessionKey, restoreSyncToken, roundsOf, newLockRounds, rewrapPasswordOnly, unwrapWithPassword } from "./crypto";
+import { toB64 as b64, fromB64 as unb64, hasActiveKey, clearEncryptionKey, clearSyncToken, getActiveDek, sealWithDek, openWithDek, activateSessionKey, restoreSyncToken, roundsOf, newLockRounds, rewrapPasswordOnly, unwrapWithPassword, deriveSyncToken, strongTokenFor } from "./crypto";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ESSA — local auth layer (localStorage, no backend required)
@@ -488,7 +488,20 @@ export async function signIn(
   await keepBackupKeys(user.id, dek, user.email, { password });
   await strengthenDeviceLock(user, password, dek);
   clearBackupSealedStop(user.id);
+  if (stopMayBeFromOldTab(user.id)) await askServerAgain(user, password);
   return { ok: true, session, recoveryCode };
+}
+
+/**
+ * The stop may have been set by a tab still open with the password this device had before (stopMayBeFromOldTab). The
+ * password just typed opened this device, so the server is asked about it: accepted, backup goes on. Without an answer in
+ * a few seconds, the next sign-in asks.
+ */
+async function askServerAgain(user: StoredUser, password: string): Promise<void> {
+  const { pullFromServer } = await import("./syncService");
+  const r = await pullFromServer(user.email, { timeoutMs: 8_000, unlock: { password } });
+  if (r.ok) clearSyncRefused(user.id);
+  if (r.ok || r.credentialsRefused) forgetPasswordChangedHere(user.id);
 }
 
 /**
@@ -624,6 +637,79 @@ export async function restartDeviceFromServer(
   (await import("./syncService")).recordRestoreStored(user.id, check.syncedAt);
   await (await import("./clashNotice")).takeUnseenClashes(user.id, check.data, undefined, { firstSync: true });
   return { ok: true, session, recoveryCode: check.hasRecoveryCode ? undefined : recoveryCode };
+}
+
+/**
+ * docs/plans/change-password.md: a new password for the signed-in account. The current one is checked here first. The
+ * server changes before this device does, so the two can't end with this device alone on the new one. The device then
+ * changes in one write: its password hash and the lock on its data key. The data key, the data and the recovery code
+ * stay. Stopped after the server's part, this device still opens with the old password, and signing in with the new one
+ * finishes the change (staleDeviceCheck).
+ */
+export async function changePassword(
+  userId: string, current: string, next: string,
+): Promise<{ ok: true; fingerprintOff: boolean } | { ok: false; error: string }> {
+  const { CHANGE_PASSWORD: SAYS } = await import("./passwordMessages");
+  const refuse = (error: string) => ({ ok: false as const, error });
+  const user = getUsers().find((u) => u.id === userId);
+  if (!user || getSession()?.userId !== userId || !hasActiveKey() || !user.wrappedDekPassword || !user.pwHash.startsWith("pbkdf2:")) return refuse(SAYS.locked);
+  if (!(await verifyPassword(current, user.pwHash))) return refuse(SAYS.wrongCurrent);
+  if (next.length < 10) return refuse(SAYS.tooShort);
+  if (next === current) return refuse(SAYS.same);
+  const dek = await unwrapWithPassword(current, user.id, user.wrappedDekPassword);
+  if (!dek) return refuse(SAYS.locked);
+
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return refuse(SAYS.unreachable);
+
+  // Everything this device will store is made before the server is asked.
+  const tokens = async (password: string) => {
+    const token = await deriveSyncToken(password, user.email);
+    return { token, strongToken: await strongTokenFor(user.email, token) };
+  };
+  const [now, after, pwHash, wrappedDekPassword] = await Promise.all([
+    tokens(current), tokens(next), hashPassword(next), rewrapPasswordOnly(dek, next, user.id),
+  ]);
+  const opened = await unwrapWithPassword(next, user.id, wrappedDekPassword);
+  if (!opened || b64(opened) !== b64(dek)) return refuse(SAYS.locked);
+
+  const { changePasswordOnServer, whileChangingPassword, pullFromServer } = await import("./syncService");
+  return whileChangingPassword(async () => {
+    const r = await changePasswordOnServer(user.email, now, after,
+      (copy) => newWraps(copy, user.email, { userId, dek }, { password: next }, { password: current }));
+    if (r.kind === "wrong-password") return refuse(SAYS.newerPassword);
+    if (r.kind === "uncertain") return refuse(SAYS.noAnswer);
+    if (r.kind === "cannot-open") return refuse(SAYS.cannotOpen);
+    if (r.kind === "damaged") return refuse(SAYS.damaged);
+    if (r.kind === "refused") return refuse(SAYS.refused(r.error));
+
+    // The phone's saved backup token is the old password's.
+    const { deviceUnlockAccount } = await import("./deviceUnlock");
+    const fingerprintOff = deviceUnlockAccount()?.userId === userId;
+    forgetDeviceUnlockFor(user.email);
+    let notStored: string | null = null;
+    try {
+      const users = getUsers();
+      const same = (u: StoredUser) => u.id === userId && u.pwHash === user.pwHash;
+      if (!users.some(same)) throw new Error("changed meanwhile");
+      putUsers(users.map((u) => (same(u) ? { ...u, pwHash, wrappedDekPassword } : u)));
+    } catch (err) {
+      const { saveFailureKind, SAVE_FAILURE_REASON } = await import("./localData");
+      notStored = SAVE_FAILURE_REASON[saveFailureKind(err)];
+    }
+    if (notStored !== null && r.kind === "no-copy") return refuse(SAYS.refused(notStored));
+    // The copy's new lock is kept before the token, so nothing goes up with one and not the other.
+    await keepBackupKeys(userId, dek, user.email, { password: next }, r.kind === "changed" ? r.rewrapped : undefined);
+    try {
+      restoreSyncToken(after.token);
+      await strongTokenFor(user.email, after.token);
+    } catch { /* storage refused: the next sign-in makes them */ }
+    if (r.kind === "changed") {
+      clearSyncRefused(userId);
+      if (notStored === null) markPasswordChangedHere(userId);
+      if (r.already) await pullFromServer(user.email); // reading takes the lock the copy already has
+    }
+    return notStored === null ? { ok: true as const, fingerprintOff } : refuse(SAYS.acceptedNotStored(notStored));
+  });
 }
 
 /**
@@ -1123,6 +1209,7 @@ async function deleteAccountLocallyThenServer(userId: string): Promise<{ serverC
   // fingerprint-unlock offer (deviceUnlock).
   localStorage.removeItem(`essa_auto_pull_done_${userId}`);
   localStorage.removeItem(`essa_sync_refused_${userId}`);
+  localStorage.removeItem(`essa_password_changed_${userId}`);
   localStorage.removeItem(`essa_backup_sealed_${userId}`);
   localStorage.removeItem(`essa_backup_damaged_${userId}`);
   localStorage.removeItem(`essa_device_unlock_declined_${userId}`);

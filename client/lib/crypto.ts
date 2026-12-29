@@ -307,7 +307,7 @@ async function derivePbkdf2Token(secret: string, salt: string, iterations = PBKD
  * cryptographically independent even though both come from the same
  * password.
  */
-async function deriveSyncToken(password: string, email: string): Promise<string> {
+export async function deriveSyncToken(password: string, email: string): Promise<string> {
   return derivePbkdf2Token(password, `essa-sync-v1-${email.toLowerCase().trim()}`);
 }
 
