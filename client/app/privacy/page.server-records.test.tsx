@@ -32,3 +32,12 @@ it("gives one time for all of them, and names the company that keeps them", () =
     "Render, the company that runs our server, keeps that log for 7 days.",
   );
 });
+
+// docs/plans/lock-kept.md; what's stored and for how long: server/src/lib/signInGuard.ts and server/test/lock-kept.test.ts.
+it("says that wrong tries and recent addresses are kept, how, and for how long", () => {
+  expect(section(NAME)).toContain(
+    "To stop someone guessing a password, our database also counts wrong tries for an account with a backup, and notes which internet addresses signed in to it lately, " +
+    "so that a stranger's wrong tries don't keep you out. Emails and addresses are stored there only as codes made with a secret key, never as they are. " +
+    "Wrong tries are kept for about a day and addresses for about 30 days, and deleting your account removes them.",
+  );
+});
