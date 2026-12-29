@@ -53,6 +53,8 @@ const CASES: { event: string; seed?: () => void; send: () => PromiseLike<unknown
     send: () => relink({ token: "t", recoveryToken: "r", oldRecoveryToken: "old" }) },
   { event: "delete_denied_no_token_registered", seed: seed({ authTokenHash: null }), send: () => del("any") },
   { event: "delete_denied_token_mismatch", seed: seed({ authTokenHash: hash("right") }), send: () => del("wrong") },
+  // An app from before the strong token, on an account that keeps it (docs/plans/stronger-passwords.md).
+  { event: "sync_denied_outdated_token", seed: seed({ authTokenHash: "v2:" + hash("strong") }), send: () => pull("right") },
   // SEC-07 (session 25, item 4b; merged in session 28): one app, since the per-account count lives on it; six wrong pulls, then the refused one.
   { event: "sync_denied_account_locked", seed: seed({ authTokenHash: hash("right") }), send: async () => {
     const app = createApp();
