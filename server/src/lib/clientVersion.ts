@@ -94,6 +94,9 @@ export const rewrapSchema = z.object({
   copySyncedAt: z.string().datetime(),
 });
 
+/** The same for a new password alone: the recovery code's wrap isn't the app's to change here. */
+export const passwordRewrapSchema = z.object({ password: envelopeSchema, copySyncedAt: z.string().datetime() });
+
 /** A stored sealed copy. `previousRecovery` is the server's own: the code that proved the last change, until the new one is saved. */
 export interface StoredSealed extends Record<string, unknown> {
   wraps?: { password?: Envelope; recovery?: Envelope };

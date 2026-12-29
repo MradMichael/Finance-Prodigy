@@ -611,7 +611,7 @@ Not scheduled. Each requires an explicit decision to activate.
 | Next.js 14→16 (rewrite-smuggling CVE) | Major version bump; adversary must be positioned on infrastructure path; not a ten-person risk. **Updated 2026-11-05: 14→15 is done.** Next.js 15.5.28 merged 2026-10-19 (`3e4f4f4`, SEC-K1). 15→16 remains deferred. Whether 15.5.28 already closes the CVE this row names was not checked in this pass: UNKNOWN | After cohort is stable, or any sign of exploitation |
 | Finding 2.2.16 — server-side registration gap | Zero of 36 live rows affected; naive fix is an account-takeover bug | If any account is found in the gap state |
 | Email ownership verification | Enables email squatting; support friction, not data exposure | If squatting actually occurs, or before public launch |
-| Password change while signed in | Path exists via recovery code | Cohort complaint |
+| Password change while signed in | Path exists via recovery code. **Built 2026-12-29:** Profile, Password (`docs/plans/change-password.md`) | — (built) |
 | Staging environment (option B) | New infrastructure; runbook written and ready | After cohort is live and stable |
 | Environment identifier in `/api/health` | Bundle with staging work | With staging |
 | Server-side admin gating | Nothing cross-user behind the gate | If anything sensitive is ever added to `/admin` |

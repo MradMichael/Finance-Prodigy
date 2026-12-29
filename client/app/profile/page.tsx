@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { getSession, hasValidSession, updateProfile, deleteAccount, signOut, ensureFirstUserIsAdmin, regenerateRecoveryCode, confirmRecoveryCodeSaved, openKeptCopy } from "../../lib/auth";
 import RecoveryCodeModal from "../../components/RecoveryCodeModal";
+import ChangePassword from "../../components/ChangePassword";
 import { useSignOut } from "../../components/useSignOut";
 import BackupSwitch from "../../components/BackupSwitch";
 import { useEncryptsBackup } from "../../components/useEncryptsBackup";
@@ -675,6 +676,8 @@ export default function ProfilePage() {
             )}</span>
           </form>
         </div>
+
+        {session && <ChangePassword userId={session.userId} />}
 
         {/* Account recovery */}
         <div

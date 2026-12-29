@@ -374,7 +374,10 @@ export async function pushToServer(
       return { ok: false, conflict: true, error: STALE_PUSH_MESSAGE };
     }
     if (isSizeRefusal(res.status, json)) return { ok: false, tooLarge: true, error: BACKUP_TOO_LARGE };
-    if (res.status === 401 && json?.code === "credentials_refused") return { ok: false, credentialsRefused: true, error: errorText(json, "Invalid sync credentials for this account.") };
+    if (res.status === 401 && json?.code === "credentials_refused") {
+      if (passwordChangedSince(token)) return { ok: false, unreachable: true, error: UNREACHABLE };
+      return { ok: false, credentialsRefused: true, error: errorText(json, "Invalid sync credentials for this account.") };
+    }
     // Encrypted server backup: the copy there is sealed and this device sent it plain (it has no backup key yet). The
     // same stop as refused credentials, with its own sentence, until a sign-in here.
     if (res.status === 409 && json?.code === "sealed_copy") {
@@ -575,6 +578,73 @@ async function sendRelink(
   }
 }
 
+// docs/plans/change-password.md: while this tab changes the password, and for a request sent just before, a refusal is
+// about the password that was replaced. It's a failure to try again, not the stop a refused device gets.
+let changingPassword = false;
+function passwordChangedSince(token: string): boolean {
+  const now = getSyncToken();
+  return changingPassword || (now !== null && now !== token);
+}
+export async function whileChangingPassword<T>(change: () => Promise<T>): Promise<T> {
+  changingPassword = true;
+  try { return await change(); } finally { changingPassword = false; }
+}
+
+type Tokens = { token: string; strongToken: string };
+export type PasswordChanged =
+  /** `already`: the server had this password before this was asked, so this device doesn't know its copy's wraps. */
+  | { kind: "changed"; rewrapped?: Rewrapped; already?: true }
+  | { kind: "no-copy" | "wrong-password" | "uncertain" | "cannot-open" | "damaged" }
+  | { kind: "refused"; error: string };
+
+/**
+ * The new password on the server, proven by the current one (server/src/routes/sync.ts, /change-password). As relinkSync:
+ * an encrypted copy comes back to have its backup key wrapped under the new password, and the wrap goes in the same
+ * request. An answer that's lost is asked for once more with the same request; `uncertain` when none comes.
+ */
+export async function changePasswordOnServer(
+  email: string, current: Tokens, next: Tokens, rewrap: (copy: SealedCopy) => Promise<Rewrapped | "damaged" | null>,
+): Promise<PasswordChanged> {
+  let made: { keys: Rewrapped; copySyncedAt: string } | undefined;
+  for (let attempt = 1, lost = false; attempt <= 6; attempt++) {
+    let res: Response;
+    try {
+      res = await fetch(apiUrl("/api/sync/change-password"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email, ...current, newToken: next.token, newStrongToken: next.strongToken,
+          ...(made ? { rewrap: { password: made.keys.wraps.password, copySyncedAt: made.copySyncedAt } } : {}),
+        }),
+        signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
+      });
+    } catch {
+      if (lost) return { kind: "uncertain" };
+      lost = true;
+      continue;
+    }
+    const json = await parseJsonSafe(res);
+    if (res.ok && json?.ok === true) return made ? { kind: "changed", rewrapped: made.keys } : { kind: "changed", ...(json.already === true ? { already: true as const } : {}) };
+    if (res.status === 404 && json?.code === "no_copy") return { kind: "no-copy" };
+    if (res.status === 401 && json?.code === "credentials_refused") return { kind: "wrong-password" };
+    if (res.status === 409 && json?.code === "rewrap_needed" && isSealedCopy(json.data) && typeof json.syncedAt === "string") {
+      const keys = await rewrap(json.data);
+      if (keys === "damaged") return { kind: "damaged" };
+      if (!keys) return { kind: "cannot-open" };
+      made = { keys, copySyncedAt: json.syncedAt };
+      continue;
+    }
+    // A platform's own answer in the server's place (a timeout page) says nothing about what the server did.
+    if (res.status >= 500 || res.ok) {
+      if (lost) return { kind: "uncertain" };
+      lost = true;
+      continue;
+    }
+    return { kind: "refused", error: errorText(json, serverTrouble(res.status)) };
+  }
+  return { kind: "refused", error: "Your backup is being updated by another device. Try again in a minute." };
+}
+
 /** Tells the server the person has saved their new recovery code, so the one before it ends. Best effort: this device's next upload does the same. */
 export async function endOldRecoveryCode(email: string, recoveryToken: string): Promise<void> {
   try {
@@ -640,7 +710,10 @@ export async function pullFromServer(
     }
     // SEC-07 (session 25, item 4b; merged in session 28): a locked account's refusal carries the server's sentence and a flag.
     if (res.status === 429 && json?.accountLocked === true && typeof json.error === "string") return { ok: false, error: json.error, accountLocked: true };
-    if (res.status === 401 && json?.code === "credentials_refused") return { ok: false, credentialsRefused: true, error: errorText(json, "Invalid sync credentials for this account.") };
+    if (res.status === 401 && json?.code === "credentials_refused") {
+      if (passwordChangedSince(token)) return { ok: false, unreachable: true, error: UNREACHABLE };
+      return { ok: false, credentialsRefused: true, error: errorText(json, "Invalid sync credentials for this account.") };
+    }
     if (!res.ok) return { ok: false, error: errorText(json, serverTrouble(res.status)) };
     if (json === null || typeof json.syncedAt !== "string" || !("data" in json)) {
       return { ok: false, error: serverTrouble(res.status) }; // not our reply (session 41)

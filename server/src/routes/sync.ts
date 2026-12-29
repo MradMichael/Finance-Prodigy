@@ -10,7 +10,7 @@ import { lockedSentence, type AccountLimit } from "../lib/accountLimit";
 import { COPY_LIMIT_SENTENCE, type CopyCreationLimit } from "../lib/copyCreationLimit";
 import { clientAddress } from "../lib/clientKey";
 import { checkCredentials, hashToken, hashToKeep, hashesEqual } from "../lib/syncCredentials";
-import { buildSchema, belowBuildFloor, minClientBuiltAt, pushedSchemaVersion, storedSchemaVersion, isSealedData, OUTDATED_BUILD_SENTENCE, OUTDATED_SCHEMA_SENTENCE, SEALED_COPY_SENTENCE, OLD_APP_REWRAP_SENTENCE, rewrapSchema, storedSealed, withoutPrevious, sameWraps, type StoredSealed } from "../lib/clientVersion";
+import { buildSchema, belowBuildFloor, minClientBuiltAt, pushedSchemaVersion, storedSchemaVersion, isSealedData, OUTDATED_BUILD_SENTENCE, OUTDATED_SCHEMA_SENTENCE, SEALED_COPY_SENTENCE, OLD_APP_REWRAP_SENTENCE, rewrapSchema, passwordRewrapSchema, storedSealed, withoutPrevious, sameWraps, type StoredSealed } from "../lib/clientVersion";
 
 // SEC-07 (owner, session 25, item 4b; amended session 26; merged in session 28): pull, push, relink
 // and delete count wrong credentials per account and client address (lib/accountLimit.ts); an address that
@@ -137,6 +137,15 @@ const relinkSchema = z.object({
   rewrap: rewrapSchema.optional(), // a sealed copy's new wraps: required when the stored copy is sealed
 });
 
+const changePasswordSchema = z.object({
+  email: emailSchema,
+  token: tokenSchema, // the password being changed: the proof
+  strongToken: tokenSchema.optional(),
+  newToken: tokenSchema,
+  newStrongToken: tokenSchema,
+  rewrap: passwordRewrapSchema.optional(), // a sealed copy's new password wrap: required when the stored copy is sealed
+});
+
 const recoverySavedSchema = z.object({
   email: emailSchema,
   recoveryToken: tokenSchema, // the new code's, just saved by the person
@@ -149,7 +158,7 @@ const deleteSchema = z.object({
 });
 
 /** An app from before the strong token, on an account that keeps it: told to reload. Not counted: its password isn't wrong. */
-function refuseOutdated(req: Request, res: Response, route: "push" | "pull" | "delete", email: string): void {
+function refuseOutdated(req: Request, res: Response, route: "push" | "pull" | "delete" | "change-password", email: string): void {
   logger.warn("sync_denied_outdated_token", { emailRef: emailRef(email), userAgent: req.header("user-agent") ?? null, route });
   res.status(409).json({ code: "client_outdated", reason: "build", error: OUTDATED_BUILD_SENTENCE });
 }
@@ -506,6 +515,55 @@ router.post("/relink", async (req, res, next) => {
 
     accountLimit(req).succeed(email, clientAddress(req));
     res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/sync/change-password — body: { email, token, strongToken, newToken, newStrongToken, rewrap? }
+// docs/plans/change-password.md: a new password, proven by the one before it. The recovery code and its wrap stay. A
+// sealed copy's password wrap changes in the same write, or nothing does. An answer that was lost is asked for again with
+// the same request, which finds the change made.
+router.post("/change-password", async (req, res, next) => {
+  try {
+    const { email, token, strongToken, newToken, newStrongToken, rewrap } = changePasswordSchema.parse(req.body);
+    const meta = { emailRef: emailRef(email), userAgent: req.header("user-agent") ?? null };
+    if (refuseIfLocked(req, res, email)) return;
+    const changed = { token: newToken, strongToken: newStrongToken };
+    let already = false;
+    try {
+      already = await withTransactionRetry(() => prisma.$transaction(async (tx) => {
+        const existing = await tx.userSync.findUnique({ where: { email } });
+        if (!existing?.authTokenHash) throw new NoCopyError();
+        if (checkCredentials(existing.authTokenHash, changed) === "right") return true;
+        const proof = checkCredentials(existing.authTokenHash, { token, strongToken });
+        if (proof === "outdated") throw new OutdatedTokenError();
+        if (proof === "wrong") throw new SyncAuthError();
+        const stored = storedSealed(existing.dataJson);
+        if (stored && (!rewrap || new Date(rewrap.copySyncedAt).getTime() !== existing.syncedAt.getTime())) {
+          throw new RewrapNeededError(withoutPrevious(stored), existing.syncedAt);
+        }
+        const resealed = stored && rewrap ? { dataJson: JSON.stringify({ ...stored, wraps: { ...stored.wraps, password: rewrap.password } }) } : {};
+        await tx.userSync.update({ where: { email }, data: { authTokenHash: hashToKeep(changed), ...resealed } });
+        return false;
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }));
+    } catch (err) {
+      if (err instanceof NoCopyError) return res.status(404).json({ code: "no_copy", error: "No backup found for this account." });
+      if (err instanceof OutdatedTokenError) return refuseOutdated(req, res, "change-password", email);
+      if (err instanceof RewrapNeededError) return res.status(409).json({ code: "rewrap_needed", data: err.copy, syncedAt: err.syncedAt, error: OLD_APP_REWRAP_SENTENCE });
+      if (err instanceof SyncAuthError) {
+        logger.warn("change_password_denied_token_mismatch", meta);
+        accountLimit(req).fail(email, clientAddress(req));
+        return res.status(401).json({ error: "Invalid sync credentials for this account.", code: "credentials_refused" });
+      }
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2034") {
+        return res.status(409).json({ error: "Sync is busy. Please try again." });
+      }
+      throw err;
+    }
+    logger.info("change_password_succeeded", { ...meta, already });
+    accountLimit(req).succeed(email, clientAddress(req));
+    res.json({ ok: true, ...(already ? { already } : {}) });
   } catch (err) {
     next(err);
   }
