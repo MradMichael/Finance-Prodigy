@@ -23,6 +23,9 @@ import "@testing-library/jest-dom/vitest";
 // suites that sign in many times use 1,000 so they stay quick. lib/backupKey.test.ts checks the real figure.
 import { setBackupKdfIterationsForTests } from "./lib/backupKey";
 setBackupKdfIterationsForTests(1_000);
+// The strong token's 480,000 rounds likewise (docs/plans/stronger-passwords.md); lib/strong-token.test.ts checks the real figure.
+import { setStrongTokenRoundsForTests } from "./lib/crypto";
+setStrongTokenRoundsForTests(1);
 import { afterEach, afterAll, expect } from "vitest";
 import { cleanup } from "@testing-library/react";
 import path from "node:path";

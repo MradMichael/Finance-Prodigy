@@ -6,7 +6,7 @@ import type { LocalFinancials, StoredTransaction, SettingKey } from "./localData
 import { canReadCopy, isEmptyFinancials, isFromNewerVersion, migrateIfOlder, schemaVersionOf, CURRENT_SCHEMA_VERSION, BUDGET_RULES, DELETED_COLLECTIONS, fmtDate } from "./localData";
 import { mergeFinancials, stableStringify, unknownFieldsOf, MERGED_FIELDS, RULE_FIELDS, type MergeFinancialsResult, type MergeClash } from "./syncMerge";
 import { closeLabelLong, dayLabel } from "./period";
-import { getSyncToken } from "./crypto";
+import { getSyncToken, strongTokenFor, strongTokenNow } from "./crypto";
 import { isSealedCopy, isBrokenSealedCopy, sealCopy, openSealedCopy, sealedCopyDamaged, adoptBackupKey, backupKeyForUpload, dropOutdatedCode, keepsBackupKeys, type BackupUnlock, type BackupWraps, type SealedCopy } from "./backupKey";
 import { markBackupSealedElsewhere, SEALED_ELSEWHERE_MESSAGE } from "./syncRefused";
 import { BACKUP_NOT_READ, clearBackupDamaged, isBackupDamaged, markBackupDamaged } from "./damagedBackup";
@@ -321,6 +321,9 @@ export async function pushToServer(
   if (damaged()) return { ok: false, unreadable: true, error: BACKUP_NOT_READ };
   // TODO 137: an empty copy's check (COPY-11) asks the server, so it isn't sent as the page goes away.
   if (leaving && !canSendWhenLeaving(data)) return { ok: false, notSent: true };
+  // Nor is one whose strong token this tab hasn't made yet: making it takes a wait.
+  const ready = strongTokenNow(email, token);
+  if (leaving && !ready) return { ok: false, notSent: true };
   if (!leaving && !allowEmptyOverwrite && isEmptyFinancials(data) && !holdsDeletions(data) && !(await emptyOverwriteAllowed(email))) {
     return { ok: false, declined: true, error: EMPTY_PUSH_DECLINED };
   }
@@ -358,8 +361,9 @@ export async function pushToServer(
     } catch { return { ok: false, error: SEAL_FAILED }; }
   }
   try {
+    const strongToken = ready ?? await strongTokenFor(email, token);
     const res = await sendPush(JSON.stringify({
-      email, data: body, token, ...(recoveryToken ? { recoveryToken } : {}), ...(baseSyncedAt ? { baseSyncedAt } : {}), ...(build ? { build } : {}),
+      email, data: body, token, strongToken, ...(recoveryToken ? { recoveryToken } : {}), ...(baseSyncedAt ? { baseSyncedAt } : {}), ...(build ? { build } : {}),
       ...(leaving ? { existingOnly: true } : {}), ...(isSealedCopy(body) ? { knowsWraps: true } : {}),
     }));
     const json = await parseJsonSafe(res);
@@ -490,10 +494,11 @@ export async function probeServerCopy(email: string): Promise<ServerCopyProbe> {
   const token = getSyncToken();
   if (!token) return { kind: "unreachable" };
   try {
+    const strongToken = await strongTokenFor(email, token);
     const res = await fetch(apiUrl("/api/sync/pull"), {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ email, strongToken }),
       signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
     });
     const json = await parseJsonSafe(res);
@@ -550,10 +555,11 @@ async function sendRelink(
   email: string, token: string, recoveryToken: string, oldRecoveryToken?: string, rewrap?: { wraps: BackupWraps; copySyncedAt: string },
 ): Promise<SyncResult & { copy?: { data: SealedCopy; syncedAt: string } }> {
   try {
+    const strongToken = await strongTokenFor(email, token);
     const res = await fetch(apiUrl("/api/sync/relink"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, token, recoveryToken, ...(oldRecoveryToken ? { oldRecoveryToken } : {}), ...(rewrap ? { rewrap } : {}) }),
+      body: JSON.stringify({ email, token, strongToken, recoveryToken, ...(oldRecoveryToken ? { oldRecoveryToken } : {}), ...(rewrap ? { rewrap } : {}) }),
       signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
     });
     const json = await parseJsonSafe(res);
@@ -614,7 +620,7 @@ export async function pullFromServer(
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       // Session 34: ask for "no copy" as a 200, so the browser doesn't log a 404 as an error. An older server
       // ignores the field and still answers 404, read below as before.
-      body: JSON.stringify({ email, quietMissing: true }),
+      body: JSON.stringify({ email, quietMissing: true, strongToken: await strongTokenFor(email, token) }),
       signal: AbortSignal.timeout(timeoutMs),
     });
     const json = await parseJsonSafe(res);
@@ -1271,10 +1277,11 @@ export function markAutoPulled(userId: string): void {
  */
 export async function deleteFromServer(email: string, token: string): Promise<SyncResult> {
   try {
+    const strongToken = await strongTokenFor(email, token);
     const res = await fetch(apiUrl("/api/sync"), {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, token }),
+      body: JSON.stringify({ email, token, strongToken }),
       signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
     });
     const json = await parseJsonSafe(res);
