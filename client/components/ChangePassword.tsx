@@ -43,7 +43,7 @@ export default function ChangePassword({ userId }: { userId: string }) {
     }
   }
 
-  const button = "px-5 py-2.5 rounded-xl text-sm font-semibold transition-all hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none";
+  const button = "px-5 py-2.5 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none";
   return (
     <div className="rounded-2xl p-6 space-y-3" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
       <h2 className="text-sm font-semibold" style={{ color: T.text, fontFamily: "Spectral, Georgia, serif" }}>Password</h2>
