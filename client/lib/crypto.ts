@@ -20,7 +20,13 @@ const TOKEN_STORE = "essa_st_v1";
 const ALGO = { name: "AES-GCM", length: 256 } as const;
 const PBKDF2_ITERATIONS = 120_000;
 
-export type Envelope = { v: 1; iv: string; ct: string };
+/** `rounds`: how many the key that opens it took, on a password's envelope that says so. Without it, 120,000. */
+export type Envelope = { v: 1; iv: string; ct: string; rounds?: number };
+
+/** The rounds a stored password lock says it took (docs/plans/stronger-passwords.md); one that doesn't say, or can't be read, took 120,000. */
+export function roundsOf(said: unknown): number {
+  return typeof said === "number" && Number.isInteger(said) && said > 0 && said <= 10_000_000 ? said : PBKDF2_ITERATIONS;
+}
 
 // DI-07 (2026-10-01): never hand String.fromCharCode every
 // byte in one call. Each byte becomes a separate argument, and past ~124,000
@@ -55,11 +61,11 @@ export function fromB64(s: string): Uint8Array {
 }
 
 /** PBKDF2 key-encryption-key (KEK) — used only to wrap/unwrap the DEK, never to encrypt data directly. */
-async function deriveKek(secret: string, salt: string): Promise<CryptoKey> {
+async function deriveKek(secret: string, salt: string, iterations = PBKDF2_ITERATIONS): Promise<CryptoKey> {
   const enc = new TextEncoder();
   const keyMaterial = await crypto.subtle.importKey("raw", enc.encode(secret), "PBKDF2", false, ["deriveKey"]);
   return crypto.subtle.deriveKey(
-    { name: "PBKDF2", salt: enc.encode(salt), iterations: PBKDF2_ITERATIONS, hash: "SHA-256" },
+    { name: "PBKDF2", salt: enc.encode(salt), iterations, hash: "SHA-256" },
     keyMaterial,
     ALGO,
     true,
@@ -169,7 +175,7 @@ export async function rewrapPasswordOnly(dek: Uint8Array, password: string, user
 
 /** Unwraps the DEK using the password. Returns null if the envelope doesn't match (shouldn't happen if the password was already verified against pwHash). */
 export async function unwrapWithPassword(password: string, userId: string, wrapped: Envelope): Promise<Uint8Array | null> {
-  const kek = await deriveKek(password, `essa-kek-v1-${userId}`);
+  const kek = await deriveKek(password, `essa-kek-v1-${userId}`, roundsOf(wrapped.rounds));
   return unwrapDek(wrapped, kek);
 }
 
