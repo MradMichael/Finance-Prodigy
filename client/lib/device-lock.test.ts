@@ -1,8 +1,8 @@
 // The lock on this device's data (docs/plans/stronger-passwords.md): the password's stored hash and the envelope that
 // holds the data key each say how many rounds they took. One that doesn't is from before, and took 120,000.
-import { describe, it, expect, beforeEach } from "vitest";
-import { signUp, signIn } from "./auth";
-import { rewrapPasswordOnly, unwrapWithPassword, toB64, fromB64, type Envelope } from "./crypto";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { signUp, signIn, recoverAccount } from "./auth";
+import { rewrapPasswordOnly, unwrapWithPassword, PASSWORD_ROUNDS, setPasswordRoundsForTests, toB64, fromB64, type Envelope } from "./crypto";
 import { saveData, loadData, DEFAULT_DATA } from "./localData";
 
 const EMAIL = "maya@example.test", PW = "correct horse battery";
@@ -57,5 +57,89 @@ describe("opening a lock", () => {
     }
     putRow({ ...r, pwHash: r.pwHash + ":1e12" });
     expect((await signIn(EMAIL, PW)).ok).toBe(true); // read as one that doesn't say
+  });
+});
+
+describe("making a lock", () => {
+  const rounds = (r = row()) => [Number(r.pwHash.split(":")[3]), r.wrappedDekPassword.rounds];
+  beforeEach(() => setPasswordRoundsForTests(200_000)); // told apart from the 120,000 before it
+  afterEach(() => { setPasswordRoundsForTests(1_000); vi.restoreAllMocks(); });
+
+  it("600,000 rounds outside tests", () => {
+    expect(PASSWORD_ROUNDS).toBe(600_000);
+  });
+
+  it("a new account's lock takes them, and says so", async () => {
+    await signUp(EMAIL, "Maya", PW);
+    expect(rounds()).toEqual([200_000, 200_000]);
+  });
+
+  it("a password sign-in remakes a lock from before; the data key and the saved data are untouched", async () => {
+    const before = await accountAt(120_000, false);
+    const saved = localStorage.getItem(`essa_data_${before.id}`);
+    expect((await signIn(EMAIL, PW)).ok).toBe(true);
+    const key = sessionStorage.getItem("essa_ek_v1");
+    expect(rounds()).toEqual([200_000, 200_000]);
+    expect(localStorage.getItem(`essa_data_${before.id}`)).toBe(saved);
+    expect(row()).toEqual({ ...before, pwHash: row().pwHash, wrappedDekPassword: row().wrappedDekPassword });
+    sessionStorage.clear();
+    expect(await signIn(EMAIL, "not the password")).toMatchObject({ ok: false });
+    expect((await signIn(EMAIL, PW)).ok).toBe(true);
+    expect(sessionStorage.getItem("essa_ek_v1")).toBe(key);
+    expect((await loadData(before.id)).income).toBe(3456.78);
+  });
+
+  it("once: the next sign-in changes nothing", async () => {
+    await accountAt(120_000, false);
+    await signIn(EMAIL, PW);
+    const after = row();
+    await signIn(EMAIL, PW);
+    expect(row()).toEqual(after);
+  });
+
+  it("a wrong password changes nothing", async () => {
+    const before = await accountAt(120_000, false);
+    await signIn(EMAIL, "not the password");
+    expect(row()).toEqual(before);
+  });
+
+  it("the recovery code still opens the account after its password lock was remade", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ code: "no_copy", error: "No backup found for this account." }), { status: 404 })));
+    const made = await signUp(EMAIL, "Maya", PW);
+    if (!made.ok) throw new Error(made.error);
+    await signIn(EMAIL, PW);
+    await saveData({ ...DEFAULT_DATA, income: 3456.78 }, row().id);
+    putRow({ ...row(), ...(await lockAt(dekNow(), row().id, PW, 120_000, false)) });
+    expect((await signIn(EMAIL, PW)).ok).toBe(true);
+    expect(rounds()).toEqual([200_000, 200_000]);
+    expect((await recoverAccount(EMAIL, made.recoveryCode, "a brand new password")).ok).toBe(true);
+    expect(rounds()).toEqual([200_000, 200_000]);
+    expect((await loadData(row().id)).income).toBe(3456.78);
+    vi.unstubAllGlobals();
+  });
+
+  it("storage that refuses the write leaves the lock as it was, and the sign-in still works", async () => {
+    const before = await accountAt(120_000, false);
+    const set = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, k: string, v: string) {
+      if (k === "essa_users_v1") throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+      set.call(this, k, v);
+    });
+    expect((await signIn(EMAIL, PW)).ok).toBe(true);
+    expect(row()).toEqual(before);
+    expect((await loadData(before.id)).income).toBe(3456.78);
+  });
+
+  it("another tab that changes the password meanwhile wins", async () => {
+    const before = await accountAt(120_000, false);
+    const theirs = { ...before, ...(await lockAt(fromB64(toB64(new Uint8Array(32).fill(3))), before.id, "their new password", 1_000, true)) };
+    const digest = crypto.subtle.deriveBits.bind(crypto.subtle);
+    let calls = 0;
+    vi.spyOn(crypto.subtle, "deriveBits").mockImplementation((async (...a: Parameters<typeof digest>) => {
+      if (++calls === 2) putRow(theirs); // after this tab checked the password, before it writes
+      return digest(...a);
+    }) as typeof crypto.subtle.deriveBits);
+    await signIn(EMAIL, PW);
+    expect(row()).toEqual(theirs);
   });
 });
