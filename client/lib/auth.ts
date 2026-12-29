@@ -6,7 +6,7 @@ import { appStorageSettled } from "./appStorage";
 import { clearSharedFiles } from "./phoneShare";
 import { forgetDeviceUnlockFor } from "./deviceUnlock";
 import { clearPhoneReminders } from "./phoneReminders";
-import { toB64 as b64, fromB64 as unb64, hasActiveKey, clearEncryptionKey, clearSyncToken, getActiveDek, sealWithDek, openWithDek, activateSessionKey, restoreSyncToken, roundsOf } from "./crypto";
+import { toB64 as b64, fromB64 as unb64, hasActiveKey, clearEncryptionKey, clearSyncToken, getActiveDek, sealWithDek, openWithDek, activateSessionKey, restoreSyncToken, roundsOf, newLockRounds, rewrapPasswordOnly, unwrapWithPassword } from "./crypto";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ESSA — local auth layer (localStorage, no backend required)
@@ -102,15 +102,22 @@ export interface Session {
 // Stored as "pbkdf2:<saltB64>:<hashB64>", then ":<rounds>" on one that says how many it took (roundsOf).
 async function hashPassword(password: string): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
-  const bits = await deriveBits(password, salt, roundsOf(undefined));
-  return `pbkdf2:${b64(salt)}:${b64(new Uint8Array(bits))}`;
+  const rounds = newLockRounds();
+  const bits = await deriveBits(password, salt, rounds);
+  return `pbkdf2:${b64(salt)}:${b64(new Uint8Array(bits))}:${rounds}`;
+}
+
+/** How many rounds a stored hash took: its fourth part, when it has one. */
+function hashRounds(stored: string): number {
+  const said = stored.split(":")[3] ?? "";
+  return roundsOf(/^\d+$/.test(said) ? Number(said) : undefined);
 }
 
 async function verifyPassword(password: string, stored: string): Promise<boolean> {
-  const [, saltB64, hashB64, rounds] = stored.split(":");
+  const [, saltB64, hashB64] = stored.split(":");
   if (!saltB64 || !hashB64) return false;
   const salt = unb64(saltB64);
-  const bits = await deriveBits(password, salt, roundsOf(/^\d+$/.test(rounds ?? "") ? Number(rounds) : undefined));
+  const bits = await deriveBits(password, salt, hashRounds(stored));
   return constantTimeEqual(b64(new Uint8Array(bits)), hashB64);
 }
 
@@ -479,8 +486,28 @@ export async function signIn(
   // Encrypted server backup: the password's wrap key, while the password is here; a stop that was only for the
   // encrypted copy lifts, since this device can open it now.
   await keepBackupKeys(user.id, dek, user.email, { password });
+  await strengthenDeviceLock(user, password, dek);
   clearBackupSealedStop(user.id);
   return { ok: true, session, recoveryCode };
+}
+
+/**
+ * A lock made with fewer rounds than a new one gets is made again, while the password is here
+ * (docs/plans/stronger-passwords.md). The hash and the envelope change in one write, once the new envelope has been opened
+ * again and matched, and only if they're still the ones this sign-in read. Anything else leaves them as they were: they
+ * still work, and the next sign-in tries again.
+ */
+async function strengthenDeviceLock(user: StoredUser, password: string, dek: Uint8Array): Promise<void> {
+  const now = user.wrappedDekPassword;
+  if (!now || (hashRounds(user.pwHash) >= newLockRounds() && roundsOf(now.rounds) >= newLockRounds())) return;
+  try {
+    const [pwHash, wrappedDekPassword] = await Promise.all([hashPassword(password), rewrapPasswordOnly(dek, password, user.id)]);
+    const opened = await unwrapWithPassword(password, user.id, wrappedDekPassword);
+    if (!opened || b64(opened) !== b64(dek)) return;
+    const same = (u: StoredUser) => u.id === user.id && u.pwHash === user.pwHash && u.wrappedDekPassword?.ct === now.ct;
+    const users = getUsers();
+    if (users.some(same)) putUsers(users.map((u) => (same(u) ? { ...u, pwHash, wrappedDekPassword } : u)));
+  } catch { /* storage refused */ }
 }
 
 // ── Session 27, item 1 (owner; merged in session 28): a stale device and the new password ──

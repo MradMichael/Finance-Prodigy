@@ -371,7 +371,7 @@ function AdminPageContent() {
             <Row label="App name" value="ESSA: Earn · Spend · Save · Achieve" />
             <Row label="Version" value="1.0.0" />
             <Row label="Framework" value="Next.js 14 App Router" />
-            <Row label="Financial data" value="AES-256-GCM encrypted · PBKDF2 key derivation · 120,000 iterations" />
+            <Row label="Financial data" value="AES-256-GCM encrypted · PBKDF2 key derivation · 600,000 iterations" />
             <Row label="User registry" value="Stored in localStorage (essa_users_v1); passwords hashed, not encrypted" />
             <Row label="Storage" value="localStorage (financial data encrypted) + Postgres/Neon (auto-sync)" />
             <Row label="Themes" value="6 themes: Ledger · Midnight · Obsidian · Aurora · Ember · Ivory" />

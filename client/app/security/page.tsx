@@ -45,9 +45,11 @@ export default function SecurityPage() {
           <p>
             A random 256-bit encryption key (the DEK) protects your data on each device. It&apos;s never derived
             directly from your password. On the device where an account is created, one DEK is generated and
-            locked two separate ways: once under a key derived from your password, once under a key derived
-            from a one-time recovery code shown at sign-up (both via PBKDF2, 120,000 iterations) &mdash; either
-            secret unlocks that device&apos;s key. A second device that joins by pulling your data generates its
+            locked two separate ways: once under a key derived from your password (PBKDF2, 600,000 rounds), once
+            under a key derived from a one-time recovery code shown at sign-up (PBKDF2, 120,000 rounds; the code
+            is random, so it needs fewer) &mdash; either secret unlocks that device&apos;s key. On an account made
+            before this change, the password&apos;s lock takes 600,000 rounds from the next time you sign in with
+            your password on that device. A second device that joins by pulling your data generates its
             own independent key the same way, rather than reusing the first device&apos;s. Your financial data
             itself is encrypted with the active device&apos;s key using AES-256-GCM before it&apos;s written to
             your browser&apos;s local storage.

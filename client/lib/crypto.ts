@@ -28,6 +28,13 @@ export function roundsOf(said: unknown): number {
   return typeof said === "number" && Number.isInteger(said) && said > 0 && said <= 10_000_000 ? said : PBKDF2_ITERATIONS;
 }
 
+/** The rounds a password lock is made with. A recovery code's stays at 120,000: a code is 80 random bits, past any guessing. */
+export const PASSWORD_ROUNDS = 600_000;
+let passwordRounds = PASSWORD_ROUNDS;
+export const newLockRounds = (): number => passwordRounds;
+/** Tests only (vitest.setup.ts), so suites that sign in many times stay quick. Null restores. */
+export function setPasswordRoundsForTests(n: number | null): void { passwordRounds = n ?? PASSWORD_ROUNDS; }
+
 // DI-07 (2026-10-01): never hand String.fromCharCode every
 // byte in one call. Each byte becomes a separate argument, and past ~124,000
 // of them the engine throws "Maximum call stack size exceeded" -- which failed
@@ -136,11 +143,10 @@ export async function legacyKey(password: string, userId: string): Promise<Uint8
 /** Wraps an existing DEK under a (possibly new) password and a freshly-generated recovery code. Used for both initial creation and password-reset re-wrapping. */
 export async function rewrapEnvelopes(dek: Uint8Array, password: string, userId: string): Promise<DekEnvelopes> {
   const recoveryCode = generateRecoveryCode();
-  const [kekPassword, kekRecovery] = await Promise.all([
-    deriveKek(password, `essa-kek-v1-${userId}`),
-    deriveKek(canonicalizeRecoveryCode(recoveryCode), `essa-recovery-v1-${userId}`),
+  const [wrappedPassword, wrappedRecovery] = await Promise.all([
+    rewrapPasswordOnly(dek, password, userId),
+    deriveKek(canonicalizeRecoveryCode(recoveryCode), `essa-recovery-v1-${userId}`).then((kek) => wrapDek(dek, kek)),
   ]);
-  const [wrappedPassword, wrappedRecovery] = await Promise.all([wrapDek(dek, kekPassword), wrapDek(dek, kekRecovery)]);
   return { wrappedPassword, wrappedRecovery, recoveryCode };
 }
 
@@ -169,8 +175,9 @@ export async function rewrapRecoveryOnly(dek: Uint8Array, userId: string): Promi
  * DEK, so every record it encrypts, doesn't change.
  */
 export async function rewrapPasswordOnly(dek: Uint8Array, password: string, userId: string): Promise<Envelope> {
-  const kek = await deriveKek(password, `essa-kek-v1-${userId}`);
-  return wrapDek(dek, kek);
+  const rounds = passwordRounds;
+  const kek = await deriveKek(password, `essa-kek-v1-${userId}`, rounds);
+  return { ...(await wrapDek(dek, kek)), rounds };
 }
 
 /** Unwraps the DEK using the password. Returns null if the envelope doesn't match (shouldn't happen if the password was already verified against pwHash). */
