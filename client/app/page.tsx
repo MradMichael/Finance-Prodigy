@@ -46,6 +46,8 @@ import RecurringModelNoticeModal from "../components/RecurringModelNoticeModal";
 import SyncChoicePrompt from "../components/SyncChoicePrompt";
 import { useEncryptsBackup } from "../components/useEncryptsBackup";
 import { BACKUP_DAMAGED_STOP, isBackupDamaged } from "../lib/damagedBackup";
+import { signOutRefusedDevice } from "../lib/signedOutElsewhere";
+import { afterAppStorage } from "../lib/appStorage";
 import { SYNC_REFUSED_MESSAGE, SEALED_ELSEWHERE_MESSAGE, isSyncRefused, markSyncRefused, isBackupSealedElsewhere } from "../lib/syncRefused";
 import EditDebtSheet from "../components/EditDebtSheet";
 import EditRecurringSheet from "../components/EditRecurringSheet";
@@ -272,7 +274,7 @@ export default function Home() {
   const syncRefusedRef = useRef(false);
   const refusedHere = () => syncRefusedRef.current || isSyncRefused(sessionRef.current?.userId);
   useEffect(() => { const r = isSyncRefused(session?.userId); syncRefusedRef.current = r; setSyncRefused(r); }, [session]);
-  const stopForRefusedCredentials = useCallback(() => {
+  const stopForRefusedCredentials = useCallback(({ stay = false }: { stay?: boolean } = {}) => {
     syncRefusedRef.current = true;
     setSyncRefused(true);
     const id = sessionRef.current?.userId;
@@ -280,7 +282,16 @@ export default function Home() {
     setBackupFailed(false);
     retryTimersRef.current.forEach(clearTimeout); retryTimersRef.current = [];
     setSyncStatus(failedSyncStatus());
-  }, []);
+    // docs/plans/other-devices-sign-out.md: the password changed on another device, so this one is signed out, once what
+    // it's saving is stored. Not when the person has just chosen to stay (`stay`).
+    const s = sessionRef.current;
+    if (stay || !s) return;
+    void (async () => {
+      while (savingRef.current > 0) await new Promise((r) => setTimeout(r, 50));
+      if (signingOutRef.current || sessionRef.current?.userId !== s.userId) return;
+      if (signOutRefusedDevice(s)) afterAppStorage(() => router.replace("/sign-in"));
+    })();
+  }, [router]);
   const stopForNewerBackup = useCallback(() => {
     newerBackupRef.current = true;
     setNewerBackup(true);
@@ -818,7 +829,7 @@ export default function Home() {
       signingOutRef.current = false;
       const s = sessionRef.current;
       if (!s) return;
-      if (refusedHere()) { stopForRefusedCredentials(); return; } // the sign-out's upload found it
+      if (refusedHere()) { stopForRefusedCredentials({ stay: true }); return; } // the sign-out's upload found it
       // What still isn't backed up is uploaded as any change is: in 2.5 seconds, or with the next edit's.
       syncTimer.current = setTimeout(async () => {
         syncTimer.current = null;

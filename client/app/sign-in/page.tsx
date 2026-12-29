@@ -9,6 +9,7 @@ import { useOnline } from "../../lib/useOnline";
 import { Sovereign } from "../../components/EssaBrand";
 import RecoveryCodeModal from "../../components/RecoveryCodeModal";
 import Field from "../../components/form/Field";
+import { SIGNED_OUT_ELSEWHERE, takeSignedOutNote } from "../../lib/signedOutElsewhere";
 import { BACKUP_ANY_ACCOUNT } from "../../lib/backupWords";
 import {
   DEVICE_UNLOCK, canOfferDeviceUnlock, deviceUnlockAccount, unlockWithDevice, turnOnDeviceUnlock,
@@ -35,9 +36,12 @@ export default function SignInPage() {
   const [unlockFor, setUnlockFor] = useState<{ userId: string; email: string } | null>(null);
   const [offerFor, setOfferFor] = useState<string | null>(null);
   const asked = useRef(false);
+  const [signedOutHere, setSignedOutHere] = useState(false); // docs/plans/other-devices-sign-out.md
 
   useEffect(() => {
     if (getSession()) { router.replace("/"); return; }
+    const signedOut = takeSignedOutNote();
+    if (signedOut) { setSignedOutHere(true); setEmail((e) => e || signedOut); }
     const on = deviceUnlockAccount();
     setUnlockFor(on);
     if (on && !asked.current) { asked.current = true; void tryDeviceUnlock(); }
@@ -161,6 +165,12 @@ export default function SignInPage() {
         {!online && (
           <p className="rounded-xl px-4 py-3 text-xs mb-4" role="status" style={{ background: T.brass + "14", border: `1px solid ${T.brass}40`, color: T.text }}>
             You&apos;re offline. On a device you&apos;ve signed in on before, your password works without a connection. Signing in on a new device needs one.
+          </p>
+        )}
+
+        {signedOutHere && (
+          <p className="rounded-xl px-4 py-3 text-xs mb-4" role="status" style={{ background: T.brass + "14", border: `1px solid ${T.brass}40`, color: T.text }}>
+            {SIGNED_OUT_ELSEWHERE}
           </p>
         )}
 

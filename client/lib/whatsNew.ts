@@ -8,6 +8,12 @@ export type Release = { id: string; lines: readonly string[] };
 /** Releases, newest first. The id is the date the notes were written (YYYY-MM-DD); later ids sort later. */
 export const RELEASES: readonly Release[] = [
   {
+    id: "2027-03-25",
+    lines: [
+      "Changing or resetting your password now signs out your other devices. Their data stays.",
+    ],
+  },
+  {
     id: "2027-03-24",
     lines: [
       "You can change your password in Profile, without your recovery code.",
