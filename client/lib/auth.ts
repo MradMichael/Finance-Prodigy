@@ -6,7 +6,7 @@ import { appStorageSettled } from "./appStorage";
 import { clearSharedFiles } from "./phoneShare";
 import { forgetDeviceUnlockFor } from "./deviceUnlock";
 import { clearPhoneReminders } from "./phoneReminders";
-import { toB64 as b64, fromB64 as unb64, hasActiveKey, clearEncryptionKey, clearSyncToken, getActiveDek, sealWithDek, openWithDek, activateSessionKey, restoreSyncToken } from "./crypto";
+import { toB64 as b64, fromB64 as unb64, hasActiveKey, clearEncryptionKey, clearSyncToken, getActiveDek, sealWithDek, openWithDek, activateSessionKey, restoreSyncToken, roundsOf } from "./crypto";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ESSA — local auth layer (localStorage, no backend required)
@@ -99,20 +99,18 @@ export interface Session {
 
 // PBKDF2-SHA256 with a random per-account salt, so a leaked essa_users_v1
 // blob can't be cracked with a lookup table and is slow to brute-force.
-// Stored as "pbkdf2:<saltB64>:<hashB64>".
-const PBKDF2_ITERATIONS = 120_000;
-
+// Stored as "pbkdf2:<saltB64>:<hashB64>", then ":<rounds>" on one that says how many it took (roundsOf).
 async function hashPassword(password: string): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
-  const bits = await deriveBits(password, salt);
+  const bits = await deriveBits(password, salt, roundsOf(undefined));
   return `pbkdf2:${b64(salt)}:${b64(new Uint8Array(bits))}`;
 }
 
 async function verifyPassword(password: string, stored: string): Promise<boolean> {
-  const [, saltB64, hashB64] = stored.split(":");
+  const [, saltB64, hashB64, rounds] = stored.split(":");
   if (!saltB64 || !hashB64) return false;
   const salt = unb64(saltB64);
-  const bits = await deriveBits(password, salt);
+  const bits = await deriveBits(password, salt, roundsOf(/^\d+$/.test(rounds ?? "") ? Number(rounds) : undefined));
   return constantTimeEqual(b64(new Uint8Array(bits)), hashB64);
 }
 
@@ -127,12 +125,12 @@ function constantTimeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-async function deriveBits(password: string, salt: Uint8Array): Promise<ArrayBuffer> {
+async function deriveBits(password: string, salt: Uint8Array, iterations: number): Promise<ArrayBuffer> {
   const keyMaterial = await crypto.subtle.importKey(
     "raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"],
   );
   return crypto.subtle.deriveBits(
-    { name: "PBKDF2", salt: salt as BufferSource, iterations: PBKDF2_ITERATIONS, hash: "SHA-256" },
+    { name: "PBKDF2", salt: salt as BufferSource, iterations, hash: "SHA-256" },
     keyMaterial,
     256,
   );
