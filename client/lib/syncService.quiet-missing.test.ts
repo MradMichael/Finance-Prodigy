@@ -18,7 +18,7 @@ it("the pull asks for the quiet answer", async () => {
   respond = () => new Response(JSON.stringify({ ok: false, notFound: true }), { status: 200 });
   await pullFromServer("u1@example.com");
   const init = fetchMock.mock.calls[0][1] as RequestInit;
-  expect(JSON.parse(String(init.body))).toEqual({ email: "u1@example.com", quietMissing: true });
+  expect(JSON.parse(String(init.body))).toEqual({ email: "u1@example.com", quietMissing: true, strongToken: expect.any(String) });
 });
 
 it("the quiet answer reads as no copy", async () => {

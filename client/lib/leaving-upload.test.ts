@@ -16,7 +16,7 @@ vi.mock("./auth", () => ({
 
 import * as sync from "./syncService";
 import { saveSeen } from "./syncSeen";
-import { activateSessionKey } from "./crypto";
+import { activateSessionKey, strongTokenFor } from "./crypto";
 import { DEFAULT_DATA, type LocalFinancials, type StoredTransaction } from "./localData";
 
 const A = "u1@example.com";
@@ -44,9 +44,10 @@ const initOf = (f: ReturnType<typeof answer>, n = 0) => f.mock.calls[n][1] as In
 const bodyOf = (f: ReturnType<typeof answer>, n = 0) => JSON.parse(initOf(f, n).body as string) as Record<string, unknown>;
 const bytes = (s: string) => new TextEncoder().encode(s).length;
 
-beforeEach(() => {
+beforeEach(async () => {
   localStorage.clear(); sessionStorage.clear();
   sessionStorage.setItem("essa_st_v1", "tok");
+  await strongTokenFor(A, "tok"); // as the sign-in, or this tab's first request, leaves it
   localStorage.setItem(LAST_SYNC, T0);
   activateSessionKey(new Uint8Array(32).fill(7));
   recovery.mockClear();

@@ -276,11 +276,11 @@ export async function verifyLegacyPassword(password: string, userId: string): Pr
  * existing accounts, and changing that retroactively needs a real
  * migration, not a one-line tweak.
  */
-async function derivePbkdf2Token(secret: string, salt: string): Promise<string> {
+async function derivePbkdf2Token(secret: string, salt: string, iterations = PBKDF2_ITERATIONS): Promise<string> {
   const enc = new TextEncoder();
   const keyMaterial = await crypto.subtle.importKey("raw", enc.encode(secret.normalize("NFC")), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits(
-    { name: "PBKDF2", salt: enc.encode(salt), iterations: PBKDF2_ITERATIONS, hash: "SHA-256" },
+    { name: "PBKDF2", salt: enc.encode(salt), iterations, hash: "SHA-256" },
     keyMaterial,
     256,
   );
@@ -302,7 +302,38 @@ async function deriveSyncToken(password: string, email: string): Promise<string>
 export async function initSyncToken(password: string, email: string): Promise<string> {
   const token = await deriveSyncToken(password, email);
   sessionStorage.setItem(TOKEN_STORE, token);
+  await strongTokenFor(email, token);
   return token;
+}
+
+// The strong token (docs/plans/stronger-passwords.md): the first one stretched again, so that what the server keeps costs
+// a guesser 600,000 rounds a password. Made from the first token, not the password, so a device that's already signed
+// in, or was opened with a fingerprint, needs nothing typed.
+const STRONG_STORE = "essa_st_strong_v1";
+export const STRONG_TOKEN_ROUNDS = 480_000;
+let strongRounds = STRONG_TOKEN_ROUNDS;
+/** Tests only (vitest.setup.ts), so suites that sign in many times stay quick. Null restores. */
+export function setStrongTokenRoundsForTests(n: number | null): void { strongRounds = n ?? STRONG_TOKEN_ROUNDS; }
+const strongTag = (email: string, token: string) => `${email.toLowerCase().trim()}|${token}|`;
+
+/** The strong token if this tab has already made it, without waiting: for the upload sent as the page goes away. */
+export function strongTokenNow(email: string, token: string): string | null {
+  try {
+    const kept = sessionStorage.getItem(STRONG_STORE);
+    const tag = strongTag(email, token);
+    return kept?.startsWith(tag) ? kept.slice(tag.length) : null;
+  } catch { return null; }
+}
+
+/** The strong token for this first one. Kept for the tab when it's the session's own. */
+export async function strongTokenFor(email: string, token: string): Promise<string> {
+  const ready = strongTokenNow(email, token);
+  if (ready) return ready;
+  const strong = await derivePbkdf2Token(token, `essa-sync-v2-${email.toLowerCase().trim()}`, strongRounds);
+  try {
+    if (getSyncToken() === token) sessionStorage.setItem(STRONG_STORE, strongTag(email, token) + strong);
+  } catch { /* made again next time */ }
+  return strong;
 }
 
 /**
@@ -326,6 +357,7 @@ export function restoreSyncToken(token: string): void {
 /** Clears the session token — call on sign-out. */
 export function clearSyncToken(): void {
   sessionStorage.removeItem(TOKEN_STORE);
+  sessionStorage.removeItem(STRONG_STORE);
 }
 
 /** Returns the cached sync token, or null if the user hasn't signed in this session. */
