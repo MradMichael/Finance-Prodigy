@@ -69,6 +69,14 @@ describe("the README matches the code", () => {
     expect(flat(README)).toMatch(/product analytics \(on by default/);
   });
 
+  // docs/plans/stronger-passwords.md
+  it("says, as the Security page does, how many rounds a password takes", () => {
+    expect(read("lib", "crypto.ts")).toContain("PASSWORD_ROUNDS = 600_000"); // premise
+    expect(flat(README)).toContain("hashed with PBKDF2-SHA256 (600,000 rounds");
+    expect(flat(read("app", "security", "page.tsx"))).toContain("derived from your password (PBKDF2, 600,000 rounds)");
+    expect(read("app", "admin", "page.tsx")).not.toContain("120,000 iterations");
+  });
+
   it("says, as the Security page does, that the backup copy is encrypted on the device", () => {
     const page = flat(read("app", "security", "page.tsx"));
     expect(page).toContain("encrypted on your device before it is sent"); // premise: the page's wording
