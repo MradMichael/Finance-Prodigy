@@ -1,5 +1,4 @@
 import { Router, type Request, type RequestHandler, type Response } from "express";
-import { createHash, timingSafeEqual } from "crypto";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { deleteAllDataForEmail } from "../lib/normalizeSync";
@@ -10,6 +9,7 @@ import { emailSchema, tokenSchema } from "../lib/validation";
 import { lockedSentence, type AccountLimit } from "../lib/accountLimit";
 import { COPY_LIMIT_SENTENCE, type CopyCreationLimit } from "../lib/copyCreationLimit";
 import { clientAddress } from "../lib/clientKey";
+import { checkCredentials, hashToken, hashToKeep, hashesEqual } from "../lib/syncCredentials";
 import { buildSchema, belowBuildFloor, minClientBuiltAt, pushedSchemaVersion, storedSchemaVersion, isSealedData, OUTDATED_BUILD_SENTENCE, OUTDATED_SCHEMA_SENTENCE, SEALED_COPY_SENTENCE, OLD_APP_REWRAP_SENTENCE, rewrapSchema, storedSealed, withoutPrevious, sameWraps, type StoredSealed } from "../lib/clientVersion";
 
 // SEC-07 (owner, session 25, item 4b; amended session 26; merged in session 28): pull, push, relink
@@ -83,6 +83,7 @@ const MAX_DATA_JSON_BYTES = 2_000_000; // 2MB — generous for a personal-financ
 const pushSchema = z.object({
   email: emailSchema,
   token: tokenSchema,
+  strongToken: tokenSchema.optional(), // lib/syncCredentials.ts, here and below; an older app sends none
   // Registered passively on every push once the client has one to send
   // (see client/lib/auth.ts) — this is what /relink checks against later,
   // so a password reset can prove ownership without ever sending the
@@ -124,11 +125,13 @@ const pullEmailSchema = z.object({
   // Session 34: a client that asks gets "no copy" as 200 { ok: false, notFound: true }, because a browser logs
   // every 404 as a console error. Without it, the 404 below, as before.
   quietMissing: z.boolean().optional(),
+  strongToken: tokenSchema.optional(),
 });
 
 const relinkSchema = z.object({
   email: emailSchema,
   token: tokenSchema,             // new sync token, derived from the new password
+  strongToken: tokenSchema.optional(), // and its strong one
   recoveryToken: tokenSchema,     // new recovery token, derived from the newly-issued recovery code
   oldRecoveryToken: tokenSchema.optional(), // proof of the previous recovery token — required whenever one was already registered
   rewrap: rewrapSchema.optional(), // a sealed copy's new wraps: required when the stored copy is sealed
@@ -142,25 +145,17 @@ const recoverySavedSchema = z.object({
 const deleteSchema = z.object({
   email: emailSchema,
   token: tokenSchema,
+  strongToken: tokenSchema.optional(),
 });
 
-// Server never sees the password or the raw token — only its hash, the
-// same way a password hash works. The token itself is derived client-side
-// from the account password (see client/lib/crypto.ts: deriveSyncToken),
-// so only someone who knows the password can push/pull that email's data.
-const hashToken = (token: string): string => createHash("sha256").update(token).digest("hex");
-
-// Plain `!==` on hex digests is a textbook timing-side-channel smell — low
-// real-world exploitability here (SHA-256 preimage resistance means timing
-// your way to the stored hash still doesn't hand over a token that hashes
-// to it), but a constant-time compare is cheap and removes the smell
-// entirely. Both inputs are always same-length hex digests from hashToken,
-// but guard the length anyway since timingSafeEqual throws on a mismatch
-// rather than returning false.
-const hashesEqual = (a: string, b: string): boolean =>
-  a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+/** An app from before the strong token, on an account that keeps it: told to reload. Not counted: its password isn't wrong. */
+function refuseOutdated(req: Request, res: Response, route: "push" | "pull" | "delete", email: string): void {
+  logger.warn("sync_denied_outdated_token", { emailRef: emailRef(email), userAgent: req.header("user-agent") ?? null, route });
+  res.status(409).json({ code: "client_outdated", reason: "build", error: OUTDATED_BUILD_SENTENCE });
+}
 
 class SyncAuthError extends Error {}
+class OutdatedTokenError extends Error {}
 // 2.4.38: distinct from SyncAuthError -- this is a real conflict (the
 // server has moved on since this client last synced), not an auth failure,
 // and the client needs to tell the two apart to know whether to pull before
@@ -192,10 +187,10 @@ class RewrapNeededError extends Error {
 // POST /api/sync/push  — body: { email, data, token, baseSyncedAt? }
 router.post("/push", async (req, res, next) => {
   try {
-    const { email: normalizedEmail, data, token, recoveryToken, baseSyncedAt, build, existingOnly, knowsWraps } = pushSchema.parse(req.body);
+    const { email: normalizedEmail, data, token, strongToken, recoveryToken, baseSyncedAt, build, existingOnly, knowsWraps } = pushSchema.parse(req.body);
     const pushedVersion = pushedSchemaVersion(data);
     if (refuseIfLocked(req, res, normalizedEmail)) return;
-    const tokenHash = hashToken(token);
+    const tokenHash = hashToKeep({ token, strongToken });
     const recoveryTokenHash = recoveryToken ? hashToken(recoveryToken) : undefined;
     // Computed once and reused in both the create and update branches below —
     // this payload can be up to ~2MB, no reason to re-serialize it twice more.
@@ -222,7 +217,9 @@ router.post("/push", async (req, res, next) => {
           reservation = copyCreationLimit(req).reserve(client);
           if (reservation === null) throw new CopyLimitError();
         }
-        if (existing?.authTokenHash && !hashesEqual(existing.authTokenHash, tokenHash)) {
+        const proof = existing?.authTokenHash ? checkCredentials(existing.authTokenHash, { token, strongToken }) : "right";
+        if (proof === "outdated") throw new OutdatedTokenError();
+        if (existing && proof === "wrong") {
           logger.warn("push_denied_token_mismatch", { emailRef: emailRef(normalizedEmail), userAgent: req.header("user-agent") ?? null, lastSyncedAt: existing.syncedAt });
           throw new SyncAuthError();
         }
@@ -309,6 +306,7 @@ router.post("/push", async (req, res, next) => {
       // TODO 137: the quiet "no copy" answer the pull gives (200, so a browser logs no error). It says no more than the
       // pull already says to any caller.
       if (err instanceof NoCopyError) return res.json({ ok: false, notFound: true });
+      if (err instanceof OutdatedTokenError) return refuseOutdated(req, res, "push", normalizedEmail);
       if (err instanceof PlainOverSealedError) {
         logger.warn("push_denied_plain_over_sealed", { emailRef: emailRef(normalizedEmail), userAgent: req.header("user-agent") ?? null });
         return res.status(409).json({ code: "sealed_copy", error: SEALED_COPY_SENTENCE });
@@ -384,7 +382,7 @@ router.post("/push", async (req, res, next) => {
 // refused, not served.
 const pull: RequestHandler = async (req, res, next) => {
   try {
-    const { email, quietMissing } = pullEmailSchema.parse(req.body);
+    const { email, quietMissing, strongToken } = pullEmailSchema.parse(req.body);
     const auth = req.header("authorization") ?? "";
     const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
     tokenSchema.parse(token);
@@ -406,7 +404,9 @@ const pull: RequestHandler = async (req, res, next) => {
       logger.warn("pull_denied_no_token_registered", meta);
       return res.status(401).json({ error: "This account has no sync credentials registered yet. Push from an updated client first." });
     }
-    if (!hashesEqual(record.authTokenHash, hashToken(token))) {
+    const proof = checkCredentials(record.authTokenHash, { token, strongToken });
+    if (proof === "outdated") return refuseOutdated(req, res, "pull", email);
+    if (proof === "wrong") {
       logger.warn("pull_denied_token_mismatch", { ...meta, tokenLength: token.length, lastSyncedAt: record.syncedAt });
       accountLimit(req).fail(email, clientAddress(req));
       return res.status(401).json({ error: "Invalid sync credentials for this account.", code: "credentials_refused" });
@@ -433,8 +433,8 @@ router.post("/pull", pull);
 // or recovery code itself to the server.
 router.post("/relink", async (req, res, next) => {
   try {
-    const { email, token, recoveryToken, oldRecoveryToken, rewrap } = relinkSchema.parse(req.body);
-    const tokenHash = hashToken(token);
+    const { email, token, strongToken, recoveryToken, oldRecoveryToken, rewrap } = relinkSchema.parse(req.body);
+    const tokenHash = hashToKeep({ token, strongToken });
     const recoveryTokenHash = hashToken(recoveryToken);
     const meta = { emailRef: emailRef(email), userAgent: req.header("user-agent") ?? null };
     if (refuseIfLocked(req, res, email)) return;
@@ -548,8 +548,7 @@ router.post("/recovery-saved", async (req, res, next) => {
 // account never actually synced — nothing to delete either way.
 router.delete("/", async (req, res, next) => {
   try {
-    const { email, token } = deleteSchema.parse(req.body);
-    const tokenHash = hashToken(token);
+    const { email, token, strongToken } = deleteSchema.parse(req.body);
     // Metadata only, matching the same pattern already on /pull/relink —
     // this was the one auth-denial path on this route with zero trace.
     const meta = { emailRef: emailRef(email), userAgent: req.header("user-agent") ?? null };
@@ -581,7 +580,9 @@ router.delete("/", async (req, res, next) => {
       logger.warn("delete_denied_no_token_registered", meta);
       return res.status(401).json({ error: "This account has no sync credentials registered yet. Nothing to verify against." });
     }
-    if (!hashesEqual(record.authTokenHash, tokenHash)) {
+    const proof = checkCredentials(record.authTokenHash, { token, strongToken });
+    if (proof === "outdated") return refuseOutdated(req, res, "delete", email);
+    if (proof === "wrong") {
       logger.warn("delete_denied_token_mismatch", meta);
       accountLimit(req).fail(email, clientAddress(req));
       return res.status(401).json({ error: "Invalid sync credentials for this account." });
