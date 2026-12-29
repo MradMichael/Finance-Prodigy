@@ -86,7 +86,7 @@ describe("no per-account keys left behind", () => {
   it("auto-pull, refused-sync and declined-unlock marks go for this account, and stay for another", async () => {
     const userId = await signedUp();
     vi.mocked(deleteFromServer).mockResolvedValue({ ok: true });
-    const keys = ["essa_auto_pull_done_", "essa_sync_refused_", "essa_device_unlock_declined_"];
+    const keys = ["essa_auto_pull_done_", "essa_sync_refused_", "essa_password_changed_", "essa_device_unlock_declined_"];
     for (const k of keys) {
       localStorage.setItem(`${k}${userId}`, "1");
       localStorage.setItem(`${k}someone-else`, "1");
