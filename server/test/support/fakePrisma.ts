@@ -41,6 +41,7 @@ export interface UserSyncRow {
   recoveryTokenHash: string | null;
   syncedAt: Date;
 }
+export interface SignInGuardRow { key: string; failures: number; lastFailureAt: Date | null; lockedUntil: Date | null; knownAt: Date | null; updatedAt: Date }
 export interface Write { op: string; table: string; key: string | number }
 
 const WAREHOUSE = ["factTransaction", "factMonthlySnapshot", "goal", "debt", "budget", "dimAccount"] as const;
@@ -52,13 +53,17 @@ class Store {
   warehouse: Record<WarehouseTable, { userId: number }[]> = {
     factTransaction: [], factMonthlySnapshot: [], goal: [], debt: [], budget: [], dimAccount: [],
   };
+  /** docs/plans/lock-kept.md. Not in `writes`: a refused try is noted there, and nothing else may be written for it. */
+  signInGuard = new Map<string, SignInGuardRow>();
+  /** The table isn't there yet (P2021), or the database fails. */
+  signInGuardFails: Error | null = null;
   writes: Write[] = [];
   private nextId = 1;
   /** TODO 154: requests held between their read and their write (holdNextRead). */
   holds = new Map<string, { arrived: () => void; gate: Promise<void> }>();
 
   reset() {
-    this.userSync.clear(); this.users.clear();
+    this.userSync.clear(); this.users.clear(); this.signInGuard.clear(); this.signInGuardFails = null;
     for (const t of WAREHOUSE) this.warehouse[t] = [];
     this.writes = []; this.nextId = 1; this.holds.clear();
   }
@@ -177,6 +182,25 @@ class Store {
           s.users.delete(found.email);
           s.writes.push({ op: "delete", table: "user", key: where.id });
           return found;
+        },
+      },
+      signInGuard: {
+        findMany: async ({ where }: { where: { key: { in: string[] } } }) => {
+          if (s.signInGuardFails) throw s.signInGuardFails;
+          return where.key.in.flatMap((k) => { const r = s.signInGuard.get(k); return r ? [{ ...r }] : []; });
+        },
+        upsert: async ({ where, create, update }: { where: { key: string }; create: SignInGuardRow; update: Partial<SignInGuardRow> }) => {
+          if (s.signInGuardFails) throw s.signInGuardFails;
+          const had = s.signInGuard.get(where.key);
+          s.signInGuard.set(where.key, had ? { ...had, ...update } : { ...create });
+        },
+        deleteMany: async ({ where }: { where: { key?: string | { startsWith: string }; OR?: { knownAt?: null; updatedAt: { lt: Date } }[] } }) => {
+          if (s.signInGuardFails) throw s.signInGuardFails;
+          for (const [k, r] of [...s.signInGuard]) {
+            const byKey = typeof where.key === "string" ? k === where.key : !where.key || k.startsWith(where.key.startsWith);
+            const byAge = !where.OR || where.OR.some((o) => r.updatedAt < o.updatedAt.lt && (o.knownAt !== null || r.knownAt === null));
+            if (byKey && byAge) s.signInGuard.delete(k);
+          }
         },
       },
       factTransaction: { deleteMany: deleteMany("factTransaction") },

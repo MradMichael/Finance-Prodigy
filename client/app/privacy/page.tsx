@@ -139,6 +139,13 @@ export default function PrivacyPage() {
             These records, the security and error reports above and the anonymous counts all go into one log.{" "}
             <strong style={{ color: T.text }}>Render, the company that runs our server, keeps that log for 7 days.</strong>
           </p>
+          {/* docs/plans/lock-kept.md; server/src/lib/signInGuard.ts. */}
+          <p>
+            To stop someone guessing a password, our database also counts wrong tries for an account with a backup, and
+            notes which internet addresses signed in to it lately, so that a stranger&apos;s wrong tries don&apos;t keep
+            you out. Emails and addresses are stored there only as codes made with a secret key, never as they are. Wrong
+            tries are kept for about a day and addresses for about 30 days, and deleting your account removes them.
+          </p>
         </Section>
 
         <Section title="Deleting your data">

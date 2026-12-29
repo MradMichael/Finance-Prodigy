@@ -280,6 +280,23 @@ model UserSync {
   @@map("user_sync")
 }
 
+/// Wrong sign-in tries and recently used addresses, so a restart doesn't
+/// forget them (docs/plans/lock-kept.md). One row per account, and one per
+/// client address of an account. Keys are keyed hashes (LOG_EMAIL_KEY),
+/// never an email or an address; rows go after a day or 30 days.
+model SignInGuard {
+  key           String    @id
+  failures      Int       @default(0)
+  lastFailureAt DateTime? @map("last_failure_at")
+  lockedUntil   DateTime? @map("locked_until")
+  /// The last good sign-in from this address, to the day.
+  knownAt       DateTime? @map("known_at")
+  updatedAt     DateTime  @default(now()) @map("updated_at")
+
+  @@index([updatedAt])
+  @@map("sign_in_guard")
+}
+
 model Goal {
   id             Int      @id @default(autoincrement())
   userId         Int      @map("user_id")

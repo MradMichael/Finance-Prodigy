@@ -19,8 +19,8 @@ import { buildSchema, belowBuildFloor, minClientBuiltAt, pushedSchemaVersion, st
 // requests until a sign-in, so a stale device fails once (client lib/syncRefused.ts).
 const accountLimit = (req: Request): AccountLimit => req.app.locals.accountLimit as AccountLimit;
 /** A locked account is refused here, before any lookup or comparison. True when refused. */
-function refuseIfLocked(req: Request, res: Response, email: string): boolean {
-  const ms = accountLimit(req).lockedFor(email, clientAddress(req));
+async function refuseIfLocked(req: Request, res: Response, email: string): Promise<boolean> {
+  const ms = await accountLimit(req).lockedFor(email, clientAddress(req));
   if (!ms) return false;
   const seconds = Math.ceil(ms / 1000);
   logger.warn("sync_denied_account_locked", { emailRef: emailRef(email), userAgent: req.header("user-agent") ?? null, retryAfterSeconds: seconds });
@@ -198,7 +198,7 @@ router.post("/push", async (req, res, next) => {
   try {
     const { email: normalizedEmail, data, token, strongToken, recoveryToken, baseSyncedAt, build, existingOnly, knowsWraps } = pushSchema.parse(req.body);
     const pushedVersion = pushedSchemaVersion(data);
-    if (refuseIfLocked(req, res, normalizedEmail)) return;
+    if (await refuseIfLocked(req, res, normalizedEmail)) return;
     const tokenHash = hashToKeep({ token, strongToken });
     const recoveryTokenHash = recoveryToken ? hashToken(recoveryToken) : undefined;
     // Computed once and reused in both the create and update branches below —
@@ -336,7 +336,7 @@ router.post("/push", async (req, res, next) => {
       // Still racing after the retries: the same answer as a write conflict, try again.
       if (err instanceof WriteRaceError) return res.status(409).json({ error: "Sync is busy. Please try again." });
       if (err instanceof SyncAuthError) {
-        accountLimit(req).fail(normalizedEmail, clientAddress(req));
+        await accountLimit(req).fail(normalizedEmail, clientAddress(req));
         return res.status(401).json({ error: "Invalid sync credentials for this account.", code: "credentials_refused" });
       }
       // Distinct `code` from the P2034 case just below -- both are 409s,
@@ -353,7 +353,7 @@ router.post("/push", async (req, res, next) => {
       throw err;
     }
 
-    accountLimit(req).succeed(normalizedEmail, clientAddress(req));
+    await accountLimit(req).succeed(normalizedEmail, clientAddress(req));
 
     // 2.4.132 step 1 -- the analytics warehouse is no longer written.
     //
@@ -395,7 +395,7 @@ const pull: RequestHandler = async (req, res, next) => {
     const auth = req.header("authorization") ?? "";
     const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
     tokenSchema.parse(token);
-    if (refuseIfLocked(req, res, email)) return;
+    if (await refuseIfLocked(req, res, email)) return;
     // Metadata only — never the token/password or anything derived from
     // them. This is currently the ONLY place a failed sign-in-on-new-device
     // attempt leaves any trace at all; without it, diagnosing a real report
@@ -417,7 +417,7 @@ const pull: RequestHandler = async (req, res, next) => {
     if (proof === "outdated") return refuseOutdated(req, res, "pull", email);
     if (proof === "wrong") {
       logger.warn("pull_denied_token_mismatch", { ...meta, tokenLength: token.length, lastSyncedAt: record.syncedAt });
-      accountLimit(req).fail(email, clientAddress(req));
+      await accountLimit(req).fail(email, clientAddress(req));
       return res.status(401).json({ error: "Invalid sync credentials for this account.", code: "credentials_refused" });
     }
 
@@ -425,7 +425,7 @@ const pull: RequestHandler = async (req, res, next) => {
     // has a recovery code registered elsewhere, so it can skip surfacing
     // the fresh one it must still generate locally -- otherwise every new
     // device shows a "save your recovery code" modal forever, not just once.
-    accountLimit(req).succeed(email, clientAddress(req));
+    await accountLimit(req).succeed(email, clientAddress(req));
     res.json({ ok: true, data: withoutPrevious(JSON.parse(record.dataJson)), syncedAt: record.syncedAt, hasRecoveryCode: !!record.recoveryTokenHash });
   } catch (err) {
     next(err);
@@ -446,7 +446,7 @@ router.post("/relink", async (req, res, next) => {
     const tokenHash = hashToKeep({ token, strongToken });
     const recoveryTokenHash = hashToken(recoveryToken);
     const meta = { emailRef: emailRef(email), userAgent: req.header("user-agent") ?? null };
-    if (refuseIfLocked(req, res, email)) return;
+    if (await refuseIfLocked(req, res, email)) return;
     let guessed = false; // a wrong old recovery code counts; a row with none on file doesn't
 
     try {
@@ -504,7 +504,7 @@ router.post("/relink", async (req, res, next) => {
       // The error is for an app that doesn't know this step; the others read the code.
       if (err instanceof RewrapNeededError) return res.status(409).json({ code: "rewrap_needed", data: err.copy, syncedAt: err.syncedAt, error: OLD_APP_REWRAP_SENTENCE });
       if (err instanceof SyncAuthError) {
-        if (guessed) accountLimit(req).fail(email, clientAddress(req));
+        if (guessed) await accountLimit(req).fail(email, clientAddress(req));
         return res.status(401).json({ error: "Could not verify ownership of this account's sync data." });
       }
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2034") {
@@ -513,7 +513,7 @@ router.post("/relink", async (req, res, next) => {
       throw err;
     }
 
-    accountLimit(req).succeed(email, clientAddress(req));
+    await accountLimit(req).succeed(email, clientAddress(req));
     res.json({ ok: true });
   } catch (err) {
     next(err);
@@ -528,7 +528,7 @@ router.post("/change-password", async (req, res, next) => {
   try {
     const { email, token, strongToken, newToken, newStrongToken, rewrap } = changePasswordSchema.parse(req.body);
     const meta = { emailRef: emailRef(email), userAgent: req.header("user-agent") ?? null };
-    if (refuseIfLocked(req, res, email)) return;
+    if (await refuseIfLocked(req, res, email)) return;
     const changed = { token: newToken, strongToken: newStrongToken };
     let already = false;
     try {
@@ -553,7 +553,7 @@ router.post("/change-password", async (req, res, next) => {
       if (err instanceof RewrapNeededError) return res.status(409).json({ code: "rewrap_needed", data: err.copy, syncedAt: err.syncedAt, error: OLD_APP_REWRAP_SENTENCE });
       if (err instanceof SyncAuthError) {
         logger.warn("change_password_denied_token_mismatch", meta);
-        accountLimit(req).fail(email, clientAddress(req));
+        await accountLimit(req).fail(email, clientAddress(req));
         return res.status(401).json({ error: "Invalid sync credentials for this account.", code: "credentials_refused" });
       }
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2034") {
@@ -562,7 +562,7 @@ router.post("/change-password", async (req, res, next) => {
       throw err;
     }
     logger.info("change_password_succeeded", { ...meta, already });
-    accountLimit(req).succeed(email, clientAddress(req));
+    await accountLimit(req).succeed(email, clientAddress(req));
     res.json({ ok: true, ...(already ? { already } : {}) });
   } catch (err) {
     next(err);
@@ -575,7 +575,7 @@ router.post("/change-password", async (req, res, next) => {
 router.post("/recovery-saved", async (req, res, next) => {
   try {
     const { email, recoveryToken } = recoverySavedSchema.parse(req.body);
-    if (refuseIfLocked(req, res, email)) return;
+    if (await refuseIfLocked(req, res, email)) return;
     const ok = await withTransactionRetry(() => prisma.$transaction(async (tx) => {
       const existing = await tx.userSync.findUnique({ where: { email } });
       const stored = existing ? storedSealed(existing.dataJson) : null;
@@ -586,7 +586,7 @@ router.post("/recovery-saved", async (req, res, next) => {
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }));
     if (!ok) {
       logger.warn("recovery_saved_denied_token_mismatch", { emailRef: emailRef(email), userAgent: req.header("user-agent") ?? null });
-      accountLimit(req).fail(email, clientAddress(req));
+      await accountLimit(req).fail(email, clientAddress(req));
       return res.status(401).json({ error: "Could not verify ownership of this account's sync data." });
     }
     res.json({ ok: true });
@@ -610,7 +610,7 @@ router.delete("/", async (req, res, next) => {
     // Metadata only, matching the same pattern already on /pull/relink —
     // this was the one auth-denial path on this route with zero trace.
     const meta = { emailRef: emailRef(email), userAgent: req.header("user-agent") ?? null };
-    if (refuseIfLocked(req, res, email)) return;
+    if (await refuseIfLocked(req, res, email)) return;
 
     const record = await prisma.userSync.findUnique({ where: { email } });
     if (!record) {
@@ -642,7 +642,7 @@ router.delete("/", async (req, res, next) => {
     if (proof === "outdated") return refuseOutdated(req, res, "delete", email);
     if (proof === "wrong") {
       logger.warn("delete_denied_token_mismatch", meta);
-      accountLimit(req).fail(email, clientAddress(req));
+      await accountLimit(req).fail(email, clientAddress(req));
       return res.status(401).json({ error: "Invalid sync credentials for this account." });
     }
 
@@ -657,7 +657,7 @@ router.delete("/", async (req, res, next) => {
       if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2025")) throw err;
     }
 
-    accountLimit(req).succeed(email, clientAddress(req));
+    await accountLimit(req).forget(email);
     await deleteAllDataForEmail(email);
 
     res.json({ ok: true });
