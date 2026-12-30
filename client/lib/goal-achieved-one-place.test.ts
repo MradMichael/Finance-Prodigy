@@ -26,6 +26,8 @@ const RULE = { file: "lib/localData.ts", functions: ["goalAchievement", "goalPer
 /** Not a goal: a spending figure against the budget's target (computeDashboard's pace and rollover). */
 const OTHER_RULES: [string, string][] = [
   ["lib/computeDashboard.ts", "if (spend >= target) {"],
+  ["lib/computeDashboard.ts", "spend + due >= target"],
+  ["lib/computeDashboard.ts", "dayToDay >= target"],
   ["lib/computeDashboard.ts", "return actual >= target ? { kind: \"met\" }"],
 ];
 
