@@ -70,7 +70,13 @@ function unpaidDates(r: StoredRecurring, data: LocalFinancials, today: CalendarD
   return dates;
 }
 
-export interface BillThisCycle extends BillBeforePayday { bucket: StoredRecurring["bucket"]; amountUSD: number; overdue: boolean }
+export interface BillThisCycle extends BillBeforePayday {
+  bucket: StoredRecurring["bucket"];
+  amountUSD: number;
+  overdue: boolean;
+  /** Due before this cycle began, and still not paid. */
+  earlier: boolean;
+}
 
 const localISO = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
@@ -80,8 +86,11 @@ export function billsThisCycle(data: LocalFinancials, now: Date): BillThisCycle[
   const today = calendarDayOf(now);
   const toUSD = makeToUSDLive(data);
   const buckets = new Map((data.recurring ?? []).map((r) => [r.id, r.bucket]));
-  return billsBeforePayday(data, today, localISO(cycleBounds(currentCycleKey(now, payday), payday).end))
-    .map((b) => ({ ...b, bucket: buckets.get(b.id)!, amountUSD: toUSD(b.amount, b.currency), overdue: b.dueDate < today }));
+  const { start, end } = cycleBounds(currentCycleKey(now, payday), payday);
+  const startISO = localISO(start);
+  return billsBeforePayday(data, today, localISO(end)).map((b) => ({
+    ...b, bucket: buckets.get(b.id)!, amountUSD: toUSD(b.amount, b.currency), overdue: b.dueDate < today, earlier: b.dueDate < startISO,
+  }));
 }
 
 /** What the screens add when two or more of the payments counted are overdue. A draft for the owner's word. */

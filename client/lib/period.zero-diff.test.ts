@@ -101,6 +101,16 @@
 //     fixture's $250 INCOME entry (t19) had been counted too: $3,250 x 50%
 //     x 3 = $4,875.
 //
+//   2026-12-30, bills in the budget forecast (docs/plans/bills-not-daily.md).
+//   In each zone's baseline, one line, in the Needs entry of budgetPace:
+//
+//       projectedPct  29 -> 58
+//
+//     Re-derived by hand: $620 over 13 of 30 days is $1,431, plus September's
+//     Rent ($700) and Uni ($750), due on the 1st and not confirmed: $2,881 of
+//     $4,960. The eight older months of Rent stay out. Layer 2's headline
+//     assertions passed untouched.
+//
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { computeDashboard } from "./computeDashboard";
 import { DEFAULT_DATA, type LocalFinancials, type StoredTransaction } from "./localData";

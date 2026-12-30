@@ -99,7 +99,7 @@ function figures(): Record<string, unknown> {
   // Rate gain or loss (owner, 24 Dec 2026; docs/plans/rate-gain-loss.md): netWorth.rateChange is added after it too, and
   // lib/rateGainLoss.test.tsx pins it.
   // Bills in the budget forecast (30 Dec 2026, docs/plans/bills-not-daily.md): the generator and the gym still due are in
-  // projectedPct, so in each zone Needs 0 -> 4 and Wants 9 -> 13. Nothing else moved.
+  // projectedPct, one date each, so in each zone Needs 0 -> 1 and Wants 9 -> 10. Nothing else moved.
   const { breakdown: _breakdown, rateChange: _rateChange, ...netWorth } = dash.netWorth;
   return {
     dashboard: { ...dash, netWorth },

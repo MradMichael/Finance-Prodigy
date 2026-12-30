@@ -104,8 +104,11 @@ describe("bills still due", () => {
     expect(pace(data([{ ...rentPaid, paymentMethod: "card" }, groceries], { recurring: [bill()] })).projectedPct).toBe(91);
   });
 
-  it("an overdue month and this month's are two payments", () => {
-    expect(pace(data([groceries], { recurring: [bill({ amount: 300, startDate: "2026-11-28" })] })).projectedPct).toBe(91);
+  it("one overdue from this cycle counts; the ones left from earlier cycles don't, so months never confirmed bring no warning", () => {
+    expect(pace(data([groceries], { recurring: [bill({ startDate: "2026-12-08" })] })).projectedPct).toBe(91);
+    const p = pace(data([groceries], { recurring: [bill({ startDate: "2026-03-28" })] }));
+    expect(p.projectedPct).toBe(91);
+    expect(p.status).toBe("ok");
   });
 
   it("a weekly bill: the paid week and the ones to come, each once", () => {
