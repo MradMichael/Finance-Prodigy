@@ -1382,15 +1382,16 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   // A bill is paid once, not a little every day, so only day-to-day spending
   // is spread over the cycle (docs/plans/bills-not-daily.md). Bills are added
   // at what they cost: the ones paid (as entries, or as recurNeeds/recurWants/
-  // recurSavings, already each item's full monthly amount) and the ones still
-  // due before the next payday. Paying one early leaves the forecast as it was.
+  // recurSavings, already each item's full monthly amount) and this cycle's
+  // still due. Paying one early leaves the forecast as it was. One left from an
+  // earlier cycle stays out: it has its own overdue alert.
   const bucketRecur = { NEEDS: recurNeeds, WANTS: recurWants, SAVINGS: recurSavings };
   const billsPaid = spentByBucket(monthTx.filter(billPayments(data, calendarDayOf(now))), (t) => toUSDOn(t.amount, t.currency, t.date));
   // A bill counted in bucketRecur this cycle isn't due as well.
   const accrued = new Set(activeRecurring.filter((r) => historizedRecurringContribution(r, prefix, now, startDay) > 0).map((r) => r.id));
   const billsDue = { NEEDS: 0, WANTS: 0 };
   for (const b of billsThisCycle(data, now)) {
-    if (b.bucket !== "SAVINGS" && !accrued.has(b.id)) billsDue[b.bucket] += b.amountUSD;
+    if (b.bucket !== "SAVINGS" && !b.earlier && !accrued.has(b.id)) billsDue[b.bucket] += b.amountUSD;
   }
   const budgetPace: DashboardPayload["budgetPace"] = (["NEEDS", "WANTS", "SAVINGS"] as const)
     .filter((b) => bucketTargetAmt[b] > 0)

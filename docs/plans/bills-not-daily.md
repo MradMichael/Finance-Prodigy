@@ -25,8 +25,9 @@ next payday. So paying a bill early or on its day gives the same forecast. In th
 - in a category paid by the month or the year: Rent / Mortgage, Utilities, Insurance, Subscriptions, Education;
 - in a category you marked as a planned payment in Day by day.
 
-**Still due** is the Payday plan's own list (`lib/billsBeforePayday.ts`): overdue ones included, one already paid early or
-logged by hand left out, lira at today's rate. Each counts in its own bucket.
+**Still due** is the Payday plan's own list (`lib/billsBeforePayday.ts`), this cycle's dates only: one already paid early or
+logged by hand is left out, and lira is at today's rate. Each counts in its own bucket. A date left unpaid from an earlier
+cycle isn't in the forecast: it has its own overdue alert, and months paid but never confirmed would bring a false warning.
 
 **Before day 10** the warning shows when day-to-day spending alone is heading past the budget, or when what's spent and the
 bills still due already fill it. Neither depends on whether a bill was paid early.
