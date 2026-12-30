@@ -18,6 +18,8 @@ screen does (`computeDashboard`'s `income`, `budgetTargets` and `periodTotals`).
   already names spending left out.
 - **Dated ahead in this cycle, it counts**, as on the other screens and as spending dated ahead does here.
 - **Only Income entries.** A transfer, a loan received, a refund, a saving, a deleted entry or one with no amount adds nothing.
+- **A salary logged as Income as well** as set in Setup counts twice, as it does on the other screens. The entry form already
+  warns about it.
 - **With no salary but some income**, there's a budget, as on Home.
 - **Past periods** get the same budget the rollover and the usual month already give them, so "Budget" there can rise.
 - A day's darker shade goes by the daily budget, so it follows.
