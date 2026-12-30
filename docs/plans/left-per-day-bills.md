@@ -18,6 +18,8 @@ minimums still due) / days left, today included.
   by hand left out, lira at today's rate. A Savings bill isn't taken off, since savings aren't in this budget.
 - **Debt payments:** the ones logged in Needs or Wants this cycle, and the minimums still due (`lib/debtPaymentsDue.ts`).
   Taking off only the ones still due would raise the figure the moment one is paid.
+- A debt that's also a recurring bill counts once, now also when that bill's first date is later in the cycle. The Payday plan
+  and Can I afford it? counted it twice in that case, and share the fix.
 - Under the figure, a line says what was taken off: "After $600 of bills still due and $400 of debt payments."
 - Two or more overdue payments bring the same line as on the Payday plan: confirm the ones already paid.
 - When it goes below zero because of what's still to pay, it says so in place of "Over budget".

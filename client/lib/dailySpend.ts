@@ -18,14 +18,17 @@
 // The calendar (owner, 2026-12-14, "Build it" on the mockup): one square per day of the period, weeks from Monday,
 // each with that day's total (planned payments included, marked); a square is shaded darker when the day passed the
 // daily budget (the period's budget over its days). Each day lists its entries for the day you tap. "Left per day"
-// is the budget left over the days left, today included; it counts every row in the period, a row dated ahead too.
+// is the budget left over the days left, today included; it counts every row in the period, a row dated ahead too, and
+// takes off debt payments and what's still to pay before payday (docs/plans/left-per-day-bills.md).
 import {
-  paydayOf, rateOn, toUSDOn, categoryLabel, isCounted, incomeForCycle, budgetPctForMonth, floorCustomSplit, BUDGET_RULES,
+  paydayOf, rateOn, toUSDOn, categoryLabel, isCounted, incomeForCycle, budgetPctForMonth, floorCustomSplit, roundMoney, BUDGET_RULES,
   type CountedTransaction, type LocalFinancials, type StoredTransaction,
 } from "./localData";
 import { cycleBounds, cycleLabel, currentCycleKey, paydayToday, periodNoun, type CycleKey } from "./period";
 import { spendingEffect, categoryKey } from "./spending";
 import { plannedSet } from "./plannedCategories";
+import { billsThisCycle } from "./billsBeforePayday";
+import { debtPaymentsDue } from "./debtPaymentsDue";
 
 export interface PlannedItem { iso: string; label: string; category: string; amount: number }
 /** One spending entry of a day, in dollars; a change-back is negative. */
@@ -58,6 +61,13 @@ export interface DailySpend {
   total: number;
   /** This period's budget for spending (salary x (Needs + Wants)); null with no salary. */
   budget: number | null;
+  /** Debt payments logged in Needs or Wants this period: in no day's total, but out of the same budget. */
+  debtsPaid: number;
+  /** Needs and Wants bills still to pay before payday, and how many of those payments are overdue; 0 for a past period. */
+  billsDue: number;
+  billsOverdue: number;
+  /** Debt minimums still to pay this period; 0 for a past one. */
+  debtsDue: number;
   plannedItems: PlannedItem[];
   leftOut: LeftOutRow[];
   notCounted: number;
@@ -85,7 +95,7 @@ export const DAILY_TEXT = {
   colTotal: "Total",
   choose: "Which categories are planned payments?",
   chooseLead: "Big payments you plan for, like rent or university fees, are kept apart so they don't hide the trend. Totals stay the same.",
-  notCounted: "Savings, income, transfers and debt payments aren't counted here.",
+  notCounted: "Savings, income, transfers and debt payments aren't counted as spending here.",
   leftOut: (list: string) => `Left out, with no rate on its day: ${list}.`,
   spentSoFar: "Spent so far",
   spent: "Spent",
@@ -93,6 +103,9 @@ export const DAILY_TEXT = {
   budget: "Budget",
   noBudget: "Add your salary in Setup",
   overBudget: "Over budget",
+  dueOverBudget: "What's still to pay goes past your budget",
+  takenOff: (bills: string | null, debts: string | null) =>
+    `After ${[bills && `${bills} of bills still due`, debts && `${debts} of debt payments`].filter(Boolean).join(" and ")}.`,
   weekdays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
   calendar: "Calendar",
   legend: "Darker: more than your daily budget. Dot: a planned payment.",
@@ -144,6 +157,7 @@ export function dailySpend(data: LocalFinancials, key: CycleKey, now: Date, opts
   const entries = new Map<string, DayEntry[]>();
   const leftOut: LeftOutRow[] = [];
   let notCounted = 0;
+  let debtsPaid = 0;
   let firstEntry: string | null = null;
   for (const t of data.transactions ?? []) {
     const iso = t.date.slice(0, 10);
@@ -151,10 +165,10 @@ export function dailySpend(data: LocalFinancials, key: CycleKey, now: Date, opts
     if (firstEntry === null || iso < firstEntry) firstEntry = iso;
     if (iso < windowISO || iso >= endISO) continue;
     if (!live(t)) { if (iso >= firstISO) notCounted++; continue; }
-    if (t.debtId) continue;
     const e = spendingEffect(t);
     if (e == null || e.bucket === "SAVINGS") continue;
     const usd = usdOf(data, t, iso);
+    if (t.debtId) { if (iso >= firstISO) debtsPaid += (usd ?? 0) * 100; continue; }
     if (usd === null) {
       if (iso >= firstISO) leftOut.push({ description: t.description, currency: t.currency ?? "USD", iso });
       continue;
@@ -178,6 +192,9 @@ export function dailySpend(data: LocalFinancials, key: CycleKey, now: Date, opts
     return { d, p, bar: opts.includePlanned ? d + p : d };
   };
   const budget = budgetOf(data, key);
+  const current = key === currentCycleKey(now, payday);
+  const bills = current ? billsThisCycle(data, now).filter((b) => b.bucket !== "SAVINGS") : [];
+  const debts = current ? debtPaymentsDue(data, now) : [];
   let running = 0, sumD = 0, sumP = 0;
   const days: DayRow[] = isos.map((iso, i) => {
     const { d, p } = centsOn(iso);
@@ -208,10 +225,14 @@ export function dailySpend(data: LocalFinancials, key: CycleKey, now: Date, opts
     key,
     label: cycleLabel(key, payday),
     noun: periodNoun(paydayToday(payday, now)),
-    current: key === currentCycleKey(now, payday),
+    current,
     days,
     dayToDay: toMoney(sumD), planned: toMoney(sumP), total: toMoney(sumD + sumP),
     budget,
+    debtsPaid: toMoney(Math.round(debtsPaid)),
+    billsDue: roundMoney(bills.reduce((s, b) => s + b.amountUSD, 0)),
+    billsOverdue: bills.filter((b) => b.overdue).length,
+    debtsDue: roundMoney(debts.reduce((s, d) => s + d.amountUSD, 0)),
     plannedItems: days.flatMap((x) => x.plannedItems),
     leftOut,
     notCounted,
@@ -252,12 +273,15 @@ export function calendarOf(r: DailySpend, now: Date): { blanks: number; cells: C
   };
 }
 
-/** The budget left over the days left in this period, today included; null for a past period or with no salary. */
+/**
+ * The budget left, less debt payments and what's still to pay before payday, over the days left in this period, today
+ * included; null for a past period or with no salary.
+ */
 export function leftPerDay(r: DailySpend, now: Date): number | null {
   if (!r.current || r.budget === null) return null;
   const i = r.days.findIndex((d) => d.iso === isoOf(now));
   if (i < 0) return null;
-  return Math.round(((r.budget - r.total) / (r.days.length - i)) * 100) / 100;
+  return roundMoney((r.budget - r.total - r.debtsPaid - r.billsDue - r.debtsDue) / (r.days.length - i));
 }
 
 /** A day's total short enough for its square on a phone: whole dollars under $1,000, then $1.3k, then $12k. */
