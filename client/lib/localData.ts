@@ -2850,6 +2850,11 @@ function startTabView(key: string, raw: string | null, base: LocalFinancials | n
   if (!tabViews.has(key)) tabViews.set(key, { raw, base, combine: false });
 }
 
+/** The account's record here is about to be replaced by another copy: nothing in it is to be combined with. */
+export function forgetTabView(userId: string): void {
+  tabViews.delete(storageKey(userId));
+}
+
 /** Saves of one account from every tab take turns where the browser has Web Locks. */
 async function writeEncrypted(data: LocalFinancials, key: string): Promise<void> {
   const locks = typeof navigator !== "undefined" ? (navigator as Navigator & { locks?: LockManager }).locks : undefined;
