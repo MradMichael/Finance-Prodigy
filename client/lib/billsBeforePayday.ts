@@ -3,10 +3,11 @@
 // Can I afford it. Renewing soon's rows stop 7 days ahead and give each bill once, so a bill due 8 to 30 days before
 // payday was left out of both. Reads only.
 import {
-  nextConfirmTarget, nextOccurrence, overdueCycles, recurringPaidSoFar, isCycleConfirmed, dayAfter, roundMoney,
+  nextConfirmTarget, nextOccurrence, overdueCycles, recurringPaidSoFar, isCycleConfirmed, dayAfter, roundMoney, makeToUSDLive, paydayOf,
   type Currency, type LocalFinancials, type StoredRecurring,
 } from "./localData";
-import type { CalendarDay } from "./calendarDay";
+import { calendarDayOf, type CalendarDay } from "./calendarDay";
+import { currentCycleKey, cycleBounds } from "./period";
 import { loggedEntryFor } from "./alreadyLogged";
 
 export interface BillBeforePayday {
@@ -69,7 +70,21 @@ function unpaidDates(r: StoredRecurring, data: LocalFinancials, today: CalendarD
   return dates;
 }
 
-/** What both screens add when two or more of the payments counted are overdue. A draft for the owner's word. */
+export interface BillThisCycle extends BillBeforePayday { bucket: StoredRecurring["bucket"]; amountUSD: number; overdue: boolean }
+
+const localISO = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** The payments still to pay in `now`'s cycle, overdue ones included, each with its bucket and in dollars at today's rate. */
+export function billsThisCycle(data: LocalFinancials, now: Date): BillThisCycle[] {
+  const payday = paydayOf(data);
+  const today = calendarDayOf(now);
+  const toUSD = makeToUSDLive(data);
+  const buckets = new Map((data.recurring ?? []).map((r) => [r.id, r.bucket]));
+  return billsBeforePayday(data, today, localISO(cycleBounds(currentCycleKey(now, payday), payday).end))
+    .map((b) => ({ ...b, bucket: buckets.get(b.id)!, amountUSD: toUSD(b.amount, b.currency), overdue: b.dueDate < today }));
+}
+
+/** What the screens add when two or more of the payments counted are overdue. A draft for the owner's word. */
 export function overdueBillsNote(overdue: number): string | null {
   return overdue > 1 ? `${overdue} of these payments are overdue. Paid one already? Confirm it in Recurring and it comes off.` : null;
 }

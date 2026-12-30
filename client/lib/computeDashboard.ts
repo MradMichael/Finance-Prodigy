@@ -13,6 +13,8 @@ import { keptAccount, savingsCameIn } from "./keptIn";
 import { rateChangeSince, type RateChange } from "./rateGainLoss";
 import { achievedWhenFrom, type GoalAchievedWhen } from "./goalAchieved";
 import { debtBalanceMissing, debtTermsMissing, goalMissing, goalSavedMissing, holdingsNotCounted } from "./missing";
+import { billsThisCycle } from "./billsBeforePayday";
+import { billPayments } from "./billPayments";
 import { entriesLeftOut, entryName, safetyNetName, shareWasSet, goalEntriesLeftOut, cyclesEntriesLeftOut, holdingsEntriesLeftOut, walletEntriesLeftOut } from "./missingEntries";
 
 interface Projection {
@@ -1377,24 +1379,29 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   // specific dollar claim is made. Below this threshold, flag it lightly
   // without a specific dollar claim instead.
   const MIN_DAYS_FOR_PROJECTION = 10;
-  // Recurring contributions (recurNeeds/recurWants/recurSavings) are already
-  // each recurring item's full monthly-equivalent amount, not something that
-  // accrues day-by-day — a $1,000 rent payment is "owed" in full from day 1,
-  // not $32/day. Rate-projecting the combined (transactions + recurring)
-  // total by daysInMonth/daysElapsed would re-multiply that already-full
-  // recurring amount again, e.g. by ~3.9x on the 8th of a 31-day month. Only
-  // the actual logged-transaction portion should be extrapolated; the
-  // recurring portion gets added back in at its real, known, un-projected
-  // value.
+  // A bill is paid once, not a little every day, so only day-to-day spending
+  // is spread over the cycle (docs/plans/bills-not-daily.md). Bills are added
+  // at what they cost: the ones paid (as entries, or as recurNeeds/recurWants/
+  // recurSavings, already each item's full monthly amount) and the ones still
+  // due before the next payday. Paying one early leaves the forecast as it was.
   const bucketRecur = { NEEDS: recurNeeds, WANTS: recurWants, SAVINGS: recurSavings };
+  const billsPaid = spentByBucket(monthTx.filter(billPayments(data, calendarDayOf(now))), (t) => toUSDOn(t.amount, t.currency, t.date));
+  // A bill counted in bucketRecur this cycle isn't due as well.
+  const accrued = new Set(activeRecurring.filter((r) => historizedRecurringContribution(r, prefix, now, startDay) > 0).map((r) => r.id));
+  const billsDue = { NEEDS: 0, WANTS: 0 };
+  for (const b of billsThisCycle(data, now)) {
+    if (b.bucket !== "SAVINGS" && !accrued.has(b.id)) billsDue[b.bucket] += b.amountUSD;
+  }
   const budgetPace: DashboardPayload["budgetPace"] = (["NEEDS", "WANTS", "SAVINGS"] as const)
     .filter((b) => bucketTargetAmt[b] > 0)
     .map((b) => {
       const spend = bucketSpend[b];
       const target = bucketTargetAmt[b];
       const recurContrib = bucketRecur[b];
-      const txSpend = spend - recurContrib;
-      const projectedSpend = (txSpend / daysElapsed) * daysInMonth + recurContrib;
+      const paid = b === "NEEDS" ? billsPaid.needs : b === "WANTS" ? billsPaid.wants : 0; // Savings keeps its own forecast
+      const due = b === "SAVINGS" ? 0 : billsDue[b];
+      const dayToDay = ((spend - recurContrib - paid) / daysElapsed) * daysInMonth;
+      const projectedSpend = dayToDay + recurContrib + paid + due;
       const pctOfMonthElapsed = Math.round((daysElapsed / daysInMonth) * 100);
       const pctOfBudgetUsed = Math.round((spend / target) * 100);
       const projectedPct = Math.round((projectedSpend / target) * 100);
@@ -1413,18 +1420,22 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
 
       let status: "ok" | "watch" | "over" = "ok";
       let message: string;
+      const overBy = Math.round(projectedSpend - target);
+      const dueWords = Math.round(due) > 0 ? `$${Math.round(due)} of bills still due` : null;
       if (spend >= target) {
         status = "over";
         message = `${BUCKET_LABEL[b]} budget is already used up, with ${Math.max(0, 100 - pctOfMonthElapsed)}% of the ${noun} left.`;
-      } else if (projectedPct >= 100 && reliableProjection) {
+      } else if (reliableProjection && overBy >= 1) {
         status = "watch";
-        const overBy = Math.round(projectedSpend - target);
         // Was `it's only the ${ordinal(daysElapsed)}` -- an ordinal reads as a
         // calendar date, and under a payday cycle day 10 is the 6th of the
         // following month. The number was true of the cycle and false of the
         // sentence it sat in.
-        message = `${pctOfBudgetUsed}% of ${BUCKET_LABEL[b]} budget spent and you're only ${daysElapsed} days in. At this rate, you'll exceed it by ~$${overBy}.`;
-      } else if (projectedPct >= 100) {
+        message = `${pctOfBudgetUsed}% of ${BUCKET_LABEL[b]} budget spent and you're only ${daysElapsed} days in. At this rate, ${dueWords ? `with ${dueWords}, ` : ""}you'll exceed it by ~$${overBy}.`;
+      } else if (!reliableProjection && dueWords && spend + due >= target) {
+        status = "watch";
+        message = `${pctOfBudgetUsed}% of ${BUCKET_LABEL[b]} budget spent, and the ${dueWords} would use up the rest.`;
+      } else if (!reliableProjection && dayToDay >= target) {
         status = "watch";
         message = `${pctOfBudgetUsed}% of ${BUCKET_LABEL[b]} budget spent already, this early in the ${noun}. Worth keeping an eye on.`;
       } else {

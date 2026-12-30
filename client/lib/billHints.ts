@@ -51,7 +51,7 @@ export interface BillHint {
   count: number;
 }
 
-const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
+const norm = (s: string) => String(s ?? "").trim().toLowerCase().replace(/\s+/g, " ");
 /** A hint's key: its description (trimmed, lower case, spaces collapsed) and its currency. */
 export const billHintKey = (description: string, currency: Currency): string => `${norm(description)}|${currency}`;
 const dayNumber = (iso: string) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))) / 86_400_000;
@@ -88,7 +88,7 @@ export function billHints(data: LocalFinancials, today: string = todayISO()): Bi
     const median = amounts[Math.floor((amounts.length - 1) / 2)];
     if (!(median > 0) || !amounts.every((a) => Math.abs(a - median) <= BILL_BAND * median)) continue;
     hints.push({
-      key, name: last.description.trim(), amount: last.amount, currency: last.currency, bucket: last.bucket as "NEEDS" | "WANTS",
+      key, name: String(last.description ?? "").trim(), amount: last.amount, currency: last.currency, bucket: last.bucket as "NEEDS" | "WANTS",
       ...(last.category ? { category: last.category } : {}), lastDate: last.date, count: rows.length,
     });
   }
