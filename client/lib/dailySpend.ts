@@ -11,8 +11,9 @@
 // - the 7-day average is of the bars as shown (day-to-day, or both with planned payments included), over the 7 days
 //   ending that day, reaching into the period before; never before the account's first entry (fewer days then);
 //   none for a day still to come;
-// - the pace line: this period's salary x (Needs % + Wants %), its budget for spending, spread evenly over its days;
-//   beside it, the running total of all spending. No salary, no pace;
+// - the pace line: this period's income (the salary and its Income entries, as on every other screen:
+//   docs/plans/left-per-day-gifts.md) x (Needs % + Wants %), its budget for spending, spread evenly over its days;
+//   beside it, the running total of all spending. No income, no pace;
 // - "the month" is the budget period by the payday log (TODO 171), and each row keeps its day's rate, so a later
 //   payday or rate change moves no past period.
 // The calendar (owner, 2026-12-14, "Build it" on the mockup): one square per day of the period, weeks from Monday,
@@ -42,7 +43,7 @@ export interface DayRow {
   average7: number | null;
   /** The running total of all spending to this day; null for a day still to come. */
   cumulative: number | null;
-  /** The budget's pace to this day; null for a day still to come, or with no salary. */
+  /** The budget's pace to this day; null for a day still to come, or with no income. */
   pace: number | null;
   future: boolean;
   plannedItems: PlannedItem[];
@@ -59,7 +60,7 @@ export interface DailySpend {
   dayToDay: number;
   planned: number;
   total: number;
-  /** This period's budget for spending (salary x (Needs + Wants)); null with no salary. */
+  /** This period's budget for spending ((salary + Income entries) x (Needs + Wants)); null with no income. */
   budget: number | null;
   /** Debt payments logged in Needs or Wants this period: in no day's total, but out of the same budget. */
   debtsPaid: number;
@@ -130,8 +131,9 @@ export function usdOf(data: LocalFinancials, t: CountedTransaction, iso: string)
   return toUSDOn(data, t.amount, t.currency, iso);
 }
 
-function budgetOf(data: LocalFinancials, key: CycleKey): number | null {
-  const income = incomeForCycle(data.incomeHistory, key, data.income);
+/** `oneTime`: the period's Income entries, in dollars. */
+function budgetOf(data: LocalFinancials, key: CycleKey, oneTime: number): number | null {
+  const income = incomeForCycle(data.incomeHistory, key, data.income) + oneTime;
   if (!(income > 0)) return null;
   const ruleKey = data.budgetRule ?? "50-30-20";
   const rule = BUDGET_RULES[ruleKey];
@@ -157,7 +159,7 @@ export function dailySpend(data: LocalFinancials, key: CycleKey, now: Date, opts
   const entries = new Map<string, DayEntry[]>();
   const leftOut: LeftOutRow[] = [];
   let notCounted = 0;
-  let debtsPaid = 0;
+  let debtsPaid = 0, oneTimeIncome = 0;
   let firstEntry: string | null = null;
   for (const t of data.transactions ?? []) {
     const iso = t.date.slice(0, 10);
@@ -165,14 +167,18 @@ export function dailySpend(data: LocalFinancials, key: CycleKey, now: Date, opts
     if (firstEntry === null || iso < firstEntry) firstEntry = iso;
     if (iso < windowISO || iso >= endISO) continue;
     if (!live(t)) { if (iso >= firstISO) notCounted++; continue; }
+    const nameLeftOut = () => { if (iso >= firstISO) leftOut.push({ description: t.description, currency: t.currency ?? "USD", iso }); };
+    if (t.bucket === "INCOME") {
+      const usd = usdOf(data, t, iso);
+      if (usd === null) nameLeftOut();
+      else if (iso >= firstISO) oneTimeIncome += usd;
+      continue;
+    }
     const e = spendingEffect(t);
     if (e == null || e.bucket === "SAVINGS") continue;
     const usd = usdOf(data, t, iso);
     if (t.debtId) { if (iso >= firstISO) debtsPaid += (usd ?? 0) * 100; continue; }
-    if (usd === null) {
-      if (iso >= firstISO) leftOut.push({ description: t.description, currency: t.currency ?? "USD", iso });
-      continue;
-    }
+    if (usd === null) { nameLeftOut(); continue; }
     const value = usd * e.sign * 100;
     const cat = categoryKey(t.category);
     const target = planned.has(cat) ? pl : dtd;
@@ -191,7 +197,7 @@ export function dailySpend(data: LocalFinancials, key: CycleKey, now: Date, opts
     const d = Math.round(dtd.get(iso) ?? 0), p = Math.round(pl.get(iso) ?? 0);
     return { d, p, bar: opts.includePlanned ? d + p : d };
   };
-  const budget = budgetOf(data, key);
+  const budget = budgetOf(data, key, oneTimeIncome);
   const current = key === currentCycleKey(now, payday);
   const bills = current ? billsThisCycle(data, now).filter((b) => b.bucket !== "SAVINGS") : [];
   const debts = current ? debtPaymentsDue(data, now) : [];
@@ -247,7 +253,7 @@ export interface CalendarCell {
   future: boolean;
   today: boolean;
   planned: boolean;
-  /** 0: nothing spent or still to come; 1: up to the daily budget (any spending with no salary); 2: more than it. */
+  /** 0: nothing spent or still to come; 1: up to the daily budget (any spending with no income); 2: more than it. */
   level: 0 | 1 | 2;
 }
 
@@ -275,7 +281,7 @@ export function calendarOf(r: DailySpend, now: Date): { blanks: number; cells: C
 
 /**
  * The budget left, less debt payments and what's still to pay before payday, over the days left in this period, today
- * included; null for a past period or with no salary.
+ * included; null for a past period or with no income.
  */
 export function leftPerDay(r: DailySpend, now: Date): number | null {
   if (!r.current || r.budget === null) return null;

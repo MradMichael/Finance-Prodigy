@@ -8,8 +8,8 @@
 //   day-to-day + planned = total, to the cent, every day and for the period;
 // - the 7-day average is of the bars as shown (day-to-day, or both when planned payments are included), reaching
 //   into the period before, never before the account's first entry; none for a day still to come;
-// - the pace line: this period's salary x (Needs % + Wants %), spread evenly over its days; the running total of
-//   all spending beside it;
+// - the pace line: this period's income (the salary and its Income entries: docs/plans/left-per-day-gifts.md) x
+//   (Needs % + Wants %), spread evenly over its days; the running total of all spending beside it;
 // - "the month" is the budget period, by the payday log, so a later payday or rate change moves no past period.
 import { describe, it, expect } from "vitest";
 import { dailySpend } from "./dailySpend";
@@ -32,7 +32,7 @@ const ROWS = [
   tx({ category: "education", amount: 500, date: "2026-11-02", description: "University fees" }), // planned
   tx({ category: "transport", amount: 895_000, currency: "LBP", date: "2026-11-03" }), // $10 at 89,500 on its day
   tx({ bucket: "SAVINGS", amount: 100, date: "2026-11-04" }), // not spending
-  tx({ bucket: "INCOME", amount: 3000, date: "2026-11-04" }), // not spending
+  tx({ bucket: "INCOME", amount: 3000, date: "2026-11-04" }), // not spending; adds to the budget
   tx({ bucket: "TRANSFER", amount: 50, date: "2026-11-05" }), // not spending
   tx({ category: "groceries", amount: 40, date: "2026-11-05", debtId: "debt1" } as Partial<StoredTransaction>), // a debt payment: not spending here
   tx({ category: "dining", bucket: "TRANSFER", amount: 4, fx: { code: "EUR", amount: 3.7, kind: "back" }, date: "2026-11-06" } as Partial<StoredTransaction>), // change back: -4
@@ -98,15 +98,15 @@ describe("the daily spend page, plan D", () => {
     expect(w.days.map((d) => d.total)).toEqual(r.days.map((d) => d.total));
   });
 
-  it("the pace line: salary x (Needs + Wants) over the period's days, beside the running total of all spending", () => {
-    expect(r.budget).toBe(2400); // 3000 x 80% (50/30/20)
-    expect(day(r, "2026-11-03")).toMatchObject({ pace: 240, cumulative: 540 });
-    expect(day(r, "2026-11-10")).toMatchObject({ pace: 800, cumulative: 548 });
+  it("the pace line: income x (Needs + Wants) over the period's days, beside the running total of all spending", () => {
+    expect(r.budget).toBe(4800); // (3000 of salary + 3000 logged as Income) x 80% (50/30/20)
+    expect(day(r, "2026-11-03")).toMatchObject({ pace: 480, cumulative: 540 });
+    expect(day(r, "2026-11-10")).toMatchObject({ pace: 1600, cumulative: 548 });
     expect(day(r, "2026-11-11")).toMatchObject({ pace: null, cumulative: null });
   });
 
-  it("with no salary there is no pace", () => {
-    const z = dailySpend(data(ROWS, { income: 0 }), NOV, NOW);
+  it("with no salary and no Income entry there is no pace", () => {
+    const z = dailySpend(data(ROWS.filter((t) => t.bucket !== "INCOME"), { income: 0 }), NOV, NOW);
     expect(z.budget).toBeNull();
     expect(day(z, "2026-11-03").pace).toBeNull();
     expect(day(z, "2026-11-03").cumulative).toBe(540);

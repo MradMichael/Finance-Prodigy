@@ -26,11 +26,11 @@ minimums still due) / days left, today included.
 
 So paying a bill or a debt doesn't move the figure. The days, their shades, "Spent so far" and past periods stay as they are.
 
-With the same income and savings no higher than their target, it now matches the Payday plan's "a day to spend".
+With savings no higher than their target, it now matches the Payday plan's "a day to spend".
 
 ## Not covered
 
-- A one-off income (a gift, a bonus) is in the Payday plan and not in this budget, which goes by the salary alone.
+- One-time income (a gift, a bonus): [left-per-day-gifts](left-per-day-gifts.md).
 - Saving more than the target lowers the Payday plan's figure and not this one.
 
 ## Tests
