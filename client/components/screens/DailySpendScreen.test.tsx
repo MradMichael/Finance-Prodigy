@@ -44,6 +44,30 @@ describe("the daily spend screen, as a calendar", () => {
     expect(screen.getByText("Left per day").parentElement!.textContent).toContain("$89"); // ($2,400 - $540) / 21 days
   });
 
+  it("takes off what's still to pay, and says what (docs/plans/left-per-day-bills.md)", () => {
+    const rent = { id: "r1", name: "Rent", amount: 600, currency: "USD", bucket: "NEEDS", frequency: "monthly", startDate: "2026-11-28", createdAt: "2026-11-01T00:00:00.000Z" };
+    const loan = { id: "d1", name: "Car loan", balance: 5000, openingBalance: 5000, apr: 8, minPayment: 420, currency: "USD", createdAt: "2026-01-01T00:00:00.000Z" };
+    show({ recurring: [rent], debts: [loan] } as Partial<LocalFinancials>);
+    const tile = screen.getByText("Left per day").parentElement!;
+    expect(tile.textContent).toContain("$40"); // ($2,400 - $540 - $600 - $420) / 21 days
+    expect(tile.textContent).toContain("After $600 of bills still due and $420 of debt payments.");
+    expect(screen.queryByText(/are overdue/)).toBeNull();
+  });
+
+  it("with nothing to pay, adds no line under it", () => {
+    show();
+    expect(screen.getByText("Left per day").parentElement!.textContent).toBe("Left per day$89");
+  });
+
+  it("below zero because of a bill still due, says that and not \"Over budget\"; overdue ones are named", () => {
+    const rent = { id: "r1", name: "Rent", amount: 1000, currency: "USD", bucket: "NEEDS", frequency: "monthly", startDate: "2026-09-28", createdAt: "2026-09-01T00:00:00.000Z" };
+    show({ recurring: [rent] } as Partial<LocalFinancials>);
+    const tile = screen.getByText("Left per day").parentElement!;
+    expect(tile.textContent).toContain("What's still to pay goes past your budget");
+    expect(tile.textContent).not.toContain("Over budget");
+    expect(document.body.textContent).toContain("2 of these payments are overdue. Paid one already? Confirm it in Recurring and it comes off.");
+  });
+
   it("has a square for every day of the period, each with what was spent that day", () => {
     show();
     const cal = calendar();
@@ -117,6 +141,6 @@ describe("the daily spend screen, as a calendar", () => {
 
   it("says what isn't counted", () => {
     show();
-    expect(document.body.textContent).toContain("Savings, income, transfers and debt payments aren't counted here.");
+    expect(document.body.textContent).toContain("Savings, income, transfers and debt payments aren't counted as spending here.");
   });
 });

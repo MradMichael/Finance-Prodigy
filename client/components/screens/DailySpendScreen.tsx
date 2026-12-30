@@ -15,6 +15,7 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { calendarOf, leftPerDay, shortMoney } from "../../lib/dailySpend";
 import { NotCountedLine } from "../MissingLines";
 import { noSpendDays, NO_SPEND_TEXT } from "../../lib/noSpendDays";
+import { overdueBillsNote } from "../../lib/billsBeforePayday";
 import { SERIF, NUMS, money } from "./shared";
 
 const dateOf = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); };
@@ -39,6 +40,11 @@ export default function DailySpendScreen({ financials, onChange }: { financials:
   const planned = plannedSet(financials);
   const cal = calendarOf(r, now);
   const left = leftPerDay(r, now);
+  const debts = r.debtsPaid + r.debtsDue;
+  const takenOff = left === null || (r.billsDue <= 0 && debts <= 0) ? undefined
+    : DAILY_TEXT.takenOff(r.billsDue > 0 ? money(r.billsDue) : null, debts > 0 ? money(debts) : null);
+  const lowNote = (r.budget ?? 0) < r.total + r.debtsPaid ? DAILY_TEXT.overBudget : DAILY_TEXT.dueOverBudget;
+  const overdueNote = left === null ? null : overdueBillsNote(r.billsOverdue);
   const todayCell = cal.cells.find((c) => c.today);
   const selectedISO = picked?.key === key ? picked.iso : r.current ? todayCell?.iso ?? null : null;
   const selected: DayRow | undefined = r.days.find((d) => d.iso === selectedISO);
@@ -50,10 +56,10 @@ export default function DailySpendScreen({ financials, onChange }: { financials:
   const panel = { background: T.panel, border: `1px solid ${T.line}` };
   const mute = { color: T.mute };
   const shade = (level: 0 | 1 | 2) => (level === 2 ? `${T.jade}99` : level === 1 ? `${T.jade}33` : "transparent");
-  const tiles: { label: string; value: string; low?: boolean }[] = r.current
+  const tiles: { label: string; value: string; low?: boolean; sub?: string }[] = r.current
     ? [
         { label: DAILY_TEXT.spentSoFar, value: money(r.total) },
-        { label: DAILY_TEXT.leftPerDay, value: left === null ? DAILY_TEXT.noBudget : money(left), low: left !== null && left < 0 },
+        { label: DAILY_TEXT.leftPerDay, value: left === null ? DAILY_TEXT.noBudget : money(left), low: left !== null && left < 0, sub: takenOff },
       ]
     : [
         { label: DAILY_TEXT.spent, value: money(r.total) },
@@ -81,11 +87,13 @@ export default function DailySpendScreen({ financials, onChange }: { financials:
             <div key={t.label} className="rounded-xl px-3 py-2" style={{ border: `1px solid ${T.line}` }}>
               <p className="text-xs" style={mute}>{t.label}</p>
               <p className="text-xl mt-1" style={{ ...NUMS, color: t.low ? T.coral : T.text }}>{t.value}</p>
-              {t.low && <p className="text-xs" style={{ color: T.coral }}>{DAILY_TEXT.overBudget}</p>}
+              {t.low && <p className="text-xs" style={{ color: T.coral }}>{lowNote}</p>}
+              {t.sub && <p className="text-xs mt-1" style={mute}>{t.sub}</p>}
             </div>
           ))}
         </div>
 
+        {overdueNote && <p className="text-xs mb-3" style={mute}>{overdueNote}</p>}
         {noSpendLine && <p aria-label={NO_SPEND_TEXT.label} className="text-xs mb-3" style={{ ...NUMS, color: T.mute }}>{noSpendLine}</p>}
 
         <div className="grid grid-cols-7 gap-1 mb-1" aria-hidden="true">
