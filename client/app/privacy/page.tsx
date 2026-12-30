@@ -72,7 +72,7 @@ export default function PrivacyPage() {
         </Section>
 
         <Section title="How it's protected">
-          <p>Your data-encryption key is random and never derived directly from your password. It&apos;s locked two ways (once by your password, once by a one-time recovery code shown at sign-up) so either one unlocks it. This protects the copy in your browser; see the sync-backup note above for how the server-side copy is encrypted, if you use it.</p>
+          <p>Your data-encryption key is random. The exception is the device where an account was made before 4 July 2026: its key was derived from the password, until you tap Replace the key in Profile or reset your password there with your recovery code. The key is locked two ways (once by your password, once by a one-time recovery code shown at sign-up) so either one unlocks it. This protects the copy in your browser; see the sync-backup note above for how the server-side copy is encrypted, if you use it.</p>
           <p><strong style={{ color: T.text }}>There is no email-based password reset.</strong> If you lose both your password and your recovery code, your account&apos;s data cannot be recovered by us or anyone else. That&apos;s a direct consequence of how the encryption works, not a support limitation we can override.</p>
         </Section>
 
