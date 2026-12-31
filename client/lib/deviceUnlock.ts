@@ -57,7 +57,7 @@ async function plugin(): Promise<UnlockPlugin> {
   };
 }
 
-interface Saved { v: 1; userId: string; email: string; name: string; dek: string; syncToken: string }
+interface Saved { v: 1; userId: string; email: string; name: string; dek: string; syncToken: string; /** The data key's id, for an account whose key was replaced (docs/plans/older-data-keys.md). */ keyId?: string }
 
 /** True in the app when the phone has a fingerprint or face set up. Never on the website. */
 export async function canOfferDeviceUnlock(): Promise<boolean> {
@@ -79,12 +79,14 @@ export function deviceUnlockAccount(): { userId: string; email: string } | null 
 export async function turnOnDeviceUnlock(): Promise<{ ok: boolean }> {
   if (!isAppBuild()) return { ok: false };
   const { getSession } = await import("./auth");
-  const { getActiveDek, getSyncToken, toB64 } = await import("./crypto");
+  const { getActiveDek, getSyncToken, toB64, dataKeyIdOf } = await import("./crypto");
   const session = getSession();
   const dek = getActiveDek();
   const syncToken = getSyncToken();
   if (!session || !dek || !syncToken) return { ok: false };
   const saved: Saved = { v: 1, userId: session.userId, email: session.email, name: session.name, dek: toB64(dek), syncToken };
+  const keyId = dataKeyIdOf(session.userId);
+  if (keyId) saved.keyId = keyId;
   try {
     await (await plugin()).setData({
       key: SECRET_KEY, value: JSON.stringify(saved), accessControl: BIOMETRY_CURRENT_SET, authValidityDuration: 0,

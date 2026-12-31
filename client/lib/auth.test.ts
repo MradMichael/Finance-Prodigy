@@ -435,8 +435,9 @@ describe("recoverAccount", () => {
     if (!signInResult.ok) return;
     const realCode = signInResult.recoveryCode!;
     expect(realCode).toBeTruthy();
-    // Confirms the precondition this test actually exercises: migration
-    // never sets the local cache the OLD gate depended on.
+    // The precondition this test actually exercises: a device that migrated
+    // before 30 Dec 2026 never set the local cache the OLD gate depended on.
+    localStorage.setItem("essa_users_v1", JSON.stringify(JSON.parse(localStorage.getItem("essa_users_v1")!).map(({ recoveryTokenEnc: _none, ...u }: Record<string, unknown>) => u)));
     expect(await getRecoveryTokenForSync("legacy@test.com")).toBeUndefined();
 
     vi.mocked(relinkSync).mockResolvedValue({ ok: true });
