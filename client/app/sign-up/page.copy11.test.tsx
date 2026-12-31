@@ -16,7 +16,8 @@ vi.mock("../../lib/auth", () => ({
   signUp: vi.fn(async () => ({ ok: true, recoveryCode: "ABCD-EFGH-JKLM-NPQR" })),
   signIn: vi.fn(async () => ({ ok: true, session: { userId: "u-new", email: "kayan@example.com", name: "Kayan Haddad" } })),
 }));
-vi.mock("../../lib/emailCode", () => ({ emailCodesOn: vi.fn(async () => false) })); // page.email-code.test.tsx covers the step
+// A server that emails no codes; page.email-code.test.tsx covers one that does.
+vi.mock("../../lib/emailCode", () => ({ emailCodesOn: async () => false, sendEmailCode: async () => ({ kind: "off" }) }));
 let hasCopy = false;
 const markAutoPulled = vi.fn();
 vi.mock("../../lib/syncService", () => ({
