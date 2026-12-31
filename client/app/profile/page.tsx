@@ -682,8 +682,8 @@ export default function ProfilePage() {
               <span className="text-xs ml-3" style={{ color: T.jade }}>{saveMsg}</span>
             )}</span>
           </form>
-          {/* A backup that was waiting for it starts now. */}
-          {session && <EmailAddress key={String(emailJustConfirmed)} session={session} onConfirmed={() => { if (backupOn && !lastSync) void chooseBackup("on", true); }} />}
+          {/* With backup off nothing depends on it, and Profile asks the server nothing. A backup that was waiting starts now. */}
+          {session && backupOn && <EmailAddress key={String(emailJustConfirmed)} session={session} waiting={!lastSync} onConfirmed={() => { if (backupOn && !lastSync) void chooseBackup("on", true); }} />}
         </div>
 
         {session && <ChangePassword userId={session.userId} />}
