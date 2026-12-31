@@ -10,7 +10,7 @@ export const RELEASES: readonly Release[] = [
   {
     id: "2027-03-30",
     lines: [
-      "You can confirm your email in Profile, with a code we send. Your sign-in stays the same.",
+      "Backup on? You can confirm your email in Profile, with a code we send. Your sign-in stays the same.",
     ],
   },
   {

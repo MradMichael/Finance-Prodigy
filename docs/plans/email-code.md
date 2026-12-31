@@ -14,7 +14,7 @@ address as given: nobody checks that it belongs to the person.
 can be skipped, and ESSA works on the device without it. Backup asks for the code before it starts.
 
 **Someone whose backup already exists.** Nothing stops and nothing is required. Profile shows whether the address is
-confirmed, with a button, and What's new says it once.
+confirmed, with a button, while backup is on, and What's new says it once.
 
 **When something goes wrong**
 

@@ -8,7 +8,12 @@ import ConfirmEmailDialog from "./ConfirmEmailDialog";
 import { emailCodesOn, emailConfirmedHere } from "../lib/emailCode";
 import { EMAIL_CODE } from "../lib/emailCodeMessages";
 
-export default function EmailAddress({ session, onConfirmed }: { session: { userId: string; email: string }; onConfirmed: () => void }) {
+export default function EmailAddress({ session, waiting = false, onConfirmed }: {
+  session: { userId: string; email: string };
+  /** The backup hasn't started, and starts once it's confirmed. */
+  waiting?: boolean;
+  onConfirmed: () => void;
+}) {
   const T = useTheme();
   const [state, setState] = useState<"unknown" | "confirmed" | "not yet">("unknown");
   const [asking, setAsking] = useState(false);
@@ -28,7 +33,7 @@ export default function EmailAddress({ session, onConfirmed }: { session: { user
       </p>
       {state === "not yet" && (
         <>
-          <p className="text-xs leading-relaxed" style={{ color: T.mute }}>{EMAIL_CODE.notConfirmed}</p>
+          <p className="text-xs leading-relaxed" style={{ color: T.mute }}>{waiting ? EMAIL_CODE.backupWaits : EMAIL_CODE.notConfirmed}</p>
           <button type="button" onClick={() => setAsking(true)} className="px-5 py-2.5 rounded-xl text-sm font-semibold" style={{ background: T.line, color: T.text, minHeight: 44 }}>
             {EMAIL_CODE.open}
           </button>
