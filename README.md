@@ -150,7 +150,7 @@ On Neon specifically: both URLs come from the same project's Connect panel — `
 
 ## Security model
 
-- **Encryption key:** a random 256-bit key (DEK) generated per account, never derived directly from your password. It's wrapped (encrypted) once under a key derived from your password, and once under a key derived from a one-time **recovery code** shown at sign-up. Either one unlocks the same DEK.
+- **Encryption key:** a random 256-bit key (DEK) generated per account (one made before 4 July 2026 starts with a key derived from its password until it is replaced; [plan](docs/plans/older-data-keys.md)). It's wrapped (encrypted) once under a key derived from your password, and once under a key derived from a one-time **recovery code** shown at sign-up. Either one unlocks the same DEK.
 - **Forgot your password?** Use the recovery code shown at sign-up (`/recover`). There is no email-based reset — if you lose both the password and the recovery code, that account's data is unrecoverable by design (that's what "encrypted" means).
 - **Passwords** are hashed with PBKDF2-SHA256 (600,000 rounds, random per-account salt; an older hash took 120,000, and is remade at the next sign-in with the password) before ever touching `localStorage`.
 - **Sync auth:** push/pull require a token derived from your password (PBKDF2, 600,000 rounds in all, independent of the encryption key; [plan](docs/plans/stronger-passwords.md)). The server stores only a hash of it, never the token, never your password. The first push for an email registers the hash (trust-on-first-use); every push/pull after that must match.
