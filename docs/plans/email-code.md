@@ -78,7 +78,7 @@ Google gives no promise about the hundred, and any new sender can land in spam a
 2. Sign-up asks for the code.
 3. A new backup needs a confirmed address, on the server and in the app.
 4. Accounts that already have a backup: Profile, and What's new.
-5. The privacy page names the email service.
+5. The privacy page names the email service, and the security page no longer says that nobody else gets anything.
 
 All of it stays off until the table exists and both settings are on the server.
 

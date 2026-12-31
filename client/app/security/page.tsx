@@ -90,7 +90,7 @@ export default function SecurityPage() {
           <ul className="list-disc pl-5 space-y-1">
             <li>No linking to your bank or any third-party financial account: nothing to be breached on that front, because it doesn&apos;t exist.</li>
             <li>No ads, no third-party analytics or tracking scripts.</li>
-            <li>No selling or sharing your data with anyone.</li>
+            <li>No selling your data, and no sharing it beyond the companies that run parts of ESSA for us, which the Privacy Policy names.</li>
           </ul>
         </Section>
 
