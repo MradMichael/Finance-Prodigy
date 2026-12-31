@@ -38,6 +38,20 @@ beforeEach(async () => {
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
+it("a backup that exists, address not confirmed: Profile offers it, and sends no code by itself", async () => {
+  await saveData({ ...DEFAULT_DATA, income: 3000, syncChoice: { enabled: true, decidedAt: "2026-12-01T12:00:00.000Z" } } as LocalFinancials, "u1");
+  localStorage.setItem("essa_last_sync_u1", "2026-12-30T12:00:00.000Z");
+  let sent = 0;
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === "/api/auth/email-code" && init?.method === "POST") sent++;
+    return new Response(JSON.stringify({ ok: true, on: true }), { status: 200 });
+  }));
+  render(<ThemeProvider><ProfilePage /></ThemeProvider>);
+  expect(await screen.findByText(EMAIL_CODE.notConfirmed)).toBeTruthy();
+  expect(screen.getByRole("button", { name: EMAIL_CODE.open })).toBeTruthy();
+  expect(sent).toBe(0);
+});
+
 const pushes = () => calls.filter((c) => c === "/api/sync/push").length;
 async function turnOn() {
   render(<ThemeProvider><ProfilePage /></ThemeProvider>);

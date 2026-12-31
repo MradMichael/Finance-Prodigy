@@ -38,6 +38,12 @@ it("not confirmed: offers it, says nothing depends on it, and sends nothing by i
   expect(done).toHaveBeenCalledTimes(1);
 });
 
+it("a backup that waits for it: says so, not that backup works either way", async () => {
+  await act(async () => { render(<ThemeProvider><EmailAddress session={SESSION} waiting onConfirmed={done} /></ThemeProvider>); });
+  expect(screen.getByText(EMAIL_CODE.backupWaits)).toBeTruthy();
+  expect(screen.queryByText(EMAIL_CODE.notConfirmed)).toBeNull();
+});
+
 it("confirmed already: says so, and asks the server nothing", async () => {
   here = true;
   await open();
