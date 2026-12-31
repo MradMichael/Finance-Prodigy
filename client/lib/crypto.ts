@@ -3,7 +3,7 @@
 // AES-GCM 256-bit encryption for localStorage at-rest protection.
 //
 // The actual data-encryption key (DEK) is random, generated once per
-// account, and never derived directly from the password. Instead it's
+// account on each device (see below for older accounts). It's
 // "wrapped" (encrypted) twice — once under a key derived from the
 // password, once under a key derived from a one-time recovery code —
 // so either secret can unlock the same DEK. This is what makes account
@@ -12,8 +12,8 @@
 //
 // Accounts created before this existed have no wrapped DEK yet; auth.ts
 // migrates them on next sign-in by treating their original
-// password-derived key as the DEK (see migrateLegacyEnvelope) — this
-// changes nothing about how their existing encrypted data decrypts.
+// password-derived key as the DEK (see migrateLegacyEnvelope), and then
+// replaces that key with a random one (docs/plans/older-data-keys.md).
 
 const KEY_STORE = "essa_ek_v1";
 const TOKEN_STORE = "essa_st_v1";
@@ -143,10 +143,7 @@ export async function legacyKey(password: string, userId: string): Promise<Uint8
 /** Wraps an existing DEK under a (possibly new) password and a freshly-generated recovery code. Used for both initial creation and password-reset re-wrapping. */
 export async function rewrapEnvelopes(dek: Uint8Array, password: string, userId: string): Promise<DekEnvelopes> {
   const recoveryCode = generateRecoveryCode();
-  const [wrappedPassword, wrappedRecovery] = await Promise.all([
-    rewrapPasswordOnly(dek, password, userId),
-    deriveKek(canonicalizeRecoveryCode(recoveryCode), `essa-recovery-v1-${userId}`).then((kek) => wrapDek(dek, kek)),
-  ]);
+  const [wrappedPassword, wrappedRecovery] = await Promise.all([rewrapPasswordOnly(dek, password, userId), wrapWithRecoveryCode(dek, recoveryCode, userId)]);
   return { wrappedPassword, wrappedRecovery, recoveryCode };
 }
 
@@ -163,9 +160,12 @@ export async function rewrapEnvelopes(dek: Uint8Array, password: string, userId:
  */
 export async function rewrapRecoveryOnly(dek: Uint8Array, userId: string): Promise<{ wrappedRecovery: Envelope; recoveryCode: string }> {
   const recoveryCode = generateRecoveryCode();
-  const kekRecovery = await deriveKek(canonicalizeRecoveryCode(recoveryCode), `essa-recovery-v1-${userId}`);
-  const wrappedRecovery = await wrapDek(dek, kekRecovery);
-  return { wrappedRecovery, recoveryCode };
+  return { wrappedRecovery: await wrapWithRecoveryCode(dek, recoveryCode, userId), recoveryCode };
+}
+
+/** Wraps a DEK under a recovery code that's in hand. */
+export async function wrapWithRecoveryCode(dek: Uint8Array, recoveryCode: string, userId: string): Promise<Envelope> {
+  return wrapDek(dek, await deriveKek(canonicalizeRecoveryCode(recoveryCode), `essa-recovery-v1-${userId}`));
 }
 
 /**

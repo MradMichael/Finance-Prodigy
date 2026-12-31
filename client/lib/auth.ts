@@ -6,7 +6,7 @@ import { appStorageSettled } from "./appStorage";
 import { clearSharedFiles } from "./phoneShare";
 import { forgetDeviceUnlockFor } from "./deviceUnlock";
 import { clearPhoneReminders } from "./phoneReminders";
-import { settledKey, lockTheRest } from "./dataKey";
+import { settledKey, lockTheRest, withNextKey, newDataKey, relockItems, putRelocked, giveKeptCopiesTheirLocks, keyMayBeFromPassword } from "./dataKey";
 import { toB64 as b64, fromB64 as unb64, hasActiveKey, clearEncryptionKey, clearSyncToken, getActiveDek, sealWithDek, openWithDek, activateSessionKey, restoreSyncToken, dataKeyIdOf, roundsOf, newLockRounds, rewrapPasswordOnly, unwrapWithPassword, deriveSyncToken, strongTokenFor } from "./crypto";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -511,6 +511,7 @@ export async function signIn(
   await strengthenDeviceLock(row, password, dek);
   clearBackupSealedStop(user.id);
   if (stopMayBeFromOldTab(user.id)) await askServerAgain(user, password);
+  if (recoveryCode) await replaceDataKey(user.id, password, recoveryCode); // the key made from the password, with the first code
   return { ok: true, session, recoveryCode };
 }
 
@@ -528,6 +529,46 @@ async function settleDataKey(user: StoredUser, password: string, dek: Uint8Array
     changeRow(user, () => row);
     return { dek: settled.dek, user: row };
   } catch { return { dek: settled.dek, user }; }
+}
+
+/**
+ * Replaces this device's data key with a new random one, while the password and the account's recovery code are in hand
+ * (docs/plans/older-data-keys.md; `recoveryCode` null: newDataKey). The row holds the new key before anything is locked
+ * with it, and the data, the rest and the row's new locks are written in one go. False when it wasn't done, and then the
+ * key before it still opens everything.
+ */
+async function replaceDataKey(userId: string, password: string, recoveryCode: string | null): Promise<boolean> {
+  let starting: StoredUser | null = null;
+  let dataMoved = false;
+  try {
+    const row = getUsers().find((u) => u.id === userId);
+    if (!row?.wrappedDekPassword || row.nextDataKey) return false;
+    const dek = await unwrapWithPassword(password, userId, row.wrappedDekPassword);
+    const made = dek && await newDataKey(row, dek, password, recoveryCode);
+    if (!made) return false;
+    const { betweenSaves, relockedHere, listKeptCopies } = await import("./localData");
+    await giveKeptCopiesTheirLocks(row, dek, listKeptCopies(userId).map((c) => c.key));
+    if (!changeRow(row, (u) => ({ ...u, nextDataKey: made.next }))) return false;
+    const mine = (starting = { ...row, nextDataKey: made.next });
+    await betweenSaves(userId, async () => {
+      for (let tries = 0; tries < 5 && !dataMoved; tries++) {
+        const items = await relockItems(userId, dek, made.dek);
+        if (!items || getUsers().find((u) => u.id === userId)?.nextDataKey?.id !== made.next.id) return;
+        // Nothing is awaited from here to the end of this turn.
+        const held = getActiveDek();
+        if (!putRelocked(items, userId)) continue;
+        dataMoved = true;
+        for (const i of items) if (i.key === `essa_data_${userId}`) relockedHere(userId, i.from, i.to);
+        let keyId: string | undefined;
+        try { if (changeRow(mine, (u) => withNextKey(u, made.next))) keyId = made.next.id; } catch { /* the row still holds both keys: the next sign-in finishes it */ }
+        if (getSession()?.userId === userId && held && b64(held) === b64(dek)) activateSessionKey(made.dek, { userId, keyId });
+      }
+    });
+  } catch { /* storage or the browser's encryption refused */ }
+  if (!dataMoved && starting) {
+    try { changeRow(starting, ({ nextDataKey: _dropped, ...u }) => u); } catch { /* the next sign-in drops it */ }
+  }
+  return dataMoved;
 }
 
 /**
@@ -660,15 +701,16 @@ export async function restartDeviceFromServer(
   const { createEnvelopes, activateSessionKey, deriveRecoveryToken } = await import("./crypto");
   const [{ wrappedPassword, wrappedRecovery, recoveryCode, dek }, pwHash] = await Promise.all([createEnvelopes(newPassword, user.id), hashPassword(newPassword)]);
   const name = check.data.userName || user.name;
+  const dataKeyId = crypto.randomUUID();
   // The code shown when the backup has none: the next upload registers it.
   const recoveryTokenEnc = check.hasRecoveryCode ? undefined : await sealWithDek(dek, await deriveRecoveryToken(recoveryCode, user.email));
   putUsers(getUsers().map((u) => (u.id === user.id
-    ? withoutLegacyToken({ ...u, name, pwHash, wrappedDekPassword: wrappedPassword, wrappedDekRecovery: wrappedRecovery, recoveryTokenEnc, dataKeyId: undefined, nextDataKey: undefined })
+    ? withoutLegacyToken({ ...u, name, pwHash, wrappedDekPassword: wrappedPassword, wrappedDekRecovery: wrappedRecovery, recoveryTokenEnc, dataKeyId, nextDataKey: undefined })
     : u)));
   const session: Session = { userId: user.id, email: user.email, name };
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
   clearSyncRefused(session.userId); // the server accepted the new password
-  activateSessionKey(dek, { userId: user.id });
+  activateSessionKey(dek, { userId: user.id, keyId: dataKeyId });
   forgetBackupKeys(user.id); // sealed under the old data key, which this device no longer holds
   await keepBackupKeys(user.id, dek, user.email, { password: newPassword, ...(check.hasRecoveryCode ? {} : { recoveryCode }) }, check.opened);
   const { saveData, forgetTabView } = await import("./localData");
@@ -988,6 +1030,7 @@ async function recoverFromSync(
     wrappedDekPassword: wrappedPassword,
     wrappedDekRecovery: wrappedRecovery,
     recoveryTokenEnc: await sealWithDek(dek, newRecoveryToken),
+    ...(existing ? { dataKeyId: crypto.randomUUID() } : {}),
   };
   // 2.4.37: `existingId` means a local record for this email already exists
   // on this device (its own envelope just failed to unwrap with the typed
@@ -1005,7 +1048,7 @@ async function recoverFromSync(
   const session: Session = { userId: id, email: normalizedEmail, name };
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
   clearSyncRefused(session.userId); // SEC-07 amended (session 26): the server accepted this sign-in or recovery
-  activateSessionKey(dek, { userId: id });
+  activateSessionKey(dek, { userId: id, keyId: record.dataKeyId });
   if (existingId) forgetBackupKeys(id); // sealed under the replaced data key
   await keepBackupKeys(id, dek, normalizedEmail, { password: newPassword, recoveryCode: newRecoveryCode }, pulled.opened);
 
@@ -1115,6 +1158,7 @@ export async function recoverAccount(
   activateSessionKey(dek, { userId: user.id, keyId: row.dataKeyId });
   await keepBackupKeys(user.id, dek, user.email, { password: newPassword, recoveryCode: newRecoveryCode }, relinked.rewrapped);
   if (relinked.rewrapped) codeToConfirm = { email: user.email, token: newRecoveryTokenForSync };
+  if (keyMayBeFromPassword(row)) await replaceDataKey(user.id, newPassword, newRecoveryCode);
   return { ok: true, session, newRecoveryCode };
 }
 
