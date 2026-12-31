@@ -60,16 +60,30 @@ export async function checkEmailCode(email: string, code: string): Promise<CodeC
 const PREFIX = "essa_email_ok_";
 const plain = (email: string) => email.trim().toLowerCase();
 
+type Kept = { email: string; ticket?: string };
+function keptFor(email: string): Kept | null {
+  try {
+    const kept = JSON.parse(localStorage.getItem(PREFIX + (getSession()?.userId ?? "")) ?? "null") as Partial<Kept> | null;
+    return kept?.email === plain(email) ? { email: kept.email, ...(typeof kept.ticket === "string" ? { ticket: kept.ticket } : {}) } : null;
+  } catch {
+    return null;
+  }
+}
+
 export function keepEmailTicket(userId: string, email: string, ticket: string): void {
   try { localStorage.setItem(PREFIX + userId, JSON.stringify({ email: plain(email), ticket })); } catch { /* storage refused: it's asked for again before a backup starts */ }
 }
 
 /** The signed-in account's ticket for its address. */
 export function emailTicketFor(email: string): string | undefined {
-  try {
-    const kept = JSON.parse(localStorage.getItem(PREFIX + (getSession()?.userId ?? "")) ?? "null") as { email?: unknown; ticket?: unknown } | null;
-    return kept?.email === plain(email) && typeof kept.ticket === "string" ? kept.ticket : undefined;
-  } catch {
-    return undefined;
-  }
+  return keptFor(email)?.ticket;
 }
+
+/** The server says this account's address was confirmed on another device. */
+export function noteEmailConfirmed(userId: string, email: string): void {
+  if (keptFor(email)) return;
+  try { localStorage.setItem(PREFIX + userId, JSON.stringify({ email: plain(email) })); } catch { /* storage refused: Profile offers it, which does no harm */ }
+}
+
+/** Whether this device knows the signed-in account's address is confirmed. */
+export const emailConfirmedHere = (email: string): boolean => keptFor(email) !== null;

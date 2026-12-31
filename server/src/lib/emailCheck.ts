@@ -62,6 +62,12 @@ export interface EmailCheck {
   /** Sends a code to this address. Asked again while one still works, the same code goes again. */
   ask(email: string, client: string, now?: number): Promise<AskResult>;
   confirm(email: string, code: string, now?: number): Promise<ConfirmResult>;
+  /** An account with a backup sent a ticket that holds: kept, so its other devices don't ask. Never fails the upload. */
+  remember(email: string, now?: number): Promise<void>;
+  /** Whether that was kept. Null when it can't be said. */
+  remembered(email: string, now?: number): Promise<boolean | null>;
+  /** The backup was deleted: that goes too. */
+  forget(email: string): Promise<void>;
 }
 
 type Slot = { ok: true; giveBack: () => Promise<void> } | { ok: false; ms: number };
@@ -102,6 +108,14 @@ async function release(key: string, lastSentAt: Date | null): Promise<void> {
 export function createEmailCheck(sender: CodeSender): EmailCheck {
   let table = { there: false, askedAt: -Infinity };
   let tidiedAt = 0;
+  const kept = new Set<string>(); // so an account's every upload doesn't write it again; a restart starts it empty
+  const quietly = async <T>(work: () => Promise<T>): Promise<T | null> => {
+    try { return await work(); }
+    catch (err) {
+      logger.warn("email_check_unavailable", { code: (err as { code?: unknown } | null)?.code ?? null });
+      return null;
+    }
+  };
 
   async function on(now = Date.now()): Promise<boolean> {
     if (logKeyStatus() !== "ok" || !sender.ready()) return false;
@@ -167,6 +181,27 @@ export function createEmailCheck(sender: CodeSender): EmailCheck {
       }
       logger.info("email_confirmed", { emailRef: emailRef(email) });
       return { kind: "right", ticket: makeTicket(email, now) };
+    },
+    async remember(email, now = Date.now()) {
+      if (!(await on(now))) return;
+      const key = keyOf("address", email);
+      if (kept.has(key)) return;
+      await quietly(async () => {
+        const { count } = await prisma.emailCheck.updateMany({ where: { key }, data: { confirmedAt: new Date(now) } });
+        if (count === 0) await prisma.emailCheck.create({ data: { key, confirmedAt: new Date(now), updatedAt: new Date(now) } });
+        if (kept.size >= 10_000) kept.clear();
+        kept.add(key);
+      });
+    },
+    async remembered(email, now = Date.now()) {
+      if (!(await on(now))) return null;
+      return quietly(async () => !!(await prisma.emailCheck.findUnique({ where: { key: keyOf("address", email) } }))?.confirmedAt);
+    },
+    async forget(email) {
+      if (!(await on())) return;
+      const key = keyOf("address", email);
+      kept.delete(key);
+      await quietly(() => prisma.emailCheck.updateMany({ where: { key }, data: { confirmedAt: null } }));
     },
   };
 }

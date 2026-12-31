@@ -9,6 +9,7 @@ import ChangePassword from "../../components/ChangePassword";
 import { useSignOut } from "../../components/useSignOut";
 import BackupSwitch from "../../components/BackupSwitch";
 import ConfirmEmailDialog from "../../components/ConfirmEmailDialog";
+import EmailAddress from "../../components/EmailAddress";
 import { EMAIL_CODE } from "../../lib/emailCodeMessages";
 import { useEncryptsBackup } from "../../components/useEncryptsBackup";
 import ResetDataPanel from "../../components/ResetDataPanel";
@@ -75,6 +76,7 @@ export default function ProfilePage() {
   const [deleteConfirm, setDeleteConfirm] = useState("");
   const [syncMsg,       setSyncMsg]       = useState("");
   const [syncing,       setSyncing]       = useState(false);
+  const [emailJustConfirmed, setEmailJustConfirmed] = useState(false); // in the backup's box: the address above says so too
   const [confirmingEmail, setConfirmingEmail] = useState(false); // docs/plans/email-code.md: before a new backup starts
   const [pdfDetailed,   setPdfDetailed]   = useState(false);
   const [advancedOpen,  setAdvancedOpen]  = useState(false);
@@ -184,7 +186,7 @@ export default function ProfilePage() {
   }
 
   /** Audit 2.4.153: record the backup choice and perform its one consequence. */
-  async function chooseBackup(choice: BackupChoice, emailJustConfirmed = false) {
+  async function chooseBackup(choice: BackupChoice, askedAlready = false) {
     if (!session) return;
     setSyncing(true); setSyncMsg("");
     const current = await readLocal(session.userId);
@@ -209,7 +211,7 @@ export default function ProfilePage() {
       else if (result?.newerVersion) setSyncMsg(newerText());
       else if (result?.outdatedBuild) setSyncMsg(outdatedText());
       else if (result?.unreadable) setSyncMsg(BACKUP_DAMAGED_STOP);
-      else if (result?.emailNotConfirmed) { setSyncMsg(EMAIL_CODE.backupWaits); setConfirmingEmail(!emailJustConfirmed); }
+      else if (result?.emailNotConfirmed) { setSyncMsg(EMAIL_CODE.backupWaits); setConfirmingEmail(!askedAlready); }
       else setSyncMsg("Backup is on, but the first upload failed: " + (result?.error ?? "unknown error") + " It will retry after your next change.");
     } else if (choice === "off-delete") {
       setSyncMsg(result?.ok
@@ -680,6 +682,8 @@ export default function ProfilePage() {
               <span className="text-xs ml-3" style={{ color: T.jade }}>{saveMsg}</span>
             )}</span>
           </form>
+          {/* A backup that was waiting for it starts now. */}
+          {session && <EmailAddress key={String(emailJustConfirmed)} session={session} onConfirmed={() => { if (backupOn && !lastSync) void chooseBackup("on", true); }} />}
         </div>
 
         {session && <ChangePassword userId={session.userId} />}
@@ -1057,7 +1061,7 @@ export default function ProfilePage() {
       {confirmingEmail && session && (
         <ConfirmEmailDialog
           session={session}
-          onConfirmed={() => { setConfirmingEmail(false); void chooseBackup("on", true); }}
+          onConfirmed={() => { setConfirmingEmail(false); setEmailJustConfirmed(true); void chooseBackup("on", true); }}
           onClose={() => setConfirmingEmail(false)}
         />
       )}
