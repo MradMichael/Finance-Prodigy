@@ -1386,16 +1386,17 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   // recurSavings, already each item's full monthly amount) and this cycle's
   // still due, and so are the debt minimums still due (docs/plans/debts-in-forecast.md).
   // Paying one early leaves the forecast as it was. A bill left from an earlier
-  // cycle stays out: it has its own overdue alert.
+  // cycle stays out: it has its own overdue alert. Savings are the same, all of
+  // them: each is made once (docs/plans/savings-counted-once.md).
   const bucketRecur = { NEEDS: recurNeeds, WANTS: recurWants, SAVINGS: recurSavings };
   const billsPaid = spentByBucket(monthTx.filter(billPayments(data, calendarDayOf(now))), (t) => toUSDOn(t.amount, t.currency, t.date));
   // A bill counted in bucketRecur this cycle isn't due as well.
   const accrued = new Set(activeRecurring.filter((r) => historizedRecurringContribution(r, prefix, now, startDay) > 0).map((r) => r.id));
-  const billsDue = { NEEDS: 0, WANTS: 0 };
+  const billsDue = { NEEDS: 0, WANTS: 0, SAVINGS: 0 };
   for (const b of billsThisCycle(data, now)) {
-    if (b.bucket !== "SAVINGS" && !b.earlier && !accrued.has(b.id)) billsDue[b.bucket] += b.amountUSD;
+    if (!b.earlier && !accrued.has(b.id)) billsDue[b.bucket] += b.amountUSD;
   }
-  const debtsDue = { NEEDS: 0, WANTS: 0 };
+  const debtsDue = { NEEDS: 0, WANTS: 0, SAVINGS: 0 };
   for (const d of debtPaymentsDue(data, now)) {
     if (d.bucket) debtsDue[d.bucket] += d.amountUSD;
   }
@@ -1405,8 +1406,8 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
       const spend = bucketSpend[b];
       const target = bucketTargetAmt[b];
       const recurContrib = bucketRecur[b];
-      const paid = b === "NEEDS" ? billsPaid.needs : b === "WANTS" ? billsPaid.wants : 0; // Savings keeps its own forecast
-      const due = b === "SAVINGS" ? 0 : billsDue[b] + debtsDue[b];
+      const paid = b === "NEEDS" ? billsPaid.needs : b === "WANTS" ? billsPaid.wants : spend - recurContrib;
+      const due = billsDue[b] + debtsDue[b];
       const dayToDay = ((spend - recurContrib - paid) / daysElapsed) * daysInMonth;
       const projectedSpend = dayToDay + recurContrib + paid + due;
       const pctOfMonthElapsed = Math.round((daysElapsed / daysInMonth) * 100);
@@ -1419,8 +1420,8 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
         const status = pctOfBudgetUsed >= 100 ? "ok" : "watch";
         const message = pctOfBudgetUsed >= 100
           ? `Savings target already met this ${noun}.`
-          : reliableProjection
-          ? `On pace for ${Math.max(0, projectedPct)}% of this ${noun}'s savings target.`
+          : Math.round(due) > 0
+          ? `${pctOfBudgetUsed}% of this ${noun}'s savings target met so far, and ${projectedPct}% with the $${Math.round(due)} of savings still due.`
           : `${pctOfBudgetUsed}% of this ${noun}'s savings target met so far.`;
         return { bucket: b, label: BUCKET_LABEL[b], pctOfMonthElapsed, pctOfBudgetUsed, projectedPct, status, message };
       }

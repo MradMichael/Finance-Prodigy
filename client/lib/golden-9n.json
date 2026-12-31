@@ -315,7 +315,7 @@
      "pctOfBudgetUsed": 0,
      "projectedPct": 0,
      "status": "watch",
-     "message": "On pace for 0% of this cycle's savings target."
+     "message": "0% of this cycle's savings target met so far."
     }
    ],
    "budgetRollover": {
@@ -1136,7 +1136,7 @@
      "pctOfBudgetUsed": 0,
      "projectedPct": 0,
      "status": "watch",
-     "message": "On pace for 0% of this cycle's savings target."
+     "message": "0% of this cycle's savings target met so far."
     }
    ],
    "budgetRollover": {
@@ -1957,7 +1957,7 @@
      "pctOfBudgetUsed": 0,
      "projectedPct": 0,
      "status": "watch",
-     "message": "On pace for 0% of this cycle's savings target."
+     "message": "0% of this cycle's savings target met so far."
     }
    ],
    "budgetRollover": {
