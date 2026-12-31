@@ -42,6 +42,7 @@ import { fmtCur, type Screen } from "./screens/shared";
 import { useLoggedLink, LinkedNotice, FoundLine, foundLineId, choiceStyles, type LinkLogged } from "./LoggedLink";
 import { LOGGED_TEXT, type LoggedEntry } from "../lib/alreadyLogged";
 import AppFirstOpenNote from "./AppFirstOpenNote";
+import StrongerKeyNote from "./StrongerKeyNote";
 import { askLogCash } from "../lib/cashEntry";
 import { attentionLines } from "../lib/attention";
 import { currenciesLeftOut, leftOutLine } from "../lib/ratesLeftOut";
@@ -306,6 +307,7 @@ export default function FinancialDashboard({
         {sessionUserId && (
           <AppFirstOpenNote userId={sessionUserId} backupOn={financials?.syncChoice?.enabled === true} onOpenProfile={() => router.push("/profile")} />
         )}
+        {sessionUserId && <StrongerKeyNote userId={sessionUserId} onOpenProfile={() => router.push("/profile")} />}
 
         {onNavigate && !(month.income > 0 && data.hasLoggedTransactions) && (
           <OnboardingChecklist hasIncome={month.income > 0} hasTransactions={data.hasLoggedTransactions} onNavigate={onNavigate} />
