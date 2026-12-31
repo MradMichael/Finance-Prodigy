@@ -24,4 +24,9 @@ export const EMAIL_CODE = {
   unavailable: "ESSA can't send codes right now. Try again later.",
   notSent: "ESSA's server didn't answer, so a code may not have been sent. Try again in a minute.",
   notChecked: "ESSA's server didn't answer. Try again in a minute with the same code.",
+  /** Before a backup starts. */
+  backupTitle: "Confirm your email to start backup",
+  backupWaits: "Backup hasn't started. It starts once you confirm your email. Your data is safe on this device.",
+  open: "Confirm email",
+  notNow: "Not now",
 } as const;

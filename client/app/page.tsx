@@ -44,6 +44,9 @@ import { useTheme } from "../contexts/ThemeContext";
 import { Signet } from "../components/EssaBrand";
 import RecurringModelNoticeModal from "../components/RecurringModelNoticeModal";
 import SyncChoicePrompt from "../components/SyncChoicePrompt";
+import ConfirmEmailDialog from "../components/ConfirmEmailDialog";
+import { emailTicketFor } from "../lib/emailCode";
+import { EMAIL_CODE } from "../lib/emailCodeMessages";
 import { useEncryptsBackup } from "../components/useEncryptsBackup";
 import { BACKUP_DAMAGED_STOP, isBackupDamaged } from "../lib/damagedBackup";
 import { signOutRefusedDevice } from "../lib/signedOutElsewhere";
@@ -311,6 +314,19 @@ export default function Home() {
     setSyncStatus("idle");
   }, []);
 
+  // docs/plans/email-code.md: a new backup waits for the address to be confirmed. Uploads stop, and it's said with a button,
+  // until it is; or until a backup is there after all, from another device.
+  const [emailNeeded, setEmailNeeded] = useState(false);
+  const [confirmingEmail, setConfirmingEmail] = useState(false);
+  const emailNeededRef = useRef(false);
+  const emailAsked = useCallback((needed: boolean) => { emailNeededRef.current = needed; setEmailNeeded(needed); }, []);
+  const stopForEmail = useCallback(() => {
+    emailAsked(true);
+    setBackupFailed(false);
+    retryTimersRef.current.forEach(clearTimeout); retryTimersRef.current = [];
+    setSyncStatus("idle");
+  }, [emailAsked]);
+
   // TODO 154 (owner, 2026-12-07): the server's build floor refused this app. The same stop, with its own sentence.
   const stopForOutdatedBuild = useCallback(() => { setOutdatedBuild(true); stopForNewerBackup(); }, [stopForNewerBackup]);
 
@@ -334,6 +350,7 @@ export default function Home() {
     if (!syncAllowed(data)) return;
     if (newerBackupRef.current) return; // travel slice 0: stopped until reloaded
     if (refusedHere()) return; // SEC-07 amended: stopped until a sign-in here
+    if (emailNeededRef.current && !emailTicketFor(email)) return;
     setSyncStatus("syncing");
     const onScreenAtStart = financialsRef.current; // item 8b: what the screen held when this sync began
     let result = await (leaving ? pushToServer(email, data, { leaving: true }) : pushToServer(email, data));
@@ -346,6 +363,7 @@ export default function Home() {
     if (result.outdatedBuild) { stopForOutdatedBuild(); return; } // TODO 154
     if (result.credentialsRefused) { stopForRefusedCredentials(); return; }
     if (result.unreadable) { stopForDamagedBackup(); return; }
+    if (result.emailNotConfirmed) { stopForEmail(); return; }
     // 2.4.38: a conflict isn't a transient failure a retry would fix.
     // Phase 2.7 sub-phase 3: attempt an automatic merge instead of only
     // setting the static indicator -- pull the server's current data,
@@ -412,6 +430,7 @@ export default function Home() {
     }
     if (result.tooLarge) { stopForTooLarge(); return; }
     if (result.ok) {
+      emailAsked(false);
       setBackupFailed(false); setBackupTooLarge(false); uploadLanded();
       retryTimersRef.current.forEach(clearTimeout); retryTimersRef.current = [];
       setSyncStatus("synced");
@@ -434,7 +453,7 @@ export default function Home() {
         return t;
       });
     }
-  }, [persist, stopForNewerBackup, stopForOutdatedBuild, stopForTooLarge, stopForRefusedCredentials, stopForDamagedBackup, uploadLanded]);
+  }, [persist, stopForNewerBackup, stopForOutdatedBuild, stopForTooLarge, stopForRefusedCredentials, stopForDamagedBackup, stopForEmail, emailAsked, uploadLanded]);
 
   // TODO 142 (plan B): while a sign-out waits for its upload, the fetch and the retry wait too, so nothing here changes
   // the account but that upload. The fetch comes once the person stays; the retry isn't needed (release, below).
@@ -593,7 +612,15 @@ export default function Home() {
     setFinancials(next);
     await persist(next, session.userId);
     if (result?.unreadable) stopForDamagedBackup();
+    if (result?.emailNotConfirmed) { stopForEmail(); setConfirmingEmail(true); }
     setChoosingBackup(false);
+  }
+
+  /** The address is confirmed: the upload that waited for it goes. */
+  function emailConfirmed() {
+    setConfirmingEmail(false);
+    emailAsked(false);
+    if (session && financialsRef.current) void autoSync(financialsRef.current, session.email);
   }
 
   /**
@@ -677,6 +704,7 @@ export default function Home() {
         return;
       }
       setBackupDamaged(false);
+      emailAsked(false);
       if (r.skipped) return;
       if (r.localChanged) {
         financialsRef.current = r.mergedData;
@@ -700,7 +728,7 @@ export default function Home() {
     } finally {
       fetchingRef.current = false;
     }
-  }, [persist, autoSync, stopForNewerBackup, stopForRefusedCredentials, stopForDamagedBackup]);
+  }, [persist, autoSync, stopForNewerBackup, stopForRefusedCredentials, stopForDamagedBackup, emailAsked]);
 
   // Bill paid with (docs/plans/bill-paid-with.md): before a payment is logged for a bill that doesn't say how it's paid,
   // PaidWithDialog asks. The answer is the account as it is by then, with the choice kept on the bill; null when the
@@ -1176,7 +1204,7 @@ export default function Home() {
           screen reader; the dot alone says nothing to one. */}
       <span role="status" className="sr-only">{syncStatus !== "idle" ? syncStatusLongLabel(syncStatus) : ""}</span>
       {/* PWA P3 (owner-approved wording, 2026-11-05): while the device is offline. */}
-      <OfflineNotice backsUp={backupRetriesOnReconnect({ backupOn, syncRefused, newerBackup, backupTooLarge, backupDamaged })} />
+      <OfflineNotice backsUp={backupRetriesOnReconnect({ backupOn, syncRefused, newerBackup, backupTooLarge, backupDamaged, emailNeeded })} />
 
       {/* ERR-01: a save that failed, said plainly. At the top so it can't sit
           under the merge notice; not auto-dismissed, for the same reason.
@@ -1227,6 +1255,21 @@ export default function Home() {
             style={{ background: T.panel, border: `1px solid ${T.brass}` }}
           >
             <span className="text-sm" style={{ color: T.text }}>{BACKUP_DAMAGED_STOP}</span>
+          </div>
+        )}
+        {emailNeeded && backupOn && (
+          <div
+            className={`${backupNoticePlace} rounded-2xl px-4 py-3.5 flex items-start gap-3`}
+            style={{ background: T.panel, border: `1px solid ${T.brass}` }}
+          >
+            <span className="text-sm flex-1" style={{ color: T.text }}>{EMAIL_CODE.backupWaits}</span>
+            <button
+              onClick={() => setConfirmingEmail(true)}
+              className="flex-shrink-0 text-xs font-semibold px-2.5 py-1 rounded-lg transition-opacity"
+              style={{ color: T.brass, border: `1px solid ${T.brass}40` }}
+            >
+              {EMAIL_CODE.open}
+            </button>
           </div>
         )}
         {backupTooLarge && (
@@ -1391,6 +1434,7 @@ export default function Home() {
       {undecided && session && serverHasCopy !== null && (
         <SyncChoicePrompt hasServerCopy={serverHasCopy} encrypts={encryptsBackup} busy={choosingBackup} onChoose={handleBackupChoice} />
       )}
+      {confirmingEmail && session && <ConfirmEmailDialog session={session} onConfirmed={emailConfirmed} onClose={() => setConfirmingEmail(false)} />}
       {/* One-time notice: shown once per account migrated onto the confirm-on-due model (Phase 2.5.3) */}
       {!financials.recurringModelNoticeSeen && financials.recurring.some((r) => r.confirmCutoverDate) && (
         <RecurringModelNoticeModal
