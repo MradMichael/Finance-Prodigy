@@ -95,7 +95,7 @@ export default function PrivacyPage() {
         <Section title="What we don't do">
           <ul className="list-disc pl-5 space-y-1">
             <li>We don&apos;t link to your bank or any third-party financial account.</li>
-            <li>We don&apos;t sell your data. The only companies that get any of it are the ones this page names, which run parts of ESSA for us.</li>
+            <li>We don&apos;t sell your data, or share it beyond the companies that run parts of ESSA for us, such as the ones this page names.</li>
             <li>We don&apos;t run ads or third-party tracking/analytics scripts.</li>
           </ul>
         </Section>

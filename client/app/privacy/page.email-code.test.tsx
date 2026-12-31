@@ -32,7 +32,7 @@ it("says what our database keeps about it, and until when", () => {
 });
 
 it("neither page claims that nobody else gets anything", () => {
-  expect(text(<PrivacyPage />)).toContain("We don't sell your data. The only companies that get any of it are the ones this page names, which run parts of ESSA for us.");
+  expect(text(<PrivacyPage />)).toContain("We don't sell your data, or share it beyond the companies that run parts of ESSA for us, such as the ones this page names.");
   cleanup();
-  expect(text(<SecurityPage />)).toContain("No selling your data, and no sharing it beyond the companies that run parts of ESSA for us, which the Privacy Policy names.");
+  expect(text(<SecurityPage />)).toContain("No selling your data, and no sharing it beyond the companies that run parts of ESSA for us.");
 });
