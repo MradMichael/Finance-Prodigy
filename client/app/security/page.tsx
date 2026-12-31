@@ -43,8 +43,7 @@ export default function SecurityPage() {
 
         <Section title="Local storage: encrypted, and here's how">
           <p>
-            A random 256-bit encryption key (the DEK) protects your data on each device. It&apos;s never derived
-            directly from your password. On the device where an account is created, one DEK is generated and
+            A random 256-bit encryption key (the DEK) protects your data on each device. On the device where an account is created, one DEK is generated and
             locked two separate ways: once under a key derived from your password (PBKDF2, 600,000 rounds), once
             under a key derived from a one-time recovery code shown at sign-up (PBKDF2, 120,000 rounds; the code
             is random, so it needs fewer) &mdash; either secret unlocks that device&apos;s key. On an account made
@@ -53,6 +52,13 @@ export default function SecurityPage() {
             own independent key the same way, rather than reusing the first device&apos;s. Your financial data
             itself is encrypted with the active device&apos;s key using AES-256-GCM before it&apos;s written to
             your browser&apos;s local storage.
+          </p>
+          <p>
+            Accounts made before 4 July 2026 started differently. On the device where such an account was made, the
+            DEK was derived from the password (PBKDF2, 120,000 rounds), and changing the password didn&apos;t change
+            it. ESSA replaces it with a random one when you tap Replace the key in Profile, or when you reset your
+            password there with your recovery code. Until then, someone who copied that device&apos;s storage could
+            try passwords, old ones included, on the data itself.
           </p>
           <p>
             This is why the recovery code exists: forgetting your password doesn&apos;t mean losing your data, as
