@@ -84,10 +84,10 @@ All of it stays off until the table exists and both settings are on the server.
 
 ## Going live
 
-1. Merge 1 to 5, with the day it goes live in `client/lib/legalDates.ts`.
+1. The owner makes the Gmail address and the script (below), and puts both settings on Render. The code running there doesn't
+   read them yet, so nothing changes.
 2. Run the migration `20261231080000_add_email_check` on production: one new empty table, no existing table touched.
-3. The owner makes the Gmail address and the script (below), and puts both settings on Render. The server restarts and codes
-   are on.
+3. Merge 1 to 5, with that day in `client/lib/legalDates.ts`. Codes are on from the first; each of the others works by itself.
 4. He signs up with an address of his own that ESSA doesn't know, and turns backup on.
 
 **To switch it off:** remove `EMAIL_CODE_URL` on Render. ESSA then asks nobody for a code, and new backups start as today.
