@@ -2850,12 +2850,27 @@ function startTabView(key: string, raw: string | null, base: LocalFinancials | n
   if (!tabViews.has(key)) tabViews.set(key, { raw, base, combine: false });
 }
 
+/** The account's record here is about to be replaced by another copy: nothing in it is to be combined with. */
+export function forgetTabView(userId: string): void {
+  tabViews.delete(storageKey(userId));
+}
+
+/** The same data, locked with a new key by this tab (docs/plans/older-data-keys.md): not another tab's save. */
+export function relockedHere(userId: string, from: string, to: string): void {
+  const view = tabViews.get(storageKey(userId));
+  if (view?.raw === from) view.raw = to;
+}
+
 /** Saves of one account from every tab take turns where the browser has Web Locks. */
 async function writeEncrypted(data: LocalFinancials, key: string): Promise<void> {
-  const locks = typeof navigator !== "undefined" ? (navigator as Navigator & { locks?: LockManager }).locks : undefined;
-  if (locks?.request) await locks.request(`essa_save_${key}`, () => writeCombined(data, key));
-  else await writeCombined(data, key);
+  await inSaveTurn(key, () => writeCombined(data, key));
 }
+async function inSaveTurn<T>(key: string, step: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator !== "undefined" ? (navigator as Navigator & { locks?: LockManager }).locks : undefined;
+  return locks?.request ? await locks.request(`essa_save_${key}`, step) : await step();
+}
+/** Runs a step while no tab is saving this account. */
+export const betweenSaves = <T>(userId: string, step: () => Promise<T>): Promise<T> => inSaveTurn(storageKey(userId), step);
 
 /** Without Web Locks another tab can write while this one combines and encrypts: then this save starts over. */
 const WRITE_TRIES = 5;
