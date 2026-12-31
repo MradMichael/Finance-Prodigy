@@ -3,7 +3,7 @@
 // AES-GCM 256-bit encryption for localStorage at-rest protection.
 //
 // The actual data-encryption key (DEK) is random, generated once per
-// account, and never derived directly from the password. Instead it's
+// account on each device (see below for older accounts). It's
 // "wrapped" (encrypted) twice — once under a key derived from the
 // password, once under a key derived from a one-time recovery code —
 // so either secret can unlock the same DEK. This is what makes account
@@ -12,8 +12,8 @@
 //
 // Accounts created before this existed have no wrapped DEK yet; auth.ts
 // migrates them on next sign-in by treating their original
-// password-derived key as the DEK (see migrateLegacyEnvelope) — this
-// changes nothing about how their existing encrypted data decrypts.
+// password-derived key as the DEK (see migrateLegacyEnvelope), and then
+// replaces that key with a random one (docs/plans/older-data-keys.md).
 
 const KEY_STORE = "essa_ek_v1";
 const TOKEN_STORE = "essa_st_v1";
@@ -143,10 +143,7 @@ export async function legacyKey(password: string, userId: string): Promise<Uint8
 /** Wraps an existing DEK under a (possibly new) password and a freshly-generated recovery code. Used for both initial creation and password-reset re-wrapping. */
 export async function rewrapEnvelopes(dek: Uint8Array, password: string, userId: string): Promise<DekEnvelopes> {
   const recoveryCode = generateRecoveryCode();
-  const [wrappedPassword, wrappedRecovery] = await Promise.all([
-    rewrapPasswordOnly(dek, password, userId),
-    deriveKek(canonicalizeRecoveryCode(recoveryCode), `essa-recovery-v1-${userId}`).then((kek) => wrapDek(dek, kek)),
-  ]);
+  const [wrappedPassword, wrappedRecovery] = await Promise.all([rewrapPasswordOnly(dek, password, userId), wrapWithRecoveryCode(dek, recoveryCode, userId)]);
   return { wrappedPassword, wrappedRecovery, recoveryCode };
 }
 
@@ -163,9 +160,12 @@ export async function rewrapEnvelopes(dek: Uint8Array, password: string, userId:
  */
 export async function rewrapRecoveryOnly(dek: Uint8Array, userId: string): Promise<{ wrappedRecovery: Envelope; recoveryCode: string }> {
   const recoveryCode = generateRecoveryCode();
-  const kekRecovery = await deriveKek(canonicalizeRecoveryCode(recoveryCode), `essa-recovery-v1-${userId}`);
-  const wrappedRecovery = await wrapDek(dek, kekRecovery);
-  return { wrappedRecovery, recoveryCode };
+  return { wrappedRecovery: await wrapWithRecoveryCode(dek, recoveryCode, userId), recoveryCode };
+}
+
+/** Wraps a DEK under a recovery code that's in hand. */
+export async function wrapWithRecoveryCode(dek: Uint8Array, recoveryCode: string, userId: string): Promise<Envelope> {
+  return wrapDek(dek, await deriveKek(canonicalizeRecoveryCode(recoveryCode), `essa-recovery-v1-${userId}`));
 }
 
 /**
@@ -220,14 +220,44 @@ export async function openWithDek(dek: Uint8Array, sealed: string): Promise<stri
   }
 }
 
-/** Activates a DEK as this session's active encryption key. Call after unwrapping it by whichever path. */
-export function activateSessionKey(dek: Uint8Array): void {
+// Which of an account's data keys this tab holds (docs/plans/older-data-keys.md): the account's row names its key
+// (`dataKeyId`) once it has been replaced, so a tab still holding the one before it is as good as signed out.
+const KEY_OF_STORE = "essa_ek_of_v1";
+
+/** The id the account's row gives its data key; "" for one that was never replaced, null when the row can't be read. */
+export function dataKeyIdOf(userId: string): string | null {
+  try {
+    const rows: unknown = JSON.parse(localStorage.getItem("essa_users_v1") ?? "[]");
+    const row = Array.isArray(rows) ? (rows as ({ id?: unknown; dataKeyId?: unknown } | null)[]).find((u) => u?.id === userId) : undefined;
+    return row ? (typeof row.dataKeyId === "string" ? row.dataKeyId : "") : null;
+  } catch { return null; }
+}
+
+/** False only when the row says that this tab's key has been replaced. */
+function sessionKeyIsCurrent(): boolean {
+  try {
+    const held = JSON.parse(sessionStorage.getItem(KEY_OF_STORE) ?? "null") as { userId: string; id: string } | null;
+    const userId = held?.userId ?? (JSON.parse(localStorage.getItem("essa_session_v1") ?? "null") as { userId?: string } | null)?.userId;
+    if (!userId) return true;
+    const now = dataKeyIdOf(userId);
+    return now === null || now === (held?.id ?? "");
+  } catch { return true; }
+}
+
+/**
+ * Activates a DEK as this session's active encryption key. Call after unwrapping it by whichever path. `owner`: its account,
+ * and the id its row gave the key when it was unwrapped.
+ */
+export function activateSessionKey(dek: Uint8Array, owner?: { userId: string; keyId?: string }): void {
   sessionStorage.setItem(KEY_STORE, toB64(dek));
+  if (owner) sessionStorage.setItem(KEY_OF_STORE, JSON.stringify({ userId: owner.userId, id: owner.keyId ?? "" }));
+  else sessionStorage.removeItem(KEY_OF_STORE);
 }
 
 /** Clears the session key — call on sign-out. */
 export function clearEncryptionKey(): void {
   sessionStorage.removeItem(KEY_STORE);
+  sessionStorage.removeItem(KEY_OF_STORE);
 }
 
 /**
@@ -239,7 +269,7 @@ export function clearEncryptionKey(): void {
  * encryptJSON/decryptJSON silently fail open. Check both before touching data.
  */
 export function hasActiveKey(): boolean {
-  try { return sessionStorage.getItem(KEY_STORE) !== null; }
+  try { return sessionStorage.getItem(KEY_STORE) !== null && sessionKeyIsCurrent(); }
   catch { return false; }
 }
 
@@ -247,7 +277,7 @@ export function hasActiveKey(): boolean {
 export function getActiveDek(): Uint8Array | null {
   try {
     const b64 = sessionStorage.getItem(KEY_STORE);
-    return b64 ? fromB64(b64) : null;
+    return b64 && sessionKeyIsCurrent() ? fromB64(b64) : null;
   } catch { return null; }
 }
 
@@ -381,7 +411,7 @@ export function getSyncToken(): string | null {
 async function getKey(): Promise<CryptoKey | null> {
   try {
     const b64 = sessionStorage.getItem(KEY_STORE);
-    if (!b64) return null;
+    if (!b64 || !sessionKeyIsCurrent()) return null;
     const raw = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
     return crypto.subtle.importKey("raw", raw, ALGO, false, ["encrypt", "decrypt"]);
   } catch {
