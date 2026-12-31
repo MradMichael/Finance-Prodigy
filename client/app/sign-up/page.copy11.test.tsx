@@ -12,9 +12,11 @@ const ROUTER = { replace: vi.fn(), push: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => ROUTER }));
 vi.mock("../../lib/auth", () => ({
   getSession: () => null,
+  accountHere: () => false,
   signUp: vi.fn(async () => ({ ok: true, recoveryCode: "ABCD-EFGH-JKLM-NPQR" })),
   signIn: vi.fn(async () => ({ ok: true, session: { userId: "u-new", email: "kayan@example.com", name: "Kayan Haddad" } })),
 }));
+vi.mock("../../lib/emailCode", () => ({ emailCodesOn: vi.fn(async () => false) })); // page.email-code.test.tsx covers the step
 let hasCopy = false;
 const markAutoPulled = vi.fn();
 vi.mock("../../lib/syncService", () => ({
