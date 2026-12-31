@@ -53,6 +53,8 @@ export interface StoredUser {
   dataKeyId?: string;
   /** The new data key while it's being replaced (lib/dataKey.ts). */
   nextDataKey?: import("./dataKey").NextDataKey;
+  /** A recovery code made with a replacement is on its way to the person, who hasn't said it's saved (strengthenDataKey). */
+  codeToSave?: true;
 }
 
 /** A record without the legacy plaintext token. Every writer of the token goes through this. */
@@ -913,7 +915,48 @@ let codeToConfirm: { email: string; token: string } | null = null;
 export async function confirmRecoveryCodeSaved(): Promise<void> {
   const c = codeToConfirm;
   codeToConfirm = null;
+  const userId = getSession()?.userId;
+  if (userId) try { markCodeToSave(userId, false); } catch { /* storage refused: Home asks once more */ }
   if (c) await (await import("./syncService")).endOldRecoveryCode(c.email, c.token);
+}
+
+function markCodeToSave(userId: string, on: boolean): void {
+  if (getUsers().some((u) => u.id === userId && !!u.codeToSave !== on)) {
+    putUsers(getUsers().map((u) => (u.id === userId ? { ...u, codeToSave: on || undefined } : u)));
+  }
+}
+
+/**
+ * docs/plans/older-data-keys.md: Profile's button for an account whose data key was made from its password. The password
+ * is checked here, a new recovery code is made as "Generate new recovery code" makes one (the server first), and then the
+ * key is replaced and locked under both. When the backup's code came from another device, that one stays the account's
+ * and none is shown. `recoveryCode` works whatever `replaced` says.
+ */
+export async function strengthenDataKey(
+  userId: string, password: string,
+): Promise<{ ok: true; replaced: boolean; recoveryCode?: string; note?: string; fingerprintOff: boolean } | { ok: false; error: string }> {
+  const [{ STRONGER_KEY: SAYS }, { REGENERATE }] = await Promise.all([import("./strongerKeyMessages"), import("./recoveryMessages")]);
+  const refuse = (error: string) => ({ ok: false as const, error });
+  const user = getUsers().find((u) => u.id === userId);
+  if (!user || getSession()?.userId !== userId || !hasActiveKey() || !user.wrappedDekPassword || user.nextDataKey || !user.pwHash.startsWith("pbkdf2:")) return refuse(SAYS.locked);
+  if (!(await verifyPassword(password, user.pwHash))) return refuse(SAYS.wrongPassword);
+
+  // Marked before the code exists: the app closed before it's shown leaves Home asking.
+  try { markCodeToSave(userId, true); } catch { return refuse(SAYS.notReplaced); }
+  const made = await regenerateRecoveryCode(userId);
+  if (!made.ok && !user.codeToSave) markCodeToSave(userId, false);
+  const codeElsewhere = !made.ok && (made.error === REGENERATE.notOnThisDevice || made.error === REGENERATE.notTheBackupsCode);
+  const older = keyMayBeFromPassword(user);
+  if (!made.ok && !(codeElsewhere && older)) return refuse(made.error);
+
+  const replaced = older && await replaceDataKey(userId, password, made.ok ? made.recoveryCode : null);
+  if (!made.ok && !replaced) return refuse(SAYS.notReplaced);
+  const { deviceUnlockAccount } = await import("./deviceUnlock");
+  const fingerprintOff = replaced && deviceUnlockAccount()?.userId === userId;
+  if (replaced) forgetDeviceUnlockFor(user.email);
+  const dek = getActiveDek();
+  if (dek) await keepBackupKeys(userId, dek, user.email, { password, ...(made.ok ? { recoveryCode: made.recoveryCode } : {}) });
+  return { ok: true, replaced, fingerprintOff, ...(made.ok ? { recoveryCode: made.recoveryCode, ...(made.note ? { note: made.note } : {}) } : {}) };
 }
 
 /**
@@ -1148,7 +1191,7 @@ export async function recoverAccount(
 
   const recoveryTokenEnc = await sealWithDek(dek, newRecoveryTokenForSync);
   await lockTheRest(user.id, held, dek);
-  if (!changeRow(user, (u) => withoutLegacyToken({ ...(user.nextDataKey ? row : u), pwHash: newPwHash, wrappedDekPassword: wrappedPassword, wrappedDekRecovery: wrappedRecovery, recoveryTokenEnc }))) {
+  if (!changeRow(user, (u) => withoutLegacyToken({ ...(user.nextDataKey ? row : u), pwHash: newPwHash, wrappedDekPassword: wrappedPassword, wrappedDekRecovery: wrappedRecovery, recoveryTokenEnc, codeToSave: undefined }))) {
     return { ok: false, error: RESET_BESIDE_ANOTHER_TAB };
   }
 
@@ -1291,6 +1334,8 @@ async function deleteAccountLocallyThenServer(userId: string): Promise<{ serverC
   await clearPhoneReminders();
   // App plan item 8: and its flag for the app's first-open note (components/AppFirstOpenNote.tsx).
   localStorage.removeItem(`essa_app_intro_seen_${userId}`);
+  // And when Home's note on the data key was put off (components/StrongerKeyNote.tsx).
+  localStorage.removeItem(`essa_stronger_key_later_${userId}`);
   // And the one-time auto-pull mark (syncService), the stopped-backup mark (syncRefused) and the phone's declined
   // fingerprint-unlock offer (deviceUnlock).
   localStorage.removeItem(`essa_auto_pull_done_${userId}`);

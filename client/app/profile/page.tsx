@@ -6,6 +6,7 @@ import Link from "next/link";
 import { getSession, hasValidSession, updateProfile, deleteAccount, signOut, ensureFirstUserIsAdmin, regenerateRecoveryCode, confirmRecoveryCodeSaved, openKeptCopy } from "../../lib/auth";
 import RecoveryCodeModal from "../../components/RecoveryCodeModal";
 import ChangePassword from "../../components/ChangePassword";
+import StrongerKey from "../../components/StrongerKey";
 import { useSignOut } from "../../components/useSignOut";
 import BackupSwitch from "../../components/BackupSwitch";
 import { useEncryptsBackup } from "../../components/useEncryptsBackup";
@@ -678,6 +679,10 @@ export default function ProfilePage() {
         </div>
 
         {session && <ChangePassword userId={session.userId} />}
+        {session && (
+          <StrongerKey userId={session.userId} codeOnScreen={newRecoveryCode !== null}
+            onCode={(code, note) => { setNewRecoveryNote(note); setNewRecoveryCode(code); }} />
+        )}
 
         {/* Account recovery */}
         <div

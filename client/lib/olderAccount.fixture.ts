@@ -17,7 +17,7 @@ export async function keyFromPassword(password: string, userId: string): Promise
 
 /** Everything on this device locked with an account's data key: the item's name and its stored text. */
 export function lockedItems(userId: string): [string, string][] {
-  return Object.keys(localStorage).filter((k) => k.includes(userId)).map((k) => [k, localStorage.getItem(k)!] as [string, string])
+  return Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)!).filter((k) => k.includes(userId)).map((k) => [k, localStorage.getItem(k)!] as [string, string])
     .filter(([, v]) => { try { const e = JSON.parse(v) as Partial<Envelope>; return e.v === 1 && !!e.iv && !!e.ct; } catch { return false; } });
 }
 

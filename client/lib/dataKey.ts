@@ -130,3 +130,15 @@ export async function giveKeptCopiesTheirLocks(user: StoredUser, dek: Uint8Array
     localStorage.setItem(`${key}_envelopes`, JSON.stringify({ wrappedDekPassword: user.wrappedDekPassword, wrappedDekRecovery: user.wrappedDekRecovery }));
   }
 }
+
+/**
+ * What this device's account still needs (Profile's button and Home's note): its key replaced ("key"), or a new recovery
+ * code, because the one that came with the replacement was never confirmed as saved ("code").
+ */
+export function strongerKeyNeed(userId: string): "key" | "code" | null {
+  try {
+    const row = (JSON.parse(localStorage.getItem("essa_users_v1") ?? "[]") as (StoredUser | null)[]).find((u) => u?.id === userId);
+    if (!row?.wrappedDekPassword) return null;
+    return keyMayBeFromPassword(row) ? "key" : row.codeToSave ? "code" : null;
+  } catch { return null; }
+}
