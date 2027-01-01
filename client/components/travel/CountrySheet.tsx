@@ -14,6 +14,8 @@ import { countryName } from "../../lib/places";
 import { dayLabel } from "../../lib/period";
 import { tripsInCountry } from "../../lib/travel";
 import type { StoredTrip } from "../../lib/trips";
+import { series } from "../../lib/phrases";
+import { t } from "../../lib/words";
 
 const dayOf = (iso: string) => dayLabel(new Date(`${iso}T12:00:00`));
 
@@ -32,15 +34,15 @@ export default function CountrySheet({ code, trips, today, onClose, onShowTrip }
       className="fixed inset-x-0 bottom-0 z-30 max-h-[60vh] overflow-y-auto rounded-t-2xl p-5 space-y-3 sm:static sm:z-auto sm:max-h-none sm:rounded-2xl" style={{ background: T.panel, border: `1px solid ${T.line}`, paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))" }}>
       <div className="flex items-start justify-between gap-3">
         <h3 ref={heading} tabIndex={-1} className="text-lg outline-none" style={{ fontFamily: "Spectral, Georgia, serif", color: T.text }}>{name}</h3>
-        <button type="button" onClick={onClose} aria-label="Close" className="text-lg leading-none" style={{ color: T.mute, minWidth: 44, minHeight: 44 }}>✕</button>
+        <button type="button" onClick={onClose} aria-label={t("Close")} className="text-lg leading-none" style={{ color: T.mute, minWidth: 44, minHeight: 44 }}>✕</button>
       </div>
       <ul className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 sm:gap-x-6 sm:gap-y-3">
         {rows.map(({ trip, cities, planned }) => (
           <li key={trip.id} className="space-y-0.5">
             <button type="button" onClick={() => onShowTrip(trip.id)} className="text-sm underline text-start" style={{ color: T.text, minHeight: 44 }}>{trip.name}</button>
             <p className="text-[11px] tabular-nums" style={{ color: T.mute }}>{`${dayOf(trip.startDate)} – ${dayOf(trip.endDate)}`}</p>
-            {planned && <p className="text-[11px] font-semibold uppercase tracking-widest" style={{ color: T.brass }}>Planned</p>}
-            {cities.length > 0 && <p className="text-xs" style={{ color: T.text }}>{cities.join(", ")}</p>}
+            {planned && <p className="text-[11px] font-semibold uppercase tracking-widest" style={{ color: T.brass }}>{t("Planned")}</p>}
+            {cities.length > 0 && <p className="text-xs" style={{ color: T.text }}>{series(cities)}</p>}
           </li>
         ))}
       </ul>

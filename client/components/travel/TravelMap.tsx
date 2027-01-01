@@ -22,6 +22,7 @@ import { useTheme } from "../../contexts/ThemeContext";
 import type { World, Box } from "../../lib/worldMap";
 import { cityMarkers, litPieces, visitedCountries } from "../../lib/travel";
 import type { StoredTrip } from "../../lib/trips";
+import { t } from "../../lib/words";
 
 const TAP_PX = 44; // a dot's tap area, across
 const MARKER_PX = 4; // a city marker's radius
@@ -183,11 +184,11 @@ export default function TravelMap({ world, trips, today, onCountry, onPoint, sel
           })}
         </svg>
         <div className="absolute top-2 end-2 flex flex-col gap-1">
-          <button type="button" aria-label="Zoom in" onClick={() => zoom(0.5)} className="rounded-lg text-lg leading-none" style={btn}>+</button>
-          <button type="button" aria-label="Zoom out" onClick={() => zoom(2)} className="rounded-lg text-lg leading-none" style={btn}>−</button>
+          <button type="button" aria-label={t("Zoom in")} onClick={() => zoom(0.5)} className="rounded-lg text-lg leading-none" style={btn}>+</button>
+          <button type="button" aria-label={t("Zoom out")} onClick={() => zoom(2)} className="rounded-lg text-lg leading-none" style={btn}>−</button>
         </div>
       </div>
-      <button type="button" onClick={showMine} className="text-xs underline" style={{ color: T.mute, minHeight: 44 }}>Show my countries</button>
+      <button type="button" onClick={showMine} className="text-xs underline" style={{ color: T.mute, minHeight: 44 }}>{t("Show my countries")}</button>
     </div>
   );
 }

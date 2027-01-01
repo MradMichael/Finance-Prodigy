@@ -31,7 +31,9 @@ import { missingEdit } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
 import { tripEntriesLeftOut, foreignEntriesLeftOut } from "../../lib/missingEntries";
 import { useTypedField, sameValue, elsewhere, elsewhereId, describedBy, ElsewhereLine } from "../form/typedField";
-import { inCurrency, lira } from "../../lib/figures";
+import { inCurrency, lira, lowered } from "../../lib/figures";
+import { apart, t } from "../../lib/words";
+import { series } from "../../lib/phrases";
 
 /**
  * Travel map plan, Phase 1c: the Map view's panel (components/travel/MapPanel.tsx), loaded only by the dynamic
@@ -44,15 +46,17 @@ const usd = (n: number | null) => isMissing(n) ? amountMissing() : inCurrency(n,
 // Session 22, item 1d (approved and merged in session 23, 2f5d30c): a category's line. With no cash it keeps the approved form ("Dining out: $0.00
 // of $400.00"); with cash, the euros sit beside the dollars, never added, and the budget compares against both.
 function categoryLine(label: string, r: TripCategoryRow): string {
-  const of = r.budgetUSD !== undefined ? ` of ${usd(r.budgetUSD)}` : "";
-  if (r.fromCash.length === 0) return `${label}: ${usd(r.countedUSD)}${of}`;
+  const budget = r.budgetUSD !== undefined ? usd(r.budgetUSD) : null;
+  if (r.fromCash.length === 0) return budget === null ? t("{label}: {spent}", { label, spent: usd(r.countedUSD) }) : t("{label}: {spent} of {budget}", { label, spent: usd(r.countedUSD), budget });
   // The owner's wording (session 23): "Food & dining: $15.00 + €40.00 from cash (≈ $46.00) · ≈ $61.00 of $100.00";
   // the dollars only when there are some; " of $X" only with a category budget.
-  const cash = r.fromCash.map((c) => `${fmtForeign(c.amount, c.code)} from cash${c.approxUSD !== null ? ` (≈ ${usd(c.approxUSD)})` : ""}`).join(" + ");
+  const cash = r.fromCash.map((c) => (c.approxUSD === null ? t("{amount} from cash", { amount: fmtForeign(c.amount, c.code) }) : t("{amount} from cash (≈ {dollars})", { amount: fmtForeign(c.amount, c.code), dollars: usd(c.approxUSD) }))).join(" + ");
   const spent = r.countedUSD !== 0 ? `${usd(r.countedUSD)} + ${cash}` : cash;
   const approx = r.fromCash.some((c) => c.approxUSD !== null) ? "≈ " : "";
-  return `${label}: ${spent}${of ? ` · ${approx}${usd(r.comparedUSD)}${of}` : ""}`;
+  return budget === null ? t("{label}: {spent}", { label, spent }) : t("{label}: {spent} · {compared} of {budget}", { label, spent, compared: `${approx}${usd(r.comparedUSD)}`, budget });
 }
+const rowAmount = (row: { amount: number | null; currency?: string }) =>
+  isMissing(row.amount) ? amountMissing() : row.currency === "LBP" ? lira(row.amount) : (row.currency ?? "USD") === "USD" ? usd(row.amount) : fmtCur(row.amount, row.currency as never);
 const dayOf = (iso: string) => dayLabel(new Date(`${iso}T12:00:00`));
 /**
  * Travel map plan, Phase 1b (format APPROVED, owner 2026-11-05): a trip's places, "France · Paris, Lyon — Italy ·
@@ -66,15 +70,15 @@ function placesLine(t: StoredTrip): string {
     if (s.city && !cities.includes(s.city)) cities.push(s.city);
     by.set(s.countryCode, cities);
   }
-  return [...by].map(([code, cities]) => (cities.length ? `${countryName(code)} · ${cities.join(", ")}` : countryName(code))).join(" — ");
+  return [...by].map(([code, cities]) => (cities.length ? `${apart(countryName(code))} · ${series(cities)}` : apart(countryName(code)))).join(" — ");
 }
 const REASONS = {
-  name: "Name the trip.",
-  dates: "The end date can't be before the start date.",
-  budget: "A budget can't be negative.",
+  get name() { return t("Name the trip."); },
+  get dates() { return t("The end date can't be before the start date."); },
+  get budget() { return t("A budget can't be negative."); },
   // Travel map plan, Phase 1a (owner: refuse, with one line here). APPROVED (owner, 2026-11-05, Phase 1b).
-  stops: "One of the countries or cities couldn't be saved. Check them and try again.",
-} as const;
+  get stops() { return t("One of the countries or cities couldn't be saved. Check them and try again."); },
+};
 
 /** A trip form's fields as typed. Travel map plan, Phase 1b: its countries and cities (`places`) and notes. */
 interface Draft { name: string; start: string; end: string; budget: string; catRows: { category: string; amount: string }[]; places: PlaceDraft[]; notes: string }
@@ -119,51 +123,51 @@ function TripFields({ idPrefix, testIdPrefix, draft, onDraft, financials, cities
   return (
     <>
       <div>
-        <Label htmlFor={`${idPrefix}-name`}>Name</Label>
+        <Label htmlFor={`${idPrefix}-name`}>{t("Name")}</Label>
         <FocusInput id={`${idPrefix}-name`} value={draft.name} onChange={(e) => onDraft({ ...draft, name: e.target.value })} aria-describedby={describedBy(said("name"))} />
         {line("name")}
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <div data-testid={`${testIdPrefix}-start`}>
-          <Label htmlFor={`${idPrefix}-start-day`}>Starts</Label>
+          <Label htmlFor={`${idPrefix}-start-day`}>{t("Starts")}</Label>
           <DateFieldDMY id={`${idPrefix}-start-day`} value={draft.start} onChange={(v) => onDraft({ ...draft, start: v })} onTyping={onTyping && (() => onTyping("start"))} onUnfinished={onUnfinished && ((u) => onUnfinished("start", u))} describedBy={describedBy(said("start"))} />
           {line("start")}
         </div>
         <div data-testid={`${testIdPrefix}-end`}>
-          <Label htmlFor={`${idPrefix}-end-day`}>Ends</Label>
+          <Label htmlFor={`${idPrefix}-end-day`}>{t("Ends")}</Label>
           <DateFieldDMY id={`${idPrefix}-end-day`} value={draft.end} onChange={(v) => onDraft({ ...draft, end: v })} onTyping={onTyping && (() => onTyping("end"))} onUnfinished={onUnfinished && ((u) => onUnfinished("end", u))} describedBy={describedBy(said("end"))} />
           {line("end")}
         </div>
       </div>
       <div>
-        <Label htmlFor={`${idPrefix}-budget`}>Budget ($)</Label>
+        <Label htmlFor={`${idPrefix}-budget`}>{t("Budget ($)")}</Label>
         <MoneyInput id={`${idPrefix}-budget`} value={draft.budget} onChange={(v) => onDraft({ ...draft, budget: v })} placeholder="0" max={MONEY_MAX_USD} describedBy={describedBy(said("budget"))} />
         {line("budget")}
       </div>
       {draft.catRows.map((r, i) => (
         <div key={i} className="grid grid-cols-2 gap-2">
           <div>
-            <Label htmlFor={`${idPrefix}-cat-${i}`}>Category</Label>
+            <Label htmlFor={`${idPrefix}-cat-${i}`}>{t("Category")}</Label>
             <select id={`${idPrefix}-cat-${i}`} value={r.category} onChange={(e) => setRow(i, { category: e.target.value })}
               className="w-full rounded-lg px-2 py-1.5 text-sm" style={field}>
-              <option value="">Choose a category</option>
+              <option value="">{t("Choose a category")}</option>
               <CategoryOptions customCategories={financials.customCategories} />
             </select>
           </div>
           <div>
-            <Label htmlFor={`${idPrefix}-cat-amount-${i}`}>Category budget ($)</Label>
+            <Label htmlFor={`${idPrefix}-cat-amount-${i}`}>{t("Category budget ($)")}</Label>
             <MoneyInput id={`${idPrefix}-cat-amount-${i}`} value={r.amount} onChange={(v) => setRow(i, { amount: v })} placeholder="0" max={MONEY_MAX_USD} describedBy={describedBy(said("catRows"))} />
           </div>
         </div>
       ))}
       {line("catRows")}
       <button type="button" onClick={() => onDraft({ ...draft, catRows: [...draft.catRows, { category: "", amount: "" }] })} className="text-xs underline" style={{ color: T.mute }}>
-        Add a category budget
+        {t("Add a category budget")}
       </button>
       <StopFields idPrefix={idPrefix} places={draft.places} onPlaces={(places) => onDraft({ ...draft, places })} cities={cities} needCities={needCities} />
       {line("places")}
       <div>
-        <Label htmlFor={`${idPrefix}-notes`}>Notes</Label>
+        <Label htmlFor={`${idPrefix}-notes`}>{t("Notes")}</Label>
         <textarea id={`${idPrefix}-notes`} value={draft.notes} onChange={(e) => onDraft({ ...draft, notes: e.target.value })} rows={3} aria-describedby={describedBy(said("notes"))}
           className="w-full rounded-xl px-3 py-2.5 text-sm" style={{ background: T.panelSoft, border: `1px solid ${T.line}`, color: T.text }} />
         {line("notes")}
@@ -177,9 +181,9 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
   const trips = [...(financials.trips ?? [])].sort((a, b) => b.startDate.localeCompare(a.startDate));
   // Travel map plan, Phase 1b: grouped by the year each trip starts in, newest first (trips is already newest first).
   const years: [string, StoredTrip[]][] = [];
-  for (const t of trips) {
-    const y = t.startDate.slice(0, 4);
-    if (years.at(-1)?.[0] === y) years.at(-1)![1].push(t); else years.push([y, [t]]);
+  for (const trip of trips) {
+    const y = trip.startDate.slice(0, 4);
+    if (years.at(-1)?.[0] === y) years.at(-1)![1].push(trip); else years.push([y, [trip]]);
   }
 
   // Travel map plan, Phase 1c: Map or List. Opens on Map once a trip has a country, otherwise on List, as Trips
@@ -317,7 +321,7 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
   }
 
   function remove(trip: StoredTrip) {
-    if (!confirm(`Delete this trip? Its entries stay as they are, but won't count toward any trip. ${kept30Days()}`)) return;
+    if (!confirm(`${t("Delete this trip? Its entries stay as they are, but won't count toward any trip.")} ${kept30Days()}`)) return;
     onChange(deleteTrip(financials, trip.id));
   }
 
@@ -328,13 +332,13 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
       <div className={`${view === "map" ? "max-w-6xl" : "max-w-3xl"} mx-auto space-y-6`}>
         <div>
           <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>ESSA</p>
-          <h1 className="text-3xl mt-1" style={SERIF}>Trips</h1>
-          <p className="text-sm mt-2" style={{ color: T.mute }}>A trip&apos;s budget against what it actually cost, in dollars at what you paid.</p>
+          <h1 className="text-3xl mt-1" style={SERIF}>{t("Trips")}</h1>
+          <p className="text-sm mt-2" style={{ color: T.mute }}>{t("A trip's budget against what it actually cost, in dollars at what you paid.")}</p>
         </div>
 
         <div className="flex gap-2">
-          <button type="button" aria-pressed={view === "map"} onClick={() => setView("map")} className="px-4 rounded-xl text-sm font-semibold" style={seg(view === "map")}>Map</button>
-          <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")} className="px-4 rounded-xl text-sm font-semibold" style={seg(view === "list")}>List</button>
+          <button type="button" aria-pressed={view === "map"} onClick={() => setView("map")} className="px-4 rounded-xl text-sm font-semibold" style={seg(view === "map")}>{t("Map")}</button>
+          <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")} className="px-4 rounded-xl text-sm font-semibold" style={seg(view === "list")}>{t("List")}</button>
         </div>
       </div>
 
@@ -345,15 +349,15 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
         {Panel ? <Panel trips={trips} today={today} onAddTrip={addTrip} onShowTrip={showTrip} />
           : panelFailed ? (
             <div role="status" className="rounded-2xl p-5 space-y-3" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-              <p className="text-sm" style={{ color: T.text }}>Couldn&apos;t load the map. Your trips are safe. They&apos;re all in the list.</p>
-              <button type="button" onClick={() => setPanelAttempt((n) => n + 1)} className="px-4 rounded-xl text-sm font-semibold" style={{ background: T.jade, color: T.ink, minHeight: 44 }}>Try again</button>
+              <p className="text-sm" style={{ color: T.text }}>{t("Couldn't load the map. Your trips are safe. They're all in the list.")}</p>
+              <button type="button" onClick={() => setPanelAttempt((n) => n + 1)} className="px-4 rounded-xl text-sm font-semibold" style={{ background: T.jade, color: T.ink, minHeight: 44 }}>{t("Try again")}</button>
             </div>
           ) : <div className="w-full rounded-xl animate-pulse" style={{ aspectRatio: "960 / 468", background: T.panelSoft, border: `1px solid ${T.line}` }} />}
         </div>
       )}
 
       <div className="max-w-3xl mx-auto space-y-6 mt-6">
-        {view === "list" && trips.length === 0 && <p className="text-sm" style={{ color: T.mute }}>No trips yet.</p>}
+        {view === "list" && trips.length === 0 && <p className="text-sm" style={{ color: T.mute }}>{t("No trips yet.")}</p>}
 
         {view === "list" && years.map(([year, inYear]) => (
           <Fragment key={year}>
@@ -375,28 +379,28 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
                   {trip.stops?.length ? <p className="text-xs mt-1" style={{ color: T.text }}>{placesLine(trip)}</p> : null}
                 </div>
                 <div className="flex items-center gap-3">
-                  <button type="button" onClick={() => toggleEdit(trip)} aria-expanded={editing === trip.id} className="text-xs underline" style={{ color: T.mute }}>Edit trip</button>
-                  <button type="button" onClick={() => remove(trip)} className="text-xs" style={{ color: T.coral }}>Delete trip</button>
+                  <button type="button" onClick={() => toggleEdit(trip)} aria-expanded={editing === trip.id} className="text-xs underline" style={{ color: T.mute }}>{t("Edit trip")}</button>
+                  <button type="button" onClick={() => remove(trip)} className="text-xs" style={{ color: T.coral }}>{t("Delete trip")}</button>
                 </div>
               </div>
               {editing === trip.id && (
-                <form aria-label="Edit trip" className="space-y-3 pb-3" style={{ borderBottom: `1px solid ${T.line}` }} onSubmit={(e) => { e.preventDefault(); saveEdit(trip); }}>
+                <form aria-label={t("Edit trip")} className="space-y-3 pb-3" style={{ borderBottom: `1px solid ${T.line}` }} onSubmit={(e) => { e.preventDefault(); saveEdit(trip); }}>
                   <TripFields idPrefix={`trip-edit-${trip.id}`} testIdPrefix="trip-edit" draft={editDraft} onDraft={setEditDraft} financials={financials} cities={cities} needCities={needCities} lines={editLines} onTyping={(k) => ef[k].touch()} onUnfinished={(k, u) => setUnfinished((x) => (x[k] === u ? x : { ...x, [k]: u }))} />
                   <div role="status">{editError && <p className="text-[11px]" style={{ color: T.coral }}>{editError}</p>}</div>
-                  <button type="submit" disabled={draftOver(editDraft) || datesUnfinished} className="w-full py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save changes</button>
+                  <button type="submit" disabled={draftOver(editDraft) || datesUnfinished} className="w-full py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>{t("Save changes")}</button>
                 </form>
               )}
               {/* Travel map plan, Phase 1b (owner, D9): a $0 budget is no budget. With spending, "Spent $X" in plain
                   text, never "over" in coral; with none, no line. A budget above 0 keeps its line. */}
               {budget === null ? (<>
-                {!moneyEquals(actual.totalUSD, 0) && <p className="text-sm tabular-nums" style={{ color: T.text }}>{`Spent ${usd(actual.totalUSD)}`}</p>}
+                {!moneyEquals(actual.totalUSD, 0) && <p className="text-sm tabular-nums" style={{ color: T.text }}>{t("Spent {amount}", { amount: usd(actual.totalUSD) })}</p>}
                 <MissingRowLine text={missingEdit()} className="text-sm" />
               </>) : budget > 0 ? (
                 <p className="text-sm tabular-nums" style={{ color: left < 0 ? T.coral : T.text }}>
-                  {`Budget ${usd(budget)} · spent ${usd(actual.totalUSD)} · ${left < 0 ? `${usd(-left)} over` : `${usd(left)} left`}`}
+                  {t("Budget {budget} · spent {spent} · {rest}", { budget: usd(budget), spent: usd(actual.totalUSD), rest: left < 0 ? t("{amount} over", { amount: usd(-left) }) : t("{amount} left", { amount: usd(left) }) })}
                 </p>
               ) : !moneyEquals(actual.totalUSD, 0) && (
-                <p className="text-sm tabular-nums" style={{ color: T.text }}>{`Spent ${usd(actual.totalUSD)}`}</p>
+                <p className="text-sm tabular-nums" style={{ color: T.text }}>{t("Spent {amount}", { amount: usd(actual.totalUSD) })}</p>
               )}
               {/* TODO 152, PR B3a: its entries and foreign-cash spends left out of what's spent. */}
               <NotCountedLine names={tripLeftOut} className="text-xs" />
@@ -404,34 +408,34 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
                   and in no category: they're the money moving, not a purchase. */}
               {(view.rows.length > 0 || view.exchangesUSD !== 0) && (
                 <div className="space-y-0.5">
-                  <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>By category</p>
+                  <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>{t("By category")}</p>
                   <ul className="space-y-0.5">
                     {view.rows.map((r) => (
                       <li key={r.key || "_none"} className="text-[11px] tabular-nums" style={{ color: T.mute }}>{categoryLine(categoryLabel(r.key || undefined, financials.customCategories), r)}</li>
                     ))}
                   </ul>
                   {view.exchangesUSD !== 0 && (
-                    <p className="text-[11px] tabular-nums" style={{ color: T.mute }}>{`Exchanges: ${usd(view.exchangesUSD)}, counted in the total, not by category`}</p>
+                    <p className="text-[11px] tabular-nums" style={{ color: T.mute }}>{t("Exchanges: {amount}, counted in the total, not by category", { amount: usd(view.exchangesUSD) })}</p>
                   )}
                 </div>
               )}
               {euros.map((e) => (
-                <p key={e.code} className="text-[11px] tabular-nums" style={{ color: T.mute }}>{`Spent from ${e.code} cash: ${fmtForeign(e.amount, e.code)}`}</p>
+                <p key={e.code} className="text-[11px] tabular-nums" style={{ color: T.mute }}>{t("Spent from {code} cash: {amount}", { code: e.code, amount: fmtForeign(e.amount, e.code) })}</p>
               ))}
               {/* Session 20, item 1: what's left, in view while spending (the sheet's approved heading). */}
               {codes.map((c) => (
                 <Fragment key={c}>
-                  <p className="text-[11px] tabular-nums" style={{ color: T.text }}>{`${c} cash · balance ${fmtForeign(sheet(financials, c).balance, c)}`}</p>
+                  <p className="text-[11px] tabular-nums" style={{ color: T.text }}>{t("{code} cash · balance {amount}", { code: c, amount: fmtForeign(sheet(financials, c).balance, c) })}</p>
                   <NotCountedLine names={foreignEntriesLeftOut(financials, c)} className="text-[11px]" />
                 </Fragment>
               ))}
               <div className="flex flex-wrap gap-2">
                 {codes.length > 0 && (
                   <button type="button" onClick={() => toggleFx(trip.id, "spend")} aria-expanded={fxOpen?.tripId === trip.id && fxOpen.form === "spend"}
-                    className="px-3 py-1.5 rounded-lg text-xs font-semibold" style={fxBtn(fxOpen?.tripId === trip.id && fxOpen.form === "spend")}>Spend from foreign cash</button>
+                    className="px-3 py-1.5 rounded-lg text-xs font-semibold" style={fxBtn(fxOpen?.tripId === trip.id && fxOpen.form === "spend")}>{t("Spend from foreign cash")}</button>
                 )}
                 <button type="button" onClick={() => toggleFx(trip.id, "exchange")} aria-expanded={fxOpen?.tripId === trip.id && fxOpen.form === "exchange"}
-                  className="px-3 py-1.5 rounded-lg text-xs font-semibold" style={fxBtn(fxOpen?.tripId === trip.id && fxOpen.form === "exchange")}>Record an exchange</button>
+                  className="px-3 py-1.5 rounded-lg text-xs font-semibold" style={fxBtn(fxOpen?.tripId === trip.id && fxOpen.form === "exchange")}>{t("Record an exchange")}</button>
               </div>
               {fxOpen?.tripId === trip.id && fxOpen.form === "spend" && (
                 <SpendForm financials={financials} onChange={onChange} onDone={() => setFxOpen(null)} presetTripId={trip.id} idPrefix={`trip-${trip.id}-sp`} />
@@ -441,10 +445,10 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
               )}
               {actual.rows.length > 0 && (
                 <ul className="space-y-1 pt-2" style={{ borderTop: `1px solid ${T.line}` }}>
-                  {[...actual.rows].sort((a, b) => a.date.localeCompare(b.date)).map((t) => (
-                    <li key={t.id} className="text-[11px] tabular-nums flex justify-between gap-2" style={{ color: T.text }}>
-                      <span>{`${fmtDate(t.date)} · ${t.description}`}</span>
-                      {isMissing(t.amount) ? <span style={{ color: T.coral }}>{missingEdit()}</span> : <span>{`${t.bucket === "INCOME" || t.bucket === "TRANSFER" ? "−" : ""}${t.currency === "LBP" ? lira(t.amount) : (t.currency ?? "USD") === "USD" ? usd(t.amount) : fmtCur(t.amount, t.currency)}${t.fx ? ` (${fmtForeign(t.fx.amount, t.fx.code)})` : ""}`}</span>}
+                  {[...actual.rows].sort((a, b) => a.date.localeCompare(b.date)).map((row) => (
+                    <li key={row.id} className="text-[11px] tabular-nums flex justify-between gap-2" style={{ color: T.text }}>
+                      <span>{`${fmtDate(row.date)} · ${row.description}`}</span>
+                      {isMissing(row.amount) ? <span style={{ color: T.coral }}>{missingEdit()}</span> : <span>{`${row.bucket === "INCOME" || row.bucket === "TRANSFER" ? lowered(rowAmount(row)) : rowAmount(row)}${row.fx ? ` (${fmtForeign(row.fx.amount, row.fx.code)})` : ""}`}</span>}
                     </li>
                   ))}
                 </ul>
@@ -453,13 +457,13 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
                   trip tag, one tap each to tag them. Never income, a transfer or an exchange. */}
               {untagged.length > 0 && (
                 <div className="space-y-1 pt-2" style={{ borderTop: `1px solid ${T.line}` }}>
-                  <p id={`untagged-${trip.id}`} className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>Untagged during this trip</p>
+                  <p id={`untagged-${trip.id}`} className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>{t("Untagged during this trip")}</p>
                   <ul aria-labelledby={`untagged-${trip.id}`} className="space-y-1">
-                    {untagged.map((t) => (
-                      <li key={t.id} className="text-[11px] tabular-nums flex justify-between items-center gap-2" style={{ color: T.text }}>
-                        <span>{`${fmtDate(t.date)} · ${t.description} · ${t.currency === "LBP" ? (isMissing(t.amount) ? amountMissing() : lira(t.amount)) : (t.currency ?? "USD") !== "USD" && !isMissing(t.amount) ? fmtCur(t.amount, t.currency) : usd(t.amount)}`}</span>
-                        <button type="button" onClick={() => onChange(tagToTrip(financials, t.id, trip.id))} aria-label={`Add ${t.description} to this trip`}
-                          className="px-2 py-1 rounded-md text-[10px] font-semibold flex-shrink-0" style={{ ...fxBtn(false), minHeight: 24 }}>Add to this trip</button>
+                    {untagged.map((row) => (
+                      <li key={row.id} className="text-[11px] tabular-nums flex justify-between items-center gap-2" style={{ color: T.text }}>
+                        <span>{`${fmtDate(row.date)} · ${row.description} · ${rowAmount(row)}`}</span>
+                        <button type="button" onClick={() => onChange(tagToTrip(financials, row.id, trip.id))} aria-label={t("Add {name} to this trip", { name: row.description })}
+                          className="px-2 py-1 rounded-md text-[10px] font-semibold flex-shrink-0" style={{ ...fxBtn(false), minHeight: 24 }}>{t("Add to this trip")}</button>
                       </li>
                     ))}
                   </ul>
@@ -473,11 +477,11 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
         ))}
 
         {/* U7 (session 33): the New trip form after your trips, so they come first on a phone. */}
-        <form aria-label="New trip" className="rounded-2xl p-5 space-y-3" style={{ background: T.panel, border: `1px solid ${T.line}` }} onSubmit={(e) => { e.preventDefault(); save(); }}>
-          <p className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>New trip</p>
+        <form aria-label={t("New trip")} className="rounded-2xl p-5 space-y-3" style={{ background: T.panel, border: `1px solid ${T.line}` }} onSubmit={(e) => { e.preventDefault(); save(); }}>
+          <p className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>{t("New trip")}</p>
           <TripFields idPrefix="trip" testIdPrefix="trip" draft={draft} onDraft={setDraft} financials={financials} cities={cities} needCities={needCities} />
           <div role="status">{error && <p className="text-[11px]" style={{ color: T.coral }}>{error}</p>}</div>
-          <button type="submit" disabled={draftOver(draft)} className="w-full py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save trip</button>
+          <button type="submit" disabled={draftOver(draft)} className="w-full py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>{t("Save trip")}</button>
         </form>
       </div>
     </main>

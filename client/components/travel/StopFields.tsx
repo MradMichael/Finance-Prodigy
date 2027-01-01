@@ -13,8 +13,9 @@
 import { useEffect, useState, type ComponentType } from "react";
 import { useTheme } from "../../contexts/ThemeContext";
 import { Label, FocusInput } from "../form/Primitives";
-import { countryName, findCity, foldName, searchCities, searchCountries, type CityRow } from "../../lib/places";
+import { countryName, countryNamed, findCity, searchCities, searchCountries, type CityRow } from "../../lib/places";
 import type { TripStop, TripStopInput } from "../../lib/trips";
+import { t } from "../../lib/words";
 
 /** `placed`: the point came from a tap (Place on map), not from the list, so correcting the name keeps it. */
 export interface CityDraft { key: string; id?: string; name: string; point?: { lat: number; lon: number }; placed?: boolean }
@@ -38,12 +39,6 @@ export function placesOf(stops: TripStop[] | undefined): PlaceDraft[] {
   return out;
 }
 
-/** The country a typed, unpicked name is: only an exact name (accents and case aside), never its text as a code. */
-function countryOfText(text: string): string | undefined {
-  const q = foldName(text);
-  return q ? searchCountries(text, 400).find((c) => foldName(c.name) === q)?.code : undefined;
-}
-
 /**
  * What the rows say, for buildTrip. An empty row never filled in adds nothing.
  * A country typed but not a country's name is passed as "" so buildTrip
@@ -53,7 +48,7 @@ function countryOfText(text: string): string | undefined {
 export function stopsOf(places: PlaceDraft[], rows: CityRow[] | null): TripStopInput[] {
   const out: TripStopInput[] = [];
   for (const p of places) {
-    const code = p.countryCode ?? countryOfText(p.countryText);
+    const code = p.countryCode ?? countryNamed(p.countryText);
     const named = p.cities.filter((c) => c.name.trim());
     if (!code) { if (p.countryText.trim() || named.length) out.push({ countryCode: "" }); continue; }
     if (named.length === 0) { out.push({ ...(p.id ? { id: p.id } : {}), countryCode: code }); continue; }
@@ -89,26 +84,26 @@ export default function StopFields({ idPrefix, places, onPlaces, cities, needCit
 
   return (
     <div className="space-y-3">
-      <p className="text-[10px] uppercase tracking-widest font-medium" style={{ color: T.mute }}>Countries and cities</p>
-      {cities.failed && <p role="status" className="text-[11px]" style={{ color: T.mute }}>The city list couldn&apos;t load. You can still type a city.</p>}
+      <p className="text-[10px] uppercase tracking-widest font-medium" style={{ color: T.mute }}>{t("Countries and cities")}</p>
+      {cities.failed && <p role="status" className="text-[11px]" style={{ color: T.mute }}>{t("The city list couldn't load. You can still type a city.")}</p>}
       {places.map((p, i) => (
         <div key={p.key} className="rounded-xl p-3 space-y-2" style={{ border: `1px solid ${T.line}` }}>
           {p.countryCode ? (
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm" style={{ color: T.text }}>{countryName(p.countryCode)}</span>
-              <button type="button" onClick={() => onPlaces(places.filter((_, j) => j !== i))} aria-label={`Remove ${countryName(p.countryCode)}`}
-                className="text-xs underline px-2" style={{ ...TAP, color: T.mute }}>Remove</button>
+              <button type="button" onClick={() => onPlaces(places.filter((_, j) => j !== i))} aria-label={t("Remove {name}", { name: countryName(p.countryCode) })}
+                className="text-xs underline px-2" style={{ ...TAP, color: T.mute }}>{t("Remove")}</button>
             </div>
           ) : (
             <div>
               <div className="flex items-end gap-2">
                 <div className="flex-1">
-                  <Label htmlFor={`${idPrefix}-country-${p.key}`}>Country</Label>
-                  <FocusInput id={`${idPrefix}-country-${p.key}`} value={p.countryText} placeholder="Type a country" autoComplete="off"
+                  <Label htmlFor={`${idPrefix}-country-${p.key}`}>{t("Country")}</Label>
+                  <FocusInput id={`${idPrefix}-country-${p.key}`} value={p.countryText} placeholder={t("Type a country")} autoComplete="off"
                     onChange={(e) => setPlace(i, { countryText: e.target.value })} />
                 </div>
-                <button type="button" onClick={() => onPlaces(places.filter((_, j) => j !== i))} {...(p.countryText.trim() ? { "aria-label": `Remove ${p.countryText.trim()}` } : {})}
-                  className="text-xs underline px-2" style={{ ...TAP, color: T.mute }}>Remove</button>
+                <button type="button" onClick={() => onPlaces(places.filter((_, j) => j !== i))} {...(p.countryText.trim() ? { "aria-label": t("Remove {name}", { name: p.countryText.trim() }) } : {})}
+                  className="text-xs underline px-2" style={{ ...TAP, color: T.mute }}>{t("Remove")}</button>
               </div>
               {p.countryText.trim() && (
                 <ul className="flex flex-wrap gap-2 mt-2">
@@ -132,12 +127,12 @@ export default function StopFields({ idPrefix, places, onPlaces, cities, needCit
               <div key={c.key}>
                 <div className="flex items-end gap-2">
                   <div className="flex-1">
-                    <Label htmlFor={`${idPrefix}-city-${c.key}`}>City</Label>
-                    <FocusInput id={`${idPrefix}-city-${c.key}`} value={c.name} placeholder="Type a city" autoComplete="off" onFocus={needCities}
+                    <Label htmlFor={`${idPrefix}-city-${c.key}`}>{t("City")}</Label>
+                    <FocusInput id={`${idPrefix}-city-${c.key}`} value={c.name} placeholder={t("Type a city")} autoComplete="off" onFocus={needCities}
                       onChange={(e) => setCity(i, k, c.placed ? { name: e.target.value } : { name: e.target.value, point: undefined })} />
                   </div>
-                  <button type="button" onClick={() => setPlace(i, { cities: p.cities.filter((_, j) => j !== k) })} {...(typed ? { "aria-label": `Remove ${typed}` } : {})}
-                    className="text-xs underline px-2" style={{ ...TAP, color: T.mute }}>Remove</button>
+                  <button type="button" onClick={() => setPlace(i, { cities: p.cities.filter((_, j) => j !== k) })} {...(typed ? { "aria-label": t("Remove {name}", { name: typed }) } : {})}
+                    className="text-xs underline px-2" style={{ ...TAP, color: T.mute }}>{t("Remove")}</button>
                 </div>
                 {offered.length > 0 && (
                   <ul className="flex flex-wrap gap-2 mt-2">
@@ -148,15 +143,15 @@ export default function StopFields({ idPrefix, places, onPlaces, cities, needCit
                     ))}
                   </ul>
                 )}
-                {notListed && <p className="text-[11px] mt-1" style={{ color: T.mute }}>Not in the list. It&apos;ll be saved as you typed it. Use Place on map to show it on the map.</p>}
+                {notListed && <p className="text-[11px] mt-1" style={{ color: T.mute }}>{t("Not in the list. It'll be saved as you typed it. Use Place on map to show it on the map.")}</p>}
                 {canPlace && placing !== c.key && (
-                  <button type="button" onClick={() => setPlacing(c.key)} className="text-xs underline" style={{ ...TAP, color: T.mute }}>Place on map</button>
+                  <button type="button" onClick={() => setPlacing(c.key)} className="text-xs underline" style={{ ...TAP, color: T.mute }}>{t("Place on map")}</button>
                 )}
                 {placing === c.key && (
                   <div className="space-y-2 mt-2">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs" style={{ color: T.text }}>{`Tap the map where ${typed} is.`}</p>
-                      <button type="button" onClick={() => setPlacing(null)} className="text-xs underline px-2" style={{ ...TAP, color: T.mute }}>Cancel</button>
+                      <p className="text-xs" style={{ color: T.text }}>{t("Tap the map where {name} is.", { name: typed })}</p>
+                      <button type="button" onClick={() => setPlacing(null)} className="text-xs underline px-2" style={{ ...TAP, color: T.mute }}>{t("Cancel")}</button>
                     </div>
                     {Picker
                       ? <Picker countryCode={p.countryCode!} onPoint={(lat, lon) => { setCity(i, k, { point: { lat, lon }, placed: true }); setPlacing(null); }} />
@@ -168,12 +163,12 @@ export default function StopFields({ idPrefix, places, onPlaces, cities, needCit
           })}
           {p.countryCode && (
             <button type="button" onClick={() => { needCities(); setPlace(i, { cities: [...p.cities, { key: key(), name: "" }] }); }}
-              className="text-xs underline" style={{ ...TAP, color: T.mute }}>Add a city</button>
+              className="text-xs underline" style={{ ...TAP, color: T.mute }}>{t("Add a city")}</button>
           )}
         </div>
       ))}
       <button type="button" onClick={() => { needCities(); onPlaces([...places, { key: key(), countryText: "", cities: [] }]); }}
-        className="text-xs underline" style={{ ...TAP, color: T.mute }}>Add a country</button>
+        className="text-xs underline" style={{ ...TAP, color: T.mute }}>{t("Add a country")}</button>
     </div>
   );
 }
