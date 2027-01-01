@@ -7,6 +7,7 @@ import { cardUnpicked, onlyCardId } from "../../lib/localData";
 import { PAID_WITH } from "../../lib/paidWith";
 import { useTheme } from "../../contexts/ThemeContext";
 import { settleAmount, overLimit, limitLine, cutLine, withDecimalPoint } from "../../lib/amount";
+import { plainNumber, typedPlain } from "../../lib/digits";
 import { currencyMeta } from "../../lib/currencyBook";
 
 export function Label({ children, htmlFor }: { children: React.ReactNode; htmlFor?: string }) {
@@ -89,7 +90,7 @@ export function MoneyInput({
   }
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const typed = e.target.value.trimStart();
+    const typed = typedPlain(e.target, plainNumber).trimStart();
     const sign = allowNegative && typed.startsWith("-") ? "-" : "";
     const kept = typed.replace(/[^\d.,]/g, "");
     const raw = withDecimalPoint(kept).replace(/,/g, "");

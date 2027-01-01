@@ -488,7 +488,7 @@ The owner chose one Capacitor app with phone features, Google Play first and the
 
 ## Phase 8 — F7 Arabic and RTL
 
-**Status:** not started · **Depends on:** Phase 5
+**Status:** planned 2027-01-01 (`docs/plans/arabic.md`); the owner approved part 1, Arabic digits in the number boxes, which is in draft pull requests. Parts 2 to 8 wait for his word · **Depends on:** Phase 5
 
 - Full translation with right-to-left layout.
 - Locale-appropriate number and date formatting.
@@ -641,7 +641,7 @@ Phase 4    Goal feasibility          — ✅ complete 2026-09-01
 Phase 5    Monthly report            — built (session 57): screen and shared image; PDF not built; the owner's phone check pending
 Phase 6    Spending intelligence     — built: your usual month (session 61); bills you log by hand (session 62); the owner's check pending; plan D's daily spend page merged 2026-12-14, its calendar view merged 2026-12-17 (PR 106)
 Phase 7    PWA / offline             — partly built: offline shell, P1/P2/P3/P5 (f5b82bc); P4 not started; store app (Capacitor) items 1-9 draft PRs, docs/plans/phone-app.md
-Phase 8    Arabic / RTL              — not started; last, to avoid translating twice
+Phase 8    Arabic / RTL              — planned (docs/plans/arabic.md); part 1, Arabic digits, in draft; the rest last, to avoid translating twice
 Phase 9    Generalized currency      — 9-N approved 2026-09-01; sub-phases 1 to 3, 4a, 4b, 5 and 6 merged 2026-12-13 to 2026-12-14 (PRs 63-69)
 Phase 10   New sections              — all three merged 2026-12-22 (PRs 148, 149, 151); the owner's check pending
 ```
