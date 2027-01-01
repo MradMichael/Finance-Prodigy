@@ -1,19 +1,21 @@
 // For the tests that read whole screens in French and Arabic (docs/plans/arabic.md, part 3): the same account's words in each
 // language, and the ones that stayed in English. The account's own names are numbers and signs, so any word is ESSA's.
+import { FR } from "./words/fr";
 import { DEFAULT_DATA, type LocalFinancials, type StoredTransaction } from "./localData";
 
 /** Words that are the same in every language: names, codes and units. */
 const SAME = /\b(ESSA|USD|LBP|EUR)\b|L£|✓/g;
 const LATIN = /[A-Za-z]{2,}/;
-/** French words spelled as the English ones, and ones that are only figures and names. */
-const SAME_IN_FRENCH = /^[^A-Za-zÀ-ÿ]*(?:(?:Total|Budget|Transactions|Notes?|Solde|Net)[^A-Za-zÀ-ÿ]*)*$/;
+/** The ones French spells as English does ("Total", "Projections"), as its own words say. */
+const SAME_IN_FRENCH = Object.keys(FR).filter((w) => FR[w] === w && /^[A-Za-z ]+$/.test(w)).sort((a, b) => b.length - a.length);
+const withoutThem = (s: string) => SAME_IN_FRENCH.reduce((left, w) => left.replace(new RegExp(`\\b${w}\\b`, "g"), ""), s);
 
 /** What's still in English: in Arabic anything with Latin letters, in French anything the English screen says too. */
 export function leftInEnglish(language: "fr" | "ar", shown: readonly string[], english: readonly string[]): string[] {
   const inEnglish = new Set(english.map((s) => s.trim()));
   return [...new Set(shown.map((s) => s.trim()).filter((s) => {
     const bare = s.replace(SAME, "");
-    return LATIN.test(bare) && (language === "ar" || (inEnglish.has(s) && !SAME_IN_FRENCH.test(bare)));
+    return LATIN.test(bare) && (language === "ar" || (inEnglish.has(s) && LATIN.test(withoutThem(bare))));
   }))];
 }
 
