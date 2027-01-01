@@ -1,5 +1,6 @@
 // What a warning's percentage on Home's Budget card is a percentage of (docs/plans/laptop-test-small-fixes.md, 2, and
-// docs/plans/four-from-the-list.md, 2 and 5): this period's target plus what past periods carried over (computeDashboard's
+// docs/plans/four-from-the-list.md, 2 and 5), and what Log an entry's savings target is made of
+// (docs/plans/savings-target-words.md): this period's target plus what past periods carried over (computeDashboard's
 // budgetRollover). Words only.
 const dollars = (n: number) => `$${n.toLocaleString("en-US")}`;
 
@@ -14,6 +15,19 @@ function carriedNote(name: string, target: number, carried: number, noun: string
 
 export function savingsTargetNote(target: number, carried: number, noun: string): string | null {
   return carriedNote("target", target, carried, noun, "carried over from", "saved ahead in");
+}
+
+/**
+ * Log an entry's savings target and the line under it: `pct` of this period's whole income, one-time income included, and
+ * what past periods carried over. In whole dollars, so the two parts add up to the total shown.
+ */
+export function savingsTargetWords(pct: number, income: number, target: number, carried: number, noun: string): { total: number; words: string } {
+  const own = Math.round(target);
+  const past = Math.round(carried);
+  const share = `${pct}% of this ${noun}'s ${dollars(Math.round(income))} income`;
+  if (past === 0) return { total: own, words: `${share}.` };
+  const why = past > 0 ? `plus ${dollars(past)} carried over from` : `less ${dollars(-past)} saved ahead in`;
+  return { total: Math.max(0, own + past), words: `${share} is ${dollars(own)}, ${why} past ${noun}s.` };
 }
 
 /** Needs and Wants: what past periods left unspent adds to this one's budget, and what they overspent comes off it. */
