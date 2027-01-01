@@ -78,11 +78,11 @@ const LOANS = { ...FULL, moneyLent: [
 it("Money you lent: nothing yet, loans of each kind, and a payment that's refused", () => {
   const asked: string[] = [];
   vi.stubGlobal("confirm", (words: string) => { asked.push(words); return false; });
-  const draw = (data: LocalFinancials) => () => <LentScreen financials={data} onChange={vi.fn()} />;
-  checkEach(draw(FULL));
-  checkEach(draw(LOANS));
-  checkEach(draw({ ...LOANS, currencies: [{ code: "EUR", role: "ledger" }] } as unknown as LocalFinancials));
-  checkEach(draw(LOANS), () => {
+  const draw = (data: LocalFinancials) => <LentScreen financials={data} onChange={vi.fn()} />;
+  checkEach(() => draw(FULL));
+  checkEach(() => draw(LOANS));
+  checkEach(() => draw({ ...LOANS, currencies: [{ code: "EUR", role: "ledger" }] } as unknown as LocalFinancials));
+  checkEach(() => draw(LOANS), () => {
     pressWord("Close it"); pressWord("Delete");
     pressWord("Paid back", 1);
     const box = [...document.querySelectorAll<HTMLInputElement>("input[id^=pay-]")][0];
