@@ -46,24 +46,24 @@ const ROWS = {
   ],
   deletedItems: (["goals", "debts", "recurring", "trips", "assets", "moneyLent"] as const).map((collection, i) => ({ collection, key: `k${i}`, deletedAt: GONE, item: i % 2 ? {} : { name: `*${i}`, person: `*${i}` } })),
 } as unknown as LocalFinancials;
-const entries = (data: LocalFinancials) => () => <TransactionsScreen financials={data} onChange={vi.fn()} onEdit={vi.fn()} />;
+const entries = (data: LocalFinancials) => <TransactionsScreen financials={data} onChange={vi.fn()} onEdit={vi.fn()} />;
 const words = { en: {}, fr: FR, ar: AR };
 
 it.each([...ACCOUNTS, ["every kind of row", ROWS] as [string, LocalFinancials]])("Transactions: %s", (_, data) => {
-  checkEach(entries(data));
-  checkEach(entries(data), () => press("🗑"));
+  checkEach(() => entries(data));
+  checkEach(() => entries(data), () => press("🗑"));
 });
 
 it("Transactions: by category, one month alone, each kind of trend, and a search that finds nothing", () => {
   const buttons = () => [...document.querySelectorAll<HTMLElement>("button")];
   const named = (...names: string[]) => buttons().find((b) => names.includes(b.textContent!.trim()))!;
   const search = (value: string) => fireEvent.change(document.querySelector("input[type=text]")!, { target: { value } });
-  checkEach(entries(ROWS), () => {
+  checkEach(() => entries(ROWS), () => {
     fireEvent.click(named("By category", FR["By category"] as string, AR["By category"] as string));
     fireEvent.change(document.querySelector("select")!, { target: { value: "2026-10" } });
   });
-  for (const each of ["Quarterly", "Yearly"]) checkEach(entries(ROWS), () => fireEvent.click(named(each, FR[each] as string, AR[each] as string)));
-  checkEach(entries(ROWS), () => search("zzz"));
+  for (const each of ["Quarterly", "Yearly"]) checkEach(() => entries(ROWS), () => fireEvent.click(named(each, FR[each] as string, AR[each] as string)));
+  checkEach(() => entries(ROWS), () => search("zzz"));
 });
 
 it("the questions before something is deleted for good", () => {
@@ -72,7 +72,7 @@ it("the questions before something is deleted for good", () => {
     const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
     ask.mockClear();
     speak(language, words[language]);
-    render(<ThemeProvider>{entries(ROWS)()}</ThemeProvider>);
+    render(<ThemeProvider>{entries(ROWS)}</ThemeProvider>);
     press("🗑");
     const last = language === "en" ? "Delete permanently" : words[language]["Delete permanently"];
     for (const b of document.querySelectorAll("button")) if (b.textContent!.trim() === last) fireEvent.click(b);
@@ -110,19 +110,19 @@ const READ: ParseResult = {
   transactions: [{ date: "2026-10-05", description: "#2", amount: 500 }, { date: "2026-09-12", description: "#97", amount: 15 }, { date: "2026-09-13", description: "#98", amount: 16 }, { date: "2026-10-12", description: "#99", amount: 17 }],
   openingBalance: null, closingBalance: 1385, closingBalanceDate: "2026-10-12", unmatchedRefunds: [{}, {}] as never, skippedTransferCount: 3, unparsedAmountCount: 1, noRowsFound: false,
 };
-const statement = (data: LocalFinancials) => () => <ImportStatement financials={data} onImport={vi.fn()} onClose={vi.fn()} />;
+const statement = (data: LocalFinancials) => <ImportStatement financials={data} onImport={vi.fn()} onClose={vi.fn()} />;
 const choose = () => fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files: [new File(["%PDF"], "s.pdf", { type: "application/pdf" })] } });
 const last = () => [...document.querySelectorAll("button")].at(-1)!;
 
 it("importing a statement: choosing it, its card, and the review", async () => {
   vi.mocked(parseNeoStatement).mockReturnValue(READ);
   const toCard = async () => { choose(); await waitFor(() => expect(document.querySelector("select,#x,input[inputmode]")).toBeTruthy()); };
-  checkEach(statement(HELD));
-  await checkEachAfter(statement(HELD), toCard);
-  await checkEachAfter(statement({ ...HELD, cards: [] } as LocalFinancials), toCard);
+  checkEach(() => statement(HELD));
+  await checkEachAfter(() => statement(HELD), toCard);
+  await checkEachAfter(() => statement({ ...HELD, cards: [] } as LocalFinancials), toCard);
   const later = { ...HELD, trackedBalances: [{ ...TB, actualBalance: 90, actualBalanceDate: "2026-10-18" }] } as LocalFinancials;
   for (const data of [HELD, CLOSED, later])
-    await checkEachAfter(statement(data), async () => {
+    await checkEachAfter(() => statement(data), async () => {
       await toCard();
       fireEvent.click(last());
       await waitFor(() => expect(document.querySelector("input[type=checkbox]")).toBeTruthy());
@@ -133,7 +133,7 @@ it("importing a statement: choosing it, its card, and the review", async () => {
 it("importing a statement: what it says when there's nothing to import, and when it's done", async () => {
   for (const result of [{ ...READ, transactions: [], noRowsFound: true }, { ...READ, transactions: [] }]) {
     vi.mocked(parseNeoStatement).mockReturnValue(result);
-    await checkEachAfter(statement(HELD), async () => { choose(); await waitFor(() => expect(document.querySelector("button.underline")).toBeTruthy()); });
+    await checkEachAfter(() => statement(HELD), async () => { choose(); await waitFor(() => expect(document.querySelector("button.underline")).toBeTruthy()); });
   }
   vi.mocked(parseNeoStatement).mockReturnValue(READ);
   const said: Record<string, string[]> = {};
