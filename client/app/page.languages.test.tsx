@@ -24,6 +24,7 @@ import { DEFAULT_DATA } from "../lib/localData";
 import { LOAD_FAILED } from "../lib/loadFailure";
 import { PUSH_NOT_RECORDED_NOTICE } from "../lib/storageNotices";
 import { NEWER_BACKUP_MESSAGE, OUTDATED_BUILD_MESSAGE } from "../lib/syncService";
+import { RELEASES, storeSeen } from "../lib/whatsNew";
 import { said, speak } from "../lib/words";
 import Home from "./page";
 
@@ -39,8 +40,8 @@ beforeEach(() => {
 });
 afterEach(() => { speak("en", {}); cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
-/** Opens Home in each language once it shows this sentence. */
-const home = (sentence: string) => checkEachAfter(() => { localStorage.clear(); return <Home />; }, async () => {
+/** Opens Home in each language once it shows this sentence. What's new is already seen: its past lines stay in English. */
+const home = (sentence: string) => checkEachAfter(() => { localStorage.clear(); storeSeen(RELEASES[0].id); return <Home />; }, async () => {
   await act(async () => { await vi.advanceTimersByTimeAsync(9000); });
   await waitFor(() => expect(document.body.textContent).toContain(said(sentence)));
 });
