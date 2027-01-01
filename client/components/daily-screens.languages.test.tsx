@@ -10,7 +10,6 @@ import { FR } from "../lib/words/fr";
 import { AR } from "../lib/words/ar";
 import { ACCOUNTS, AT, leftInEnglish, leftUnfilled } from "../lib/everyWord.fixture";
 import { computeDashboard } from "../lib/computeDashboard";
-import type { LocalFinancials } from "../lib/localData";
 import type { Session } from "../lib/auth";
 import FinancialDashboard from "./FinancialDashboard";
 import DueReminder from "./DueReminder";
