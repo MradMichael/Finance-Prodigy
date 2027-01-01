@@ -29,7 +29,8 @@ it("says what went wrong, and that nothing was published", async () => {
     expect(await mayPublish()).toBe(false);
   }
   vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("offline"); }));
-  expect([await mayPublish(), await publishWords(CHANGES)]).toEqual([false, expect.stringMatching(/couldn't be reached/)]);
+  expect(await mayPublish()).toBe(false);
+  expect(await publishWords(CHANGES)).toMatch(/couldn't be reached/);
   sessionStorage.clear();
   const fetched = reply(200);
   vi.stubGlobal("fetch", fetched);
