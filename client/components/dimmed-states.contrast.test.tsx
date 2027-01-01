@@ -110,7 +110,7 @@ it("the glyph buttons carry the hover tint, and it applies only where the device
     ["components/inputpanel/GoalsSection.tsx", 'aria-label="Edit goal"', 1], ["components/inputpanel/GoalsSection.tsx", 'aria-label={g.pausedAt ? "Resume goal" : "Pause goal"}', 1],
     ["components/inputpanel/GoalsSection.tsx", 'aria-label="Delete goal"', 1],
     ["components/inputpanel/RecurringSection.tsx", 'aria-label="Edit recurring payment"', 1], ["components/inputpanel/RecurringSection.tsx", 'aria-label="Delete recurring payment"', 1],
-    ["components/screens/CategoriesScreen.tsx", "aria-label={`Edit ${c.label} category`}", 1], ["components/screens/CategoriesScreen.tsx", "aria-label={`Delete ${c.label} category`}", 1],
+    ["components/screens/CategoriesScreen.tsx", 'aria-label={t("Edit {name} category", { name: c.label })}', 1], ["components/screens/CategoriesScreen.tsx", 'aria-label={t("Delete {name} category", { name: c.label })}', 1],
     ["components/screens/DebtsScreen.tsx", 'aria-label="Edit debt"', 1], ["components/screens/GoalsScreen.tsx", 'aria-label="Edit goal"', 2],
     ["components/screens/RecurringScreen.tsx", 'aria-label="Edit recurring payment"', 1], ["components/screens/TransactionsScreen.tsx", 'aria-label="Edit transaction"', 1],
     ["components/form/Primitives.tsx", 'aria-label="Pick date from calendar"', 1],
