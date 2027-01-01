@@ -11,7 +11,7 @@ import { computeDashboard } from "../lib/computeDashboard";
 import { forgetCities } from "../lib/places";
 import { forgetWorld } from "../lib/worldMap";
 import { asCycleKey } from "../lib/period";
-import { planClose, type LocalFinancials, type StoredTransaction, type TrackedBalance } from "../lib/localData";
+import { categoryLabel, planClose, type LocalFinancials, type StoredTransaction, type TrackedBalance } from "../lib/localData";
 import GoalsScreen from "./screens/GoalsScreen";
 import DebtsScreen from "./screens/DebtsScreen";
 import RecurringScreen from "./screens/RecurringScreen";
@@ -26,6 +26,8 @@ import WishlistScreen from "./screens/WishlistScreen";
 import ProjectionsScreen from "./screens/ProjectionsScreen";
 import MonthlyReportScreen from "./screens/MonthlyReportScreen";
 import TripsScreen from "./screens/TripsScreen";
+import JourneyScreen from "./screens/JourneyScreen";
+import CategoriesScreen from "./screens/CategoriesScreen";
 import CurrencyScreen from "./screens/CurrencyScreen";
 
 beforeEach(() => { localStorage.clear(); vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(AT); });
@@ -324,4 +326,27 @@ describe("Trips, the map", () => {
     pressWord("Place on map");
     await wait(() => document.querySelector("[data-testid=place-map] svg"));
   }));
+});
+
+it.each([
+  ...MORE,
+  ["it went down", { ...YEAR, netWorthHistory: [{ ym: "2026-08", value: 900_000 }, { ym: "2026-09", value: 800_000 }] }],
+  ["the first month left something out", { ...YEAR, netWorthHistory: [{ ym: "2026-07", value: null }, { ym: "2026-08", value: 100 }, { ym: "2026-09", value: 200 }] }],
+  ["it's all done", { ...FULL, emergencyFundBalance: 90_000, emergencyFundOpeningBalance: 90_000, goals: [FULL.goals[1]], debts: [{ ...FULL.debts[0], balance: 0 }] }],
+] as [string, LocalFinancials][])("Your story: %s", (_, data) => { checkEach(() => <JourneyScreen financials={data} dashData={computeDashboard(data)} onNavigate={vi.fn()} />); });
+
+const OWN = { ...YEAR, customCategories: [{ value: "pets", label: "*1", icon: "🐾", usualBucket: "WANTS" }], categoryRules: [{ id: "r1", keyword: "#70", category: "groceries" }, { id: "r2", keyword: "*9", category: "pets" }] } as LocalFinancials;
+it.each([...ACCOUNTS, ["one of your own, and rules", OWN], ["one of your own, in pay cycles", inCycles(OWN)]])("Categories: %s", (_, data) => {
+  const draw = () => <CategoriesScreen financials={data} onChange={vi.fn()} />;
+  checkEach(draw);
+  checkEach(draw, () => pressWord((data.cycleStartDay ?? 1) > 1 ? "This cycle" : "This month"));
+});
+it("Categories: changing one, a name that's taken, and what's asked and told", () => {
+  const draw = () => <CategoriesScreen financials={OWN} onChange={vi.fn()} />;
+  checkEach(draw, () => { change("#new-cat-name", "*1"); pressWord("Add category"); });
+  checkEach(draw, () => { press("✎"); change("#edit-cat-name", categoryLabel("groceries")); pressWord("Save"); });
+  questions((said) => {
+    vi.stubGlobal("alert", (words: string) => { said.push(words); });
+    checkEach(draw, () => { press("✕"); pressWord("Apply to past"); pressWord("Apply to past", 1); });
+  });
 });
