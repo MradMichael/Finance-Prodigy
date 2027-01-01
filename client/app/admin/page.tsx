@@ -231,6 +231,19 @@ function AdminPageContent() {
           <h1 className="text-3xl mt-1" style={SERIF}>Admin panel</h1>
         </div>
 
+        <Card title="Languages">
+          <div className="flex items-center justify-between flex-wrap gap-3">
+            <p className="text-sm min-w-0" style={{ color: T.mute }}>Read every line in French and Arabic, and change one.</p>
+            <button
+              onClick={() => router.push("/admin/languages")}
+              className="px-4 py-2 rounded-xl text-xs font-semibold transition-all"
+              style={{ background: T.panelSoft, color: T.text, border: `1px solid ${T.line}` }}
+            >
+              Open Languages
+            </button>
+          </div>
+        </Card>
+
         {/* Server health */}
         <Card title="API server">
           <div className="flex items-center justify-between flex-wrap gap-3">

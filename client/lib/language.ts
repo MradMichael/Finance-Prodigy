@@ -42,5 +42,10 @@ export function setStoredLanguage(language: Language): boolean {
   try { localStorage.setItem(KEY, language); return true; } catch { return false; }
 }
 
+/** As opening the site with ?languages=on: this device offers the choice. False when the device wouldn't keep it. */
+export function showLanguagesHere(): boolean {
+  try { localStorage.setItem(PREVIEW_KEY, "on"); return true; } catch { return false; }
+}
+
 /** Runs in the page's head, before anything shows: the ?languages switch, the page's language and direction, and the wait. */
 export const LANGUAGE_SCRIPT = `(function(){try{var s=localStorage,d=document.documentElement,q=/[?&]languages=(on|off)(&|$)/.exec(location.search);if(q)s.setItem('${PREVIEW_KEY}',q[1]);var l=(${LANGUAGES_READY}||s.getItem('${PREVIEW_KEY}')==='on')&&s.getItem('${KEY}');if(l==='fr'||l==='ar'){d.lang=l;if(l==='ar')d.dir='rtl';d.setAttribute('${WAIT_ATTRIBUTE}','');setTimeout(function(){d.removeAttribute('${WAIT_ATTRIBUTE}')},${WAIT_MOST_MS});}}catch(e){}})();`;
