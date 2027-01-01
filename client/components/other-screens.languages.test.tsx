@@ -19,6 +19,8 @@ import DailySpendScreen from "./screens/DailySpendScreen";
 import YearlyCostsScreen from "./screens/YearlyCostsScreen";
 import AffordScreen from "./screens/AffordScreen";
 import WishlistScreen from "./screens/WishlistScreen";
+import ProjectionsScreen from "./screens/ProjectionsScreen";
+import MonthlyReportScreen from "./screens/MonthlyReportScreen";
 import CurrencyScreen from "./screens/CurrencyScreen";
 
 beforeEach(() => { localStorage.clear(); vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(AT); });
@@ -243,4 +245,32 @@ it("Wishlist: empty, each kind of wish, and whether one can be afforded", () => 
   checkEach(() => draw({ ...FULL, currencies: [{ code: "EUR", role: "ledger" }] } as unknown as LocalFinancials, wishes), () => pressWord("Save toward this"));
   for (const [, data] of [ACCOUNTS[1], ACCOUNTS[3]]) checkEach(() => draw(data, wishes), openAll);
   questions(() => checkEach(() => draw(FULL, wishes), () => press("✕")));
+});
+
+const bounded = (id: string, endDate: string) => ({ ...FULL.recurring[0], id, name: `*${id}`, endDate });
+const GOAL = { ...FULL.goals[0], targetAmount: 90_000 };
+it.each([
+  ...MORE,
+  ["bills that end, one of them years from now", { ...FULL, recurring: [bounded("e1", "2026-12-10"), bounded("e2", "2027-03-10"), bounded("e3", "2031-03-10")] }],
+  ["bills that end, kept out of the plan", { ...inCycles(FULL), freedMoneyTo: "none", recurring: [bounded("e1", "2026-12-10"), bounded("e2", "2031-03-10"), bounded("e3", "2031-04-10")] }],
+  ["everything reached", { ...FULL, debts: [], goals: [FULL.goals[1]], emergencyFundBalance: 90_000, emergencyFundOpeningBalance: 90_000 }],
+  ["one goal paused, none open", { ...FULL, debts: [], goals: [FULL.goals[2]] }],
+  ["goals that need more than there is", { ...FULL, debts: [], emergencyFundBalance: 90_000, emergencyFundOpeningBalance: 90_000, goals: [GOAL, { ...GOAL, id: "g9", name: "*9" }] }],
+  ["goals whose day passes first", { ...FULL, goals: [{ ...GOAL, targetAmount: 300, targetDate: "2026-11-01" }, { ...GOAL, id: "g9", name: "*9", targetAmount: 300, targetDate: "2026-11-02" }] }],
+] as [string, LocalFinancials][])("Projections: %s", (_, data) => {
+  const draw = () => <ProjectionsScreen financials={data} dashData={computeDashboard(data)} onChange={vi.fn()} />;
+  const amount = (value: string) => fireEvent.change(document.querySelector("input[type=range]")!, { target: { value } });
+  const fastest = () => { const b = [...document.querySelectorAll("button")].find((x) => x.textContent === t("Show fastest possible")); if (b) fireEvent.click(b); };
+  checkEach(draw);
+  for (const value of ["0", "50", "400", "2000"]) checkEach(draw, () => { amount(value); fastest(); });
+});
+
+it.each([...MORE, ["paid back and borrowed", { ...YEAR, transactions: [...YEAR.transactions,
+  row("90", -30, "2026-10-09", { bucket: "TRANSFER", reimbursement: true } as never), row("91", 500, "2026-10-10", { bucket: "TRANSFER", borrowedForDebtId: "d1" }), row("92", 60, "2026-10-11", { bucket: "INCOME" }),
+  row("93", 80, "2026-10-12", { bucket: "SAVINGS", goalId: "g1" }), row("94", 90, "2026-10-13", { debtId: "d1" }),
+] }]] as [string, LocalFinancials][])("Monthly report: %s", (_, data) => {
+  const draw = () => <MonthlyReportScreen financials={data} />;
+  checkEach(draw);
+  checkEach(draw, () => { const list = document.querySelector("select")!; fireEvent.change(list, { target: { value: list.options[list.options.length > 1 ? 1 : 0].value } }); });
+  checkEach(draw, () => { const b = [...document.querySelectorAll("button")].find((x) => x.textContent === t("Share this report")); if (b) fireEvent.click(b); });
 });
