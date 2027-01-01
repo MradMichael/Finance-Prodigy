@@ -3,7 +3,7 @@
 // What's true: a device that holds the keys of both the password and the recovery code encrypts each copy before sending
 // it. A device that doesn't (an account from before that, until it makes a new recovery code) sends it readable. So a screen
 // that knows the device says which it is, and one that can't know the account says both.
-import { t } from "./words";
+import { later, t } from "./words";
 
 /** The next copy this device sends. Null: not known yet, so nothing is said. */
 export function backupPrivacy(encrypts: boolean | null): string {
@@ -21,4 +21,4 @@ export const EARLIER_COPY = {
 
 /** Signed out: any account. */
 export const BACKUP_ANY_ACCOUNT =
-  "is encrypted on your device first, so our server can't read it, except on an older account that hasn't made a new recovery code since ESSA began encrypting backups.";
+  later("is encrypted on your device first, so our server can't read it, except on an older account that hasn't made a new recovery code since ESSA began encrypting backups.");

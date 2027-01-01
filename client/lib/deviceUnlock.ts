@@ -11,6 +11,7 @@
 // It is switched off by: Sign out (the explicit one), deleting the account, and every path that changes the
 // password on this device (the saved backup token comes from the password).
 import { isAppBuild } from "./appTarget";
+import { t } from "./words";
 
 /** The part of @capgo/capacitor-native-biometric this uses (its setData / getSecureData API, v9). */
 export interface UnlockPlugin {
@@ -28,17 +29,17 @@ const BIOMETRY_CURRENT_SET = 1;
 const NOTHING_STORED = "21";
 
 export const DEVICE_UNLOCK = {
-  offerTitle: "Unlock with your fingerprint next time?",
-  offerBody: "ESSA will open with your fingerprint or face instead of your password. Signing out switches it off.",
-  turnOn: "Turn on",
-  notNow: "Not now",
-  unlock: "Unlock with fingerprint or face",
-  usePassword: "Use password",
-  promptTitle: "Unlock ESSA",
-  setupTitle: "Turn on fingerprint unlock",
-  switchedOff: "Fingerprint unlock was switched off because this phone's fingerprints or face changed. Sign in with your password to turn it on again.",
-  failed: "Fingerprint unlock didn't work this time. Sign in with your password.",
-} as const;
+  get offerTitle() { return t("Unlock with your fingerprint next time?"); },
+  get offerBody() { return t("ESSA will open with your fingerprint or face instead of your password. Signing out switches it off."); },
+  get turnOn() { return t("Turn on"); },
+  get notNow() { return t("Not now"); },
+  get unlock() { return t("Unlock with fingerprint or face"); },
+  get usePassword() { return t("Use password"); },
+  get promptTitle() { return t("Unlock ESSA"); },
+  get setupTitle() { return t("Turn on fingerprint unlock"); },
+  get switchedOff() { return t("Fingerprint unlock was switched off because this phone's fingerprints or face changed. Sign in with your password to turn it on again."); },
+  get failed() { return t("Fingerprint unlock didn't work this time. Sign in with your password."); },
+};
 
 let override: UnlockPlugin | null = null;
 /** Tests swap the phone's plugin for a fake; null puts the real one back. */
@@ -90,7 +91,7 @@ export async function turnOnDeviceUnlock(): Promise<{ ok: boolean }> {
   try {
     await (await plugin()).setData({
       key: SECRET_KEY, value: JSON.stringify(saved), accessControl: BIOMETRY_CURRENT_SET, authValidityDuration: 0,
-      title: DEVICE_UNLOCK.setupTitle, negativeButtonText: "Cancel",
+      title: DEVICE_UNLOCK.setupTitle, negativeButtonText: t("Cancel"),
     });
   } catch { return { ok: false }; }
   localStorage.setItem(MARK, JSON.stringify({ userId: session.userId, email: session.email }));

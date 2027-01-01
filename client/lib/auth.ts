@@ -8,6 +8,7 @@ import { forgetDeviceUnlockFor } from "./deviceUnlock";
 import { clearPhoneReminders } from "./phoneReminders";
 import { settledKey, lockTheRest, withNextKey, newDataKey, relockItems, putRelocked, giveKeptCopiesTheirLocks, keyMayBeFromPassword } from "./dataKey";
 import { toB64 as b64, fromB64 as unb64, hasActiveKey, clearEncryptionKey, clearSyncToken, getActiveDek, sealWithDek, openWithDek, activateSessionKey, restoreSyncToken, dataKeyIdOf, roundsOf, newLockRounds, rewrapPasswordOnly, unwrapWithPassword, deriveSyncToken, strongTokenFor } from "./crypto";
+import { later, said, t } from "./words";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ESSA — local auth layer (localStorage, no backend required)
@@ -215,8 +216,8 @@ function changeRow(as: StoredUser, change: (u: StoredUser) => StoredUser): boole
   return true;
 }
 // Two tabs changing the same account's keys at the same moment. Wording drafted for the owner's word.
-const CHANGED_IN_ANOTHER_TAB = "This account changed in another tab at the same moment, so nothing was changed here. Reload ESSA and try again.";
-const RESET_BESIDE_ANOTHER_TAB = "This account changed in another tab at the same moment. Its data is still here. Reload ESSA and sign in with your new password.";
+const CHANGED_IN_ANOTHER_TAB = later("This account changed in another tab at the same moment, so nothing was changed here. Reload ESSA and try again.");
+const RESET_BESIDE_ANOTHER_TAB = later("This account changed in another tab at the same moment. Its data is still here. Reload ESSA and sign in with your new password.");
 
 /**
  * Delete account: what couldn't be read of the list goes too, kept copies included, once no data is left here of an
@@ -236,9 +237,9 @@ function forgetUnreadAccounts(): void {
 }
 
 // Wording drafted for the owner's word.
-export const ACCOUNTS_UNREAD = "ESSA couldn't read the list of accounts on this device, so it couldn't look for yours here, and no backup opened with these details. Nothing has been deleted, so don't clear this browser's data. Reload first: an update may fix it.";
-export const ACCOUNTS_UNREAD_SIGN_UP = "ESSA couldn't read the list of accounts on this device. Data already saved here stays, but a new account won't show it. If you have a backup, press Cancel and sign in instead.\n\nCreate a new account anyway?";
-const CANCELLED = "Cancelled — nothing on this device was changed.";
+export const ACCOUNTS_UNREAD = later("ESSA couldn't read the list of accounts on this device, so it couldn't look for yours here, and no backup opened with these details. Nothing has been deleted, so don't clear this browser's data. Reload first: an update may fix it.");
+export const ACCOUNTS_UNREAD_SIGN_UP = later("ESSA couldn't read the list of accounts on this device. Data already saved here stays, but a new account won't show it. If you have a backup, press Cancel and sign in instead.\n\nCreate a new account anyway?");
+const CANCELLED = later("Cancelled — nothing on this device was changed.");
 
 /** "No account found" is only true of a list that was read. */
 function noAccountText(error: string): string {
@@ -248,25 +249,25 @@ function noAccountText(error: string): string {
 export async function signUp(
   email: string, name: string, password: string,
 ): Promise<{ ok: true; recoveryCode: string } | { ok: false; error: string }> {
-  if (!email.trim() || !name.trim() || !password) return { ok: false, error: "All fields are required." };
+  if (!email.trim() || !name.trim() || !password) return { ok: false, error: later("All fields are required.") };
   // The server's sync API validates email format strictly (zod's .email()) —
   // without a matching check here, someone could sign up locally with a
   // non-standard string ("test", "admin@localhost") that works fine until
   // their first sync attempt, which would then fail with a confusing 422
   // for a problem that traces back to account creation, not sync itself.
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return { ok: false, error: "Enter a valid email address." };
-  if (password.length < 10) return { ok: false, error: "Password must be at least 10 characters." };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return { ok: false, error: later("Enter a valid email address.") };
+  if (password.length < 10) return { ok: false, error: later("Password must be at least 10 characters.") };
   const users = getUsers();
   if (users.some((u) => u.email.toLowerCase() === email.toLowerCase().trim()))
-    return { ok: false, error: "An account with this email already exists." };
-  if (accountsUnread() && !confirm(ACCOUNTS_UNREAD_SIGN_UP)) return { ok: false, error: CANCELLED };
+    return { ok: false, error: later("An account with this email already exists.") };
+  if (accountsUnread() && !confirm(said(ACCOUNTS_UNREAD_SIGN_UP))) return { ok: false, error: CANCELLED };
 
   // The account id doubles as the salt for every KEK derivation (see
   // crypto.ts) — it needs real entropy, not just uniqueness. Math.random()
   // isn't a CSPRNG and would weaken that salt, so a browser/context missing
   // crypto.randomUUID (very old browser, or non-HTTPS) fails loudly here
   // rather than silently signing up with a weaker security foundation.
-  if (!crypto.randomUUID) return { ok: false, error: "This browser doesn't support the security features ESSA needs. Please use an up-to-date browser over HTTPS." };
+  if (!crypto.randomUUID) return { ok: false, error: later("This browser doesn't support the security features ESSA needs. Please use an up-to-date browser over HTTPS.") };
   const id = crypto.randomUUID();
   const normalizedEmail = email.toLowerCase().trim();
   const { createEnvelopes, deriveRecoveryToken } = await import("./crypto");
@@ -309,16 +310,15 @@ export async function signUp(
 // was "(<developer text>). Check your connection and try again.", a server error too.
 // The connection is named only when the server couldn't be reached; otherwise
 // the server's own sentence is passed on as written.
-const STARTING_UP = "If you're online, it may be starting up: try again in a minute.";
 const verifyFailed = (r: { error: string; unreachable?: boolean }) =>
-  r.unreachable ? `Couldn't verify your account: the server couldn't be reached. ${STARTING_UP}` : `Couldn't verify your account right now. ${r.error}`;
+  r.unreachable ? t("Couldn't verify your account: the server couldn't be reached. If you're online, it may be starting up: try again in a minute.") : `${t("Couldn't verify your account right now.")} ${said(r.error)}`;
 const resetFailed = (r: { error?: string; unreachable?: boolean }) =>
-  r.unreachable ? `Couldn't reach the server, so your password wasn't reset. ${STARTING_UP}` : `Your password wasn't reset. ${r.error ?? ""}`.trimEnd();
+  r.unreachable ? t("Couldn't reach the server, so your password wasn't reset. If you're online, it may be starting up: try again in a minute.") : `${t("Your password wasn't reset.")} ${said(r.error ?? "")}`.trimEnd();
 /** An encrypted backup's reset whose answer never came: the same code works either way (a draft). */
-const RESET_UNCERTAIN = "The server didn't answer, so your password may or may not have been reset. Try again in a minute with the same recovery code.";
+const RESET_UNCERTAIN = later("The server didn't answer, so your password may or may not have been reset. Try again in a minute with the same recovery code.");
 
 /** The server handed the copy over, so it accepted the password; the copy is what's damaged (a draft). */
-const damagedAtSignIn = (r: { error: string }) => `Your password is right, but ${r.error}`;
+const damagedAtSignIn = (r: { error: string }) => t("Your password is right, but {reason}", { reason: said(r.error) });
 
 /** An encrypted copy's locks for new credentials, or "damaged" when the copy itself is why nothing here opens it. */
 async function newWraps(copy: SealedCopy, email: string, here: { userId: string; dek: Uint8Array } | null, next: { password?: string; recoveryCode?: string }, unlock?: BackupUnlock) {
@@ -328,7 +328,7 @@ async function newWraps(copy: SealedCopy, email: string, here: { userId: string;
 async function signInFromSync(
   email: string, password: string,
 ): Promise<{ ok: true; session: Session; recoveryCode?: string } | { ok: false; error: string }> {
-  if (!password) return { ok: false, error: "No account found with this email." };
+  if (!password) return { ok: false, error: later("No account found with this email.") };
   const normalizedEmail = email.toLowerCase().trim();
   const { initSyncToken, createEnvelopes, activateSessionKey, deriveRecoveryToken } = await import("./crypto");
   await initSyncToken(password, normalizedEmail);
@@ -346,10 +346,10 @@ async function signInFromSync(
     // "no account anywhere" sends someone with a typo down the wrong path
     // (trying to sign up fresh) instead of the right one (retyping it).
     if (pulled.error.includes("Invalid sync credentials")) {
-      return { ok: false, error: "Incorrect password for this email." };
+      return { ok: false, error: later("Incorrect password for this email.") };
     }
     if (pulled.error.includes("No data on server yet") || pulled.error.includes("No sync data found") || pulled.error.includes("no sync credentials registered")) {
-      return { ok: false, error: "No account found with this email. Check the email, or sign up if this is your first time." };
+      return { ok: false, error: later("No account found with this email. Check the email, or sign up if this is your first time.") };
     }
     return { ok: false, error: verifyFailed(pulled) };
   }
@@ -365,11 +365,11 @@ async function signInFromSync(
   // false-positive tradeoff. Confirmed live: this exact gap, unguarded,
   // silently reverted a real debt payment and ~12 transactions (2.4.33).
   const { confirmOverwriteIfNeeded } = await import("./syncService");
-  if (!(await confirmOverwriteIfNeeded(undefined, "your account on the server"))) {
+  if (!(await confirmOverwriteIfNeeded(undefined, t("your account on the server")))) {
     return { ok: false, error: CANCELLED };
   }
 
-  if (!crypto.randomUUID) return { ok: false, error: "This browser doesn't support the security features ESSA needs. Please use an up-to-date browser over HTTPS." };
+  if (!crypto.randomUUID) return { ok: false, error: later("This browser doesn't support the security features ESSA needs. Please use an up-to-date browser over HTTPS.") };
   const id = crypto.randomUUID();
   const [{ wrappedPassword, wrappedRecovery, recoveryCode, dek }, pwHash] = await Promise.all([
     createEnvelopes(password, id),
@@ -449,7 +449,7 @@ export async function signIn(
     // first mismatched character; constantTimeEqual is what every other
     // secret comparison in this file already uses.
     const quickCheck = constantTimeEqual(legacyHashPw(password), user.pwHash);
-    if (!quickCheck) return { ok: false, error: "Incorrect password." };
+    if (!quickCheck) return { ok: false, error: later("Incorrect password.") };
     const { verifyLegacyPassword } = await import("./crypto");
     const verified = await verifyLegacyPassword(password, user.id);
     // verified === null means there's no stored encrypted data to check the
@@ -485,7 +485,7 @@ export async function signIn(
   let row = user;
   if (user.wrappedDekPassword) {
     dek = await unwrapWithPassword(password, user.id, user.wrappedDekPassword);
-    if (!dek) return { ok: false, error: "Could not unlock your data. Try again or use account recovery." };
+    if (!dek) return { ok: false, error: later("Could not unlock your data. Try again or use account recovery.") };
     if (user.nextDataKey) ({ dek, user: row } = await settleDataKey(user, password, dek));
   } else {
     // Pre-existing account from before recovery codes — migrate now that we
@@ -613,7 +613,7 @@ async function strengthenDeviceLock(user: StoredUser, password: string, dek: Uin
 // (so a typo on a device that never synced stays local). Accepted, the page
 // asks for the previous password (updateDevicePassword) or starts from the
 // backup (restartDeviceFromServer). Nothing is written until then.
-const PREVIOUS_PASSWORD_WRONG = "That isn't the password this device used before."; // prompt A's error (approved in session 28)
+const PREVIOUS_PASSWORD_WRONG = later("That isn't the password this device used before."); // prompt A's error (approved in session 28)
 
 type ServerCheck = Awaited<ReturnType<typeof import("./syncService").pullFromServer>>;
 
@@ -633,7 +633,7 @@ function staleCheckFailed(r: Exclude<ServerCheck, { ok: true }>): string {
   if (r.accountLocked) return r.error; // SEC-07's approved sentence
   if (r.cannotOpen) return r.error; // encrypted server backup: its own sentence
   if (r.unreadable) return damagedAtSignIn(r);
-  if (r.credentialsRefused || r.notFound || r.error.includes("Invalid sync credentials")) return "Incorrect password.";
+  if (r.credentialsRefused || r.notFound || r.error.includes("Invalid sync credentials")) return later("Incorrect password.");
   return verifyFailed(r);
 }
 
@@ -641,7 +641,7 @@ async function staleDeviceCheck(user: StoredUser, password: string): Promise<{ o
   // The sync time syncService records per account (recordSyncTime): this device has synced this account.
   let synced = false;
   try { synced = localStorage.getItem(`essa_last_sync_${user.id}`) !== null; } catch { /* unknown: treat as not synced */ }
-  if (!synced && !isSyncRefused(user.id)) return { ok: false, error: "Incorrect password." };
+  if (!synced && !isSyncRefused(user.id)) return { ok: false, error: later("Incorrect password.") };
   const r = await serverAccepts(user.email, password);
   if (r.ok) return { ok: false, error: "", staleDevice: true };
   return { ok: false, error: staleCheckFailed(r) };
@@ -659,7 +659,7 @@ export async function updateDevicePassword(
 ): Promise<{ ok: true; session: Session } | { ok: false; error: string }> {
   forgetDeviceUnlockFor(email); // app plan item 3: the password changes, so the phone's saved backup token is stale
   const user = getUsers().find((u) => u.email === email.toLowerCase().trim());
-  if (!user || !user.wrappedDekPassword || !user.pwHash.startsWith("pbkdf2:")) return { ok: false, error: "Incorrect password." };
+  if (!user || !user.wrappedDekPassword || !user.pwHash.startsWith("pbkdf2:")) return { ok: false, error: later("Incorrect password.") };
   if (!(await verifyPassword(previousPassword, user.pwHash))) return { ok: false, error: PREVIOUS_PASSWORD_WRONG };
   const { unwrapWithPassword, rewrapPasswordOnly, activateSessionKey } = await import("./crypto");
   const held = await unwrapWithPassword(previousPassword, user.id, user.wrappedDekPassword);
@@ -692,13 +692,13 @@ export async function restartDeviceFromServer(
 ): Promise<{ ok: true; session: Session; recoveryCode?: string } | { ok: false; error: string }> {
   forgetDeviceUnlockFor(email); // app plan item 3: the password changes, so the phone's saved backup token is stale
   const user = getUsers().find((u) => u.email === email.toLowerCase().trim());
-  if (!user) return { ok: false, error: "Incorrect password." };
+  if (!user) return { ok: false, error: later("Incorrect password.") };
   const check = await serverAccepts(user.email, newPassword);
   if (!check.ok) return { ok: false, error: staleCheckFailed(check) };
   try { await keepRecordAndLocks(user); }
   catch (err) {
     const { saveFailureKind, SAVE_FAILURE_REASON } = await import("./localData");
-    return { ok: false, error: "Couldn't save the server's copy on this device. " + SAVE_FAILURE_REASON[saveFailureKind(err)] + " Nothing was changed." };
+    return { ok: false, error: `${t("Couldn't save the server's copy on this device.")} ${SAVE_FAILURE_REASON[saveFailureKind(err)]} ${t("Nothing was changed.")}` };
   }
   const { createEnvelopes, activateSessionKey, deriveRecoveryToken } = await import("./crypto");
   const [{ wrappedPassword, wrappedRecovery, recoveryCode, dek }, pwHash] = await Promise.all([createEnvelopes(newPassword, user.id), hashPassword(newPassword)]);
@@ -856,11 +856,11 @@ export async function regenerateRecoveryCode(
 ): Promise<{ ok: true; recoveryCode: string; note?: string } | { ok: false; error: string }> {
   const { getActiveDek, rewrapRecoveryOnly, deriveRecoveryToken, getSyncToken } = await import("./crypto");
   const { REGENERATE } = await import("./recoveryMessages");
-  const locked = "Your session isn't fully unlocked. Sign out and back in, then try again.";
+  const locked = later("Your session isn't fully unlocked. Sign out and back in, then try again.");
   const dek = getActiveDek();
   if (!dek) return { ok: false, error: locked };
   const user = getUsers().find((u) => u.id === userId);
-  if (!user) return { ok: false, error: "Account not found." };
+  if (!user) return { ok: false, error: later("Account not found.") };
   const { loadData, syncAllowed, saveFailureKind, SAVE_FAILURE_REASON } = await import("./localData");
   const data = await loadData(userId).catch(() => null);
   if (!data) return { ok: false, error: (await import("./loadFailure")).LOAD_FAILED };
@@ -1011,7 +1011,7 @@ function dropKeptCopy(key: string | null): void {
 async function recoverFromSync(
   email: string, recoveryCode: string, newPassword: string, existingId?: string,
 ): Promise<{ ok: true; session: Session; newRecoveryCode: string } | { ok: false; error: string }> {
-  if (newPassword.length < 10) return { ok: false, error: "Password must be at least 10 characters." };
+  if (newPassword.length < 10) return { ok: false, error: later("Password must be at least 10 characters.") };
   // Session 28, item 2 (owner): a device that recovery replaces keeps its record
   // and locks first, before the server is touched. A recovery that then stops
   // without replacing anything removes that copy again.
@@ -1030,7 +1030,7 @@ async function recoverFromSync(
 
   const oldRecoveryToken = await deriveRecoveryToken(recoveryCode, normalizedEmail);
 
-  if (!existingId && !crypto.randomUUID) return { ok: false, error: "This browser doesn't support the security features ESSA needs. Please use an up-to-date browser over HTTPS." };
+  if (!existingId && !crypto.randomUUID) return { ok: false, error: later("This browser doesn't support the security features ESSA needs. Please use an up-to-date browser over HTTPS.") };
   const id = existingId ?? crypto.randomUUID();
   const [{ wrappedPassword, wrappedRecovery, recoveryCode: newRecoveryCode, dek }, pwHash, newToken] = await Promise.all([
     createEnvelopes(newPassword, id),
@@ -1046,7 +1046,7 @@ async function recoverFromSync(
     if (relinked.uncertain) return { ok: false, error: RESET_UNCERTAIN };
     // DD-14: with no copy on the server, nothing proves this code, and there is nothing to pull or replace.
     if (relinked.noCopy || relinked.error?.includes("verify ownership")) {
-      return { ok: false, error: "No account found with this email, or that recovery code doesn't match it." };
+      return { ok: false, error: later("No account found with this email, or that recovery code doesn't match it.") };
     }
     return { ok: false, error: resetFailed(relinked) };
   }
@@ -1054,7 +1054,7 @@ async function recoverFromSync(
   const pulled = await pullFromServer(normalizedEmail, { unlock: { password: newPassword } });
   if (!pulled.ok) {
     dropKeptCopy(kept);
-    return { ok: false, error: `Your password was reset, but retrieving your data failed (${pulled.error}). Try signing in now — the new password should work.` };
+    return { ok: false, error: t("Your password was reset, but retrieving your data failed ({reason}). Try signing in now — the new password should work.", { reason: said(pulled.error) }) };
   }
 
   const name = pulled.data.userName || normalizedEmail.split("@")[0];
@@ -1142,14 +1142,14 @@ export async function recoverAccount(
   email: string, recoveryCode: string, newPassword: string,
 ): Promise<{ ok: true; session: Session; newRecoveryCode: string } | { ok: false; error: string }> {
   forgetDeviceUnlockFor(email); // app plan item 3: the password changes, so the phone's saved backup token is stale
-  if (newPassword.length < 10) return { ok: false, error: "Password must be at least 10 characters." };
+  if (newPassword.length < 10) return { ok: false, error: later("Password must be at least 10 characters.") };
   const user = getUsers().find((u) => u.email === email.toLowerCase().trim());
   if (!user) {
     const recovered = await recoverFromSync(email, recoveryCode, newPassword);
     return recovered.ok ? recovered : { ok: false, error: noAccountText(recovered.error) };
   }
   if (!user.wrappedDekRecovery) {
-    return { ok: false, error: "Recovery isn't set up for this account yet. It needs one successful sign-in first." };
+    return { ok: false, error: later("Recovery isn't set up for this account yet. It needs one successful sign-in first.") };
   }
 
   const { unwrapWithRecoveryCode, rewrapEnvelopes, activateSessionKey, initSyncToken, deriveRecoveryToken } = await import("./crypto");
@@ -1161,7 +1161,7 @@ export async function recoverAccount(
       // Reword for this branch specifically: unlike recoverFromSync's usual
       // caller (a genuinely unknown email), there IS a local account here —
       // the code itself was simply wrong, which is what the user needs to hear.
-      return { ok: false, error: "Invalid recovery code." };
+      return { ok: false, error: later("Invalid recovery code.") };
     }
     return fallback;
   }
@@ -1184,7 +1184,7 @@ export async function recoverAccount(
   if (!relinked.ok && !relinked.noCopy) {
     if (relinked.uncertain) return { ok: false, error: RESET_UNCERTAIN };
     if (relinked.error?.includes("verify ownership")) {
-      return { ok: false, error: "Invalid recovery code." };
+      return { ok: false, error: later("Invalid recovery code.") };
     }
     return { ok: false, error: resetFailed(relinked) };
   }

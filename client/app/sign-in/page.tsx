@@ -15,6 +15,7 @@ import {
   DEVICE_UNLOCK, canOfferDeviceUnlock, deviceUnlockAccount, unlockWithDevice, turnOnDeviceUnlock,
   declineDeviceUnlock, wasDeviceUnlockDeclined,
 } from "../../lib/deviceUnlock";
+import { said, t } from "../../lib/words";
 
 export default function SignInPage() {
   const router  = useRouter();
@@ -107,7 +108,7 @@ export default function SignInPage() {
 
   const button = "w-full py-3 rounded-xl text-sm font-semibold tracking-wide transition-all duration-150 hover:opacity-90 active:scale-95 disabled:opacity-60";
   const errorBox = error && (
-    <div className="rounded-xl px-4 py-3 text-sm" style={{ background: T.coral + "18", border: `1px solid ${T.coral}40`, color: T.coral }}>{error}</div>
+    <div className="rounded-xl px-4 py-3 text-sm" style={{ background: T.coral + "18", border: `1px solid ${T.coral}40`, color: T.coral }}>{said(error)}</div>
   );
 
   return (
@@ -120,7 +121,7 @@ export default function SignInPage() {
           ESSA
         </h1>
         <p className="text-xs mt-1 tracking-widest uppercase" style={{ color: T.mute }}>
-          Earn · Spend · Save · Achieve
+          {t("Earn · Spend · Save · Achieve")}
         </p>
       </div>
 
@@ -131,21 +132,21 @@ export default function SignInPage() {
       >
         {stale === "previous" && (
           <form onSubmit={keepDeviceData} className="space-y-4">
-            <h2 className="text-lg font-medium" style={{ color: T.text, fontFamily: "Spectral, Georgia, serif" }}>Bring this device up to date</h2>
-            <p className="text-sm leading-relaxed" style={{ color: T.mute }}>Your new password works for your account. This device&apos;s data is still locked with the password it used before. Enter that password to keep everything saved on this device.</p>
-            <Field label="Previous password" type="password" value={previous} onChange={setPrevious} placeholder="••••••••" autoComplete="off" />
+            <h2 className="text-lg font-medium" style={{ color: T.text, fontFamily: "Spectral, Georgia, serif" }}>{t("Bring this device up to date")}</h2>
+            <p className="text-sm leading-relaxed" style={{ color: T.mute }}>{t("Your new password works for your account. This device's data is still locked with the password it used before. Enter that password to keep everything saved on this device.")}</p>
+            <Field label={t("Previous password")} type="password" value={previous} onChange={setPrevious} placeholder="••••••••" autoComplete="off" />
             {errorBox}
-            <button type="submit" disabled={loading || !previous} className={button} style={{ background: T.brass, color: T.ink }}>Keep this device&apos;s data</button>
-            <button type="button" onClick={() => { setError(""); setStale("restart"); }} className={button} style={{ color: T.mute, border: `1px solid ${T.line}` }}>I don&apos;t remember it</button>
+            <button type="submit" disabled={loading || !previous} className={button} style={{ background: T.brass, color: T.ink }}>{t("Keep this device's data")}</button>
+            <button type="button" onClick={() => { setError(""); setStale("restart"); }} className={button} style={{ color: T.mute, border: `1px solid ${T.line}` }}>{t("I don't remember it")}</button>
           </form>
         )}
         {stale === "restart" && (
           <div className="space-y-4">
-            <h2 className="text-lg font-medium" style={{ color: T.text, fontFamily: "Spectral, Georgia, serif" }}>Bring this device up to date</h2>
-            <p className="text-sm leading-relaxed" style={{ color: T.mute }}>This device will start again from your backup on the server. Anything saved here that wasn&apos;t backed up is kept on this device, locked with the previous password, and isn&apos;t deleted.</p>
+            <h2 className="text-lg font-medium" style={{ color: T.text, fontFamily: "Spectral, Georgia, serif" }}>{t("Bring this device up to date")}</h2>
+            <p className="text-sm leading-relaxed" style={{ color: T.mute }}>{t("This device will start again from your backup on the server. Anything saved here that wasn't backed up is kept on this device, locked with the previous password, and isn't deleted.")}</p>
             {errorBox}
-            <button type="button" onClick={startFromBackup} disabled={loading} className={button} style={{ background: T.brass, color: T.ink }}>Start from the backup</button>
-            <button type="button" onClick={() => { setError(""); setStale("previous"); }} className={button} style={{ color: T.mute, border: `1px solid ${T.line}` }}>Back</button>
+            <button type="button" onClick={startFromBackup} disabled={loading} className={button} style={{ background: T.brass, color: T.ink }}>{t("Start from the backup")}</button>
+            <button type="button" onClick={() => { setError(""); setStale("previous"); }} className={button} style={{ color: T.mute, border: `1px solid ${T.line}` }}>{t("Back")}</button>
           </div>
         )}
         {offerFor && (
@@ -158,19 +159,19 @@ export default function SignInPage() {
         )}
         {!stale && !offerFor && (<>
         <h2 className="text-lg font-medium mb-1" style={{ color: T.text, fontFamily: "Spectral, Georgia, serif" }}>
-          Welcome back
+          {t("Welcome back")}
         </h2>
-        <p className="text-xs mb-7" style={{ color: T.mute }}>Sign in to your account</p>
+        <p className="text-xs mb-7" style={{ color: T.mute }}>{t("Sign in to your account")}</p>
         {/* docs/plans/pwa.md, item 4: wording approved by the owner (session 52). It blocks nothing. */}
         {!online && (
           <p className="rounded-xl px-4 py-3 text-xs mb-4" role="status" style={{ background: T.brass + "14", border: `1px solid ${T.brass}40`, color: T.text }}>
-            You&apos;re offline. On a device you&apos;ve signed in on before, your password works without a connection. Signing in on a new device needs one.
+            {t("You're offline. On a device you've signed in on before, your password works without a connection. Signing in on a new device needs one.")}
           </p>
         )}
 
         {signedOutHere && (
           <p className="rounded-xl px-4 py-3 text-xs mb-4" role="status" style={{ background: T.brass + "14", border: `1px solid ${T.brass}40`, color: T.text }}>
-            {SIGNED_OUT_ELSEWHERE}
+            {said(SIGNED_OUT_ELSEWHERE)}
           </p>
         )}
 
@@ -182,12 +183,12 @@ export default function SignInPage() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <Field label="Email" type="email" value={email} onChange={setEmail} placeholder="you@email.com" autoComplete="email" />
-          <Field label="Password" type="password" value={password} onChange={setPassword} placeholder="••••••••" autoComplete="current-password" />
+          <Field label={t("Email")} type="email" value={email} onChange={setEmail} placeholder={t("you@email.com")} autoComplete="email" />
+          <Field label={t("Password")} type="password" value={password} onChange={setPassword} placeholder="••••••••" autoComplete="current-password" />
 
           <div className="text-end -mt-2">
             <Link href="/recover" className="text-xs transition-opacity" style={{ color: T.mute }}>
-              Forgot password?
+              {t("Forgot password?")}
             </Link>
           </div>
 
@@ -196,7 +197,7 @@ export default function SignInPage() {
               className="rounded-xl px-4 py-3 text-sm"
               style={{ background: T.coral + "18", border: `1px solid ${T.coral}40`, color: T.coral }}
             >
-              {error}
+              {said(error)}
             </div>
           )}
 
@@ -206,14 +207,14 @@ export default function SignInPage() {
             className="w-full py-3 rounded-xl text-sm font-semibold tracking-wide transition-all duration-150 mt-2 hover:opacity-90 active:scale-95 disabled:opacity-60"
             style={{ background: T.brass, color: T.ink }}
           >
-            {loading ? "Signing in…" : "Sign in"}
+            {loading ? t("Signing in…") : t("Sign in")}
           </button>
         </form>
 
         <p className="text-xs text-center mt-6" style={{ color: T.mute }}>
-          No account yet?{" "}
+          {t("No account yet?")}{" "}
           <Link href="/sign-up" className="font-medium transition-opacity" style={{ color: T.jade }}>
-            Create one
+            {t("Create one")}
           </Link>
         </p>
         </>)}
@@ -224,8 +225,7 @@ export default function SignInPage() {
       <p className="text-xs leading-relaxed mt-8 text-center max-w-xs" style={{ color: T.text }}>
         {/* A1, app readiness (owner-approved wording, 2026-11-05): was "Your data is stored privately in your
             browser. Connect a database to sync across devices.", a note to a developer. */}
-        Your data is encrypted and stored in this browser. It&apos;s copied to our server only if you turn on
-        backup. That copy {BACKUP_ANY_ACCOUNT}
+        {t("Your data is encrypted and stored in this browser. It's copied to our server only if you turn on backup. That copy {privacy}", { privacy: said(BACKUP_ANY_ACCOUNT) })}
       </p>
       {/* Its own line, at least 44 px tall to tap (owner, 2026-11-05); it was inline in 10 px text, about 12 px tall. */}
       <Link
@@ -233,7 +233,7 @@ export default function SignInPage() {
         className="flex items-center justify-center px-3 text-xs underline hover:opacity-80"
         style={{ color: T.text, minHeight: 44 }}
       >
-        How your data is stored
+        {t("How your data is stored")}
       </Link>
 
       {recoveryCode && (
