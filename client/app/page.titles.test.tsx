@@ -39,11 +39,12 @@ import { metadata as privacy } from "./privacy/layout";
 import { metadata as terms } from "./terms/layout";
 import { metadata as security } from "./security/layout";
 import { metadata as admin } from "./admin/layout";
+import { metadata as languages } from "./admin/languages/layout";
 
 beforeEach(() => { seed = { ...DEFAULT_DATA, income: 3000 } as LocalFinancials; document.title = "ESSA: Earn Spend Save Achieve"; });
 
 it("each page has its own title, from its own heading", () => {
-  expect([signIn, signUp, recover, profile, about, privacy, terms, security, admin].map((m) => m.title)).toEqual([
+  expect([signIn, signUp, recover, profile, about, privacy, terms, security, admin, languages].map((m) => m.title)).toEqual([
     "Sign in · ESSA",
     "Create your account · ESSA",
     "Recover your account · ESSA",
@@ -53,6 +54,7 @@ it("each page has its own title, from its own heading", () => {
     "Terms of Service · ESSA",
     "Security · ESSA",
     "Admin panel · ESSA",
+    "Languages · ESSA",
   ]);
 });
 
