@@ -110,7 +110,7 @@ describe("R8: the failed-backup notice sits in the page flow on a phone", () => 
     const classes = notice.className.split(/\s+/);
     // Session 55 (owner): from md the notices' region is the fixed box (a column, so notices stack); a notice isn't.
     const region = notice.closest('[role="status"]')!.className.split(/\s+/);
-    expect(region).toEqual(expect.arrayContaining(["md:fixed", "md:flex", "md:flex-col", "md:right-4", "md:max-w-md"]));
+    expect(region).toEqual(expect.arrayContaining(["md:fixed", "md:flex", "md:flex-col", "md:end-4", "md:max-w-md"]));
     expect(classes).not.toContain("md:fixed");
     expect(classes).not.toContain("fixed");
     const content = document.getElementById("wish-name")!;

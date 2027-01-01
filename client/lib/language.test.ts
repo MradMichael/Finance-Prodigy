@@ -1,11 +1,11 @@
 // The language choice (owner, 1 Jan 2027: "strictly the default will be English then they can change"; docs/plans/arabic.md,
 // part 2): English unless this device chose another, and no choice shown until French and Arabic are both complete.
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { LANGUAGES, LANGUAGE_SCRIPT, WAIT_ATTRIBUTE, getStoredLanguage, languagesShown, setStoredLanguage } from "./language";
+import { LANGUAGES, LANGUAGE_SCRIPT, WAIT_ATTRIBUTE, directionOf, getStoredLanguage, languagesShown, setStoredLanguage } from "./language";
 
 const page = () => document.documentElement;
 const runScript = (search = "") => { window.history.replaceState(null, "", `/${search}`); new Function(LANGUAGE_SCRIPT)(); };
-beforeEach(() => { localStorage.clear(); page().lang = "en"; page().removeAttribute(WAIT_ATTRIBUTE); });
+beforeEach(() => { localStorage.clear(); page().lang = "en"; page().dir = ""; page().removeAttribute(WAIT_ATTRIBUTE); });
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); window.history.replaceState(null, "", "/"); localStorage.clear(); });
 
 describe("the language of a device", () => {
@@ -62,11 +62,12 @@ describe("the script in the page's head", () => {
   });
   it("agrees with the app on every kept value", () => {
     for (const preview of ["on", "off", null]) for (const kept of ["en", "fr", "ar", "de", null]) {
-      localStorage.clear(); page().lang = "en";
+      localStorage.clear(); page().lang = "en"; page().dir = "";
       if (preview !== null) localStorage.setItem("essa_languages_preview", preview);
       if (kept !== null) localStorage.setItem("essa_language", kept);
       runScript();
       expect(page().lang).toBe(getStoredLanguage());
+      expect(page().dir || "ltr").toBe(directionOf(getStoredLanguage()));
     }
   });
 });
