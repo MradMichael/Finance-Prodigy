@@ -17,6 +17,7 @@ import { NotCountedLine } from "../MissingLines";
 import { noSpendDays, NO_SPEND_TEXT } from "../../lib/noSpendDays";
 import { overdueBillsNote } from "../../lib/billsBeforePayday";
 import { SERIF, NUMS, money } from "./shared";
+import { series } from "../../lib/phrases";
 
 const dateOf = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); };
 const cents = (x: number) => money(x, 2);
@@ -169,7 +170,7 @@ export default function DailySpendScreen({ financials, onChange }: { financials:
 
         <p className="text-xs mt-4" style={mute}>{DAILY_TEXT.notCounted}</p>
         {r.leftOut.length > 0 && (
-          <p className="text-xs mt-1" style={mute}>{DAILY_TEXT.leftOut(r.leftOut.map((x) => `${x.description} (${x.currency}, ${dayLabel(dateOf(x.iso))})`).join(", "))}</p>
+          <p className="text-xs mt-1" style={mute}>{DAILY_TEXT.leftOut(series(r.leftOut.map((x) => `${x.description} (${x.currency}, ${dayLabel(dateOf(x.iso))})`)))}</p>
         )}
         <NotCountedLine names={cyclesEntriesLeftOut(financials, [key], payday)} className="text-xs mt-1" />
       </section>

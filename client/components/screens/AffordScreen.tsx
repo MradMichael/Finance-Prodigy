@@ -14,20 +14,22 @@ import { parseAmount } from "../../lib/amount";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money } from "./shared";
 import { Label, MoneyInput, CurrencyToggle } from "../form/Primitives";
+import { t, tn } from "../../lib/words";
+import { number, percent } from "../../lib/figures";
 
 const KINDS: { value: AffordKind; label: string }[] = [
-  { value: "once", label: "One payment" },
-  { value: "monthly", label: "Every month" },
+  { value: "once", get label() { return t("One payment"); } },
+  { value: "monthly", get label() { return t("Every month"); } },
 ];
 
 /** The one sentence at the top of the answer. */
 export function affordHeadline(r: AffordResult, kind: AffordKind): string {
   switch (r.verdict) {
-    case "fits": return kind === "monthly" ? `Yes. After your usual month you'd still have ${money(r.leftAfter)} left.` : "Yes. It fits in what's left this cycle.";
-    case "save_first": return "Not from this cycle. You'd need to save for it first.";
-    case "no_plan": return "Not from this cycle, and nothing goes to savings each month yet.";
-    case "save_less": return `Only if you save less: ${money(r.savingsAfter! + r.shortBy)} a month would become ${money(r.savingsAfter!)}.`;
-    case "doesnt_fit": return `It doesn't fit: you'd be ${money(r.shortAfterSavings!)} short each month, even after saving nothing.`;
+    case "fits": return kind === "monthly" ? t("Yes. After your usual month you'd still have {amount} left.", { amount: money(r.leftAfter) }) : t("Yes. It fits in what's left this cycle.");
+    case "save_first": return t("Not from this cycle. You'd need to save for it first.");
+    case "no_plan": return t("Not from this cycle, and nothing goes to savings each month yet.");
+    case "save_less": return t("Only if you save less: {now} a month would become {then}.", { now: money(r.savingsAfter! + r.shortBy), then: money(r.savingsAfter!) });
+    case "doesnt_fit": return t("It doesn't fit: you'd be {amount} short each month, even after saving nothing.", { amount: money(r.shortAfterSavings!) });
     default: return "";
   }
 }
@@ -64,23 +66,23 @@ export default function AffordScreen({ financials, dashData }: { financials: Loc
 
         <div>
           <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>ESSA</p>
-          <h1 className="text-3xl mt-1" style={SERIF}>Can I afford it?</h1>
-          <p className="text-sm mt-2" style={{ color: T.mute }}>Check a price against your month before you spend.</p>
+          <h1 className="text-3xl mt-1" style={SERIF}>{t("Can I afford it?")}</h1>
+          <p className="text-sm mt-2" style={{ color: T.mute }}>{t("Check a price against your month before you spend.")}</p>
         </div>
 
         <div className="rounded-2xl p-5 space-y-3" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <Label htmlFor="afford-price">Price</Label>
+              <Label htmlFor="afford-price">{t("Price")}</Label>
               <MoneyInput id="afford-price" value={price} onChange={setPrice} placeholder="0" max={moneyMaxFor(currency, lbpRateOf(financials), financials.rates)} />
             </div>
             <div>
-              <Label>Currency</Label>
+              <Label>{t("Currency")}</Label>
               <CurrencyToggle value={currency} onChange={setCurrency} codes={codes} />
             </div>
           </div>
           <div>
-            <Label>How you pay</Label>
+            <Label>{t("How you pay")}</Label>
             <div className="grid grid-cols-2 gap-2">
               {KINDS.map((k) => (
                 <button
@@ -100,49 +102,49 @@ export default function AffordScreen({ financials, dashData }: { financials: Loc
         </div>
 
         {r.verdict === "no_income" && (
-          <p className="text-sm" style={{ color: T.mute }}>Set your monthly income in Setup to check a price here.</p>
+          <p className="text-sm" style={{ color: T.mute }}>{t("Set your monthly income in Setup to check a price here.")}</p>
         )}
 
         {r.verdict !== "no_income" && r.verdict !== "no_price" && (
-          <section aria-label="Answer" className="rounded-2xl p-5 space-y-3" style={{ background: T.panel, border: `1px solid ${tone}` }}>
+          <section aria-label={t("Answer")} className="rounded-2xl p-5 space-y-3" style={{ background: T.panel, border: `1px solid ${tone}` }}>
             <p className="text-lg" style={{ ...SERIF, color: tone }}>{affordHeadline(r, kind)}</p>
 
             {kind === "once" && (
               <div>
-                {row(inputs.debtsStillDue > 0 ? "Free this cycle, after bills and debt payments still due" : "Free this cycle, after the bills still due", money(Math.max(0, r.free)))}
+                {row(inputs.debtsStillDue > 0 ? t("Free this cycle, after bills and debt payments still due") : t("Free this cycle, after the bills still due"), money(Math.max(0, r.free)))}
                 {overdueNote && <p className="text-xs pb-1.5" style={{ color: T.mute }}>{overdueNote}</p>}
-                {r.verdict === "fits" && row("Left after it", money(r.leftAfter))}
-                {r.verdict !== "fits" && row("Short this cycle by", money(r.shortBy))}
-                {r.monthsToSave !== null && row("Months of your savings to put it aside", `About ${r.monthsToSave}`)}
+                {r.verdict === "fits" && row(t("Left after it"), money(r.leftAfter))}
+                {r.verdict !== "fits" && row(t("Short this cycle by"), money(r.shortBy))}
+                {r.monthsToSave !== null && row(t("Months of your savings to put it aside"), t("About {n}", { n: number(r.monthsToSave) }))}
               </div>
             )}
             {kind === "once" && r.goalsMoveBack && (
-              <p className="text-xs" style={{ color: T.mute }}>Saving for it first moves your goals back about {r.monthsToSave} {r.monthsToSave === 1 ? "month" : "months"}.</p>
+              <p className="text-xs" style={{ color: T.mute }}>{tn(r.monthsToSave ?? 0, "Saving for it first moves your goals back about {n} month.", "Saving for it first moves your goals back about {n} months.")}</p>
             )}
             {kind === "once" && r.safetyNet && (
               <p className="text-xs" style={{ color: T.mute }}>
                 {r.safetyNet.holdsIt
-                  ? `From your safety net, it would go from ${r.safetyNet.monthsNow} to ${r.safetyNet.monthsAfter} months of essentials.`
-                  : `Your safety net doesn't hold this much: it covers ${r.safetyNet.monthsNow} months of essentials.`}
+                  ? t("From your safety net, it would go from {now} to {after} months of essentials.", { now: number(r.safetyNet.monthsNow), after: number(r.safetyNet.monthsAfter) })
+                  : t("Your safety net doesn't hold this much: it covers {now} months of essentials.", { now: number(r.safetyNet.monthsNow) })}
               </p>
             )}
 
             {kind === "monthly" && (
               <div>
-                {row(usual.fromThisCycle ? "Left this cycle (no cycle has finished yet)" : "Left in your usual month", money(r.free))}
-                {r.verdict === "fits" && row("Left after it", money(r.leftAfter))}
-                {r.verdict !== "fits" && row("Short each month by", money(r.shortBy))}
-                {row("A year of it", money(r.perYear))}
-                {r.shareOfIncomePct !== null && row("Share of your income", `${r.shareOfIncomePct}%`)}
+                {row(usual.fromThisCycle ? t("Left this cycle (no cycle has finished yet)") : t("Left in your usual month"), money(r.free))}
+                {r.verdict === "fits" && row(t("Left after it"), money(r.leftAfter))}
+                {r.verdict !== "fits" && row(t("Short each month by"), money(r.shortBy))}
+                {row(t("A year of it"), money(r.perYear))}
+                {r.shareOfIncomePct !== null && row(t("Share of your income"), percent(r.shareOfIncomePct))}
               </div>
             )}
             {kind === "monthly" && r.verdict === "save_less" && goalsActive > 0 && (
-              <p className="text-xs" style={{ color: T.mute }}>Your goals would then fill more slowly.</p>
+              <p className="text-xs" style={{ color: T.mute }}>{t("Your goals would then fill more slowly.")}</p>
             )}
           </section>
         )}
 
-        <p className="text-xs" style={{ color: T.mute }}>Nothing here is saved. {codes.length > 2 ? "Other currencies use today's rates." : "Lira prices use your current lira rate."}</p>
+        <p className="text-xs" style={{ color: T.mute }}>{t("Nothing here is saved.")} {codes.length > 2 ? t("Other currencies use today's rates.") : t("Lira prices use your current lira rate.")}</p>
       </div>
     </main>
   );

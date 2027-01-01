@@ -16,6 +16,8 @@ import { paydayOf, makeToUSDOn, categoryLabel, roundMoney, isCounted, type Count
 import { paydayToday, transactionsInCycle, currentCycleKey, periodBefore, periodNoun, type CycleKey } from "./period";
 import { spendingEffect, spentByCategory } from "./spending";
 import { money } from "../components/screens/shared";
+import { t } from "./words";
+import { percent } from "./figures";
 
 export const USUAL_MIN_PCT = 25;
 export const USUAL_MIN_USD = 50;
@@ -24,13 +26,13 @@ const MAX_LINES = 3;
 
 /** Every sentence the card shows (approved by the owner as drafted, session 61). */
 export const USUAL_TEXT = {
-  heading: (noun: string) => `Your usual ${noun}`,
-  lead: (noun: string, plural: string) => `This ${noun} so far, against the average of your last three ${plural}.`,
-  none: (noun: string) => `Nothing is above your usual ${noun} so far.`,
-  soFar: "So far",
-  usual: "Usual",
-  empty: (noun: string, plural: string) => `Your usual ${noun} shows once each of your last three ${plural} has entries.`,
-} as const;
+  heading: (noun: string) => (noun === "month" ? t("Your usual month") : t("Your usual cycle")),
+  lead: (noun: string) => (noun === "month" ? t("This month so far, against the average of your last three months.") : t("This cycle so far, against the average of your last three cycles.")),
+  none: (noun: string) => (noun === "month" ? t("Nothing is above your usual month so far.") : t("Nothing is above your usual cycle so far.")),
+  get soFar() { return t("So far"); },
+  get usual() { return t("Usual"); },
+  empty: (noun: string) => (noun === "month" ? t("Your usual month shows once each of your last three months has entries.") : t("Your usual cycle shows once each of your last three cycles has entries.")),
+};
 
 export interface UsualRow { key: string; label: string; soFar: number; usual: number }
 export interface UsualObservation { label: string; percent: number; amount: number }
@@ -91,5 +93,6 @@ export function usualMonth(data: LocalFinancials, now: Date): UsualMonth {
 
 /** "{Category} is already {percent}% above your usual {period} ({amount} more)." */
 export function usualSentence(o: UsualObservation, noun: string): string {
-  return `${o.label} is already ${o.percent}% above your usual ${noun} (${money(o.amount)} more).`;
+  const its = { name: o.label, percent: percent(o.percent), amount: money(o.amount) };
+  return noun === "month" ? t("{name} is already {percent} above your usual month ({amount} more).", its) : t("{name} is already {percent} above your usual cycle ({amount} more).", its);
 }
