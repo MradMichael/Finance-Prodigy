@@ -14,6 +14,7 @@ import type { periodNoun } from "../../lib/period";
 import type { Bucket, TxBucket } from "../InputPanel";
 import { useTheme } from "../../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY, PM_OPTIONS, CARD_TYPES } from "../form/Primitives";
+import { plainDigits, typedPlain } from "../../lib/digits";
 import { fmtCur } from "../screens/shared";
 import CategoryOptions from "../form/CategoryOptions";
 import RateAgeChip from "../RateAgeChip";
@@ -829,7 +830,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
                       inputMode="numeric"
                       maxLength={4}
                       value={newCardLast4}
-                      onChange={(e) => setNewCardLast4(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                      onChange={(e) => setNewCardLast4(typedPlain(e.target, plainDigits).replace(/\D/g, "").slice(0, 4))}
                       placeholder="1234"
                     />
                   </div>

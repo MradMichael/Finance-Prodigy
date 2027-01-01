@@ -14,7 +14,7 @@ import OtherCurrenciesPanel from "../OtherCurrenciesPanel";
 import CurrencyTrendsPanel from "../CurrencyTrendsPanel";
 import { paydayToday,currentCycleKey, periodNoun, cycleLabel, type CycleKey } from "../../lib/period";
 import { parseAmount, limitLine, cutLine } from "../../lib/amount";
-import { LimitLine } from "../form/Primitives";
+import { LimitLine, NumberInput } from "../form/Primitives";
 import { holdingsNotCounted } from "../../lib/missing";
 import { holdingsEntriesLeftOut } from "../../lib/missingEntries";
 import { NotCountedLine } from "../MissingLines";
@@ -180,18 +180,17 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
         {/* Reference rate — moved from Setup 2026-09-13, behaviour unchanged */}
         <div className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
           <label htmlFor="currency-lbp-rate" className="block text-xs uppercase tracking-widest mb-2" style={{ color: T.mute }}>LBP / USD exchange rate</label>
-          <input
+          <NumberInput
             id="currency-lbp-rate"
             className="w-full rounded-xl px-4 py-2.5 text-sm tabular-nums"
             style={{ background: T.ink, border: `1px solid ${T.line}`, color: T.text, outline: "none" }}
-            // Doubly enforced, as far as the element type allows: the HTML
-            // min/max constrain the stepper and mark the field invalid, and
-            // commitLbpRate clamps the finished value on blur for anything
-            // typed, pasted, or autofilled past them.
-            type="number" inputMode="decimal" min={LBP_RATE_MIN} max={LBP_RATE_MAX} step="500"
+            // min/max bound the up and down keys; commitLbpRate clamps the
+            // finished value on blur for anything typed, pasted, or
+            // autofilled past them.
+            inputMode="decimal" min={LBP_RATE_MIN} max={LBP_RATE_MAX} step={500}
             value={lbpRateInput ?? lbpRateOf(financials)}
-            onChange={(e) => { setRateCut(false); setLbpRateInput(e.target.value); }}
-            onBlur={(e) => commitLbpRate(e.target.value)}
+            onChange={(raw) => { setRateCut(false); setLbpRateInput(raw); }}
+            onLeave={commitLbpRate}
             placeholder="89500"
             aria-describedby={rateLine ? "currency-lbp-rate-limit" : undefined}
           />

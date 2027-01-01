@@ -13,7 +13,7 @@ import { SERIF, NUMS, money } from "./shared";
 import { periodNoun, paydayToday } from "../../lib/period";
 import { calendarDayOf } from "../../lib/calendarDay";
 import { orZero, cutLine } from "../../lib/amount";
-import { LimitLine } from "../form/Primitives";
+import { LimitLine, NumberInput } from "../form/Primitives";
 
 type PriorityKey = "ef" | "debt" | "goals";
 const PRIORITY_META: Record<PriorityKey, { label: string; color: (T: ReturnType<typeof useTheme>) => string }> = {
@@ -402,10 +402,10 @@ export default function ProjectionsScreen({
               <p className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>Monthly amount to plan with</p>
               <div className="flex items-center gap-1.5">
                 <span style={{ color: T.brass }}>$</span>
-                <input
-                  type="number" inputMode="numeric" min={0} max={MAX_TEST_AMOUNT} step={10}
+                <NumberInput
+                  inputMode="numeric" min={0} max={MAX_TEST_AMOUNT} step={10}
                   value={testAmount}
-                  onChange={(e) => { setAmountCut(Math.round(Number(e.target.value) || 0) > MAX_TEST_AMOUNT); setTestAmount(Math.min(MAX_TEST_AMOUNT, Math.max(0, Math.round(Number(e.target.value) || 0)))); }}
+                  onChange={(raw) => { const typed = Math.round(Number(raw) || 0); setAmountCut(typed > MAX_TEST_AMOUNT); setTestAmount(Math.min(MAX_TEST_AMOUNT, Math.max(0, typed))); }}
                   className="w-24 rounded-lg px-2 py-1 text-sm font-semibold tabular-nums text-right"
                   style={{ background: T.ink, border: `1px solid ${T.line}`, color: T.brass }}
                   aria-label="Monthly amount to plan with"

@@ -7,7 +7,7 @@ import type { LocalFinancials, StoredDebt } from "../lib/localData";
 import { derivedDebtBalance, debtPaidSoFar, debtPayoff, buildDebtAdjustmentTx, roundMoney, moneyMaxFor, edited, lbpRateOf, fmtDate } from "../lib/localData";
 import { fmtCur, currencySign } from "./screens/shared";
 import { useTheme } from "../contexts/ThemeContext";
-import { Label, FocusInput, MoneyInput, DateFieldDMY } from "./form/Primitives";
+import { Label, FocusInput, MoneyInput, NumberInput, DateFieldDMY } from "./form/Primitives";
 import { useTypedField, elsewhere, elsewhereId, describedBy, ElsewhereLine, named } from "./form/typedField";
 import { parseAmount, overLimit } from "../lib/amount";
 import { debtEntriesLeftOut, fixFirstSentence } from "../lib/missingEntries";
@@ -149,22 +149,22 @@ export default function EditDebtSheet({
           <div className="grid grid-cols-3 gap-2">
             <div>
               <Label htmlFor="edit-debt-balance">Balance ({currencySign(debt.currency)})</Label>
-              <input
+              <NumberInput
                 id="edit-debt-balance"
-                type="number" inputMode="decimal" min="0" step="1"
+                inputMode="decimal" min={0} step={1}
                 className="w-full rounded-lg px-3 py-2 text-sm tabular-nums"
                 style={{ background: T.ink, border: `1px solid ${T.line}`, color: T.text, outline: "none" }}
                 value={balanceBox.shown}
-                onChange={(e) => balanceBox.set(e.target.value)}
+                onChange={balanceBox.set}
                 // Left empty, it shows the balance again: the placeholder would read as a 0 that Save doesn't write.
-                onBlur={() => { if (balanceBox.typed !== null && typedBalance() === null) balanceBox.reset(); }}
+                onLeave={() => { if (balanceBox.typed !== null && typedBalance() === null) balanceBox.reset(); }}
                 placeholder="0"
                 aria-describedby={describedBy(balanceMissing ? "edit-debt-opening-line" : payoff.paidOff ? "edit-debt-paid-off" : null, leftOut.length > 0 ? "edit-debt-left-out" : null, lines.balance && elsewhereId("edit-debt-balance"))}
               />
             </div>
             <div>
               <Label htmlFor="edit-debt-apr">APR (%)</Label>
-              <FocusInput id="edit-debt-apr" type="number" inputMode="decimal" min="0" step="0.1" value={apr.shown} onChange={(e) => apr.set(e.target.value)} placeholder="0" aria-describedby={describedBy(lines.apr && elsewhereId("edit-debt-apr"))} />
+              <NumberInput ring id="edit-debt-apr" inputMode="decimal" min={0} step={0.1} value={apr.shown} onChange={apr.set} placeholder="0" aria-describedby={describedBy(lines.apr && elsewhereId("edit-debt-apr"))} />
             </div>
             <div>
               <Label htmlFor="edit-debt-min">Min/mo</Label>

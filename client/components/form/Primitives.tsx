@@ -6,8 +6,8 @@ import type { Currency, PaymentMethod, StoredCard } from "../../lib/localData";
 import { cardUnpicked, onlyCardId } from "../../lib/localData";
 import { PAID_WITH } from "../../lib/paidWith";
 import { useTheme } from "../../contexts/ThemeContext";
-import { settleAmount, overLimit, limitLine, cutLine, withDecimalPoint } from "../../lib/amount";
-import { plainNumber, typedPlain } from "../../lib/digits";
+import { settleAmount, overLimit, limitLine, cutLine, withDecimalPoint, parseAmount, orZero } from "../../lib/amount";
+import { plainDigits, plainNumber, typedPlain } from "../../lib/digits";
 import { currencyMeta } from "../../lib/currencyBook";
 
 export function Label({ children, htmlFor }: { children: React.ReactNode; htmlFor?: string }) {
@@ -172,6 +172,50 @@ export function MoneyInput({
     <p id={lineId} aria-live="polite" className={line ? "text-[10px] mt-1" : ""} style={line ? { color: T.mute } : undefined}>{line}</p>
     </div>
   );
+}
+
+/**
+ * A plain number box (docs/plans/arabic.md, part 1): the salary, payday, the lira rate, a debt's APR and the like. A text box,
+ * because type="number" follows the browser's language: it drops Arabic digits and, in most, a decimal mark that isn't its
+ * own ("19٫9" became 199). No thousands commas and no limit of its own, so its screen reads and bounds the figure.
+ *
+ * `onChange` and `onLeave` get digits, at most one point and a leading minus ("" when there's no digit). What's typed shows
+ * while the box has focus and stands for the same figure as `value`; a figure its screen changed (cut) shows at once. The
+ * up and down keys step the figure within `min` and `max`, as they did. `ring`: the focus ring of FocusInput.
+ */
+export function NumberInput({
+  value, onChange, onLeave, step, min, max, ring = false, ...props
+}: Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "onBlur" | "onKeyDown" | "type" | "step" | "min" | "max"> & {
+  value: string | number; onChange: (raw: string) => void; onLeave?: (raw: string) => void;
+  step?: number; min?: number; max?: number; ring?: boolean;
+}) {
+  const [draft, setDraft] = useState<{ text: string; read: string } | null>(null);
+  const shown = draft !== null && orZero(parseAmount(draft.read)) === orZero(parseAmount(String(value))) ? draft.text : String(value);
+
+  function clean(typed: string): { text: string; read: string } {
+    const sign = typed.trimStart().startsWith("-") ? "-" : "";
+    const kept = typed.replace(/[^\d.,]/g, "");
+    const [whole, ...rest] = withDecimalPoint(kept).split(".");
+    return { text: sign + kept, read: sign + whole + (rest.length > 0 ? "." + rest.join("") : "") };
+  }
+  function take(next: { text: string; read: string }) {
+    setDraft(next);
+    onChange(next.read);
+  }
+
+  const box = {
+    ...props, min, max, type: "text", value: shown,
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => take(clean(typedPlain(e.target, plainNumber))),
+    onBlur: (e: React.FocusEvent<HTMLInputElement>) => { setDraft(null); onLeave?.(clean(e.target.value).read); },
+    onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (!step || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+      e.preventDefault();
+      const stepped = orZero(parseAmount(shown)) + (e.key === "ArrowUp" ? step : -step);
+      const figure = String(Number(Math.min(max ?? Infinity, Math.max(min ?? -Infinity, stepped)).toFixed(4)));
+      take({ text: figure, read: figure });
+    },
+  };
+  return ring ? <FocusInput {...box} /> : <input {...box} />;
 }
 
 /**
@@ -398,8 +442,8 @@ export function DateFieldDMY({
       // used to carry maxLength, so the browser refused that keystroke before
       // this handler saw it: typing over a prefilled date (today's, say) did
       // nothing at all. Anything else (a part-filled box, a paste) is as before.
-      const raw = e.target.value.replace(/\D/g, "");
-      const typed = ((e.nativeEvent as InputEvent).data ?? "").replace(/\D/g, "");
+      const raw = typedPlain(e.target, plainDigits).replace(/\D/g, "");
+      const typed = plainDigits((e.nativeEvent as InputEvent).data ?? "").replace(/\D/g, "");
       let digits = (raw.length > maxLen && typed ? typed : raw).slice(0, maxLen);
       if (maxLen === 2 && digits.length === 2 && parseInt(digits, 10) > maxValue) {
         digits = String(maxValue).padStart(2, "0");
@@ -427,7 +471,7 @@ export function DateFieldDMY({
   }
 
   function handlePasteIntoDay(e: React.ClipboardEvent<HTMLInputElement>) {
-    const digits = e.clipboardData.getData("text").replace(/\D/g, "");
+    const digits = plainDigits(e.clipboardData.getData("text")).replace(/\D/g, "");
     if (digits.length < 4) return; // too short to be a pasted date — let default paste happen
     e.preventDefault();
     onTyping?.();
@@ -654,7 +698,7 @@ export function CardPicker({
                 inputMode="numeric"
                 maxLength={4}
                 value={newCardLast4}
-                onChange={(e) => setNewCardLast4(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                onChange={(e) => setNewCardLast4(typedPlain(e.target, plainDigits).replace(/\D/g, "").slice(0, 4))}
                 placeholder="1234"
               />
             </div>

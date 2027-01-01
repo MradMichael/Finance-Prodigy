@@ -10,7 +10,7 @@ import { looksLikeMistypedIn } from "../../lib/entryGuards";
 import type { LbpAbout } from "../LbpMistypeDialog";
 import { useTheme } from "../../contexts/ThemeContext";
 import { fmtCur, currencySign } from "../screens/shared";
-import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY } from "../form/Primitives";
+import { Label, FocusInput, MoneyInput, NumberInput, PrimaryBtn, CurrencyToggle, DateFieldDMY } from "../form/Primitives";
 import { parseAmount, AMOUNT_MISSING, overLimit } from "../../lib/amount";
 import { MISSING_EDIT, debtBalanceMissing, debtTermsMissing } from "../../lib/missing";
 import { debtEntriesLeftOut } from "../../lib/missingEntries";
@@ -172,7 +172,7 @@ export default function DebtsSection({ financials, update, lbpRate, onEdit, onPa
           </div>
           <div>
             <Label htmlFor="new-debt-apr">APR (%)</Label>
-            <FocusInput id="new-debt-apr" type="number" inputMode="decimal" min="0" step="0.1" value={dApr} onChange={(e) => setDApr(e.target.value)} placeholder="20" />
+            <NumberInput ring id="new-debt-apr" inputMode="decimal" min={0} step={0.1} value={dApr} onChange={setDApr} placeholder="20" />
           </div>
           <div>
             <Label htmlFor="new-debt-min">Min/mo</Label>
