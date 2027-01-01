@@ -295,7 +295,7 @@
      "label": "Needs",
      "pctOfMonthElapsed": 53,
      "pctOfBudgetUsed": 0,
-     "projectedPct": 1,
+     "projectedPct": 2,
      "status": "ok",
      "message": "Needs spending is on pace (0% used, 53% of the cycle elapsed)."
     },
@@ -1116,7 +1116,7 @@
      "label": "Needs",
      "pctOfMonthElapsed": 53,
      "pctOfBudgetUsed": 0,
-     "projectedPct": 1,
+     "projectedPct": 2,
      "status": "ok",
      "message": "Needs spending is on pace (0% used, 53% of the cycle elapsed)."
     },
@@ -1937,7 +1937,7 @@
      "label": "Needs",
      "pctOfMonthElapsed": 53,
      "pctOfBudgetUsed": 0,
-     "projectedPct": 1,
+     "projectedPct": 2,
      "status": "ok",
      "message": "Needs spending is on pace (0% used, 53% of the cycle elapsed)."
     },

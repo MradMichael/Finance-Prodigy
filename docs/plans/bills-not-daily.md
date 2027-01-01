@@ -37,7 +37,7 @@ The dollar figure shows only when it's $1 or more.
 ## Not covered
 
 - The Savings line keeps its own forecast.
-- A debt's minimum still due isn't added: until it's paid, nothing says whether it's a Need or a Want.
+- A debt's minimum still due: [debts-in-forecast](debts-in-forecast.md).
 - A one-off big purchase in another category is still spread over the days until its category is marked as planned.
 
 ## Tests
