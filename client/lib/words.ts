@@ -4,11 +4,10 @@
 //   t("Bills still due")
 //   t("Your plan is {amount} short this cycle.", { amount })
 //   tn(count, "{n} entry", "{n} entries")
-//   tx("{amount} left", { amount: <b>{amount}</b> })    a sentence with an element in it
+//   tx("{amount} left", { amount: <b>{amount}</b> })    a sentence with an element in it (components/words.ts)
 //
 // Call them while a screen renders or an event is handled, never as a file loads: the words arrive after the code
 // (components/LanguageGate.tsx). words-in-code.test.ts checks that, and that both languages have every sentence.
-import { Fragment, createElement, type ReactNode } from "react";
 import type { Language } from "./language";
 
 /** One sentence, or one for each form a count takes (Arabic has six). */
@@ -51,11 +50,8 @@ export function tn(n: number, one: string, other: string, values?: Readonly<Reco
   return fill(text, { n, ...values });
 }
 
-/** As `t`, with elements in the sentence, in the order its language puts them. */
-export function tx(text: string, values: Readonly<Record<string, ReactNode>>): ReactNode {
-  const parts = sentence(text).split(SLOT);
-  return createElement(Fragment, null, ...parts.map((part, i) => (i % 2 === 0 ? part : part in values ? values[part] : `{${part}}`)));
-}
+/** A sentence in its language, cut at its parts: words, the name of a part, words, and so on. `tx` fills it (components/words.ts). */
+export const pieces = (text: string): string[] => sentence(text).split(SLOT);
 
 /** The words of a language, as a file of their own, so an English screen never downloads them. */
 export async function loadWords(next: Language): Promise<void> {
