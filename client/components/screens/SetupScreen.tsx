@@ -8,7 +8,7 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF } from "./shared";
 import { cycleLabel, currentCycleKey, periodNoun, paydayToday, cycleBounds, periodBefore, type CycleKey, type Payday } from "../../lib/period";
 import { parseAmount, cutLine } from "../../lib/amount";
-import { LimitLine } from "../form/Primitives";
+import { LimitLine, NumberInput } from "../form/Primitives";
 import KeptInSelect from "../form/KeptInSelect";
 import { KEPT_IN } from "../../lib/keptIn";
 import { fixFirstSentence } from "../../lib/missingEntries";
@@ -251,18 +251,15 @@ export default function SetupScreen({
 
           <div>
             <label htmlFor="setup-income" className="block text-xs mb-1.5" style={{ color: T.mute }}>Monthly income (USD)</label>
-            <input
+            <NumberInput
               id="setup-income"
               className="w-full rounded-xl px-4 py-2.5 text-sm tabular-nums"
               style={{ background: T.ink, border: `1px solid ${T.line}`, color: T.text, outline: "none" }}
-              type="number" inputMode="decimal" min="0" max={MAX_INCOME} step="100"
+              inputMode="decimal" min={0} max={MAX_INCOME} step={100}
               value={financials.income || ""}
-              // Doubly enforced, matching the pattern already proven on
-              // Projections' own test-amount input: the HTML `max` handles
-              // spinner/stepper input, and the handler clamps anything that
-              // arrives by paste, autofill, or a browser that doesn't honour
-              // `max` on direct entry.
-              onChange={(e) => { setIncomeCut((parseAmount(e.target.value) ?? 0) > MAX_INCOME); update({ income: Math.min(MAX_INCOME, Math.max(0, parseAmount(e.target.value) ?? 0)), ...settingsEdited(financials, ["income"]) }); }}
+              // `max` bounds the up and down keys; the handler clamps anything
+              // typed, pasted or autofilled past it.
+              onChange={(raw) => { setIncomeCut((parseAmount(raw) ?? 0) > MAX_INCOME); update({ income: Math.min(MAX_INCOME, Math.max(0, parseAmount(raw) ?? 0)), ...settingsEdited(financials, ["income"]) }); }}
               aria-describedby={incomeCut ? "setup-income-limit" : undefined}
               placeholder="e.g. 3500"
             />
@@ -373,13 +370,13 @@ export default function SetupScreen({
 
           <div>
             <label htmlFor="setup-payday" className="block text-xs mb-1.5" style={{ color: T.mute }}>Payday (day of month)</label>
-            <input
+            <NumberInput
               id="setup-payday"
               className="w-full rounded-xl px-4 py-2.5 text-sm tabular-nums"
               style={{ background: T.ink, border: `1px solid ${T.line}`, color: T.text, outline: "none" }}
-              type="number" inputMode="numeric" min="1" max={MAX_CYCLE_START_DAY} step="1"
+              inputMode="numeric" min={1} max={MAX_CYCLE_START_DAY} step={1}
               value={startDayDraft ?? String(startDay)}
-              onChange={(e) => setStartDayDraft(e.target.value)}
+              onChange={setStartDayDraft}
             />
             <p className="text-[11px] mt-1.5 px-1" style={{ color: T.mute }}>
               Your budget {nounNow} runs from this day to the day before it next comes round. Leave it at 1 for calendar months.
@@ -678,13 +675,13 @@ export default function SetupScreen({
           <div className="grid grid-cols-2 gap-4 items-end">
             <div>
               <label htmlFor="ef-target-months" className="block text-xs mb-1.5" style={{ color: T.mute }}>Target (months of essentials)</label>
-              <input
+              <NumberInput
                 id="ef-target-months"
                 className="w-full rounded-xl px-4 py-2.5 text-sm tabular-nums"
                 style={{ background: T.ink, border: `1px solid ${T.line}`, color: T.text, outline: "none" }}
-                type="number" inputMode="numeric" min="1" max="24"
+                inputMode="numeric" min={1} max={24} step={1}
                 value={financials.emergencyFundTargetMonths}
-                onChange={(e) => {
+                onChange={(raw) => {
                   // Same rule as the LBP-rate field above: only commit a
                   // real, in-range number. The old `parseInt(...) || 6`
                   // snapped back to 6 on every keystroke of clearing the
@@ -692,7 +689,7 @@ export default function SetupScreen({
                   // value (instead of clearing it first) could silently
                   // clamp to 24 instead of the intended number, with no way
                   // to tell the commit didn't match what was typed.
-                  const parsed = parseInt(e.target.value, 10);
+                  const parsed = parseInt(raw, 10);
                   if (!isNaN(parsed) && parsed >= 1 && parsed <= 24) {
                     update({ emergencyFundTargetMonths: parsed, ...settingsEdited(financials, ["efTarget"]) });
                   }
@@ -701,14 +698,14 @@ export default function SetupScreen({
             </div>
             <div>
               <label htmlFor="ef-balance" className="block text-xs mb-1.5" style={{ color: T.mute }}>Current balance ($)</label>
-              <input
+              <NumberInput
                 id="ef-balance"
                 className="w-full rounded-xl px-4 py-2.5 text-sm tabular-nums"
                 style={{ background: T.ink, border: `1px solid ${T.line}`, color: T.text, outline: "none" }}
-                type="number" inputMode="decimal" min="0" step="100"
+                inputMode="decimal" min={0} step={100}
                 value={efBalanceInput ?? (efBalance || "")}
-                onChange={(e) => setEfBalanceInput(e.target.value)}
-                onBlur={(e) => commitEfBalance(e.target.value)}
+                onChange={setEfBalanceInput}
+                onLeave={commitEfBalance}
                 placeholder="0"
                 aria-describedby={dashData.notCounted.safetyNet.length > 0 ? "ef-balance-left-out" : undefined}
               />

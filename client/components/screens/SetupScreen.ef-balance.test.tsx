@@ -131,7 +131,7 @@ describe("commit is on blur, never on a keystroke", () => {
     // property commitLbpRate's strongest test asserts, for the same reason.
     await user.type(field(), "1500");
     expect(onChange).not.toHaveBeenCalled();
-    expect(field()).toHaveValue(1500);
+    expect(field()).toHaveValue("1500");
     await user.tab();
     expect(onChange).toHaveBeenCalledTimes(1);
   });

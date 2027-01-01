@@ -46,7 +46,9 @@ The box shows 0 to 9 as the digits are typed, so what's saved is what's seen, an
 
 1. **Amounts:** the amount box (`MoneyInput`) and the shared reader (`parseAmount`), which also reads an added currency's rate.
 2. **The other number boxes:** dates, a card's last 4 digits, and the nine boxes that were `type="number"` (salary, payday, safety
-   net, the lira rate, a debt's balance and APR, Projections' amount).
+   net, the lira rate, a debt's balance and APR, Projections' amount). Those nine are text boxes now (`NumberInput`),
+   because `type="number"` follows the browser's language. They lose the small mouse arrows on a computer; the up and down keys
+   still step the figure.
 
 Figures saved before this aren't changed: ESSA can't tell a misread amount from a real one. No stored data, schema or server
 change.

@@ -10,6 +10,7 @@ import { trackedBalanceExpectedAsOf } from "../lib/computeDashboard";
 import { closeLabelLong } from "../lib/period";
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, DateFieldDMY } from "./form/Primitives";
+import { plainDigits, typedPlain } from "../lib/digits";
 import { extractPositionedText, readerNeedsNetwork, TooManyPagesError, CancelledError, LoadTimeoutError } from "../lib/statementImport/pdfText";
 import {
   parseNeoStatement, normalizeDescription, guessAccountLast4,
@@ -421,7 +422,7 @@ export default function ImportStatement({
                   <Label>Last 4 digits</Label>
                   <FocusInput
                     value={newCardLast4} maxLength={4} inputMode="numeric"
-                    onChange={(e) => setNewCardLast4(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                    onChange={(e) => setNewCardLast4(typedPlain(e.target, plainDigits).replace(/\D/g, "").slice(0, 4))}
                     placeholder="0005"
                   />
                 </div>
