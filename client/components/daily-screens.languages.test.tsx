@@ -2,13 +2,13 @@
 // accounts that between them show most of what it says, and no English is left: not in its text, nor in what a screen
 // reader hears (names, titles, hints in empty boxes). No place in a sentence is left unfilled either.
 import { it, expect, vi, beforeEach, afterEach } from "vitest";
-import type { ReactElement } from "react";
 import { render, cleanup, fireEvent, screen } from "@testing-library/react";
 import { ThemeProvider } from "../contexts/ThemeContext";
 import { speak } from "../lib/words";
 import { FR } from "../lib/words/fr";
 import { AR } from "../lib/words/ar";
-import { ACCOUNTS, AT, leftInEnglish, leftUnfilled } from "../lib/everyWord.fixture";
+import { ACCOUNTS, AT, leftInEnglish } from "../lib/everyWord.fixture";
+import { checkEach, everyText, openAll, press } from "./everyWord.fixture";
 import { computeDashboard } from "../lib/computeDashboard";
 import type { Session } from "../lib/auth";
 import FinancialDashboard from "./FinancialDashboard";
@@ -33,37 +33,6 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: 
 beforeEach(() => { localStorage.clear(); vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(AT); });
 afterEach(() => { speak("en", {}); cleanup(); vi.useRealTimers(); });
 
-/** Everything on the page a person can read or hear. */
-function everyText(): string[] {
-  const all: string[] = [];
-  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  while (walk.nextNode()) if (!/^(STYLE|SCRIPT)$/.test(walk.currentNode.parentElement?.tagName ?? "")) all.push(walk.currentNode.textContent ?? "");
-  for (const el of document.body.querySelectorAll("[aria-label],[title],[placeholder],[alt]"))
-    for (const a of ["aria-label", "title", "placeholder", "alt"]) all.push(el.getAttribute(a) ?? "");
-  return all.filter((s) => s.trim() !== "");
-}
-
-/** Draws it in each language and says what's wrong. `open` presses what hides more of it. */
-function checkEach(draw: () => ReactElement, open?: () => void) {
-  const shown = (language: "en" | "fr" | "ar") => {
-    speak(language, language === "fr" ? FR : language === "ar" ? AR : {});
-    render(<ThemeProvider>{draw()}</ThemeProvider>);
-    open?.();
-    const all = everyText();
-    cleanup();
-    return all;
-  };
-  const english = shown("en");
-  expect(english.length).toBeGreaterThan(0);
-  for (const language of ["fr", "ar"] as const) {
-    const all = shown(language);
-    expect({ language, left: leftInEnglish(language, all, english) }).toEqual({ language, left: [] });
-    expect({ language, unfilled: leftUnfilled(all) }).toEqual({ language, unfilled: [] });
-  }
-}
-/** Presses every closed part open. */
-const openAll = () => { for (const b of document.querySelectorAll<HTMLElement>("button[aria-expanded='false']")) fireEvent.click(b); };
-
 it.each(ACCOUNTS)("Overview: %s", (_, data) => {
   checkEach(() => <FinancialDashboard data={computeDashboard(data)} financials={data} onNavigate={vi.fn()} onKeepRate={vi.fn()} onConfirmRecurring={vi.fn()} />, openAll);
 });
@@ -86,8 +55,6 @@ it("the menus", () => {
 const FULL = ACCOUNTS[1][1];
 const panel = (data: LocalFinancials, more: object = {}) => <InputPanel financials={data} dashData={computeDashboard(data)} onChange={vi.fn()} onConfirmRecurring={vi.fn()} onEdit={vi.fn()} onPay={vi.fn()} {...more} />;
 const type = (id: string, value: string) => fireEvent.change(document.getElementById(id)!, { target: { value } });
-/** A button that starts with this sign, in any language. */
-const press = (sign: string) => { const b = [...document.querySelectorAll("button")].find((x) => x.textContent!.startsWith(sign)); if (!b) throw new Error(`no button ${sign}`); fireEvent.click(b); };
 
 it.each(ACCOUNTS)("My Finances, both tabs: %s", (_, data) => {
   checkEach(() => panel(data), openAll);
