@@ -16,6 +16,17 @@ import DueReminder from "./DueReminder";
 import Sidebar from "./shell/Sidebar";
 import TopBar from "./shell/TopBar";
 import BottomNav from "./shell/BottomNav";
+import InputPanel from "./InputPanel";
+import EditAssetSheet from "./EditAssetSheet";
+import EditDebtSheet from "./EditDebtSheet";
+import EditGoalSheet from "./EditGoalSheet";
+import EditRecurringSheet from "./EditRecurringSheet";
+import EditTransactionSheet from "./EditTransactionSheet";
+import PayDebtSheet from "./PayDebtSheet";
+import PaidWithDialog from "./PaidWithDialog";
+import LbpMistypeDialog from "./LbpMistypeDialog";
+import { elsewhere, named } from "./form/typedField";
+import type { LocalFinancials, StoredTransaction } from "../lib/localData";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn(), back: vi.fn(), forward: vi.fn() }) }));
 
@@ -70,6 +81,74 @@ it("the menus", () => {
   checkEach(() => <BottomNav screen="overview" setScreen={vi.fn()} />, openAll);
   for (const syncStatus of ["idle", "syncing", "synced", "offline", "unreachable", "conflict"] as const)
     checkEach(() => <TopBar session={session} onProfile={vi.fn()} onSignOut={vi.fn()} syncStatus={syncStatus} />, openAll);
+});
+
+const FULL = ACCOUNTS[1][1];
+const panel = (data: LocalFinancials, more: object = {}) => <InputPanel financials={data} dashData={computeDashboard(data)} onChange={vi.fn()} onConfirmRecurring={vi.fn()} onEdit={vi.fn()} onPay={vi.fn()} {...more} />;
+const type = (id: string, value: string) => fireEvent.change(document.getElementById(id)!, { target: { value } });
+/** A button that starts with this sign, in any language. */
+const press = (sign: string) => { const b = [...document.querySelectorAll("button")].find((x) => x.textContent!.startsWith(sign)); if (!b) throw new Error(`no button ${sign}`); fireEvent.click(b); };
+
+it.each(ACCOUNTS)("My Finances, both tabs: %s", (_, data) => {
+  checkEach(() => panel(data), openAll);
+  checkEach(() => panel(data, { openGoals: true }), openAll);
+});
+
+it.each(["🏠", "✨", "💰", "📥", "🔁", "🧾"])("adding an entry of each type, with a card, a loan's words and an old date: %s", (sign) => {
+  checkEach(() => panel({ ...FULL, salaryIntoBalanceId: "b1" } as LocalFinancials), () => {
+    press(sign);
+    type("tx-amount", "2000"); type("tx-desc", "Loan visa bill");
+    press("💳"); openAll();
+  });
+});
+
+it("an entry split across two currencies, and one paid another way", () => {
+  checkEach(() => panel(FULL), () => { press("🔗"); fireEvent.click([...document.querySelectorAll("button")].find((b) => /USD.+LBP/.test(b.textContent!) && !b.hasAttribute("aria-pressed"))!); });
+});
+
+it("the sheets that edit what's saved", () => {
+  const rest = { financials: FULL, onChange: vi.fn(), onClose: vi.fn() };
+  for (const g of FULL.goals) checkEach(() => <EditGoalSheet goal={g} {...rest} />);
+  for (const d of FULL.debts) checkEach(() => <EditDebtSheet debt={d} {...rest} />);
+  checkEach(() => <EditDebtSheet debt={{ ...FULL.debts[0], balance: null, openingBalance: null } as never} {...rest} />);
+  checkEach(() => <EditAssetSheet asset={FULL.assets![0]} {...rest} />);
+  for (const r of FULL.recurring) checkEach(() => <EditRecurringSheet recurring={r} {...rest} />);
+  for (const tx of FULL.transactions.slice(0, 5)) checkEach(() => <EditTransactionSheet transaction={tx} {...rest} />, openAll);
+  const linked = (more: object) => ({ ...FULL.transactions[0], ...more }) as StoredTransaction;
+  for (const more of [{ bucket: "TRANSFER", borrowedForDebtId: "d1" }, { efAmount: 20 }, { debtId: "d1", debtAdjustment: -5 }, { recurringId: "gone", cycleDate: "2026-10-01" }, { paymentMethod: "card", cardId: "c1" }, { paymentMethod: "other" }])
+    checkEach(() => <EditTransactionSheet transaction={linked(more)} {...rest} />, openAll);
+  checkEach(() => <PayDebtSheet debt={{ ...FULL.debts[0], name: "Visa" }} {...rest} />, () => { type("pay-debt-amount", "5000"); press("🧾"); });
+  checkEach(() => <PayDebtSheet debt={FULL.debts[1]} {...rest} />, () => type("pay-debt-amount", "10"));
+});
+
+it("the questions asked on the way", () => {
+  checkEach(() => <PaidWithDialog bill="*1" about="$5" cards={FULL.cards ?? []} onPick={vi.fn()} onClose={vi.fn()} />);
+  for (const more of [{}, { forGoal: true }, { about: "debt" as const }, { about: "moneyIn" as const }, { currency: "EUR" }])
+    checkEach(() => <LbpMistypeDialog amount={400} onFix={vi.fn()} onSave={vi.fn()} {...more} />);
+});
+
+it("a field changed on another device", () => {
+  const lines = () => [elsewhere.money(5, "USD"), elsewhere.money(null, "USD"), elsewhere.text("#1"), elsewhere.date("2026-10-01"), elsewhere.percent(5), elsewhere.choice("#2"), elsewhere.changed(),
+    elsewhere.ends("2026-10-01", null, "USD"), elsewhere.ends(null, 90, "USD"), elsewhere.ends(null, null, "USD"), named("#3", elsewhere.money(5, "USD"))!];
+  const english = lines();
+  expect(english[0]).toBe("Changed on another device to $5.00 while you were editing. Saving keeps yours.");
+  expect(english[10]).toBe("#3: changed on another device to $5.00 while you were editing. Saving keeps yours.");
+  for (const [language, words] of [["fr", FR], ["ar", AR]] as const) {
+    speak(language, words);
+    expect(leftInEnglish(language, lines(), english)).toEqual([]);
+  }
+});
+
+it("what ESSA names itself is stored in English in every language, as the counting reads it", () => {
+  let saved: LocalFinancials | null = null;
+  speak("ar", AR);
+  render(<ThemeProvider>{panel(FULL, { onChange: (d: LocalFinancials) => { saved = d; } })}</ThemeProvider>);
+  press("🔁");
+  type("tx-amount", "50");
+  type("tx-borrowed-for", "new");
+  press("+ إضافة العملية");
+  expect(saved!.debts.at(-1)!.name).toBe("Loan");
+  expect(saved!.transactions[0].description).toBe("Transfer");
 });
 
 it("finds English that's left, in the text or in a name", () => {

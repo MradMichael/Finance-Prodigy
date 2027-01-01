@@ -7,6 +7,9 @@ import { computeDashboard } from "./computeDashboard";
 import { debtPaymentsDue } from "./debtPaymentsDue";
 import { buildMonthlyReport } from "./monthlyReport";
 import type { CycleKey } from "./period";
+import { speak } from "./words";
+import { FR } from "./words/fr";
+import { AR } from "./words/ar";
 
 const NOW = new Date(2026, 10, 20, 12);
 beforeEach(() => { vi.useFakeTimers({ now: NOW, toFake: ["Date"] }); });
@@ -114,5 +117,20 @@ describe("when the form asks", () => {
   it("a debt's name", () => {
     expect(["Visa", "Credit card", "Card"].map(looksLikeCard)).toEqual([true, true, true]);
     expect(["Car loan", "Loan from Dad", "Cardiologist"].map(looksLikeCard)).toEqual([false, false, false]);
+  });
+});
+
+describe("when the form asks, in the language on the screen", () => {
+  afterEach(() => speak("en", {}));
+  const card = (s: string) => looksLikeCardBill(s, []);
+  it("French", () => {
+    speak("fr", FR);
+    expect(["Facture carte Visa", "Carte de crédit", "Paiement carte octobre", "Visa bill"].filter((s) => !card(s))).toEqual([]);
+    expect(["Carte cadeau", "Carte d’anniversaire", "Courses", "Facture téléphone"].filter(card)).toEqual([]);
+  });
+  it("Arabic", () => {
+    speak("ar", AR);
+    expect(["فاتورة البطاقة", "بطاقة ائتمان", "سداد فيزا", "Visa bill"].filter((s) => !card(s))).toEqual([]);
+    expect(["بطاقة هدية", "بقالة", "فاتورة الهاتف"].filter(card)).toEqual([]);
   });
 });
