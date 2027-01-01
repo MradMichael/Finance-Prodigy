@@ -161,7 +161,7 @@ export default function WishlistScreen({
           <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.mute }}>{t("Add to wishlist")}</p>
           <div className="flex gap-2">
             <div style={{ width: 68 }}>
-              <Label htmlFor="wish-emoji">Emoji</Label>
+              <Label htmlFor="wish-emoji">{t("Emoji")}</Label>
               <FocusInput id="wish-emoji" value={emoji} onChange={(e) => setEmoji(e.target.value)} />
             </div>
             <div className="flex-1">
