@@ -3,14 +3,18 @@
 import { it, expect, vi, beforeEach, afterEach } from "vitest";
 import { cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { speak, t } from "../lib/words";
-import { ACCOUNTS, AT } from "../lib/everyWord.fixture";
+import { ACCOUNTS, AT, leftInEnglish, leftUnfilled } from "../lib/everyWord.fixture";
 import { checkEach, checkEachAfter, everyText, pressWord } from "./everyWord.fixture";
 import { computeDashboard } from "../lib/computeDashboard";
-import type { LocalFinancials, StoredTransaction } from "../lib/localData";
+import { asCycleKey } from "../lib/period";
+import { planClose, type LocalFinancials, type StoredTransaction, type TrackedBalance } from "../lib/localData";
 import GoalsScreen from "./screens/GoalsScreen";
 import DebtsScreen from "./screens/DebtsScreen";
 import RecurringScreen from "./screens/RecurringScreen";
 import LentScreen from "./screens/LentScreen";
+import BalanceCheckScreen from "./screens/BalanceCheckScreen";
+import CloseCycleModal from "./CloseCycleModal";
+import CurrencyScreen from "./screens/CurrencyScreen";
 
 beforeEach(() => { localStorage.clear(); vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(AT); });
 afterEach(() => { speak("en", {}); cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
@@ -18,6 +22,17 @@ afterEach(() => { speak("en", {}); cleanup(); vi.useRealTimers(); vi.restoreAllM
 const FULL = ACCOUNTS[1][1];
 const row = (id: string, amount: number, date: string, rest: Partial<StoredTransaction> = {}): StoredTransaction =>
   ({ id, amount, currency: "USD", bucket: "NEEDS", description: `#${id}`, date, paymentMethod: "cash", ...rest });
+/** The questions a browser asks in its own window while `ask` runs, each answered no: in every language, none in English. */
+function questions(ask: (asked: string[]) => void): string[] {
+  const asked: string[] = [];
+  vi.stubGlobal("confirm", (words: string) => { asked.push(words); return false; });
+  ask(asked);
+  vi.unstubAllGlobals();
+  const each = asked.length / 3, [en, fr, ar] = [asked.slice(0, each), asked.slice(each, 2 * each), asked.slice(2 * each)];
+  expect(each).toBeGreaterThan(0);
+  expect([leftInEnglish("fr", fr, en), leftInEnglish("ar", ar, en), leftUnfilled(asked)]).toEqual([[], [], []]);
+  return en;
+}
 const change = (box: string, value: string) => fireEvent.change(document.querySelector(box)!, { target: { value } });
 
 it.each(ACCOUNTS)("Goals: %s", (_, data) => {
@@ -76,20 +91,104 @@ const LOANS = { ...FULL, moneyLent: [
   { id: "l5", person: "*5", amount: null, currency: "USD", date: "2026-09-02", repayments: [], createdAt: "2026-09-02T08:00:00.000Z" },
 ] } as unknown as LocalFinancials;
 it("Money you lent: nothing yet, loans of each kind, and a payment that's refused", () => {
-  const asked: string[] = [];
-  vi.stubGlobal("confirm", (words: string) => { asked.push(words); return false; });
   const draw = (data: LocalFinancials) => <LentScreen financials={data} onChange={vi.fn()} />;
   checkEach(() => draw(FULL));
   checkEach(() => draw(LOANS));
   checkEach(() => draw({ ...LOANS, currencies: [{ code: "EUR", role: "ledger" }] } as unknown as LocalFinancials));
-  checkEach(() => draw(LOANS), () => {
+  expect(questions(() => checkEach(() => draw(LOANS), () => {
     pressWord("Close it"); pressWord("Delete");
     pressWord("Paid back", 1);
-    const box = [...document.querySelectorAll<HTMLInputElement>("input[id^=pay-]")][0];
-    fireEvent.change(box, { target: { value: "500" } });
+    change("input[id^=pay-]", "500");
     pressWord("Save repayment");
+  }))).toHaveLength(2);
+});
+
+const TB = (id: string, rest: Partial<TrackedBalance> = {}): TrackedBalance => ({
+  id, name: `*${id}`, paymentMethod: "cash", startingBalance: 400, startingDate: "2026-08-01", startingAt: "2026-08-01T09:00:00.000Z",
+  actualBalance: 400, actualBalanceDate: "2026-08-01T09:00:00.000Z", expectedAtCheckUSD: 400, currency: "USD", ...rest,
+});
+const HELD = { ...FULL, trackedBalances: [
+  TB("1"), TB("2", { paymentMethod: "card", cardId: "c1" }), TB("3", { paymentMethod: "other", actualBalance: undefined, actualBalanceDate: undefined }),
+  TB("4", { paymentMethod: "card", cardId: "gone", startingBalance: null as never }),
+] } as LocalFinancials;
+const closedOn = (data: LocalFinancials, key: string, on: string) => ({ ...data, ...planClose(data, asCycleKey(key),
+  data.trackedBalances.slice(0, 2).map((tb, i) => ({ tb, actual: 300, actualUSD: 300, expectedAtClose: 400, ...(i === 0 ? { acknowledgement: { note: "!", discrepancy: -100 } } : {}) })), [], new Date(on))! }) as LocalFinancials;
+const AUGUST = closedOn(HELD, "2026-08", "2026-09-02T12:00:00"), CLOSED = closedOn(AUGUST, "2026-09", "2026-10-02T12:00:00");
+const withCloses = (change: (c: NonNullable<LocalFinancials["periodCloses"]>[number], i: number) => object) => ({ ...CLOSED, periodCloses: CLOSED.periodCloses!.map((c, i) => ({ ...c, ...change(c, i) })) }) as LocalFinancials;
+const balances = (data: LocalFinancials, checks: Partial<ReturnType<typeof computeDashboard>["balanceChecks"][number]> = {}) => {
+  const dash = computeDashboard(data);
+  return <BalanceCheckScreen financials={data} dashData={{ ...dash, balanceChecks: dash.balanceChecks.map((b) => ({ ...b, ...checks })) }} onChange={vi.fn()} />;
+};
+it.each([
+  ...ACCOUNTS, ["balances of each kind", HELD], ["one cycle closed", AUGUST], ["two cycles closed", CLOSED],
+  ["closes reopened and undone", withCloses((_, i) => (i === 0 ? { supersededAt: "2026-09-05T09:00:00.000Z" } : { reopenedAt: "2026-10-05T09:00:00.000Z" }))],
+  ["a close from before it could be reopened", withCloses((c) => ({ accounts: c.accounts.map((a) => ({ ...a, priorStateComplete: undefined })) }))],
+  ["closed under another payday", { ...CLOSED, cycleStartDay: 15 }],
+] as [string, LocalFinancials][])("Balance Check: %s", (_, data) => { checkEach(() => balances(data)); });
+it("Balance Check: each thing it says about a gap, and a card picked for a new balance", () => {
+  for (const changeSinceCheck of [-50, -20, 0, 10]) checkEach(() => balances(HELD, { actual: 350, discrepancy: -50, changeSinceCheck, acknowledged: null }));
+  checkEach(() => balances(HELD, { actual: 350, discrepancy: -50, acknowledged: { note: "!", discrepancy: -50, acknowledgedAt: "2026-10-05T09:00:00.000Z", startingAt: "x" } as never }));
+  checkEach(() => balances(HELD), () => fireEvent.click([...document.querySelectorAll("button[aria-pressed]")].find((b) => b.textContent!.startsWith("💳"))!));
+});
+it("Balance Check: its questions", () => {
+  const later = { ...CLOSED, trackedBalances: CLOSED.trackedBalances.map((tb) => ({ ...tb, startingAt: "2026-10-10T09:00:00.000Z" })) } as LocalFinancials;
+  const oneLater = { ...CLOSED, trackedBalances: later.trackedBalances.map((tb, i) => (i === 0 ? tb : CLOSED.trackedBalances[i])) } as LocalFinancials;
+  for (const data of [CLOSED, later, oneLater]) questions(() => checkEach(() => balances(data), () => {
+    pressWord("Reopen"); pressWord("Remove");
+    fireEvent.change(document.querySelectorAll("input[inputmode=decimal]")[0], { target: { value: "20" } });
+    pressWord("Update");
+  }));
+});
+
+const closing = (rest: Partial<Parameters<typeof CloseCycleModal>[0]> = {}) => (
+  <CloseCycleModal cycleLabel="1" rows={[
+    { tb: TB("1"), expectedAtClose: 400, leftOut: ["*8"] }, { tb: TB("2", { paymentMethod: "card", currency: "LBP" }), expectedAtClose: 10 },
+    { tb: TB("3", { paymentMethod: "card" }), expectedAtClose: 20, recordedOnly: true }, { tb: TB("4", { paymentMethod: "card", currency: "EUR" }), expectedAtClose: 20 },
+  ]} adjustmentRows={[{ key: "ef", name: "*6", currency: "USD", expected: 50, hint: "*", leftOut: ["*7", "*9"] }, { key: "d1", name: "*5", currency: "USD", expected: 50, hint: "*" }, { key: "d2", name: "*4", currency: "USD", expected: 50, hint: "*" }, { key: "d3", name: "*3", currency: "USD", expected: 50, hint: "*" }]}
+    daysLate={3} rangeEnd="2" reopenable reopenUntil="3" lbpRateAtClose={89_500} toUSDAtClose={(n, code) => (code === "EUR" ? null : code === "LBP" ? n / 89_500 : n)} onCancel={vi.fn()} onConfirm={vi.fn()} {...rest} />
+);
+it("Closing a cycle: as it opens, and filled in", () => {
+  checkEach(() => closing());
+  checkEach(() => closing({ daysLate: 1, reopenUntil: undefined }));
+  checkEach(() => closing(), () => {
+    const box = (id: string, value: string) => change(`[id="close-${id}"]`, value);
+    box("amt-1", "390"); box("amt-2", "895000"); box("adj-ef", "60"); box("adj-d1", "40"); box("adj-d2", "");
+    fireEvent.click(document.querySelector("input[type=checkbox]")!);
   });
-  expect(asked).toHaveLength(6);
-  for (const words of asked.slice(2)) expect(words).not.toMatch(/loan|owed|days/);
-  vi.unstubAllGlobals();
+});
+
+const MONEY = { ...FULL,
+  lbpRateUpdatedAt: "2026-10-01T09:00:00.000Z",
+  lbpRateHistory: Array.from({ length: 14 }, (_, i) => ({ ym: `${2025 + Math.floor((8 + i) / 12)}-${String(((8 + i) % 12) + 1).padStart(2, "0")}`, value: 89_500 + (i % 3) * 400 })),
+  currencies: [{ code: "EUR", kind: "iso", role: "ledger", name: "Euro", symbol: "€", decimals: 2, addedAt: "2026-07-01" }],
+  rates: { EUR: { live: 0.92, updatedAt: "2026-10-10T09:00:00.000Z", log: [{ from: "2026-07-01", value: 0.9 }, { from: "2026-09-01", value: 0.95 }, { from: "2026-10-01", value: 0.92 }] } },
+  assets: [...FULL.assets, { id: "a2", name: "*8", amount: 9_000_000, currency: "LBP", createdAt: "2026-08-01T09:00:00.000Z" }, { id: "a3", name: "*9", amount: 90, currency: "EUR", createdAt: "2026-08-01T09:00:00.000Z" }],
+  transactions: [...FULL.transactions, row("60", 20, "2026-10-08", { currency: "EUR" }), row("61", 100, "2026-10-08", { bucket: "WANTS", fx: { kind: "exchange", amount: 90, code: "GBP" } as never })],
+  foreignEntries: [
+    { id: "f1", kind: "spend", code: "GBP", amount: 10, date: "2026-10-09", description: "*1", createdAt: "2026-10-09T09:00:00.000Z", updatedAt: "2026-10-09T09:00:00.000Z" },
+    { id: "f2", kind: "in", code: "GBP", amount: null, date: "2026-10-10", description: "*2", createdAt: "2026-10-10T09:00:00.000Z", updatedAt: "2026-10-10T09:00:00.000Z" },
+  ],
+} as unknown as LocalFinancials;
+const currency = (data: LocalFinancials) => <CurrencyScreen financials={data} onChange={vi.fn()} />;
+it.each([...ACCOUNTS, ["money in four currencies", MONEY], ["a lira rate a few days old", { ...MONEY, lbpRateUpdatedAt: "2026-10-16T09:00:00.000Z" }]] as [string, LocalFinancials][])(
+  "Currency: %s", (_, data) => { checkEach(() => currency(data)); });
+it("Currency: a worse rate tried, a rate confirmed and one changed, and a currency added", () => {
+  checkEach(() => currency(MONEY), () => { for (const slider of document.querySelectorAll<HTMLInputElement>("input[type=range]")) fireEvent.change(slider, { target: { value: slider.max } }); });
+  checkEach(() => currency(MONEY), () => { pressWord("Change rate"); change("#rate-EUR", "99999999"); pressWord("+ Add a currency"); change("#add-currency-code", "EUR"); });
+  for (const [code, rate] of [["XQQ", ""], ["GBP", "0"], ["GBP", "0.8"]])
+    checkEach(() => currency(MONEY), () => { pressWord("+ Add a currency"); change("#add-currency-code", code); change("#add-currency-rate", rate); });
+});
+it("Currency: foreign cash, each form of it, and what each says when it's wrong", () => {
+  const send = () => fireEvent.submit(document.querySelector("form")!);
+  for (const form of ["Record an exchange", "Spend from foreign cash", "Change back", "Cash received"]) checkEach(() => currency(MONEY), () => { pressWord(form); send(); });
+  for (const [code, pounds] of [["EUR", false], ["LBP", false], ["GBP", true], ["US", false]] as const)
+    checkEach(() => currency(MONEY), () => {
+      pressWord("Record an exchange"); change("#fx-ex-paid", "100");
+      if (pounds) fireEvent.click([...document.querySelectorAll("form button")].find((b) => b.textContent === "LBP")!);
+      change("#fx-ex-code", code); change("#fx-ex-received", "90");
+      if (code === "US") send();
+    });
+  checkEach(() => currency(MONEY), () => { pressWord("Spend from foreign cash"); change("#fx-sp-amount", "900"); });
+  checkEach(() => currency(MONEY), () => { pressWord("Cash received"); change("#fx-in-code", "US"); send(); });
+  questions(() => checkEach(() => currency(MONEY), () => { pressWord("Edit entry"); change("#fx-ed-amount", ""); send(); pressWord("Delete"); }));
 });
