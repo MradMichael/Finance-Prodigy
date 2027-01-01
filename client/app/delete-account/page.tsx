@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useTheme } from "../../contexts/ThemeContext";
 import { DELETE_PAGE } from "../../lib/deleteAccountText";
 import { backward } from "../../lib/words";
+import InPickedLanguage from "../../components/InPickedLanguage";
 
 const SERIF: React.CSSProperties = { fontFamily: "Spectral, Georgia, serif" };
 const CONTACT = "mmrad1998@gmail.com"; // the Privacy Policy's contact; page.test.tsx keeps the two the same
@@ -21,7 +22,12 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+/** In French and Arabic, its translation (lib/legal/text.ts). */
 export default function DeleteAccountPage() {
+  return <InPickedLanguage page="deletion"><InEnglish /></InPickedLanguage>;
+}
+
+function InEnglish() {
   const T = useTheme();
   const link: React.CSSProperties = { color: T.jade, textDecoration: "underline" };
   return (

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useTheme } from "../../contexts/ThemeContext";
 import { PRIVACY_UPDATED } from "../../lib/legalDates";
 import { backward } from "../../lib/words";
+import InPickedLanguage from "../../components/InPickedLanguage";
 
 const SERIF: React.CSSProperties = { fontFamily: "Spectral, Georgia, serif" };
 
@@ -17,7 +18,12 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+/** In French and Arabic, its translation (lib/legal/text.ts). */
 export default function PrivacyPage() {
+  return <InPickedLanguage page="privacy" updated={PRIVACY_UPDATED}><InEnglish /></InPickedLanguage>;
+}
+
+function InEnglish() {
   const router = useRouter();
   const T = useTheme();
 
