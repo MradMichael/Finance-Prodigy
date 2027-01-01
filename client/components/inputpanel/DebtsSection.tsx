@@ -97,7 +97,7 @@ export default function DebtsSection({ financials, update, lbpRate, onEdit, onPa
               className="rounded-xl px-3 py-2.5 group"
               style={{
                 background: T.panelSoft,
-                borderLeft: `3px solid ${payoff.paidOff ? T.jade : T.coral}`,
+                borderInlineStart: `3px solid ${payoff.paidOff ? T.jade : T.coral}`,
                 // TODO 161 (owner, 2026-12-07): no opacity (its muted lines fell under 4.5:1); a paid-off debt looks done
                 // through its "Paid off" chip and muted text at full strength.
               }}
@@ -126,7 +126,7 @@ export default function DebtsSection({ financials, update, lbpRate, onEdit, onPa
                     )}
                   </div>
                   {/* TODO 160 took the 70% off this group ("pay" fell under 4.5:1 at rest); TODO 161 (owner, 2026-12-07): ✎ and ✕ are muted, not dimmed. */}
-                  <div className="flex items-center gap-1.5 flex-shrink-0 ml-2">
+                  <div className="flex items-center gap-1.5 flex-shrink-0 ms-2">
                     <button
                       onClick={() => onEdit("debt", d.id)}
                       aria-label="Edit debt"

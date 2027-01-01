@@ -6,6 +6,7 @@
 import Link from "next/link";
 import { useTheme } from "../../contexts/ThemeContext";
 import { DELETE_PAGE } from "../../lib/deleteAccountText";
+import { backward } from "../../lib/words";
 
 const SERIF: React.CSSProperties = { fontFamily: "Spectral, Georgia, serif" };
 const CONTACT = "mmrad1998@gmail.com"; // the Privacy Policy's contact; page.test.tsx keeps the two the same
@@ -26,7 +27,7 @@ export default function DeleteAccountPage() {
   return (
     <div className="min-h-screen" style={{ background: T.ink }}>
       <header className="flex items-center gap-3 px-6 py-3 sticky top-0 z-10" style={{ background: T.panel, borderBottom: `1px solid ${T.line}` }}>
-        <Link href="/" className="text-sm px-3 py-1.5 rounded-lg transition-opacity" style={{ color: T.mute }}>← ESSA</Link>
+        <Link href="/" className="text-sm px-3 py-1.5 rounded-lg transition-opacity" style={{ color: T.mute }}>{backward()} ESSA</Link>
         <span className="text-sm font-medium" style={{ color: T.text }}>Delete your account</span>
       </header>
 

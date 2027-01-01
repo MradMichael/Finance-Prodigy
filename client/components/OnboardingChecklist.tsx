@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import type { Screen } from "./screens/shared";
 import { trackEvent } from "../lib/analytics";
+import { onward } from "../lib/words";
 
 const SERIF = { fontFamily: "Spectral, Georgia, serif" };
 const DISMISS_KEY = "essa_onboarding_dismissed";
@@ -63,7 +64,7 @@ export default function OnboardingChecklist({
           <button
             key={s.label}
             onClick={s.action}
-            className="w-full flex items-center gap-3 text-left rounded-xl px-3 py-2.5 transition-all hover:opacity-90"
+            className="w-full flex items-center gap-3 text-start rounded-xl px-3 py-2.5 transition-all hover:opacity-90"
             style={{ background: T.panelSoft }}
           >
             <span
@@ -82,7 +83,7 @@ export default function OnboardingChecklist({
               </p>
               <p className="text-[11px] mt-0.5" style={{ color: T.mute }}>{s.detail}</p>
             </span>
-            <span style={{ color: T.mute }}>→</span>
+            <span style={{ color: T.mute }}>{onward()}</span>
           </button>
         ))}
       </div>

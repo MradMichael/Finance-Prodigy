@@ -62,13 +62,13 @@ function LoanRow({ l, today, max, onPay, onClose, onReopen, onDelete }: {
         <div className="min-w-0">
           <p className="text-sm" style={{ color: status === "open" ? T.text : T.mute }}>
             {l.person}
-            {status === "paid_back" && <span className="ml-1.5 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ background: T.jade + "22", color: T.jade }}>Paid back</span>}
-            {status === "closed" && <span className="ml-1.5 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ border: `1px solid ${T.mute}`, color: T.mute }}>Closed</span>}
+            {status === "paid_back" && <span className="ms-1.5 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ background: T.jade + "22", color: T.jade }}>Paid back</span>}
+            {status === "closed" && <span className="ms-1.5 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ border: `1px solid ${T.mute}`, color: T.mute }}>Closed</span>}
           </p>
           <p className="text-xs mt-1" style={{ color: T.mute }}>Lent on {dmy(l.date)}, {days(daysSince(l.date, today))}{l.note ? ` · ${l.note}` : ""}</p>
         </div>
         {owed === null ? <MissingRowLine text={MISSING_READD} className="text-xs" /> : (
-          <p className="text-sm tabular-nums text-right" style={{ color: T.text }}>
+          <p className="text-sm tabular-nums text-end" style={{ color: T.text }}>
             {fmtCur(owed, l.currency)}
             <span className="block text-xs" style={{ color: T.mute }}>owed of {fmtCur(l.amount, l.currency)}</span>
           </p>

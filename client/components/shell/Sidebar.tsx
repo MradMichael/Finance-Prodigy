@@ -62,7 +62,7 @@ export default function Sidebar({
         width: expanded ? 220 : 60,
         transition: "width 0.18s ease",
         background: T.panel,
-        borderRight: `1px solid ${T.line}`,
+        borderInlineEnd: `1px solid ${T.line}`,
         overflow: "hidden",
       }}
       onMouseEnter={() => setHovered(true)}
@@ -147,7 +147,7 @@ export default function Sidebar({
             </div>
             {syncStatus !== "idle" && (
               <span
-                className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full border"
+                className="absolute -bottom-0.5 -end-0.5 w-2 h-2 rounded-full border"
                 style={{ background: syncStatusColor(syncStatus, T), borderColor: T.panel }}
               />
             )}
@@ -156,7 +156,7 @@ export default function Sidebar({
               and without it "QN" and "Quartz" run together. A space between flex items isn't drawn. */}
           {expanded && " "}
           {expanded && (
-            <div className="text-left overflow-hidden flex-1">
+            <div className="text-start overflow-hidden flex-1">
               <p className="text-xs font-medium truncate" style={{ color: T.text }}>{session.name}</p>
             </div>
           )}
@@ -165,7 +165,7 @@ export default function Sidebar({
             the name, instead of inside it: inside, the name check (WCAG 2.5.3) needs every visible word in the
             button's name. It isn't part of the tap area. */}
         {expanded && (
-          <p className="text-[10px] truncate pl-12 pr-2.5 pb-1.5" style={{ color: T.mute }}>
+          <p className="text-[10px] truncate ps-12 pe-2.5 pb-1.5" style={{ color: T.mute }}>
             {syncStatus !== "idle" ? syncStatusShortLabel(syncStatus) : session.email}
           </p>
         )}

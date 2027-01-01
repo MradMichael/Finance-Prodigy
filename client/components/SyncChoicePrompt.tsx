@@ -49,7 +49,7 @@ export default function SyncChoicePrompt({ hasServerCopy, encrypts, busy, onChoo
     <button
       disabled={busy}
       onClick={() => onChoose(choice)}
-      className="w-full px-4 py-2.5 rounded-xl text-sm text-left transition-all disabled:opacity-50"
+      className="w-full px-4 py-2.5 rounded-xl text-sm text-start transition-all disabled:opacity-50"
       style={primary
         ? { background: T.jade, color: T.ink, fontWeight: 600 }
         : danger

@@ -105,7 +105,7 @@ export default function CurrencyTrendsPanel({ financials, lbpRate }: { financial
                     <span style={{ color: T.text }}>{showRate(m.value)} {code} per $1</span>
                     {pct != null && Math.abs(pct) >= 0.05 && (
                       // Coral = weakened (more units per $1), jade = strengthened, as LBP's history.
-                      <span className="ml-2" style={{ color: pct > 0 ? T.coral : T.jade }}>{pct > 0 ? "+" : ""}{pct.toFixed(1)}%</span>
+                      <span className="ms-2" style={{ color: pct > 0 ? T.coral : T.jade }}>{pct > 0 ? "+" : ""}{pct.toFixed(1)}%</span>
                     )}
                   </span>
                 </div>

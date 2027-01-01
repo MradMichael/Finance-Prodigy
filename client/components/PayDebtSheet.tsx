@@ -166,7 +166,7 @@ export default function PayDebtSheet({
             <>
               <button
                 onClick={() => setFromEF((v) => !v)}
-                className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-left transition-all"
+                className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-start transition-all"
                 style={{ background: fromEF ? T.coral + "18" : T.panelSoft, border: `1px solid ${fromEF ? T.coral : T.line}` }}
               >
                 <p className="text-[10px] font-medium" style={{ color: fromEF ? T.coral : T.text }}>Pay this from Safety net</p>

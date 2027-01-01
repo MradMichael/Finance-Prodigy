@@ -272,7 +272,7 @@ export function Section({
     <div>
       <div style={{ height: 1, background: T.line }} />
       <button
-        className="w-full flex items-center gap-2.5 py-3.5 text-left"
+        className="w-full flex items-center gap-2.5 py-3.5 text-start"
         onClick={() => setOpen((v) => !v)}
       >
         <span className="text-base leading-none">{icon}</span>
@@ -314,7 +314,7 @@ export function CurrencyToggle({ value, onChange, codes }: { value: Currency; on
           style={{
             background: value === c ? T.jade + "25" : T.panelSoft,
             color: value === c ? T.jade : T.mute,
-            borderRight: i < list.length - 1 ? `1px solid ${T.line}` : undefined,
+            borderInlineEnd: i < list.length - 1 ? `1px solid ${T.line}` : undefined,
           }}
         >
           {`${symbolShown(currencyMeta(c).symbol)} ${c}`}
@@ -579,7 +579,7 @@ export function DateFieldDMY({
         type="button"
         onClick={openPicker}
         aria-label="Pick date from calendar"
-        className="ml-auto text-sm leading-none glyph-hover"
+        className="ms-auto text-sm leading-none glyph-hover"
         style={{ border: "none", cursor: "pointer", color: T.mute, padding: "2px 4px" }}
       >
         📅

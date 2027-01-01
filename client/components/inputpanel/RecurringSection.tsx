@@ -21,6 +21,7 @@ import { parseAmount, AMOUNT_MISSING, isMissing, overLimit } from "../../lib/amo
 import { MISSING_EDIT } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
 import { dollars, lira, written } from "../../lib/figures";
+import { onward } from "../../lib/words";
 
 /** Recurring Payments: its form's state. InputPanel calls this, so the state lives there and what is typed survives closing the section, as before the move. */
 export function useRecurringForm() {
@@ -172,7 +173,7 @@ export default function RecurringSection({ financials, update, lbpRate, cards, s
                         className="rounded-xl px-3 py-2.5"
                         style={{
                           background: T.panelSoft,
-                          borderLeft: `3px solid ${ended ? T.mute : b.color}`,
+                          borderInlineStart: `3px solid ${ended ? T.mute : b.color}`,
                           // TODO 162 (owner, 2026-12-07): an "Ended" chip and muted text, not 50% opacity (under 4.5:1).
                         }}
                       >
@@ -183,10 +184,10 @@ export default function RecurringSection({ financials, update, lbpRate, cards, s
                                 name's column and over the edit button); break-words for a single over-long name. */}
                             <p className="text-sm break-words" style={{ color: ended ? T.mute : T.text }}>
                               {r.emoji} {r.name}
-                              {ended && <><wbr /><span className="flex-shrink-0 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full ml-1.5" style={{ background: T.mute + "18", color: T.mute }}>Ended</span></>}
-                              {!ended && overdue && <><wbr /><span className="ml-1.5 text-[9px] uppercase tracking-wider" style={{ color: T.coral }}>overdue{target!.overdueCount > 1 ? ` ×${target!.overdueCount}` : ""}</span></>}
-                              {!ended && !overdue && paidThisCycle && <><wbr /><span className="ml-1.5 text-[9px] uppercase tracking-wider" style={{ color: T.jade }}>✓ paid</span></>}
-                              <wbr /><span className="ml-1.5 text-[9px] uppercase tracking-wider px-1 rounded" style={{ background: cur === "LBP" ? T.brass + "22" : T.jade + "15", color: cur === "LBP" ? T.brass : T.jade }}>{cur}</span>
+                              {ended && <><wbr /><span className="flex-shrink-0 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full ms-1.5" style={{ background: T.mute + "18", color: T.mute }}>Ended</span></>}
+                              {!ended && overdue && <><wbr /><span className="ms-1.5 text-[9px] uppercase tracking-wider" style={{ color: T.coral }}>overdue{target!.overdueCount > 1 ? ` ×${target!.overdueCount}` : ""}</span></>}
+                              {!ended && !overdue && paidThisCycle && <><wbr /><span className="ms-1.5 text-[9px] uppercase tracking-wider" style={{ color: T.jade }}>✓ paid</span></>}
+                              <wbr /><span className="ms-1.5 text-[9px] uppercase tracking-wider px-1 rounded" style={{ background: cur === "LBP" ? T.brass + "22" : T.jade + "15", color: cur === "LBP" ? T.brass : T.jade }}>{cur}</span>
                             </p>
                             <p className="text-[10px] mt-0.5 tabular-nums" style={{ color: T.mute }}>
                               {isMissing(r.amount) ? AMOUNT_MISSING : amt(r.amount)} · {FREQ_LABELS[r.frequency]}
@@ -214,7 +215,7 @@ export default function RecurringSection({ financials, update, lbpRate, cards, s
                               </div>
                             ) : (
                               <p className="text-[10px] mt-0.5" style={{ color: T.mute }}>
-                                {fmtDate(r.startDate)} → {r.endDate ? fmtDate(r.endDate) : <span style={{ color: T.jade }}>∞ ongoing</span>}
+                                {fmtDate(r.startDate)} {onward()} {r.endDate ? fmtDate(r.endDate) : <span style={{ color: T.jade }}>∞ ongoing</span>}
                                 {remaining && ` · ${remaining.count} left`}
                               </p>
                             )}

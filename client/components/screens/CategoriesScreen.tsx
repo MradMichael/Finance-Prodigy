@@ -13,6 +13,7 @@ import { paydayToday,currentCycleKey, isInCycle, periodNoun } from "../../lib/pe
 import CategoryOptions from "../form/CategoryOptions";
 import { NotCountedLine } from "../MissingLines";
 import { leftOutAmong } from "../../lib/missingEntries";
+import { onward } from "../../lib/words";
 
 function slugify(name: string): string {
   return name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "category";
@@ -370,7 +371,7 @@ export default function CategoriesScreen({
                   style={{ background: T.panelSoft, border: `1px solid ${T.line}` }}
                 >
                   <span className="text-sm min-w-0 truncate" style={{ color: T.text }}>
-                    <span style={{ color: T.mute }}>&quot;{r.keyword}&quot;</span> → {categoryIcon(r.category, customCategories)} {categoryLabel(r.category, customCategories)}
+                    <span style={{ color: T.mute }}>&quot;{r.keyword}&quot;</span> {onward()} {categoryIcon(r.category, customCategories)} {categoryLabel(r.category, customCategories)}
                   </span>
                   <div className="flex gap-1.5 flex-shrink-0">
                     <button

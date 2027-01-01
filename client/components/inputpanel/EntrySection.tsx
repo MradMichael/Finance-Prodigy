@@ -637,7 +637,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
               <>
                 <button
                   onClick={() => setTxAddToEF((v) => !v)}
-                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left transition-all"
+                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-start transition-all"
                   style={{
                     background: txAddToEF ? T.jade + "18" : T.panelSoft,
                     border: `1px solid ${txAddToEF ? T.jade : T.line}`,
@@ -651,7 +651,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
                       EF: {dollars(efBalance)} of {dollars(efTarget)} · {dollars(efRemaining)} remaining
                     </p>
                   </div>
-                  <span className="text-base ml-2">{txAddToEF ? "✓" : "○"}</span>
+                  <span className="text-base ms-2">{txAddToEF ? "✓" : "○"}</span>
                 </button>
                 {/* PR B2: what the safety net's figure leaves out. */}
                 <NotCountedLine names={dashData.notCounted.safetyNet} className="text-[10px] px-1" />
@@ -679,7 +679,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
         <>
           <button
             onClick={() => setTxFromEF((v) => !v)}
-            className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left transition-all"
+            className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-start transition-all"
             style={{
               background: txFromEF ? T.coral + "18" : T.panelSoft,
               border: `1px solid ${txFromEF ? T.coral : T.line}`,
@@ -693,7 +693,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
                 EF balance: {dollars(dashData.emergencyFund.balance)} · reduces it by this amount
               </p>
             </div>
-            <span className="text-base ml-2">{txFromEF ? "✓" : "○"}</span>
+            <span className="text-base ms-2">{txFromEF ? "✓" : "○"}</span>
           </button>
           {/* PR B2: what the safety net's figure leaves out. */}
           <NotCountedLine names={dashData.notCounted.safetyNet} className="text-[10px] px-1" />

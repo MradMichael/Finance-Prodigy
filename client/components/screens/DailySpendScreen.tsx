@@ -106,11 +106,11 @@ export default function DailySpendScreen({ financials, onChange }: { financials:
           {cal.cells.map((c) => {
             const inner = (
               <>
-                <span className="block text-[11px] text-left leading-none" style={mute}>{c.day}</span>
+                <span className="block text-[11px] text-start leading-none" style={mute}>{c.day}</span>
                 {c.amount !== null && (
                   <span className="block text-[13px] font-semibold text-center leading-tight mt-1 whitespace-nowrap" style={{ ...NUMS, color: c.amount === 0 ? T.mute : T.text }}>{shortMoney(c.amount)}</span>
                 )}
-                {c.planned && <span aria-hidden="true" className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full" style={{ background: T.coral }} />}
+                {c.planned && <span aria-hidden="true" className="absolute top-1 end-1 w-1.5 h-1.5 rounded-full" style={{ background: T.coral }} />}
               </>
             );
             const style = {

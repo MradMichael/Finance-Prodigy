@@ -182,7 +182,7 @@ export default function TravelMap({ world, trips, today, onCountry, onPoint, sel
             );
           })}
         </svg>
-        <div className="absolute top-2 right-2 flex flex-col gap-1">
+        <div className="absolute top-2 end-2 flex flex-col gap-1">
           <button type="button" aria-label="Zoom in" onClick={() => zoom(0.5)} className="rounded-lg text-lg leading-none" style={btn}>+</button>
           <button type="button" aria-label="Zoom out" onClick={() => zoom(2)} className="rounded-lg text-lg leading-none" style={btn}>−</button>
         </div>

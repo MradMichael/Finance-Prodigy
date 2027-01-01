@@ -407,7 +407,7 @@ export default function ProjectionsScreen({
                   inputMode="numeric" min={0} max={MAX_TEST_AMOUNT} step={10}
                   value={testAmount}
                   onChange={(raw) => { const typed = Math.round(Number(raw) || 0); setAmountCut(typed > MAX_TEST_AMOUNT); setTestAmount(Math.min(MAX_TEST_AMOUNT, Math.max(0, typed))); }}
-                  className="w-24 rounded-lg px-2 py-1 text-sm font-semibold tabular-nums text-right"
+                  className="w-24 rounded-lg px-2 py-1 text-sm font-semibold tabular-nums text-end"
                   style={{ background: T.ink, border: `1px solid ${T.line}`, color: T.brass }}
                   aria-label="Monthly amount to plan with"
                   aria-describedby={amountCut ? "projections-amount-limit" : undefined}

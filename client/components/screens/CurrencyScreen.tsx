@@ -229,7 +229,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
                   <span className="flex items-center gap-2" style={{ color: T.text }}>
                     <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: colors.usd }} /> USD
                   </span>
-                  <span className="text-right">
+                  <span className="text-end">
                     <span style={{ color: T.text }}>{money(spendUSD)}</span>
                     <span style={{ color: T.mute }}> · {Math.round((toUSD(spendUSD, "USD") / spendTotalUSD) * 100)}%</span>
                     <br />
@@ -240,7 +240,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
                   <span className="flex items-center gap-2" style={{ color: T.text }}>
                     <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: colors.lbp }} /> LBP
                   </span>
-                  <span className="text-right">
+                  <span className="text-end">
                     <span style={{ color: T.text }}>{fmtCur(spendLBP, "LBP")}</span>
                     <span style={{ color: T.mute }}> · {Math.round((toUSD(spendLBP, "LBP") / spendTotalUSD) * 100)}%</span>
                     <br />
@@ -252,7 +252,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
                     <span className="flex items-center gap-2" style={{ color: T.text }}>
                       <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: otherColors[i % otherColors.length] }} /> {o.code}
                     </span>
-                    <span className="text-right">
+                    <span className="text-end">
                       <span style={{ color: T.text }}>{fmtCur(o.native, o.code)}</span>
                       <span style={{ color: T.mute }}> · {Math.round((o.usd / spendTotalUSD) * 100)}%</span>
                       <br />
@@ -290,7 +290,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
                   <span className="flex items-center gap-2" style={{ color: T.text }}>
                     <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: colors.usd }} /> USD
                   </span>
-                  <span className="text-right">
+                  <span className="text-end">
                     <span style={{ color: T.text }}>{money(usdAssets)}</span>
                     <span style={{ color: T.mute }}> · {Math.round((toUSD(usdAssets, "USD") / holdingsTotalUSD) * 100)}%</span>
                     <br />
@@ -301,7 +301,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
                   <span className="flex items-center gap-2" style={{ color: T.text }}>
                     <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: colors.lbp }} /> LBP
                   </span>
-                  <span className="text-right">
+                  <span className="text-end">
                     <span style={{ color: T.text }}>{fmtCur(lbpAssets, "LBP")}</span>
                     <span style={{ color: T.mute }}> · {Math.round((toUSD(lbpAssets, "LBP") / holdingsTotalUSD) * 100)}%</span>
                     <br />
@@ -313,7 +313,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
                     <span className="flex items-center gap-2" style={{ color: T.text }}>
                       <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: otherColors[i % otherColors.length] }} /> {o.code}
                     </span>
-                    <span className="text-right">
+                    <span className="text-end">
                       <span style={{ color: T.text }}>{fmtCur(o.native, o.code)}</span>
                       <span style={{ color: T.mute }}> · {Math.round((o.usd / holdingsTotalUSD) * 100)}%</span>
                       <br />
@@ -384,7 +384,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
                         // jade = it strengthened -- matches this app's own convention
                         // (coral for what erodes value, jade for what protects it),
                         // not a generic red/green up-down.
-                        <span className="ml-2" style={{ color: pctChange > 0 ? T.coral : T.jade }}>
+                        <span className="ms-2" style={{ color: pctChange > 0 ? T.coral : T.jade }}>
                           {pctChange > 0 ? "+" : ""}{pctChange.toFixed(1)}%
                         </span>
                       )}

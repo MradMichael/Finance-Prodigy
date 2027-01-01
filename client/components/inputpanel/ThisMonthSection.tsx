@@ -44,7 +44,7 @@ export default function ThisMonthSection({ financials, cards, monthTx, recurRows
         </div>
       ) : (
         <>
-          <div ref={monthListScrollRef} className="space-y-2 md:max-h-72 md:overflow-y-auto pr-0.5" /* U6 (session 33): grows on a phone, a box from md up */>
+          <div ref={monthListScrollRef} className="space-y-2 md:max-h-72 md:overflow-y-auto pe-0.5" /* U6 (session 33): grows on a phone, a box from md up */>
             {monthTx.map((tx, i) => {
               // Safe again now that TRANSFER is a real TX_BUCKETS member
               // (2.4.55 sub-phase 3) -- the ?? TRANSFER_META fallback
@@ -63,7 +63,7 @@ export default function ThisMonthSection({ financials, cards, monthTx, recurRows
                 <div
                   key={`recur-${r.id}`}
                   className="flex items-center justify-between rounded-xl px-3 py-2.5"
-                  style={{ background: T.panelSoft, borderLeft: `3px solid ${b.color}` }}
+                  style={{ background: T.panelSoft, borderInlineStart: `3px solid ${b.color}` }}
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="text-sm flex-shrink-0" style={{ color: T.mute }}>↻</span>

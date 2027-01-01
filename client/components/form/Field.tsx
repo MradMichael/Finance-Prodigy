@@ -35,6 +35,7 @@ export default function Field({
           // mid-password, silently submitting a different string than what
           // was typed. Applies to every field here, not just password, since
           // none of email/name/amount should ever be autocorrected either.
+          dir={isPassword ? "ltr" : undefined} // shown or not, and beside its Show button (docs/plans/arabic.md, part 2)
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}

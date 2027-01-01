@@ -432,7 +432,7 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
                       {fmtDate(t.date)} · {BL[t.bucket]} · deleted {fmtDate(t.deletedAt)}
                     </p>
                   </div>
-                  <div className="text-right flex-shrink-0">
+                  <div className="text-end flex-shrink-0">
                     <p className="text-sm font-medium tabular-nums" style={{ color: T.mute }}>{t.amount === 0 ? entryFigure(t) : money(t.amount === null ? null : toUSDOn(t.amount, t.currency, t.date), 2)}</p>
                   </div>
                   <button
@@ -679,7 +679,7 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
                       className="flex-shrink-0 text-[10px] px-1.5 py-0.5 rounded transition-all glyph-hover"
                       style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
                     >✎</button>
-                    <div className="text-right flex-shrink-0">
+                    <div className="text-end flex-shrink-0">
                       {/* T8 (session 33): the entry's own currency first, as My Finances shows it; a lira entry's dollars beneath. */}
                       {/* TODO 152, PR B (M6): a missing amount says so, in place of the figure. */}
                       {t.amount === null ? <MissingRowLine text={MISSING_EDIT} /> : (<>
@@ -705,7 +705,7 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
                         Recurring · {BL[r.bucket]}{r.category && ` · ${categoryIcon(r.category)} ${categoryLabel(r.category)}`} · {FREQ_LABEL[r.frequency]}
                       </p>
                     </div>
-                    <div className="text-right flex-shrink-0">
+                    <div className="text-end flex-shrink-0">
                       <p className="text-sm font-medium tabular-nums" style={{ color: BC[r.bucket] }}>{money(usd, 2)}</p>
                     </div>
                   </div>

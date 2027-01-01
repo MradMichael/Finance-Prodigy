@@ -178,7 +178,7 @@ export default function BudgetScreen({
                   <button
                     key={k}
                     onClick={() => applyRule(k)}
-                    className="rounded-xl p-3.5 text-left transition-all"
+                    className="rounded-xl p-3.5 text-start transition-all"
                     style={{
                       background: active ? T.jade + "1A" : T.panelSoft,
                       border: `1px solid ${active ? T.jade : T.line}`,
@@ -201,7 +201,7 @@ export default function BudgetScreen({
             {/* Custom tile */}
             <button
               onClick={() => applyRule("custom")}
-              className="rounded-xl p-3.5 text-left transition-all"
+              className="rounded-xl p-3.5 text-start transition-all"
               style={{
                 background: ruleKey === "custom" ? T.jade + "1A" : T.panelSoft,
                 border: `1px solid ${ruleKey === "custom" ? T.jade : T.line}`,
@@ -332,7 +332,7 @@ export default function BudgetScreen({
                   <div className="flex justify-between items-baseline mb-1.5">
                     <span className="text-sm" style={{ color: T.text }}>
                       {label}
-                      <span className="ml-1.5 text-[10px]" style={{ color: T.mute }}>target {pct}% · {money(tgt)}</span>
+                      <span className="ms-1.5 text-[10px]" style={{ color: T.mute }}>target {pct}% · {money(tgt)}</span>
                     </span>
                     <span className="text-sm tabular-nums font-medium" style={{ color: alarmed ? T.coral : color }}>
                       {money(act)}
@@ -366,7 +366,7 @@ export default function BudgetScreen({
                 <p className="text-[10px] uppercase tracking-widest mb-1" style={{ color: T.mute }}>Savings rate</p>
                 <p className="text-lg font-semibold tabular-nums" style={{ color: T.jade }}>
                   {month.savingsRatePct.toFixed(1)}%
-                  <span className="text-xs font-normal ml-1" style={{ color: T.mute }}>of income</span>
+                  <span className="text-xs font-normal ms-1" style={{ color: T.mute }}>of income</span>
                 </p>
               </div>
               <div className="rounded-xl px-4 py-3" style={{ background: T.panelSoft }}>
