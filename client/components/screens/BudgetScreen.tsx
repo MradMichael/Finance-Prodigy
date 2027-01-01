@@ -10,6 +10,10 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money } from "./shared";
 import { NotCountedLine } from "../MissingLines";
 import { withPastPeriods } from "../../lib/savingsTargetNote";
+import { percent } from "../../lib/figures";
+import { thisPeriod } from "../../lib/phrases";
+import { t } from "../../lib/words";
+import { tx } from "../words";
 
 export default function BudgetScreen({
   financials,
@@ -129,9 +133,9 @@ export default function BudgetScreen({
   }
 
   const buckets = [
-    { key: "needs"   as const, bucket: "NEEDS"   as const, label: "Needs",   color: T.sky,   actual: actual.needs,   target: targetAmt.needs,   pct: targetPct.needs   },
-    { key: "wants"   as const, bucket: "WANTS"   as const, label: "Wants",   color: T.brass, actual: actual.wants,   target: targetAmt.wants,   pct: targetPct.wants   },
-    { key: "savings" as const, bucket: "SAVINGS" as const, label: "Savings", color: T.jade,  actual: actual.savings, target: targetAmt.savings, pct: targetPct.savings },
+    { key: "needs"   as const, bucket: "NEEDS"   as const, label: t("Needs"),   color: T.sky,   actual: actual.needs,   target: targetAmt.needs,   pct: targetPct.needs   },
+    { key: "wants"   as const, bucket: "WANTS"   as const, label: t("Wants"),   color: T.brass, actual: actual.wants,   target: targetAmt.wants,   pct: targetPct.wants   },
+    { key: "savings" as const, bucket: "SAVINGS" as const, label: t("Savings"), color: T.jade,  actual: actual.savings, target: targetAmt.savings, pct: targetPct.savings },
   ];
 
   return (
@@ -141,34 +145,38 @@ export default function BudgetScreen({
         {/* Header */}
         <div>
           <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>ESSA</p>
-          <h1 className="text-3xl mt-1" style={SERIF}>Budget</h1>
+          <h1 className="text-3xl mt-1" style={SERIF}>{t("Budget")}</h1>
           <p className="text-sm mt-1" style={{ color: T.mute }}>
-            Pick the split that fits your income. You can always adjust it.
+            {t("Pick the split that fits your income. You can always adjust it.")}
           </p>
         </div>
 
         {/* Smart suggestion banner */}
         {showSuggestion && (
           <div className="rounded-2xl p-4 space-y-2" style={{ background: T.brass + "14", border: `1px solid ${T.brass}40` }}>
-            <p className="text-sm font-semibold" style={{ color: T.brass }}>A better fit might be available</p>
+            <p className="text-sm font-semibold" style={{ color: T.brass }}>{t("A better fit might be available")}</p>
             <p className="text-xs leading-relaxed" style={{ color: T.mute }}>
-              Your needs are taking <strong style={{ color: T.text }}>{Math.round(actualNeedsPct)}%</strong> of income this {noun},
-              more than the <strong style={{ color: T.text }}>{BUDGET_RULES[ruleKey].needs}%</strong> your current split allows.
-              The <strong style={{ color: T.text }}>{BUDGET_RULES[suggested].label}</strong> model ({BUDGET_RULES[suggested].desc.toLowerCase()}) would be a more realistic fit.
+              {tx("Your needs are taking {taken} of income {period}, more than the {allowed} your current split allows. The {model} model ({description}) would be a more realistic fit.", {
+                taken: <strong style={{ color: T.text }}>{percent(Math.round(actualNeedsPct))}</strong>,
+                period: thisPeriod(noun),
+                allowed: <strong style={{ color: T.text }}>{percent(BUDGET_RULES[ruleKey].needs)}</strong>,
+                model: <strong style={{ color: T.text }}>{BUDGET_RULES[suggested].label}</strong>,
+                description: BUDGET_RULES[suggested].desc.toLowerCase(),
+              })}
             </p>
             <button
               onClick={() => applyRule(suggested)}
               className="px-4 py-1.5 rounded-xl text-xs font-semibold transition-all hover:opacity-90"
               style={{ background: T.brass, color: T.ink }}
             >
-              Switch to {BUDGET_RULES[suggested].label}
+              {t("Switch to {model}", { model: BUDGET_RULES[suggested].label })}
             </button>
           </div>
         )}
 
         {/* Rule picker grid */}
         <div className="rounded-2xl p-5 space-y-4" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-          <h2 className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>Budget model</h2>
+          <h2 className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>{t("Budget model")}</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
             {(Object.entries(BUDGET_RULES) as [BudgetRuleKey, typeof BUDGET_RULES[BudgetRuleKey]][])
               .filter(([k]) => k !== "custom")
@@ -187,13 +195,13 @@ export default function BudgetScreen({
                     <p className="text-sm font-bold" style={{ color: active ? T.jade : T.text }}>{r.label}</p>
                     <p className="text-[10px] mt-0.5 leading-snug" style={{ color: T.mute }}>{r.desc}</p>
                     <div className="flex gap-1.5 mt-2.5 text-[9px] font-medium">
-                      <span style={{ color: T.sky }}>N·{r.needs}%</span>
+                      <span style={{ color: T.sky }}>{t("N·{percent}", { percent: percent(r.needs) })}</span>
                       <span style={{ color: T.line }}>·</span>
-                      <span style={{ color: T.brass }}>W·{r.wants}%</span>
+                      <span style={{ color: T.brass }}>{t("W·{percent}", { percent: percent(r.wants) })}</span>
                       <span style={{ color: T.line }}>·</span>
-                      <span style={{ color: T.jade }}>S·{r.savings}%</span>
+                      <span style={{ color: T.jade }}>{t("S·{percent}", { percent: percent(r.savings) })}</span>
                     </div>
-                    {active && <span className="text-[9px] mt-1.5 block" style={{ color: T.jade }}>✓ active</span>}
+                    {active && <span className="text-[9px] mt-1.5 block" style={{ color: T.jade }}>{t("✓ active")}</span>}
                   </button>
                 );
               })}
@@ -207,17 +215,17 @@ export default function BudgetScreen({
                 border: `1px solid ${ruleKey === "custom" ? T.jade : T.line}`,
               }}
             >
-              <p className="text-sm font-bold" style={{ color: ruleKey === "custom" ? T.jade : T.text }}>Custom</p>
-              <p className="text-[10px] mt-0.5 leading-snug" style={{ color: T.mute }}>Set your own percentages</p>
-              {ruleKey === "custom" && <span className="text-[9px] mt-1.5 block" style={{ color: T.jade }}>✓ active</span>}
+              <p className="text-sm font-bold" style={{ color: ruleKey === "custom" ? T.jade : T.text }}>{t("Custom")}</p>
+              <p className="text-[10px] mt-0.5 leading-snug" style={{ color: T.mute }}>{t("Set your own percentages")}</p>
+              {ruleKey === "custom" && <span className="text-[9px] mt-1.5 block" style={{ color: T.jade }}>{t("✓ active")}</span>}
             </button>
           </div>
 
           {/* Custom sliders */}
           {ruleKey === "custom" && (
             <div className="rounded-xl p-4 space-y-3" style={{ background: T.ink, border: `1px solid ${T.line}` }}>
-              <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.jade }}>Custom percentages</p>
-              {healedFrom && (
+              <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.jade }}>{t("Custom percentages")}</p>
+              {healedFrom && financials.budgetSplitHealedAt && (
                 <div className="rounded-lg px-3 py-2.5 flex items-start gap-2" style={{ background: T.brass + "12", border: `1px solid ${T.brass}30` }}>
                   {/* 2.4.130 -- a STANDING STATE, not an event.
                       "it was adjusted" reads as "just now". The notice is
@@ -234,24 +242,26 @@ export default function BudgetScreen({
                       transient. */}
                   <div className="flex-1">
                     <p className="text-xs" style={{ color: T.text }}>
-                      Your split is held at{" "}
-                      <strong>{targetPct.needs} / {targetPct.wants} / {targetPct.savings}</strong>.
+                      {tx("Your split is held at {split}.", { split: <strong>{targetPct.needs} / {targetPct.wants} / {targetPct.savings}</strong> })}
                     </p>
                     <p className="text-[10px] mt-1" style={{ color: T.mute }}>
-                      Saved as <strong style={{ color: T.text }}>{healedFrom.needs} / {healedFrom.wants}</strong>
-                      {financials.budgetSplitHealedAt ? <> on <strong style={{ color: T.text }}>{fmtDate(financials.budgetSplitHealedAt)}</strong></> : null}
-                      , which left Savings below {MIN_SPLIT_PCT}% &mdash; every target that divides by Savings breaks at zero, so it is floored. Change the sliders below if that is not what you want.
+                      {tx("Saved as {split} on {date}, which left Savings below {percent} — every target that divides by Savings breaks at zero, so it is floored. Change the sliders below if that is not what you want.", {
+                        split: <strong style={{ color: T.text }}>{healedFrom.needs} / {healedFrom.wants}</strong>,
+                        date: <strong style={{ color: T.text }}>{fmtDate(financials.budgetSplitHealedAt)}</strong>,
+                        percent: percent(MIN_SPLIT_PCT),
+                      })}
                     </p>
                   </div>
                   <button
-                    type="button" aria-label="Dismiss"
+                    type="button" aria-label={t("Dismiss")}
                     className="text-[10px] font-semibold px-2 py-1 rounded-lg flex-shrink-0 transition-all"
                     style={{ color: T.brass, border: `1px solid ${T.brass}40` }}
                     onClick={() => clearHealNotice()}
-                  >Got it</button>
+                  >{t("Got it")}</button>
                 </div>
               )}
-              {(["Needs", "Wants"] as const).map((label) => {
+              {([t("Needs"), t("Wants")] as const).map((label) => {
+                const name   = label === "Needs" ? t("Needs") : t("Wants");
                 const val    = label === "Needs" ? customNeeds : customWants;
                 const other  = label === "Needs" ? customWants : customNeeds;
                 // Reserves MIN_SPLIT_PCT for Savings too, not just this
@@ -265,8 +275,8 @@ export default function BudgetScreen({
                 return (
                   <div key={label}>
                     <div className="flex justify-between text-xs mb-1.5">
-                      <span style={{ color: T.mute }}>{label}</span>
-                      <span style={{ color: T.jade }}>{val}%</span>
+                      <span style={{ color: T.mute }}>{name}</span>
+                      <span style={{ color: T.jade }}>{percent(val)}</span>
                     </div>
                     <input
                       type="range" min={MIN_SPLIT_PCT} max={maxVal} step={5}
@@ -287,20 +297,20 @@ export default function BudgetScreen({
                         clearHealNotice({ budgetCustomNeeds: floored.needs, budgetCustomWants: floored.wants, ...settingsEdited(financials, ["budget"]) });
                       }}
                       className="w-full" style={{ accentColor: T.jade }}
-                      aria-label={`Custom ${label} percentage`}
+                      aria-label={t("Custom {bucket} percentage", { bucket: name })}
                     />
                     {val < 10 && (
                       <p className="text-[10px] mt-1" style={{ color: T.brass }}>
-                        {label} this low means almost none of your spending counts as {label.toLowerCase()}. Intentional?
+                        {t("{Bucket} this low means almost none of your spending counts as {bucket}. Intentional?", { Bucket: name, bucket: name.toLowerCase() })}
                       </p>
                     )}
                   </div>
                 );
               })}
               <div className="flex justify-between text-xs pt-1" style={{ borderTop: `1px solid ${T.line}` }}>
-                <span style={{ color: T.mute }}>Savings (auto)</span>
+                <span style={{ color: T.mute }}>{t("Savings (auto)")}</span>
                 <span style={{ color: T.jade }}>
-                  {targetPct.savings}%
+                  {percent(targetPct.savings)}
                 </span>
               </div>
             </div>
@@ -311,12 +321,12 @@ export default function BudgetScreen({
         {moneyEquals(income, 0) ? (
           <div className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
             <p className="text-sm" style={{ color: T.mute }}>
-              Set your monthly income in <strong style={{ color: T.text }}>Setup</strong> to see how your spending compares to this budget.
+              {tx("Set your monthly income in {setup} to see how your spending compares to this budget.", { setup: <strong style={{ color: T.text }}>{t("Setup")}</strong> })}
             </p>
           </div>
         ) : (
           <div className="rounded-2xl p-5 space-y-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-            <h2 className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>This {noun} vs target</h2>
+            <h2 className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>{t("{Period} vs target", { Period: noun === "month" ? t("This month") : t("This cycle") })}</h2>
 
             {buckets.map(({ key, bucket, label, color, actual: act, target: tgt, pct }) => {
               const barPct = tgt > 0 ? (act / tgt) * 100 : 0;
@@ -332,7 +342,7 @@ export default function BudgetScreen({
                   <div className="flex justify-between items-baseline mb-1.5">
                     <span className="text-sm" style={{ color: T.text }}>
                       {label}
-                      <span className="ms-1.5 text-[10px]" style={{ color: T.mute }}>target {pct}% · {money(tgt)}</span>
+                      <span className="ms-1.5 text-[10px]" style={{ color: T.mute }}>{t("target {percent} · {amount}", { percent: percent(pct), amount: money(tgt) })}</span>
                     </span>
                     <span className="text-sm tabular-nums font-medium" style={{ color: alarmed ? T.coral : color }}>
                       {money(act)}
@@ -346,14 +356,16 @@ export default function BudgetScreen({
                   </div>
                   <p className="text-[10px] mt-1" style={{ color: alarmed ? T.coral : T.mute }}>
                     {state.kind === "zeroed"
-                      ? `Target rolled to $0 this ${noun} — no headroom carried in from prior ${noun}s.`
+                      ? (noun === "month"
+                        ? t("Target rolled to {zero} this month — no headroom carried in from prior months.", { zero: money(0) })
+                        : t("Target rolled to {zero} this cycle — no headroom carried in from prior cycles.", { zero: money(0) }))
                       : state.kind === "met"
-                      ? `Savings target met for this ${noun}.`
+                      ? t("Savings target met for {period}.", { period: thisPeriod(noun) })
                       : state.kind === "over"
-                      ? `${money(state.over)} over. Consider trimming ${label.toLowerCase()} or switching to a looser model`
+                      ? t("{amount} over. Consider trimming {bucket} or switching to a looser model", { amount: money(state.over), bucket: label.toLowerCase() })
                       : bucket === "SAVINGS"
-                      ? `${money(state.headroom)} to go to hit this ${noun}'s savings target`
-                      : `${money(state.headroom)} of headroom left`}
+                      ? t("{amount} to go to hit {period}'s savings target", { amount: money(state.headroom), period: thisPeriod(noun) })
+                      : t("{amount} of headroom left", { amount: money(state.headroom) })}
                   </p>
                   {withPast && <p data-testid={`${key}-with-past`} className="text-[10px] mt-0.5" style={{ color: T.mute }}>{withPast}</p>}
                 </div>
@@ -363,14 +375,14 @@ export default function BudgetScreen({
             {/* Net summary row */}
             <div className="grid grid-cols-2 gap-3 pt-4" style={{ borderTop: `1px solid ${T.line}` }}>
               <div className="rounded-xl px-4 py-3" style={{ background: T.panelSoft }}>
-                <p className="text-[10px] uppercase tracking-widest mb-1" style={{ color: T.mute }}>Savings rate</p>
+                <p className="text-[10px] uppercase tracking-widest mb-1" style={{ color: T.mute }}>{t("Savings rate")}</p>
                 <p className="text-lg font-semibold tabular-nums" style={{ color: T.jade }}>
-                  {month.savingsRatePct.toFixed(1)}%
-                  <span className="text-xs font-normal ms-1" style={{ color: T.mute }}>of income</span>
+                  {percent(month.savingsRatePct, 1)}
+                  <span className="text-xs font-normal ms-1" style={{ color: T.mute }}>{t("of income")}</span>
                 </p>
               </div>
               <div className="rounded-xl px-4 py-3" style={{ background: T.panelSoft }}>
-                <p className="text-[10px] uppercase tracking-widest mb-1" style={{ color: T.mute }}>Net cash flow</p>
+                <p className="text-[10px] uppercase tracking-widest mb-1" style={{ color: T.mute }}>{t("Net cash flow")}</p>
                 <p className="text-lg font-semibold tabular-nums" style={{ color: month.netCashFlow >= 0 ? T.jade : T.coral }}>
                   {month.netCashFlow >= 0 ? "+" : ""}{money(month.netCashFlow)}
                 </p>
@@ -384,12 +396,12 @@ export default function BudgetScreen({
         {/* Low-income note */}
         {income > 0 && actualNeedsPct > 65 && (
           <div className="rounded-2xl p-4" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-            <p className="text-xs font-semibold mb-1" style={{ color: T.text }}>A note on tight budgets</p>
+            <p className="text-xs font-semibold mb-1" style={{ color: T.text }}>{t("A note on tight budgets")}</p>
             <p className="text-xs leading-relaxed" style={{ color: T.mute }}>
-              When most of your income goes to essentials, classical budget rules stop being useful benchmarks.
-              The goal isn&apos;t to hit an arbitrary split. It&apos;s to keep essentials covered, avoid debt, and save
-              whatever margin exists. The <strong style={{ color: T.text }}>Survival (80/15/5)</strong> model or
-              <strong style={{ color: T.text }}> Custom</strong> mode let you set targets that actually reflect your reality.
+              {tx("When most of your income goes to essentials, classical budget rules stop being useful benchmarks. The goal isn't to hit an arbitrary split. It's to keep essentials covered, avoid debt, and save whatever margin exists. The {survival} model or {custom} mode let you set targets that actually reflect your reality.", {
+                survival: <strong style={{ color: T.text }}>{t("Survival (80/15/5)")}</strong>,
+                custom: <strong style={{ color: T.text }}>{t("Custom")}</strong>,
+              })}
             </p>
           </div>
         )}
