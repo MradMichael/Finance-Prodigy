@@ -5,8 +5,8 @@
 // share: the toast, the lira dialog, saving a card, and "Log again" (which fills this form from a row).
 import { currentCycleKey, cycleKeyForISO, type Payday } from "../../lib/period";
 import { useState, useEffect, useMemo, useRef } from "react";
-import type { LocalFinancials, Currency, PaymentMethod, StoredCard, StoredTransaction, BudgetRuleKey } from "../../lib/localData";
-import { uid, todayISO, BUDGET_RULES, withRate, looksRecurring, buildQuickRecurring, quickRecurringStart, matchCategoryRule, roundMoney, moneyMaxFor, cardRef, onlyCardId, cardUnpicked, edited, saveCard as storeCard, toUSDOn, lbpRateOf, ledgerCodes, liveRateFor, buildNewDebt, earlySalaryPatch, fmtDate } from "../../lib/localData";
+import type { LocalFinancials, Currency, PaymentMethod, StoredCard, StoredTransaction } from "../../lib/localData";
+import { uid, todayISO, withRate, looksRecurring, buildQuickRecurring, quickRecurringStart, matchCategoryRule, roundMoney, moneyMaxFor, cardRef, onlyCardId, cardUnpicked, edited, saveCard as storeCard, toUSDOn, lbpRateOf, ledgerCodes, liveRateFor, buildNewDebt, earlySalaryPatch, fmtDate } from "../../lib/localData";
 import { PAID_WITH } from "../../lib/paidWith";
 import type { Session } from "../../lib/auth";
 import type { computeDashboard } from "../../lib/computeDashboard";
@@ -24,6 +24,7 @@ import { CARD_BILL_TEXT, OTHER_CARD, buildCardBill, cardBillPick, cardBillTarget
 import type { LbpAbout } from "../LbpMistypeDialog";
 import { parseAmount, overLimit } from "../../lib/amount";
 import { NotCountedLine } from "../MissingLines";
+import { savingsTargetWords } from "../../lib/savingsTargetNote";
 
 /**
  * U5 (owner, session 33, DECISIONS_PENDING 14 (a)): the last currency and payment method (and card) an entry
@@ -597,17 +598,14 @@ export default function EntrySection({ financials, dashData, session, update, lb
           efAmount on either leg (EF/debt-linking is out of scope for
           this entry path, see its own comment). */}
       {!txSplitMode && txBucket === "SAVINGS" && financials.income > 0 && (() => {
-        const ruleKey: BudgetRuleKey = financials.budgetRule ?? "50-30-20";
-        const savPct  = ruleKey === "custom"
-          ? Math.max(0, 100 - (financials.budgetCustomNeeds ?? 50) - (financials.budgetCustomWants ?? 30))
-          : BUDGET_RULES[ruleKey].savings;
-        // Reads computeDashboard.ts's own effectiveBudgetTargets/
+        // Reads computeDashboard.ts's own budgetTargets, budgetRollover and
         // emergencyFund instead of recomputing from financials.income
         // directly -- the raw stored income ignores rollover AND any
         // one-off INCOME transaction logged this month, both of which
         // computeDashboard.ts folds in, so recomputing locally used to
         // disagree with Overview/Budget/Projections for the same account.
-        const targetAmt = Math.round(dashData.effectiveBudgetTargets.savings);
+        const { total: targetAmt, words: targetWords } = savingsTargetWords(
+          dashData.budgetTargetPct.savings, dashData.month.income, dashData.budgetTargets.savings, dashData.budgetRollover.savings, noun);
         const efTarget  = dashData.emergencyFund.targetAmount;
         const efBalance = dashData.emergencyFund.balance;
         const efRemaining = dashData.emergencyFund.remaining;
@@ -616,13 +614,14 @@ export default function EntrySection({ financials, dashData, session, update, lb
         return (
           <div className="space-y-2">
             {/* Target hint */}
-            <div className="rounded-xl px-3 py-2.5 flex items-center justify-between" style={{ background: T.jade + "14", border: `1px solid ${T.jade}30` }}>
-              <span className="text-[11px]" style={{ color: T.mute }}>
-                Monthly savings target ({savPct}% of ${financials.income.toLocaleString("en-US")})
-              </span>
-              <span className="text-sm font-semibold tabular-nums" style={{ color: T.jade }}>
-                ${targetAmt.toLocaleString("en-US")}
-              </span>
+            <div data-testid="entry-savings-target" className="rounded-xl px-3 py-2.5" style={{ background: T.jade + "14", border: `1px solid ${T.jade}30` }}>
+              <div className="flex items-center justify-between">
+                <span className="text-[11px]" style={{ color: T.mute }}>Savings target this {noun}</span>
+                <span className="text-sm font-semibold tabular-nums" style={{ color: T.jade }}>
+                  ${targetAmt.toLocaleString("en-US")}
+                </span>
+              </div>
+              <p className="text-[11px] mt-1" style={{ color: T.mute }}>{targetWords}</p>
             </div>
             {/* So far this month */}
             <div className="rounded-xl px-3 py-2 flex items-center justify-between" style={{ background: T.panelSoft }}>

@@ -44,9 +44,14 @@ import { fetchAndMerge } from "../lib/syncService";
 import { DEFAULT_DATA, cycleStartDayOf } from "../lib/localData";
 import { computeDashboard } from "../lib/computeDashboard";
 import { currentCycleKey, calendarKeyForDate } from "../lib/period";
+import { PAYDAY_PLAN_KEY } from "../components/overview/PaydayPlan";
 
-// What's new (components/WhatsNew.tsx) is already seen here: these tests are about other notices and their "Got it".
-beforeEach(() => { localStorage.setItem(SEEN_KEY, RELEASES[0].id); });
+// What's new (components/WhatsNew.tsx) and the Payday plan, which shows for the first week of a cycle, are already seen
+// here: these tests run on the real date and are about other notices and their "Got it".
+beforeEach(() => {
+  localStorage.setItem(SEEN_KEY, RELEASES[0].id);
+  localStorage.setItem(PAYDAY_PLAN_KEY, currentCycleKey(new Date(), cycleStartDayOf(DEFAULT_DATA)));
+});
 
 const ON = { enabled: true, decidedAt: "2026-09-28T12:00:00.000Z" };
 const FAILED = "Couldn't reach backup";
