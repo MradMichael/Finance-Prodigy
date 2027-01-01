@@ -111,6 +111,17 @@
 //     $4,960. The eight older months of Rent stay out. Layer 2's headline
 //     assertions passed untouched.
 //
+//   2026-12-31, savings counted once (docs/plans/savings-counted-once.md).
+//   In each zone's baseline, two lines, in the Savings entry of budgetPace:
+//
+//       projectedPct  14 -> 6
+//       message  "On pace for 14% of this month's savings target." ->
+//                "6% of this month's savings target met so far."
+//
+//     Re-derived by hand: the $150 of 11 September is one saving, where it
+//     had been spread over 30 days ($346). Layer 2's headline assertions
+//     passed untouched.
+//
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { computeDashboard } from "./computeDashboard";
 import { DEFAULT_DATA, type LocalFinancials, type StoredTransaction } from "./localData";
