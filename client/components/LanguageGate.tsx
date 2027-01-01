@@ -8,6 +8,7 @@ import { Suspense, use, useEffect, useLayoutEffect, useState, type ReactNode } f
 import { WAIT_ATTRIBUTE, directionOf, getStoredLanguage } from "../lib/language";
 import { currentLanguage, loadWords } from "../lib/words";
 import { askForPublished } from "../lib/publishedWords";
+import { followTabTitle } from "../lib/tabTitle";
 
 const NEVER = new Promise<never>(() => {});
 function Hold(): ReactNode { return use(NEVER); }
@@ -28,6 +29,8 @@ export default function LanguageGate({ children }: { children: ReactNode }) {
 
   // The owner's newer lines, for the next opening.
   useEffect(() => { if (ready && language !== "en") void askForPublished(language); }, [language, ready]);
+
+  useEffect(() => { if (ready && currentLanguage() !== "en") return followTabTitle(); }, [ready]);
 
   useBeforePaint(() => {
     if (!ready) return;
