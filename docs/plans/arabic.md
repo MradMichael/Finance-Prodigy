@@ -9,8 +9,9 @@ them both live together", and "Start now" for the rest. Each part going live is 
 | Part | What | Status |
 | --- | --- | --- |
 | 1 | Arabic digits work in every number box | live, 1 Jan 2027 |
-| 2 | The language setting (out of sight), figures and dates for each language, right-to-left layout | in draft pull requests |
-| 3 | Home, entries, Transactions, Budget, Setup, My Finances | approved, not started |
+| 2 | The language setting (out of sight), figures and dates for each language, right-to-left layout | live, 1 Jan 2027, out of sight |
+| 3 | Home, entries, Transactions, Budget, Setup, My Finances | in draft pull requests, one for each of four batches |
+| 3b | A Languages page in the admin, where the owner reads every line and changes one himself | approved, not started; the small version, then the full one |
 | 4 | The other screens | approved, not started |
 | 5 | Sign-in, Profile, backup, errors, About | approved, not started; after the emailed code |
 | 6 | Reminders, the monthly report's picture, the printed report, the loan message | approved, not started |
@@ -101,3 +102,20 @@ The screens name the side a line starts or ends on, never left or right (`lib/ri
 with `dir="rtl"` on the page alone. What doesn't turn is in `globals.css`: figures, addresses and passwords being typed, a date's
 boxes, and charts, whose time runs left to right. Arabic gets the phone's own font with normal spacing. A name inside an Arabic
 sentence is held apart, so an English one can't pull the words beside it.
+
+## Part 3: the daily screens
+
+One pull request for each batch: the menus and Overview, adding an entry and My Finances, Transactions and Budget, Setup.
+
+### How it's worded
+
+The money words come from the owner's word list. French says "vous", and nothing in it depends on whether the reader is a man or a
+woman. Arabic is simple written Arabic for the same reason: no orders and no he or she forms, so "Save" is "حفظ" and "You spent" is
+"أنفقت". A month and a pay cycle take different words around them, so phrases like "this month" are whole (`lib/phrases.ts`).
+
+### How it's checked
+
+`components/daily-screens.languages.test.tsx` draws each screen in English, French and Arabic for a few made-up accounts
+(`lib/everyWord.fixture.ts`) and fails on any English left, in the text or in what a screen reader hears, and on a place left
+unfilled. `lib/dashboard-languages.test.ts` does the same for what the Overview says from the figures. Notes about the account and
+backup that open on Home wait for part 5.

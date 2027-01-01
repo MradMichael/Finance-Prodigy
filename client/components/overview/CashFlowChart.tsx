@@ -7,6 +7,7 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { cycleTicks, cycleLabelLong, ymKeyToCycleKey } from "../../lib/period";
 import { money } from "./format";
 import type { Payday } from "../../lib/period";
+import { t } from "../../lib/words";
 
 /**
  * sixMonthTrend's ymKey is a CYCLE key in numeric form. It used to render as
@@ -34,7 +35,7 @@ export default function CashFlowChart({ data, startDay }: { data: { ymKey: numbe
         <Tooltip
           contentStyle={{ background: T.panelSoft, border: `1px solid ${T.line}`, borderRadius: 12, color: T.text }}
           labelFormatter={(v) => ymFull(Number(v), startDay)}
-          formatter={(v: number, name: string) => [money(v), name === "income" ? "Income" : "Spend"]}
+          formatter={(v: number, name: string) => [money(v), name === "income" ? t("Income") : t("Spend")]}
         />
         <Area type="monotone" dataKey="income" stroke={T.jade} strokeWidth={2} fill="url(#inc)" />
         <Area type="monotone" dataKey="spend" stroke={T.coral} strokeWidth={2} fill="transparent" strokeDasharray="5 4" />

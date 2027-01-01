@@ -13,7 +13,7 @@ import type { computeDashboard } from "../../lib/computeDashboard";
 import { LOGGED_TEXT, type LoggedEntry } from "../../lib/alreadyLogged";
 import { useLoggedLink, LinkedNotice, FoundLine, foundLineId, choiceStyles, type LinkLogged } from "../LoggedLink";
 import { orZero, isMissing } from "../../lib/amount";
-import { MISSING_EDIT } from "../../lib/missing";
+import { missingEdit } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
 import { monthYear } from "../../lib/figures";
 
@@ -203,7 +203,7 @@ export default function RecurringScreen({ financials, onEdit, renewals, onConfir
                             {r.category && ` · ${categoryIcon(r.category, financials.customCategories)} ${categoryLabel(r.category, financials.customCategories)}`}
                             {remaining && ` · ${remaining.count} left, ends ${fmtDate(remaining.endsOn.toISOString().slice(0, 10))}`}
                           </p>
-                          {isMissing(r.amount) && <MissingRowLine text={MISSING_EDIT} className="text-[11px] mt-1" />}
+                          {isMissing(r.amount) && <MissingRowLine text={missingEdit()} className="text-[11px] mt-1" />}
                           {rise && (
                             <p className="text-[11px] mt-1 tabular-nums" style={{ color: T.brass }}>
                               {`Went up: ${fmtCur(rise.last, r.currency)} last time, ${fmtCur(rise.before, r.currency)} the time before.`}

@@ -8,6 +8,7 @@ import { paydayOf } from "../../lib/localData";
 import { currentCycleKey } from "../../lib/period";
 import { cashToCount, cashCountLine } from "../../lib/paydayCashCount";
 import { useTheme } from "../../contexts/ThemeContext";
+import { t } from "../../lib/words";
 
 export const PAYDAY_CASH_COUNT_KEY = "essa_payday_cash_count_hidden";
 
@@ -28,11 +29,11 @@ export default function PaydayCashCount({ financials, onCount }: { financials: L
     setHidden(true);
   }
   return (
-    <section aria-label="Cash count" className="rounded-2xl px-5 py-4" style={{ background: T.panel, border: `1px solid ${T.brass}` }}>
+    <section aria-label={t("Cash count")} className="rounded-2xl px-5 py-4" style={{ background: T.panel, border: `1px solid ${T.brass}` }}>
       <p className="text-sm" style={{ color: T.text }}>{cashCountLine(names)}</p>
       <div className="flex gap-3 mt-3">
-        <button type="button" className="text-sm font-semibold px-4 rounded-xl hover:opacity-90" style={{ background: T.jade, color: T.ink, minHeight: 44 }} onClick={onCount}>Count cash</button>
-        <button type="button" className="text-xs underline" style={{ color: T.mute, minHeight: 44 }} onClick={notNow}>Not now</button>
+        <button type="button" className="text-sm font-semibold px-4 rounded-xl hover:opacity-90" style={{ background: T.jade, color: T.ink, minHeight: 44 }} onClick={onCount}>{t("Count cash")}</button>
+        <button type="button" className="text-xs underline" style={{ color: T.mute, minHeight: 44 }} onClick={notNow}>{t("Not now")}</button>
       </div>
     </section>
   );

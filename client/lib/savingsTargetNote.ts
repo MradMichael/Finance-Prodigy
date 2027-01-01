@@ -2,19 +2,24 @@
 // docs/plans/four-from-the-list.md, 2 and 5), and what Log an entry's savings target is made of
 // (docs/plans/savings-target-words.md): this period's target plus what past periods carried over (computeDashboard's
 // budgetRollover). Words only.
-import { dollars } from "./figures";
+import { dollars, percent } from "./figures";
+import { PastPeriods, pastPeriods, thisPeriod } from "./phrases";
+import { t } from "./words";
 
-/** Null when nothing was carried over. In whole dollars, so the two parts add up to the total shown. */
-function carriedNote(name: string, target: number, carried: number, noun: string, more: string, less: string): string | null {
+/** What the sentences below are filled with. In whole dollars, so the two parts add up to the total shown. */
+function parts(target: number, carried: number, noun: string) {
   const own = Math.round(target);
   const past = Math.round(carried);
-  if (past === 0) return null;
-  const why = past > 0 ? `plus ${dollars(past)} ${more}` : `less ${dollars(-past)} ${less}`;
-  return `That ${name} is ${dollars(Math.max(0, own + past))}: ${dollars(own)} for this ${noun}, ${why} past ${noun}s.`;
+  return { past, values: { total: dollars(Math.max(0, own + past)), own: dollars(own), past: dollars(Math.abs(past)), period: thisPeriod(noun), before: pastPeriods(noun) } };
 }
 
+/** Null when nothing was carried over. */
 export function savingsTargetNote(target: number, carried: number, noun: string): string | null {
-  return carriedNote("target", target, carried, noun, "carried over from", "saved ahead in");
+  const { past, values } = parts(target, carried, noun);
+  if (past === 0) return null;
+  return past > 0
+    ? t("That target is {total}: {own} for {period}, plus {past} carried over from {before}.", values)
+    : t("That target is {total}: {own} for {period}, less {past} saved ahead in {before}.", values);
 }
 
 /**
@@ -24,15 +29,23 @@ export function savingsTargetNote(target: number, carried: number, noun: string)
 export function savingsTargetWords(pct: number, income: number, target: number, carried: number, noun: string): { total: number; words: string } {
   const own = Math.round(target);
   const past = Math.round(carried);
-  const share = `${pct}% of this ${noun}'s ${dollars(Math.round(income))} income`;
-  if (past === 0) return { total: own, words: `${share}.` };
-  const why = past > 0 ? `plus ${dollars(past)} carried over from` : `less ${dollars(-past)} saved ahead in`;
-  return { total: Math.max(0, own + past), words: `${share} is ${dollars(own)}, ${why} past ${noun}s.` };
+  const values = { ...parts(target, carried, noun).values, percent: percent(pct), income: dollars(Math.round(income)) };
+  if (past === 0) return { total: own, words: t("{percent} of {period}'s {income} income.", values) };
+  return {
+    total: Math.max(0, own + past),
+    words: past > 0
+      ? t("{percent} of {period}'s {income} income is {own}, plus {past} carried over from {before}.", values)
+      : t("{percent} of {period}'s {income} income is {own}, less {past} saved ahead in {before}.", values),
+  };
 }
 
 /** Needs and Wants: what past periods left unspent adds to this one's budget, and what they overspent comes off it. */
 export function spendingBudgetNote(target: number, carried: number, noun: string): string | null {
-  return carriedNote("budget", target, carried, noun, "left over from", "overspent in");
+  const { past, values } = parts(target, carried, noun);
+  if (past === 0) return null;
+  return past > 0
+    ? t("That budget is {total}: {own} for {period}, plus {past} left over from {before}.", values)
+    : t("That budget is {total}: {own} for {period}, less {past} overspent in {before}.", values);
 }
 
 /**
@@ -45,10 +58,15 @@ export function withPastPeriods(bucket: "NEEDS" | "WANTS" | "SAVINGS", target: n
   if (past === 0) return null;
   const total = Math.max(0, own + past);
   const left = total - Math.round(actual);
+  const values = { Before: PastPeriods(noun), past: dollars(Math.abs(past)), total: dollars(total) };
   if (bucket === "SAVINGS") {
-    const why = past > 0 ? `Past ${noun}s fell ${dollars(past)} short` : `Past ${noun}s saved ${dollars(-past)} ahead`;
-    return `${why}, so the target with them is ${dollars(total)}: ${left > 0 ? `${dollars(left)} to go` : "met"}.`;
+    const state = left > 0 ? t("{amount} to go", { amount: dollars(left) }) : t("met");
+    return past > 0
+      ? t("{Before} fell {past} short, so the target with them is {total}: {state}.", { ...values, state })
+      : t("{Before} saved {past} ahead, so the target with them is {total}: {state}.", { ...values, state });
   }
-  const why = past > 0 ? `Past ${noun}s left ${dollars(past)}` : `Past ${noun}s overspent ${dollars(-past)}`;
-  return `${why}, so the budget with them is ${dollars(total)}: ${left > 0 ? `${dollars(left)} left` : left < 0 ? `${dollars(-left)} over` : "all used"}.`;
+  const state = left > 0 ? t("{amount} left", { amount: dollars(left) }) : left < 0 ? t("{amount} over", { amount: dollars(-left) }) : t("all used");
+  return past > 0
+    ? t("{Before} left {past}, so the budget with them is {total}: {state}.", { ...values, state })
+    : t("{Before} overspent {past}, so the budget with them is {total}: {state}.", { ...values, state });
 }

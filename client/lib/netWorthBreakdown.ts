@@ -3,6 +3,7 @@
 import { goalProgress, liveRateFor, makeToUSDLive, type LocalFinancials } from "./localData";
 import { orZero } from "./amount";
 import { keptAccount, keptInSaid, type KeptIn } from "./keptIn";
+import { t } from "./words";
 
 export type NetWorthItemKind = "safetyNet" | "goal" | "asset" | "tracked" | "debt";
 
@@ -99,7 +100,7 @@ export function netWorthBreakdown({ data, efBalance, debtBalance, tracked }: Net
   };
   const isCash = (id: string) => (data.trackedBalances ?? []).find((t) => t.id === id)?.paymentMethod === "cash";
   const savings: { item: Draft; keptIn: KeptIn }[] = [
-    { item: item("safetyNet", "safety-net", "Safety net", efBalance, "USD"), keptIn: data.safetyNetKeptIn },
+    { item: item("safetyNet", "safety-net", t("Safety net"), efBalance, "USD"), keptIn: data.safetyNetKeptIn },
     ...data.goals.map((g) => ({ item: item("goal", g.id, g.name, goalProgress(g, data), g.currency), keptIn: g.keptIn })),
   ].filter((s) => s.item.native !== 0);
   /** The tracked balance these savings are counted in. Cash below zero isn't counted, so nothing can be counted in it. */

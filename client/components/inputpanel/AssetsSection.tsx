@@ -10,7 +10,7 @@ import { fmtCur } from "../screens/shared";
 import { useTheme } from "../../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle } from "../form/Primitives";
 import { parseAmount, isMissing, overLimit } from "../../lib/amount";
-import { MISSING_EDIT } from "../../lib/missing";
+import { missingEdit } from "../../lib/missing";
 import { MissingRowLine } from "../MissingLines";
 
 /** Other Assets: its form's state. InputPanel calls this, so the state lives there and what is typed survives closing the section, as before the move. */
@@ -64,7 +64,7 @@ export default function AssetsSection({ financials, update, lbpRate, form, onEdi
               <div>
                 <p className="text-sm font-medium" style={{ color: T.text }}>{a.name}</p>
                 {/* TODO 152, PR B (M2): the line for a row with Edit (TODO 145 added it; before, "remove it and add it again"). */}
-                {isMissing(a.value) ? <MissingRowLine text={MISSING_EDIT} /> : (
+                {isMissing(a.value) ? <MissingRowLine text={missingEdit()} /> : (
                 <p className="text-xs tabular-nums" style={{ color: T.jade }}>
                   {fmtCur(a.value, a.currency)}
                 </p>

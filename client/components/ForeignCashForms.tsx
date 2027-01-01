@@ -19,10 +19,10 @@ import { Label, FocusInput, MoneyInput, DateFieldDMY, CurrencyToggle, PaymentMet
 import { buildExchange, buildLedgerExchange, buildForeignEntry, exchangeKind, exchangePaidCodes, fmtForeign, isValidForeignCode, sheet, sheetCodes } from "../lib/foreignCash";
 import { suggestedTripId } from "../lib/trips";
 import CategoryOptions from "./form/CategoryOptions";
-import { parseAmount, AMOUNT_MISSING, isMissing, overLimit } from "../lib/amount";
+import { parseAmount, amountMissing, isMissing, overLimit } from "../lib/amount";
 import { inCurrency } from "../lib/figures";
 
-const usd = (n: number | null, digits = 2) => isMissing(n) ? AMOUNT_MISSING : inCurrency(n, "USD", digits, digits);
+const usd = (n: number | null, digits = 2) => isMissing(n) ? amountMissing() : inCurrency(n, "USD", digits, digits);
 const num = (s: string) => parseAmount(s) ?? 0; // every amount here must be over 0
 
 interface FormProps {

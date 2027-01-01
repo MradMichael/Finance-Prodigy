@@ -1,5 +1,6 @@
 import type { SyncStatus } from "../screens/shared";
 import type { useTheme } from "../../contexts/ThemeContext";
+import { t } from "../../lib/words";
 
 type Theme = ReturnType<typeof useTheme>;
 
@@ -19,15 +20,15 @@ export function syncStatusColor(status: Exclude<SyncStatus, "idle">, T: Theme): 
 
 /** Short form, for space-constrained inline display (Sidebar's under-name label). */
 export function syncStatusShortLabel(status: Exclude<SyncStatus, "idle">): string {
-  return status === "syncing" ? "Syncing…" : status === "synced" ? "Synced" : status === "conflict" ? "Sync conflict" : status === "unreachable" ? "Couldn't reach backup" : "Offline";
+  return status === "syncing" ? t("Syncing…") : status === "synced" ? t("Synced") : status === "conflict" ? t("Sync conflict") : status === "unreachable" ? t("Couldn't reach backup") : t("Offline");
 }
 
 /** Long form, for a dedicated status line (TopBar's account-menu paragraph). The conflict's names Merge (TODO 153, F1,
  * extended: it said "Resolve in Profile", where Restore, which replaces this device's copy, was one of the ways). */
 export function syncStatusLongLabel(status: Exclude<SyncStatus, "idle">): string {
-  return status === "syncing" ? "Syncing…"
-    : status === "synced" ? "Synced"
-    : status === "conflict" ? "Sync conflict — server has newer data. Use Merge in Profile."
-    : status === "unreachable" ? "Couldn't reach backup"
-    : "Sync offline — changes saved on this device only";
+  return status === "syncing" ? t("Syncing…")
+    : status === "synced" ? t("Synced")
+    : status === "conflict" ? t("Sync conflict — server has newer data. Use Merge in Profile.")
+    : status === "unreachable" ? t("Couldn't reach backup")
+    : t("Sync offline — changes saved on this device only");
 }

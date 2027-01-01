@@ -5,7 +5,7 @@
 import { useState } from "react";
 import type { LocalFinancials, Currency, PaymentMethod, StoredCard } from "../../lib/localData";
 import { deleteItem, KEPT_30_DAYS } from "../../lib/recentlyDeleted";
-import { MISSING_EDIT, goalMissing, goalSavedMissing } from "../../lib/missing";
+import { missingEdit, goalMissing, goalSavedMissing } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
 import { goalEntriesLeftOut } from "../../lib/missingEntries";
 import { buildNewGoal, goalProgress, goalAchievement, goalPercent, todayISO, fmtDate, lbpRateOf, edited, moneyMaxFor, cardRef, applyGoalContribution, ledgerCodes, cardUnpicked } from "../../lib/localData";
@@ -160,7 +160,7 @@ export default function GoalsSection({ financials, update, lbpRate, cards, saveC
                     {missing ? (
                       <>
                         {!goalSavedMissing(g) && <p className="text-[10px] tabular-nums mt-0.5" style={{ color: T.mute }}>{fmtCur(saved, g.currency)} saved</p>}
-                        <MissingRowLine text={MISSING_EDIT} className="text-[10px] mt-0.5" />
+                        <MissingRowLine text={missingEdit()} className="text-[10px] mt-0.5" />
                       </>
                     ) : (
                     <p className="text-[10px] tabular-nums mt-0.5" style={{ color: T.mute }}>

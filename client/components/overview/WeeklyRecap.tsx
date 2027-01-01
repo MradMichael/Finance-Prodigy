@@ -8,20 +8,21 @@ import { fmtDate, type LocalFinancials } from "../../lib/localData";
 import { weeklyRecap } from "../../lib/weeklyRecap";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money } from "../screens/shared";
+import { t } from "../../lib/words";
 
 export const WEEKLY_RECAP_KEY = "essa_weekly_recap_hidden";
 
 export const RECAP_TEXT = {
-  heading: "Last week",
-  range: (from: string, to: string) => `${from} to ${to}`,
-  spent: (amount: string) => `You spent ${amount} day to day.`,
-  less: (diff: string, usual: string) => `That's ${diff} less than your usual week (${usual}).`,
-  more: (diff: string, usual: string) => `That's ${diff} more than your usual week (${usual}).`,
-  same: (usual: string) => `About the same as your usual week (${usual}).`,
-  noUsual: "Once you have a few full weeks, ESSA will compare them.",
-  planned: (amount: string) => `Planned payments, kept apart: ${amount}.`,
-  hide: "Hide until next week",
-} as const;
+  get heading() { return t("Last week"); },
+  range: (from: string, to: string) => t("{from} to {to}", { from, to }),
+  spent: (amount: string) => t("You spent {amount} day to day.", { amount }),
+  less: (diff: string, usual: string) => t("That's {diff} less than your usual week ({usual}).", { diff, usual }),
+  more: (diff: string, usual: string) => t("That's {diff} more than your usual week ({usual}).", { diff, usual }),
+  same: (usual: string) => t("About the same as your usual week ({usual}).", { usual }),
+  get noUsual() { return t("Once you have a few full weeks, ESSA will compare them."); },
+  planned: (amount: string) => t("Planned payments, kept apart: {amount}.", { amount }),
+  get hide() { return t("Hide until next week"); },
+};
 
 export default function WeeklyRecapCard({ financials }: { financials: LocalFinancials }) {
   const T = useTheme();
