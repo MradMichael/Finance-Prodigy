@@ -35,7 +35,7 @@ async function open(language: string | null) {
   expect(host.textContent).toBe("Language");
   const built = host.querySelector("h1");
   rendered.length = 0;
-  if (language !== null) { localStorage.setItem("essa_languages_preview", "on"); localStorage.setItem("essa_language", language); document.documentElement.setAttribute(WAIT_ATTRIBUTE, ""); }
+  if (language !== null) { localStorage.setItem("essa_language", language); document.documentElement.setAttribute(WAIT_ATTRIBUTE, ""); }
   await act(async () => { root = hydrateRoot(host, tree, { onRecoverableError: complaints }); });
   await until(() => !document.documentElement.hasAttribute(WAIT_ATTRIBUTE));
   return { host, built };
@@ -75,7 +75,6 @@ it("words that don't arrive leave the page in English, not blank", async () => {
 });
 
 it("the phone app, whose pages wait for its own storage, opens in the words too", async () => {
-  localStorage.setItem("essa_languages_preview", "on");
   localStorage.setItem("essa_language", "fr");
   await act(async () => { render(tree); });
   await until(() => document.body.textContent === "Langue");

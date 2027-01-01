@@ -3,7 +3,6 @@
 import { it, expect, beforeEach, afterEach } from "vitest";
 import { changesAsText, keepOwnWords, muchLonger, readOwnWords, sameLine, sampleOf, usable, withOwnWords, wrongIn, type OwnWords } from "./ownWords";
 import { loadWords, speak, t, tn } from "./words";
-import { showLanguagesHere, getStoredLanguage, setStoredLanguage } from "./language";
 import { FR } from "./words/fr";
 import { AR } from "./words/ar";
 import { PLACES } from "./words/places";
@@ -88,11 +87,4 @@ it("a line with made-up figures, and one that's much longer", () => {
   expect([sampleOf("ar", "few", "{n}"), sampleOf("ar", "many", "{n}"), sampleOf("ar", "other", "{n}")].map((s) => s.replace(/[\u2068\u2069]/g, ""))).toEqual(["5", "15", "100"]);
   expect([muchLonger("Budget", "Mon budget"), muchLonger("Budget", "Le budget de toute la famille")]).toEqual([false, true]);
   expect([sameLine("a", "a"), sameLine("a", "b"), sameLine({ one: "a", other: "b" }, { one: "a", other: "b" })]).toEqual([true, false, true]);
-});
-
-it("the page can show ESSA in a language on this device", () => {
-  setStoredLanguage("fr");
-  expect(getStoredLanguage()).toBe("en");
-  expect(showLanguagesHere()).toBe(true);
-  expect(getStoredLanguage()).toBe("fr");
 });
