@@ -5,6 +5,8 @@
 import { REPORT_TEXT, changeSentence, goalSentence, type MonthlyReport, type ReportSection } from "./monthlyReport";
 import { fmtCur } from "../components/screens/shared";
 import { isAppBuild } from "./appTarget";
+import { directionOf } from "./language";
+import { currentLanguage, t } from "./words";
 import { shareFileFromApp, type ShareResult } from "./phoneShare";
 
 export interface ImageLine { text: string; right?: string; kind: "title" | "period" | "heading" | "note" | "line" | "sentence" | "footer" }
@@ -70,6 +72,7 @@ export function drawReport(r: MonthlyReport, colors: ImageColors): HTMLCanvasEle
   const lines = reportImageLines(r);
   const canvas = document.createElement("canvas");
   canvas.width = WIDTH;
+  const rightToLeft = directionOf(currentLanguage()) === "rtl";
   canvas.height = 4000; // measured first, then set (setting the size clears the canvas)
   let ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("no 2d canvas");
@@ -89,12 +92,14 @@ export function drawReport(r: MonthlyReport, colors: ImageColors): HTMLCanvasEle
   ctx.fillStyle = colors.background;
   ctx.fillRect(0, 0, WIDTH, canvas.height);
   ctx.textBaseline = "top";
+  ctx.direction = rightToLeft ? "rtl" : "ltr";
+  const begin = rightToLeft ? WIDTH - PAD : PAD, end = WIDTH - begin; // where a line starts, and where its figure ends
   for (const { line, rows, y: top } of laidOut) {
     const st = STYLE[line.kind];
     ctx.font = st.font;
     ctx.fillStyle = line.kind === "heading" ? colors.accent : line.kind === "period" || line.kind === "note" || line.kind === "footer" ? colors.mute : colors.text;
-    rows.forEach((row, i) => { ctx!.textAlign = "left"; ctx!.fillText(row, PAD, top + i * st.height); });
-    if (line.right) { ctx.textAlign = "right"; ctx.fillText(line.right, WIDTH - PAD, top); }
+    rows.forEach((row, i) => { ctx!.textAlign = "start"; ctx!.fillText(row, begin, top + i * st.height); });
+    if (line.right) { ctx.textAlign = "end"; ctx.fillText(line.right, end, top); }
   }
   return canvas;
 }
@@ -121,7 +126,7 @@ async function toBase64(blob: Blob): Promise<string> {
  */
 export async function deliverReportImage(blob: Blob, name: string): Promise<"shared" | "downloaded" | "cancelled"> {
   if (isAppBuild()) {
-    const r = await (shareOverride ?? shareFileFromApp)({ name, base64: await toBase64(blob), title: "ESSA monthly report" });
+    const r = await (shareOverride ?? shareFileFromApp)({ name, base64: await toBase64(blob), title: t("ESSA monthly report") });
     if (r === "failed") throw new Error("The phone couldn't share the picture");
     return r;
   }

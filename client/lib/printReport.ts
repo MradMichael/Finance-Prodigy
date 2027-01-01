@@ -1,12 +1,14 @@
 import { spentByBucket } from "./spending";
 import type { LocalFinancials, StoredRecurring } from "./localData";
-import { paydayOf, BUDGET_RULES, nominalMonthlyEquivalent, nextConfirmTarget, isCycleConfirmed, categoryLabel, derivedDebtBalance, debtPayoff, activeTransactions, makeToUSDOn, makeToUSDLive } from "./localData";
+import { paydayOf, BUDGET_RULES, FREQ_LABELS, nominalMonthlyEquivalent, nextConfirmTarget, isCycleConfirmed, categoryLabel, derivedDebtBalance, debtPayoff, activeTransactions, makeToUSDOn, makeToUSDLive } from "./localData";
 import { paydayToday, currentCycleKey, cycleLabelLong, periodNoun, dayLabel } from "./period";
 import { monthSummary, monthSpentLine, monthLeftLine, type computeDashboard } from "./computeDashboard";
 import { todayCalendarDay } from "./calendarDay";
 import { amountMissing, isMissing } from "./amount";
 import { notCountedLine, debtBalanceMissing, incompleteMonthLine } from "./missing";
-import { inCurrency } from "./figures";
+import { inCurrency, percent } from "./figures";
+import { directionOf } from "./language";
+import { currentLanguage, t, tn } from "./words";
 
 type DashboardPayload = ReturnType<typeof computeDashboard>;
 
@@ -56,7 +58,7 @@ export function buildReportHtml(userName: string, data: LocalFinancials, dash: D
   // was logged silently reprices history and disagrees with Overview/
   // Statistics for the exact same transaction.
   const toUSDOn = makeToUSDOn(data); // plan J (merged in session 23, bafa688): each ledger row at its own day's rate
-  const BL = { NEEDS: "Needs", WANTS: "Wants", SAVINGS: "Savings", INCOME: "Income", TRANSFER: "Transfer" } as const;
+  const BL = { NEEDS: t("Needs"), WANTS: t("Wants"), SAVINGS: t("Savings"), INCOME: t("Income"), TRANSFER: t("Transfer") } as const;
 
   // SEC-02: this page is same-origin HTML built by interpolation, and stored
   // data isn't trustworthy -- an imported file can put markup in any field,
@@ -64,10 +66,11 @@ export function buildReportHtml(userName: string, data: LocalFinancials, dash: D
   // isn't a literal goes through one of these. money() is the exception: it
   // can only ever produce "$", digits, separators or "NaN".
   const h = (v: unknown) => escapeHtml(v);
+  const tag = (words: string) => ` <span class="tag">${h(words)}</span>`;
   // A stored date is YYYY-MM-DD. Anything else is shown as escaped text rather than reshaped.
   const day = (iso: unknown) => (typeof iso === "string" && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split("-").reverse().join("/") : h(iso));
   // A rate is a number. A stored value that isn't one shows as "—", never as markup.
-  const pct = (v: unknown) => (v !== "" && v !== null && Number.isFinite(Number(v)) ? `${Number(v)}%` : "—");
+  const pct = (v: unknown) => (v !== "" && v !== null && Number.isFinite(Number(v)) ? h(percent(Number(v))) : "—");
 
   // TODO 152, PR B (M4): the line under a total naming what it leaves out (escaped: names are typed text).
   const notCounted = (names: string[]) => (names.length > 0 ? `<p class="sub">${escapeHtml(notCountedLine(names))}</p>` : "");
@@ -76,45 +79,44 @@ export function buildReportHtml(userName: string, data: LocalFinancials, dash: D
     // Phase 2.6.3b: a soft-deleted transaction must not appear in the
     // exported ledger.
     ? activeTransactions(data.transactions)
-        .filter((t) => (!options.dateFrom || t.date >= options.dateFrom) && (!options.dateTo || t.date <= options.dateTo))
+        .filter((row) => (!options.dateFrom || row.date >= options.dateFrom) && (!options.dateTo || row.date <= options.dateTo))
         .sort((a, b) => b.date.localeCompare(a.date))
     : [];
   // The range's spent (Needs + Wants) and saved, apart, as the summary card above gives them (owner's pick, 18 Dec
   // 2026). The shared spending rule (lib/spending.ts): a change-back nets against Wants; income, transfers and
   // other reimbursements stay out.
-  const ledgerBuckets = spentByBucket(ledgerTx, (t) => toUSDOn(t.amount, t.currency, t.date));
+  const ledgerBuckets = spentByBucket(ledgerTx, (row) => toUSDOn(row.amount, row.currency, row.date));
   // Home's month figures and lines, read from the one place both use.
   const glance = monthSummary(dash.month);
-  const ledgerRows = ledgerTx.map((t) => `
+  const ledgerRows = ledgerTx.map((row) => `
     <tr>
-      <td>${day(t.date)}</td>
-      <td>${escapeHtml(t.description)}</td>
-      <td>${h(BL[t.bucket] ?? t.bucket)}</td>
-      <td>${t.category ? escapeHtml(categoryLabel(t.category, data.customCategories)) : "—"}</td>
-      <td class="num">${money(isMissing(t.amount) ? null : toUSDOn(t.amount, t.currency, t.date))}</td>
+      <td>${day(row.date)}</td>
+      <td>${escapeHtml(row.description)}</td>
+      <td>${h(BL[row.bucket] ?? row.bucket)}</td>
+      <td>${row.category ? escapeHtml(categoryLabel(row.category, data.customCategories)) : "—"}</td>
+      <td class="num">${money(isMissing(row.amount) ? null : toUSDOn(row.amount, row.currency, row.date))}</td>
     </tr>`).join("");
-  const rangeLabel = options.dateFrom || options.dateTo
-    ? `${options.dateFrom ? options.dateFrom.split("-").reverse().join("/") : "the start"} to ${options.dateTo ? options.dateTo.split("-").reverse().join("/") : "today"}`
-    : "all time";
+  const from = options.dateFrom?.split("-").reverse().join("/"), to = options.dateTo?.split("-").reverse().join("/");
+  const rangeLabel = from && to ? t("{from} to {to}", { from, to }) : from ? t("{from} to today", { from }) : to ? t("the start to {to}", { to }) : t("all time");
 
   const goalRows = dash.goals.map((g) => `
     <tr>
-      <td>${escapeHtml(g.emoji ?? "")} ${escapeHtml(g.name)}${g.paused ? ' <span class="tag">paused</span>' : ""}${g.achieved ? ' <span class="tag">achieved</span>' : ""}</td>
+      <td>${escapeHtml(g.emoji ?? "")} ${escapeHtml(g.name)}${g.paused ? tag(t("paused")) : ""}${g.achieved ? tag(t("achieved")) : ""}</td>
       <td class="num">${money(isMissing(g.currentAmount) ? null : toUSD(g.currentAmount, g.currency))}</td>
       <td class="num">${money(isMissing(g.targetAmount) ? null : toUSD(g.targetAmount, g.currency))}</td>
-      <td class="num">${g.missing ? "—" : `${h(g.projection.pctComplete)}%`}</td>
+      <td class="num">${g.missing ? "—" : h(percent(g.projection.pctComplete))}</td>
       <td class="num">${h(g.projection.targetDateDisplay)}</td>
     </tr>`).join("");
 
+  const aMonth = (n: number | null) => h(t("{amount}/mo", { amount: money(n) }));
   const debtRows = data.debts.map((d) => `
     <tr>
-      <td>${escapeHtml(d.name)}${debtPayoff(d, data.transactions, data).paidOff ? ' <span class="tag">paid off</span>' : ""}</td>
+      <td>${escapeHtml(d.name)}${debtPayoff(d, data.transactions, data).paidOff ? tag(t("paid off")) : ""}</td>
       <td class="num">${money(debtBalanceMissing(d) ? null : toUSD(derivedDebtBalance(d, data.transactions, data), d.currency))}</td>
       <td class="num">${isMissing(d.apr) ? amountMissing() : pct(d.apr)}</td>
-      <td class="num">${money(isMissing(d.minPayment) ? null : toUSD(d.minPayment, d.currency))}/mo</td>
+      <td class="num">${aMonth(isMissing(d.minPayment) ? null : toUSD(d.minPayment, d.currency))}</td>
     </tr>`).join("");
 
-  const FREQ_LABEL = { weekly: "Weekly", biweekly: "Every 2 weeks", monthly: "Monthly", every2months: "Every 2 months", quarterly: "Quarterly", biannually: "Every 6 months", yearly: "Yearly" } as const;
   // Nominal (payment-status-independent) cost -- a just-paid bill is still a
   // real recurring obligation and belongs in this durable record; suppressing
   // it here (matching monthlyEquivalent's actual-spend-only semantics) used
@@ -128,25 +130,25 @@ export function buildReportHtml(userName: string, data: LocalFinancials, dash: D
     const target = nextConfirmTarget(r, data.transactions, data, reportToday);
     const overdue = (target?.overdueCount ?? 0) > 0;
     const paidThisCycle = target ? isCycleConfirmed(r, target.dueDate, data.transactions) : false;
-    const tag = overdue
-      ? ` <span class="tag">overdue${target!.overdueCount > 1 ? ` ×${target!.overdueCount}` : ""}</span>`
-      : paidThisCycle ? ' <span class="tag">paid</span>' : "";
+    const state = overdue
+      ? tag(`${t("overdue")}${target!.overdueCount > 1 ? ` ×${target!.overdueCount}` : ""}`)
+      : paidThisCycle ? tag(t("paid")) : "";
     return `
     <tr>
-      <td>${escapeHtml(r.emoji ?? "")} ${escapeHtml(r.name)}${tag}</td>
+      <td>${escapeHtml(r.emoji ?? "")} ${escapeHtml(r.name)}${state}</td>
       <td>${h(BL[r.bucket] ?? r.bucket)}</td>
       <td>${r.category ? escapeHtml(categoryLabel(r.category, data.customCategories)) : "—"}</td>
-      <td>${h(FREQ_LABEL[r.frequency] ?? r.frequency)}</td>
+      <td>${h(FREQ_LABELS[r.frequency] ?? r.frequency)}</td>
       <td class="num">${money(toUSD(r.amount, r.currency))}</td>
     </tr>`;
   }).join("");
 
   return `<!DOCTYPE html>
-<html>
+<html${currentLanguage() === "en" ? "" : ` lang="${currentLanguage()}" dir="${directionOf(currentLanguage())}"`}>
 <head>
 <meta charset="utf-8" />
 <meta http-equiv="Content-Security-Policy" content="${REPORT_CSP}" />
-<title>ESSA Financial Report — ${escapeHtml(userName)}</title>
+<title>${h(t("ESSA Financial Report"))} — ${escapeHtml(userName)}</title>
 <style>
   @page { margin: 24mm 18mm; }
   body { font-family: Georgia, 'Times New Roman', serif; color: #1a2420; margin: 0; padding: 32px; font-size: 13px; }
@@ -163,71 +165,71 @@ export function buildReportHtml(userName: string, data: LocalFinancials, dash: D
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .footer { margin-top: 32px; font-size: 10px; color: #8a958f; }
   .tag { font-size: 9px; text-transform: uppercase; letter-spacing: 0.05em; color: #8a958f; border: 1px solid #d8ddda; border-radius: 3px; padding: 1px 4px; margin-left: 4px; }
-  @media print { body { padding: 0; } }
+  @media print { body { padding: 0; } }${directionOf(currentLanguage()) === "rtl" ? "\n  th, td { text-align: right; } td.num, th.num { text-align: left; } .tag { margin: 0 4px 0 0; }" : ""}
 </style>
 </head>
 <body>
-  <h1>ESSA Financial Report</h1>
-  <p class="sub">${escapeHtml(userName)} · Generated ${h(generatedAt)}</p>
+  <h1>${h(t("ESSA Financial Report"))}</h1>
+  <p class="sub">${escapeHtml(userName)} · ${h(t("Generated {day}", { day: generatedAt }))}</p>
 
-  <h2>Financial health</h2>
+  <h2>${h(t("Financial health"))}</h2>
   <div class="grid">
-    <div class="card"><div class="label">Score</div><div class="value">${dash.health.measured ? `${h(dash.health.score)} / 100 &middot; ${escapeHtml(dash.health.grade)}` : "No score yet"}</div></div>
-    <div class="card"><div class="label">Net worth</div><div class="value">${money(dash.netWorth.total)}${dash.netWorth.tier ? ` &middot; ${escapeHtml(dash.netWorth.tier)}` : ""}</div></div>
+    <div class="card"><div class="label">${h(t("Score"))}</div><div class="value">${dash.health.measured ? `${h(dash.health.score)} / 100 &middot; ${escapeHtml(dash.health.grade)}` : h(t("No score yet"))}</div></div>
+    <div class="card"><div class="label">${h(t("Net worth"))}</div><div class="value">${money(dash.netWorth.total)}${dash.netWorth.tier ? ` &middot; ${escapeHtml(dash.netWorth.tier)}` : ""}</div></div>
   </div>${notCounted([...dash.notCounted.netWorth, ...dash.notCounted.netWorthEntries])}${dash.netWorthTrend.filter((p) => Array.isArray(p.leftOut) && p.leftOut.length > 0).map((p) => `<p class="sub">${escapeHtml(incompleteMonthLine(p.ym, p.leftOut!))}</p>`).join("")}
 
-  <h2>This ${h(periodNoun(paydayToday(startDay)))}${paydayToday(startDay) > 1 ? ` &middot; ${h(cycleLabelLong(reportPeriod, startDay))}` : ""}</h2>
+  <h2>${periodNoun(paydayToday(startDay)) === "month" ? h(t("This month")) : h(t("This cycle"))}${paydayToday(startDay) > 1 ? ` &middot; ${h(cycleLabelLong(reportPeriod, startDay))}` : ""}</h2>
   <div class="grid">
-    <div class="card"><div class="label">Income</div><div class="value">${money(dash.month.income)}</div></div>
-    <div class="card"><div class="label">Spent</div><div class="value">${money(glance.spent)}</div>${dash.month.income > 0 ? `<div class="label">${h(monthSpentLine(glance, money))}</div>` : ""}</div>
-    <div class="card"><div class="label">Saved</div><div class="value">${money(glance.saved)} &middot; ${h(Number(glance.savedPct).toFixed(1))}%</div></div>
+    <div class="card"><div class="label">${h(t("Income"))}</div><div class="value">${money(dash.month.income)}</div></div>
+    <div class="card"><div class="label">${h(t("Spent"))}</div><div class="value">${money(glance.spent)}</div>${dash.month.income > 0 ? `<div class="label">${h(monthSpentLine(glance, money))}</div>` : ""}</div>
+    <div class="card"><div class="label">${h(t("Saved"))}</div><div class="value">${money(glance.saved)} &middot; ${h(percent(Number(glance.savedPct), 1))}</div></div>
   </div>
   ${dash.month.income > 0 ? `<p class="sub">${h(monthLeftLine(glance, money))}</p>` : ""}${notCounted(dash.notCounted.month)}
 
-  <h2>Budget &middot; ${escapeHtml(ruleLabel)}</h2>
+  <h2>${h(t("Budget"))} &middot; ${escapeHtml(ruleLabel)}</h2>
   <table>
-    <tr><th>Bucket</th><th class="num">Target %</th><th class="num">Target $</th><th class="num">Spent</th></tr>
-    <tr><td>Needs</td><td class="num">${h(dash.budgetTargetPct.needs)}%</td><td class="num">${money(dash.budgetTargets.needs)}</td><td class="num">${money(dash.month.needsSpend)}</td></tr>
-    <tr><td>Wants</td><td class="num">${h(dash.budgetTargetPct.wants)}%</td><td class="num">${money(dash.budgetTargets.wants)}</td><td class="num">${money(dash.month.wantsSpend)}</td></tr>
-    <tr><td>Savings</td><td class="num">${h(dash.budgetTargetPct.savings)}%</td><td class="num">${money(dash.budgetTargets.savings)}</td><td class="num">${money(dash.month.savingsContrib)}</td></tr>
+    <tr><th>${h(t("Bucket"))}</th><th class="num">${h(t("Target %"))}</th><th class="num">${h(t("Target $"))}</th><th class="num">${h(t("Spent"))}</th></tr>
+    <tr><td>${h(BL.NEEDS)}</td><td class="num">${h(percent(dash.budgetTargetPct.needs))}</td><td class="num">${money(dash.budgetTargets.needs)}</td><td class="num">${money(dash.month.needsSpend)}</td></tr>
+    <tr><td>${h(BL.WANTS)}</td><td class="num">${h(percent(dash.budgetTargetPct.wants))}</td><td class="num">${money(dash.budgetTargets.wants)}</td><td class="num">${money(dash.month.wantsSpend)}</td></tr>
+    <tr><td>${h(BL.SAVINGS)}</td><td class="num">${h(percent(dash.budgetTargetPct.savings))}</td><td class="num">${money(dash.budgetTargets.savings)}</td><td class="num">${money(dash.month.savingsContrib)}</td></tr>
   </table>${notCounted(dash.notCounted.month)}
 
-  <h2>Safety net</h2>
+  <h2>${h(t("Safety net"))}</h2>
   <div class="grid">
-    <div class="card"><div class="label">Balance</div><div class="value">${money(dash.emergencyFund.balance)} / ${money(dash.emergencyFund.targetAmount)}</div></div>
-    <div class="card"><div class="label">Funded</div><div class="value">${h(dash.emergencyFund.pctFunded)}%</div></div>
-    <div class="card"><div class="label">Coverage</div><div class="value">${h(dash.emergencyFund.coverageMonths)} mo of needs</div></div>
+    <div class="card"><div class="label">${h(t("Balance"))}</div><div class="value">${money(dash.emergencyFund.balance)} / ${money(dash.emergencyFund.targetAmount)}</div></div>
+    <div class="card"><div class="label">${h(t("Funded"))}</div><div class="value">${h(percent(dash.emergencyFund.pctFunded))}</div></div>
+    <div class="card"><div class="label">${h(t("Coverage"))}</div><div class="value">${h(t("{n} mo of needs", { n: dash.emergencyFund.coverageMonths }))}</div></div>
   </div>${notCounted(dash.notCounted.safetyNet)}
 
   ${data.debts.length > 0 ? `
-  <h2>Debts &middot; ${money(dash.debt.totalBalance)} owed${dash.debt.plan?.feasible && dash.debt.plan.debtFreeDateDisplay && dash.notCounted.debtPlan.length === 0 ? ` &middot; debt-free ${h(dash.debt.plan.debtFreeDateDisplay)}` : ""}</h2>
+  <h2>${h(t("Debts"))} &middot; ${h(t("{amount} owed", { amount: money(dash.debt.totalBalance) }))}${dash.debt.plan?.feasible && dash.debt.plan.debtFreeDateDisplay && dash.notCounted.debtPlan.length === 0 ? ` &middot; ${h(t("debt-free {date}", { date: dash.debt.plan.debtFreeDateDisplay }))}` : ""}</h2>
   <table>
-    <tr><th>Name</th><th class="num">Balance</th><th class="num">APR</th><th class="num">Min payment</th></tr>
+    <tr><th>${h(t("Name"))}</th><th class="num">${h(t("Balance"))}</th><th class="num">${h(t("APR"))}</th><th class="num">${h(t("Min payment"))}</th></tr>
     ${debtRows}
   </table>${notCounted(dash.notCounted.debts)}` : ""}
 
   ${activeRecurring.length > 0 || dash.notCounted.recurring.length > 0 ? `
-  <h2>Recurring payments &middot; ${money(recurringMonthlyTotal)}/mo</h2>
+  <h2>${h(t("Recurring payments"))} &middot; ${aMonth(recurringMonthlyTotal)}</h2>
   ${activeRecurring.length > 0 ? `<table>
-    <tr><th>Name</th><th>Bucket</th><th>Category</th><th>Frequency</th><th class="num">Amount</th></tr>
+    <tr><th>${h(t("Name"))}</th><th>${h(t("Bucket"))}</th><th>${h(t("Category"))}</th><th>${h(t("Frequency"))}</th><th class="num">${h(t("Amount"))}</th></tr>
     ${recurringRows}
   </table>` : ""}${notCounted(dash.notCounted.recurring)}` : ""}
 
   ${dash.goals.length > 0 ? `
-  <h2>Goals</h2>
+  <h2>${h(t("Goals"))}</h2>
   <table>
-    <tr><th>Goal</th><th class="num">Saved</th><th class="num">Target</th><th class="num">Progress</th><th class="num">By</th></tr>
+    <tr><th>${h(t("Goal"))}</th><th class="num">${h(t("Saved"))}</th><th class="num">${h(t("Target"))}</th><th class="num">${h(t("Progress"))}</th><th class="num">${h(t("By"))}</th></tr>
     ${goalRows}
   </table>${notCounted(dash.notCounted.goals)}` : ""}
 
   ${options.detailed ? `
-  <h2>Transaction ledger &middot; ${escapeHtml(rangeLabel)} &middot; ${ledgerTx.length} entries &middot; ${money(ledgerBuckets.needs + ledgerBuckets.wants)} spent &middot; ${money(ledgerBuckets.savings)} saved</h2>
+  <h2>${h(t("Transaction ledger"))} &middot; ${escapeHtml(rangeLabel)} &middot; ${h(tn(ledgerTx.length, "{n} entry", "{n} entries"))} &middot; ${h(t("{amount} spent", { amount: money(ledgerBuckets.needs + ledgerBuckets.wants) }))} &middot; ${h(t("{amount} saved", { amount: money(ledgerBuckets.savings) }))}</h2>
   <table>
-    <tr><th>Date</th><th>Description</th><th>Bucket</th><th>Category</th><th class="num">Amount</th></tr>
-    ${ledgerRows || `<tr><td colspan="5" style="color:#8a958f;">No transactions in this range.</td></tr>`}
+    <tr><th>${h(t("Date"))}</th><th>${h(t("Description"))}</th><th>${h(t("Bucket"))}</th><th>${h(t("Category"))}</th><th class="num">${h(t("Amount"))}</th></tr>
+    ${ledgerRows || `<tr><td colspan="5" style="color:#8a958f;">${h(t("No transactions in this range."))}</td></tr>`}
   </table>` : ""}
 
-  <p class="footer">Generated locally in your browser by ESSA. This data never left your device to produce this report.</p>
+  <p class="footer">${h(t("Generated locally in your browser by ESSA. This data never left your device to produce this report."))}</p>
 </body>
 </html>`;
 }
