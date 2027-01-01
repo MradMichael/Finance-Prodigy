@@ -184,7 +184,7 @@ it("Currency: foreign cash, each form of it, and what each says when it's wrong"
   for (const [code, pounds] of [["EUR", false], ["LBP", false], ["GBP", true], ["US", false]] as const)
     checkEach(() => currency(MONEY), () => {
       pressWord("Record an exchange"); change("#fx-ex-paid", "100");
-      if (pounds) fireEvent.click([...document.querySelectorAll("form button")].find((b) => b.textContent === "LBP")!);
+      if (pounds) fireEvent.click([...document.querySelectorAll("form button")].find((b) => b.textContent!.endsWith(" LBP"))!);
       change("#fx-ex-code", code); change("#fx-ex-received", "90");
       if (code === "US") send();
     });
