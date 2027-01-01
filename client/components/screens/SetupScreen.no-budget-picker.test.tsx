@@ -94,7 +94,7 @@ describe("1. Setup has no budget-rule surface", () => {
     // each one and asserting the three budget fields come through unchanged
     // is what rules out a shared handler still carrying them.
     const { onChange } = setup({ budgetRule: "custom", budgetCustomNeeds: 85, budgetCustomWants: 10 });
-    const inputs = screen.getAllByRole("textbox").concat(screen.getAllByRole("spinbutton", { hidden: true }));
+    const inputs = screen.getAllByRole("textbox", { hidden: true });
     // Premise: there really are inputs to drive, so the assertions below are
     // not passing on an empty list.
     expect(inputs.length).toBeGreaterThan(0);

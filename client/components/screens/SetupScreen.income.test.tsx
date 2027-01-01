@@ -192,7 +192,7 @@ describe("input that is not a number", () => {
 
   it("PASTED unparseable text also resolves to 0, silently", () => {
     const { onChange } = renderSetup();
-    // A typed letter never reaches the handler -- type="number" swallows it.
+    // A typed letter never reaches the handler -- the box drops it.
     // Paste and autofill do, exactly as in 2.4.104.
     fireEvent.change(field(), { target: { value: "abc" } });
     expect(committed(onChange)).toBe(0);

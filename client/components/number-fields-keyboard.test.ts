@@ -1,9 +1,10 @@
-// A1 (app readiness, owner-approved 2026-11-05): every type="number" field names the phone keyboard it
+// A1 (app readiness, owner-approved 2026-11-05): every plain number box (NumberInput) names the phone keyboard it
 // wants. inputMode="decimal" where the value is parsed with parseFloat (amounts, APR, the rate), so the
 // keypad has a decimal point; inputMode="numeric" where the code keeps only a whole number (parseInt, or
 // Math.round), so the keypad offers nothing the code would throw away. Chosen from each field's parsing
 // code, not its label. Read from source: jsdom shows no keyboard. A new number field fails the first test
-// until it has a mode and a row in EXPECTED.
+// until it has a mode and a row in EXPECTED. None is type="number": that follows the browser's language, which
+// drops Arabic digits and a decimal mark that isn't its own (docs/plans/arabic.md, part 1).
 import { it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
@@ -32,15 +33,16 @@ function sources(dir: string): string[] {
   });
 }
 
-/** Every JSX element with type="number": its key (as in EXPECTED) and its inputMode, if any. */
+const sourceFiles = () => [...sources(path.join(ROOT, "app")), ...sources(path.join(ROOT, "components"))];
+
+/** Every NumberInput on a screen: its key (as in EXPECTED) and its inputMode, if any. */
 function numberFields(): { key: string; mode: string | null }[] {
   const out: { key: string; mode: string | null }[] = [];
-  for (const file of [...sources(path.join(ROOT, "app")), ...sources(path.join(ROOT, "components"))]) {
+  for (const file of sourceFiles()) {
     const src = fs.readFileSync(file, "utf8");
     const rel = path.relative(ROOT, file).split(path.sep).join("/");
-    for (let i = src.indexOf('type="number"'); i >= 0; i = src.indexOf('type="number"', i + 1)) {
-      const start = src.lastIndexOf("<", i);
-      const end = src.indexOf("/>", i);
+    for (let start = src.indexOf("<NumberInput"); start >= 0; start = src.indexOf("<NumberInput", start + 1)) {
+      const end = src.indexOf("/>", start);
       const el = src.slice(start, end);
       const id = el.match(/\bid="([^"]+)"/)?.[1];
       const value = el.match(/value=\{[^\n]*?\}(?=\s|$)/)?.[0];
@@ -49,6 +51,11 @@ function numberFields(): { key: string; mode: string | null }[] {
   }
   return out;
 }
+
+it("no box is type=\"number\"", () => {
+  const code = (f: string) => fs.readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  expect(sourceFiles().filter((f) => code(f).includes('type="number"'))).toEqual([]);
+});
 
 it("every number field names a keyboard", () => {
   const missing = numberFields().filter((f) => f.mode === null).map((f) => f.key);
