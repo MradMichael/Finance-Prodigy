@@ -3,7 +3,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { dollars, fixed, inBox, inCurrency, lira, monthLong, monthShort, monthYear, number, signed, symbolShown, withoutGroups, written } from "./figures";
+import { dollars, fixed, gained, inBox, inCurrency, lira, monthLong, monthShort, monthYear, number, percent, signed, symbolShown, withoutGroups, written } from "./figures";
 import { speak } from "./words";
 import { fmtCur, money } from "../components/screens/shared";
 import { noticeMoney } from "./noticeMoney";
@@ -62,6 +62,16 @@ it("the same digits in all three languages", () => {
   const figures = () => AMOUNTS.flatMap((n) => [money(n), money(n, 2), ...["USD", "LBP", "EUR", "KWD"].map((c) => fmtCur(n, c)), signed("$", n, 4), number(n), inBox(Math.abs(Math.trunc(n)), "05")]);
   const english = figures().map((s) => [digits(s), s.includes("-")]);
   for (const language of ["fr", "ar"] as const) { speak(language, {}); expect(figures().map((s) => [digits(s), s.includes("-")])).toEqual(english); }
+});
+
+it("a share, and a figure that went up", () => {
+  const shares = () => [percent(12), percent(12.345, 1), percent(1200, 0), gained(dollars(1500))];
+  expect(shares()).toEqual(["12%", "12.3%", "1200%", "+$1,500"]);
+  speak("fr", {});
+  expect(shares()).toEqual([`12${ST}%`, `12,3${ST}%`, `1200${ST}%`, `+1${SP}500${ST}$`]);
+  speak("ar", {});
+  expect(shares().map(seen)).toEqual(["12%", "12.3%", "1200%", "+$1,500"]);
+  expect(gained(dollars(1500))).toMatch(/^[\u2066\u2067]\+/); // the plus is held with its figure
 });
 
 it("what isn't a figure stays as it is", () => {
