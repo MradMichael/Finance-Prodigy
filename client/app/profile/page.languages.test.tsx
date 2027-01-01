@@ -56,13 +56,14 @@ beforeEach(() => {
 });
 afterEach(() => { speak("en", {}); cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-/** Opens the page on this data in each language, and does something there. */
+/** Opens the page on this data in each language, waits until it's all there, and does something there. */
 async function page(use: () => Promise<void> | void, backupOn = true) {
   await saveData({ ...DATA, syncChoice: { enabled: backupOn, decidedAt: "2026-10-01T09:00:00.000Z" } } as LocalFinancials, "u1");
   const saved = { ...localStorage };
   const asSaved = () => { localStorage.clear(); for (const [key, value] of Object.entries(saved)) localStorage.setItem(key, value as string); return <ProfilePage />; };
   await checkEachAfter(asSaved, async () => {
     await waitFor(() => expect(document.querySelector("[role=switch]")).not.toBeNull());
+    await waitFor(() => expect(document.body.textContent).toContain(t("Reset all data"))); // there once the data is read
     await soon();
     await use();
     await soon();
