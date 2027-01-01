@@ -46,6 +46,9 @@ export const percent = (n: number, decimals?: number) => written(`${decimals ===
 export const gained = (figure: string) => figure.replace(/^[\u2066\u2067]*/, (marks) => `${marks}+`);
 export const lowered = (figure: string) => figure.replace(/^[\u2066\u2067]*/, (marks) => `${marks}−`);
 
+/** An instant on this device, to the second: 12/12/2026, 16:10:00. */
+export const dayAndTime = (at: string | number | Date) => written(new Date(at).toLocaleString(currentLanguage() === "fr" ? "fr-FR" : "en-GB"));
+
 /** A number with no currency: 1,500. At most `most` decimals. */
 export const number = (n: number, most = 3) => written(format(n, { maximumFractionDigits: most }));
 

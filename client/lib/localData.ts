@@ -2983,11 +2983,11 @@ export function saveFailureKind(err: unknown): SaveFailureKind {
 
 /** One plain sentence per kind, for any screen that has to say a save failed. */
 export const SAVE_FAILURE_REASON: Record<SaveFailureKind, string> = {
-  full: "This browser has run out of storage space for ESSA.",
-  blocked: "This browser isn't letting ESSA store data. Private browsing or a privacy setting can do this.",
-  "signed-out": "Your session has ended. Sign in again to keep making changes.",
-  "newer-elsewhere": "ESSA was updated in another tab. Reload this page to keep making changes.",
-  unknown: "Something went wrong while writing to this device's storage.",
+  get full() { return t("This browser has run out of storage space for ESSA."); },
+  get blocked() { return t("This browser isn't letting ESSA store data. Private browsing or a privacy setting can do this."); },
+  get "signed-out"() { return t("Your session has ended. Sign in again to keep making changes."); },
+  get "newer-elsewhere"() { return t("ESSA was updated in another tab. Reload this page to keep making changes."); },
+  get unknown() { return t("Something went wrong while writing to this device's storage."); },
 };
 
 /**
