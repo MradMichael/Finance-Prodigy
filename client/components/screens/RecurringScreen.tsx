@@ -15,6 +15,7 @@ import { useLoggedLink, LinkedNotice, FoundLine, foundLineId, choiceStyles, type
 import { orZero, isMissing } from "../../lib/amount";
 import { MISSING_EDIT } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
+import { monthYear } from "../../lib/figures";
 
 type Renewal = ReturnType<typeof computeDashboard>["upcomingRenewals"][number];
 
@@ -82,7 +83,7 @@ export default function RecurringScreen({ financials, onEdit, renewals, onConfir
     const next = calendarDayOf(new Date(now.getFullYear(), now.getMonth() + i + 1, 1));
     const active = financials.recurring.filter((r) => { const f = freedDayOf.get(r.id); return r.startDate < next && (f === null || f === undefined || f > first); });
     return {
-      label: new Date(now.getFullYear(), now.getMonth() + i, 1).toLocaleDateString("en-GB", { month: "short", year: "numeric" }),
+      label: monthYear(now.getFullYear() + Math.floor((now.getMonth() + i) / 12), ((now.getMonth() + i) % 12) + 1),
       committedUSD: active.reduce((s, r) => s + toUSD(orZero(r.amount) * FREQ_MONTHLY[r.frequency], r.currency), 0),
       starts: financials.recurring.filter((r) => r.startDate >= first && r.startDate < next).map((r) => r.name),
       ends: financials.recurring.filter((r) => { const f = freedDayOf.get(r.id); return !!f && f >= first && f < next; }).map((r) => r.name),

@@ -11,10 +11,10 @@ import { fmtCur, type Screen } from "../screens/shared";
 import { KEPT_IN } from "../../lib/keptIn";
 import { rateChangeLine } from "../../lib/rateGainLoss";
 import { money } from "./format";
+import { number } from "../../lib/figures";
 
 const SERIF: React.CSSProperties = { fontFamily: "Georgia, 'Times New Roman', serif" };
 const NUMS: React.CSSProperties = { fontVariantNumeric: "tabular-nums" };
-const RATE = new Intl.NumberFormat("en-US", { maximumFractionDigits: 4 });
 
 type Side = "assets" | "liabilities";
 
@@ -31,7 +31,7 @@ function currencyLine(i: NetWorthItem): string | null {
   if (i.currency === "USD") return null;
   const own = fmtCur(i.native, i.currency as Currency);
   if (i.noRate || i.rate === null) return `${own}, no rate set yet, so not counted`;
-  return `${own} at ${RATE.format(i.rate)} per $1`;
+  return `${own} at ${number(i.rate, 4)} per $1`;
 }
 
 function ItemsList({ side, items, total }: { side: Side; items: NetWorthItem[]; total: number }) {

@@ -9,6 +9,7 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { settleAmount, overLimit, limitLine, cutLine, withDecimalPoint, parseAmount, orZero } from "../../lib/amount";
 import { plainDigits, plainNumber, typedPlain } from "../../lib/digits";
 import { currencyMeta } from "../../lib/currencyBook";
+import { inBox, symbolShown, withoutGroups } from "../../lib/figures";
 
 export function Label({ children, htmlFor }: { children: React.ReactNode; htmlFor?: string }) {
   const T = useTheme();
@@ -85,8 +86,7 @@ export function MoneyInput({
     if (!raw) return "";
     if (raw.startsWith("-")) return "-" + fmt(raw.slice(1));
     const [int, dec] = raw.split(".");
-    const intFmt = parseInt(int || "0").toLocaleString("en-US");
-    return dec !== undefined ? `${intFmt}.${dec}` : intFmt;
+    return inBox(parseInt(int || "0"), dec);
   }
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -125,7 +125,7 @@ export function MoneyInput({
           if (!input.isConnected || focusTurn.current !== turn) return;
           const shown = input.value;
           if (shown !== value) {
-            const at = (pos: number | null) => (pos === null ? null : shown.slice(0, pos).replace(/,/g, "").length);
+            const at = (pos: number | null) => (pos === null ? null : withoutGroups(shown.slice(0, pos)).length);
             const start = at(input.selectionStart), end = at(input.selectionEnd);
             input.value = value;
             if (start !== null && end !== null) input.setSelectionRange(start, end);
@@ -317,7 +317,7 @@ export function CurrencyToggle({ value, onChange, codes }: { value: Currency; on
             borderRight: i < list.length - 1 ? `1px solid ${T.line}` : undefined,
           }}
         >
-          {c === "USD" ? "$ USD" : c === "LBP" ? "L£ LBP" : `${currencyMeta(c).symbol} ${c}`}
+          {`${symbolShown(currencyMeta(c).symbol)} ${c}`}
         </button>
       ))}
     </div>

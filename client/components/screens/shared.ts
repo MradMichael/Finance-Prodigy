@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import type { Currency, StoredTransaction } from "../../lib/localData";
 import { AMOUNT_MISSING, isMissing } from "../../lib/amount";
 import { currencyMeta } from "../../lib/currencyBook";
+import { inCurrency, signed, symbolShown } from "../../lib/figures";
 
 // "conflict" (2.4.38): the server's data has moved on since this device
 // last synced -- a real conflict, not a transient failure, so it's kept
@@ -41,36 +42,21 @@ export const NAV: { key: Screen; label: string; icon: string }[] = [
 
 export const SERIF: CSSProperties = { fontFamily: "Spectral, Georgia, serif" };
 export const NUMS:  CSSProperties = { fontVariantNumeric: "tabular-nums" };
-// R1/R2 (session 32 review): each format's formatter is built once. Building one per call (new
-// Intl.NumberFormat here, and toLocaleString with options in fmtCur, which builds one internally) cost
-// 481 ms a render at 15,000 entries. Same locale and options, so the same strings.
-const moneyFormats = new Map<number, Intl.NumberFormat>();
-export const money  = (n: number | null, d = 0) => {
-  if (isMissing(n)) return AMOUNT_MISSING; // TODO 152: never $0 for a missing figure
-  let f = moneyFormats.get(d);
-  if (!f) { f = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: d }); moneyFormats.set(d, f); }
-  return f.format(n);
-};
-const LBP_AMOUNT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
-const USD_AMOUNT = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const nativeFormats = new Map<number, Intl.NumberFormat>();
+// TODO 152: never $0 for a missing figure
+export const money  = (n: number | null, d = 0) => isMissing(n) ? AMOUNT_MISSING : inCurrency(n, "USD", d);
 /** A record's own amount in its own currency -- for a native-currency figure, not a cross-record USD total (use money() for those). */
 // Session 52 (owner, R12): a negative amount reads "-$2,336.78", the sign before the symbol (it read "$-2,336.78"),
 // as money() does. Negative zero is zero.
 export const fmtCur = (amt: number | null, cur: Currency) => {
   if (isMissing(amt)) return AMOUNT_MISSING; // TODO 152: never $0 for a missing figure
-  const abs = Math.abs(amt);
-  const sign = amt < 0 ? "-" : "";
-  if (cur === "LBP") return `${sign}L£${LBP_AMOUNT.format(abs)}`;
-  if (!cur || cur === "USD") return `${sign}$${USD_AMOUNT.format(abs)}`;
+  if (cur === "LBP") return signed("L£", amt, 0);
+  if (!cur || cur === "USD") return signed("$", amt, 2, 2);
   // 9-N phase 4a: any other currency in its own symbol and decimals; a symbol of letters (KWD, CHF) takes a space.
   const { symbol, decimals } = currencyMeta(cur);
-  let f = nativeFormats.get(decimals);
-  if (!f) { f = new Intl.NumberFormat("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }); nativeFormats.set(decimals, f); }
-  return `${sign}${symbol}${/[A-Za-z]$/.test(symbol) ? " " : ""}${f.format(abs)}`;
+  return signed(symbol, amt, decimals, decimals);
 };
 /** 9-N phase 4a: a currency's own symbol ("$", "L£", "€", "KWD"). */
-export const currencySign = (cur: string | undefined) => currencyMeta(cur ?? "USD").symbol;
+export const currencySign = (cur: string | undefined) => symbolShown(currencyMeta(cur ?? "USD").symbol);
 /**
  * An entry's figure as a list shows it. A balance correction moves no money (its amount is 0), so it shows how far it moved
  * the balance, with its sign: the safety net's in dollars, a goal's or a debt's in its own currency.

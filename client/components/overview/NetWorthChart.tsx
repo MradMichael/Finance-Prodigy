@@ -6,6 +6,7 @@ import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianG
 import { useTheme } from "../../contexts/ThemeContext";
 import { asCalendarKey, type CalendarKey } from "../../lib/period";
 import { NetWorthDot, netWorthTooltipValue, useTooltipTrigger, type NetWorthPoint } from "./netWorthMarks";
+import { monthShort } from "../../lib/figures";
 
 /**
  * A CALENDAR month, short ("Sep '26"). netWorthHistory is the one
@@ -16,7 +17,7 @@ import { NetWorthDot, netWorthTooltipValue, useTooltipTrigger, type NetWorthPoin
  */
 const ymStrLabel = (ym: CalendarKey) => {
   const [y, m] = ym.split("-").map(Number);
-  return `${["", "Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m]} ’${String(y).slice(2)}`;
+  return `${monthShort(m)} ’${String(y).slice(2)}`;
 };
 
 export default function NetWorthChart({ data, color }: { data: { ym: CalendarKey; value: number; leftOut?: string[] }[]; color: string }) {

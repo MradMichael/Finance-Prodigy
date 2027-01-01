@@ -13,6 +13,7 @@ import KeptInSelect from "../form/KeptInSelect";
 import { KEPT_IN } from "../../lib/keptIn";
 import { fixFirstSentence } from "../../lib/missingEntries";
 import { NotCountedLine } from "../MissingLines";
+import { dollars } from "../../lib/figures";
 
 /**
  * Ceiling on monthly income. This field had a floor (`min="0"`, and a
@@ -361,7 +362,7 @@ export default function SetupScreen({
                 {incomeHistoryDisplay.map((h) => (
                   <div key={h.ym} className="flex justify-between text-xs">
                     <span style={{ color: T.mute }}>{h.label}</span>
-                    <span className="tabular-nums" style={{ color: T.text }}>${h.value.toLocaleString("en-US")}</span>
+                    <span className="tabular-nums" style={{ color: T.text }}>{dollars(h.value)}</span>
                   </div>
                 ))}
               </div>
@@ -731,7 +732,7 @@ export default function SetupScreen({
             <div className="rounded-xl px-4 py-3 flex items-center justify-between" style={{ background: T.ink }}>
               <span className="text-xs" style={{ color: T.mute }}>Target amount</span>
               <span className="text-sm font-medium tabular-nums" style={{ color: T.jade }}>
-                ${efTarget.toLocaleString("en-US")}
+                {dollars(efTarget)}
               </span>
             </div>
           )}

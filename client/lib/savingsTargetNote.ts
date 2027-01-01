@@ -2,7 +2,7 @@
 // docs/plans/four-from-the-list.md, 2 and 5), and what Log an entry's savings target is made of
 // (docs/plans/savings-target-words.md): this period's target plus what past periods carried over (computeDashboard's
 // budgetRollover). Words only.
-const dollars = (n: number) => `$${n.toLocaleString("en-US")}`;
+import { dollars } from "./figures";
 
 /** Null when nothing was carried over. In whole dollars, so the two parts add up to the total shown. */
 function carriedNote(name: string, target: number, carried: number, noun: string, more: string, less: string): string | null {

@@ -19,6 +19,7 @@
 // its `currency` (USD or LBP).
 import { activeTransactions, todayISO, uid, withRate, roundMoney, type Currency, type LocalFinancials, type PaymentMethod, type StoredForeignEntry, type StoredTransaction } from "./localData";
 import { AMOUNT_MISSING, isMissing } from "./amount";
+import { inCurrency, written } from "./figures";
 
 const round2 = roundMoney;
 
@@ -207,6 +208,6 @@ export function foreignCashRole(t: StoredTransaction): "exchange" | "back" | nul
 /** An amount in a sheet's own currency, e.g. "€40.00". */
 export function fmtForeign(amount: number | null, code: string): string {
   if (isMissing(amount)) return AMOUNT_MISSING; // TODO 152
-  try { return new Intl.NumberFormat("en-US", { style: "currency", currency: code }).format(amount); }
-  catch { return `${amount.toFixed(2)} ${code}`; }
+  try { return inCurrency(amount, code); }
+  catch { return written(`${amount.toFixed(2)} ${code}`); }
 }
