@@ -14,22 +14,24 @@ import { periodNoun, paydayToday } from "../../lib/period";
 import { calendarDayOf } from "../../lib/calendarDay";
 import { orZero, cutLine } from "../../lib/amount";
 import { LimitLine, NumberInput } from "../form/Primitives";
-import { monthYear as monthYearNamed } from "../../lib/figures";
+import { gained, monthYear as monthYearNamed, percent } from "../../lib/figures";
+import { t, tn } from "../../lib/words";
+import { listed, thisPeriod } from "../../lib/phrases";
 
 type PriorityKey = "ef" | "debt" | "goals";
 const PRIORITY_META: Record<PriorityKey, { label: string; color: (T: ReturnType<typeof useTheme>) => string }> = {
-  ef:    { label: "Safety net", color: (T) => T.jade },
-  debt:  { label: "Debt",           color: (T) => T.coral },
-  goals: { label: "Goals",          color: (T) => T.brass },
+  ef:    { get label() { return t("Safety net"); }, color: (T) => T.jade },
+  debt:  { get label() { return t("Debt"); },           color: (T) => T.coral },
+  goals: { get label() { return t("Goals"); },          color: (T) => T.brass },
 };
 
 interface StageResult { months: number | null; startMonths: number; dateDisplay: string | null; warning?: string | null; skipped?: boolean }
 
 /** F3 (Goal Feasibility Engine) status -> label/color, the per-goal breakdown's own equivalent of PRIORITY_META above. */
 const GOAL_STATUS_META: Record<GoalFeasibilityStatus, { label: string; color: (T: ReturnType<typeof useTheme>) => string }> = {
-  achievable:                 { label: "On track",                        color: (T) => T.jade },
-  achievable_with_adjustment: { label: "Needs adjustment",                 color: (T) => T.brass },
-  not_achievable:              { label: "Not achievable at this amount",   color: (T) => T.coral },
+  achievable:                 { get label() { return t("On track"); },                        color: (T) => T.jade },
+  achievable_with_adjustment: { get label() { return t("Needs adjustment"); },                 color: (T) => T.brass },
+  not_achievable:              { get label() { return t("Not achievable at this amount"); },   color: (T) => T.coral },
 };
 
 function Bar({ pct, color, T }: { pct: number; color: string; T: ReturnType<typeof useTheme> }) {
@@ -39,6 +41,8 @@ function Bar({ pct, color, T }: { pct: number; color: string; T: ReturnType<type
     </div>
   );
 }
+
+const monthsShort = (n: number) => tn(n, "{n} mo", "{n} mo");
 
 /**
  * COPY-01: a stage's "months away", counted from TODAY like the date beside
@@ -55,13 +59,13 @@ function PaceRow({ label, months, dateDisplay, color, T }: { label: string; mont
     <div>
       <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>{label}</p>
       {months === null ? (
-        <p className="text-sm mt-0.5" style={{ color: T.coral }}>Not at this rate</p>
+        <p className="text-sm mt-0.5" style={{ color: T.coral }}>{t("Not at this rate")}</p>
       ) : months === 0 ? (
-        <p className="text-lg font-medium mt-0.5" style={{ ...SERIF, color: T.jade }}>Already there</p>
+        <p className="text-lg font-medium mt-0.5" style={{ ...SERIF, color: T.jade }}>{t("Already there")}</p>
       ) : (
         <>
           <p className="text-lg font-medium tabular-nums mt-0.5" style={{ ...SERIF, color }}>{dateDisplay}</p>
-          <p className="text-xs" style={{ color: T.mute }}>{months} month{months === 1 ? "" : "s"} away</p>
+          <p className="text-xs" style={{ color: T.mute }}>{tn(months, "{n} month away", "{n} months away")}</p>
         </>
       )}
     </div>
@@ -272,7 +276,7 @@ export default function ProjectionsScreen({
     if (key === "ef") {
       const proj = projectCompletion(efRemaining, testAmount, startDate);
       stages.ef = { months: proj.months, startMonths: cursor, dateDisplay: proj.dateDisplay };
-      if (proj.months === null) { feasible = false; stopReason = "Not reachable at this monthly amount."; } else cursor += proj.months;
+      if (proj.months === null) { feasible = false; stopReason = t("Not reachable at this monthly amount."); } else cursor += proj.months;
     } else if (key === "debt") {
       if (liveDebts.length === 0) {
         stages.debt = { months: 0, startMonths: cursor, dateDisplay: dateFmt(startDate) };
@@ -283,7 +287,7 @@ export default function ProjectionsScreen({
           cursor += plan.months;
         } else {
           stages.debt = { months: null, startMonths: cursor, dateDisplay: null, warning: plan.warning };
-          feasible = false; stopReason = plan.warning ?? "Debt isn't reachable at this monthly amount.";
+          feasible = false; stopReason = plan.warning ?? t("Debt isn't reachable at this monthly amount.");
         }
       }
     } else {
@@ -314,8 +318,8 @@ export default function ProjectionsScreen({
         stages.goals = { months: null, startMonths: cursor, dateDisplay: null };
         feasible = false;
         stopReason = report.conflict.hasConflict
-          ? `Goals need ${money(report.conflict.shortfallUSD)}/mo more than this plan provides to hit every target date.`
-          : "Goals aren't reachable at this monthly amount.";
+          ? t("Goals need {amount}/mo more than this plan provides to hit every target date.", { amount: money(report.conflict.shortfallUSD) })
+          : t("Goals aren't reachable at this monthly amount.");
       } else {
         // The stage isn't "done" until every open goal is -- the furthest
         // one out determines the combined finish. Reuses that goal's own
@@ -355,19 +359,19 @@ export default function ProjectionsScreen({
 
         <div>
           <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>ESSA</p>
-          <h1 className="text-3xl mt-1" style={SERIF}>Projections</h1>
+          <h1 className="text-3xl mt-1" style={SERIF}>{t("Projections")}</h1>
           <p className="text-sm mt-2" style={{ color: T.mute }}>
-            One realistic plan for your safety net, debt, and goals, in whatever order you prioritize them.
+            {t("One realistic plan for your safety net, debt, and goals, in whatever order you prioritize them.")}
           </p>
         </div>
 
         {/* Total needed now */}
         {totalNeededNow > 0 && (
           <div className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-            <p className="text-xs uppercase tracking-widest mb-2" style={{ color: T.mute }}>Total needed right now, in one lump sum</p>
+            <p className="text-xs uppercase tracking-widest mb-2" style={{ color: T.mute }}>{t("Total needed right now, in one lump sum")}</p>
             <p className="text-3xl" style={{ ...SERIF, ...NUMS, color: T.brass }}>{money(totalNeededNow)}</p>
             <p className="text-[11px] mt-1" style={{ color: T.mute }}>
-              {money(efRemaining)} to finish the safety net + {money(debt.totalBalance)} of debt + {money(totalGoalsRemaining)} across open goals.
+              {t("{net} to finish the safety net + {debts} of debt + {goals} across open goals.", { net: money(efRemaining), debts: money(debt.totalBalance), goals: money(totalGoalsRemaining) })}
             </p>
             <NotCountedLine names={dashData.notCounted.plan} className="text-[11px] mt-1" />
           </div>
@@ -383,16 +387,16 @@ export default function ProjectionsScreen({
               the screen would show two different numbers under one word.
               budgetPace and its alerts still use the rollover-adjusted
               target; that is deliberate and unrelated to this display. */}
-          <p className="text-xs uppercase tracking-widest mb-2" style={{ color: T.mute }}>Recommended monthly savings</p>
+          <p className="text-xs uppercase tracking-widest mb-2" style={{ color: T.mute }}>{t("Recommended monthly savings")}</p>
           {hasIncome ? (
             <>
-              <p className="text-4xl" style={{ ...SERIF, ...NUMS, color: T.jade }}>{money(budgetTargets.savings)}<span className="text-base" style={{ color: T.mute }}>/mo</span></p>
+              <p className="text-4xl" style={{ ...SERIF, ...NUMS, color: T.jade }}>{money(budgetTargets.savings)}<span className="text-base" style={{ color: T.mute }}>{t("/mo")}</span></p>
               <p className="text-xs mt-2" style={{ color: T.mute }}>
-                {budgetTargetPct.savings}% of income under your {BUDGET_RULES[budgetRule].label} rule.
+                {t("{percent} of income under your {rule} rule.", { percent: percent(budgetTargetPct.savings), rule: BUDGET_RULES[budgetRule].label })}
               </p>
             </>
           ) : (
-            <p className="text-sm" style={{ color: T.mute }}>Set your monthly income in Setup to see a recommended figure here.</p>
+            <p className="text-sm" style={{ color: T.mute }}>{t("Set your monthly income in Setup to see a recommended figure here.")}</p>
           )}
         </div>
 
@@ -400,7 +404,7 @@ export default function ProjectionsScreen({
         <div className="rounded-2xl p-5 space-y-4" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
           <div>
             <div className="flex items-center justify-between gap-3 mb-2">
-              <p className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>Monthly amount to plan with</p>
+              <p className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>{t("Monthly amount to plan with")}</p>
               <div className="flex items-center gap-1.5">
                 <span style={{ color: T.brass }}>$</span>
                 <NumberInput
@@ -409,7 +413,7 @@ export default function ProjectionsScreen({
                   onChange={(raw) => { const typed = Math.round(Number(raw) || 0); setAmountCut(typed > MAX_TEST_AMOUNT); setTestAmount(Math.min(MAX_TEST_AMOUNT, Math.max(0, typed))); }}
                   className="w-24 rounded-lg px-2 py-1 text-sm font-semibold tabular-nums text-end"
                   style={{ background: T.ink, border: `1px solid ${T.line}`, color: T.brass }}
-                  aria-label="Monthly amount to plan with"
+                  aria-label={t("Monthly amount to plan with")}
                   aria-describedby={amountCut ? "projections-amount-limit" : undefined}
                 />
               </div>
@@ -433,11 +437,11 @@ export default function ProjectionsScreen({
               onChange={(e) => setTestAmount(Math.min(MAX_TEST_AMOUNT, Math.max(0, Math.round(Number(e.target.value) / 10) * 10)))}
               className="w-full"
               style={{ accentColor: T.brass }}
-              aria-label="Monthly amount to plan with (slider)"
+              aria-label={t("Monthly amount to plan with (slider)")}
             />
             <div className="flex flex-wrap gap-2 mt-2">
               {[
-                { label: "Recommended savings", v: Math.round(budgetTargets.savings) },
+                { label: t("Recommended savings"), v: Math.round(budgetTargets.savings) },
                 // 2.4.80: was "My full surplus". The seed above is a BUDGETING
                 // RULE (a percentage of income), not an availability figure --
                 // a deliberate choice, confirmed by the owner, and unchanged.
@@ -453,7 +457,7 @@ export default function ProjectionsScreen({
                 // mid-month, and it shrinks as the month fills in. Anything
                 // implying a steady monthly figure ("full surplus",
                 // "available", "/mo") would overclaim it.
-                { label: `Unspent so far this ${noun} (${money(surplus)})`, v: surplus },
+                { label: t("Unspent so far {period} ({amount})", { period: thisPeriod(noun), amount: money(surplus) }), v: surplus },
               ].map((p) => {
                 // moneyEquals, not === -- p.v for the surplus preset is
                 // itself computed (income minus commitments), so a re-render
@@ -479,26 +483,26 @@ export default function ProjectionsScreen({
             </div>
             {hasIncome && (
               <p className="text-[11px] mt-2" style={{ color: T.mute }}>
-                &ldquo;Recommended savings&rdquo; is your budget rule&apos;s target. &ldquo;Unspent so far&rdquo; is what&apos;s actually left this {noun} — it moves as the month fills in.
+                {noun === "month" ? t("“Recommended savings” is your budget rule's target. “Unspent so far” is what's actually left this month — it moves as the month fills in.") : t("“Recommended savings” is your budget rule's target. “Unspent so far” is what's actually left this cycle — it moves as the month fills in.")}
               </p>
             )}
           </div>
 
           <div>
-            <p className="text-xs uppercase tracking-widest mb-2" style={{ color: T.mute }}>Priority order</p>
+            <p className="text-xs uppercase tracking-widest mb-2" style={{ color: T.mute }}>{t("Priority order")}</p>
             <div className="space-y-1.5">
               {priority.map((key, i) => (
                 <div key={key} className="flex items-center gap-3 rounded-xl px-3 py-2" style={{ background: T.panelSoft }}>
                   <span className="text-xs font-semibold w-4" style={{ color: T.mute }}>{i + 1}</span>
                   <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: PRIORITY_META[key].color(T) }} />
                   <span className="text-sm flex-1" style={{ color: T.text }}>{PRIORITY_META[key].label}</span>
-                  <button onClick={() => movePriority(i, -1)} disabled={i === 0} aria-label={`Move ${PRIORITY_META[key].label} up in priority`} className="text-xs px-2 py-1 rounded-lg disabled:opacity-30 transition-opacity" style={{ color: T.mute }}>↑</button>
-                  <button onClick={() => movePriority(i, 1)} disabled={i === priority.length - 1} aria-label={`Move ${PRIORITY_META[key].label} down in priority`} className="text-xs px-2 py-1 rounded-lg disabled:opacity-30 transition-opacity" style={{ color: T.mute }}>↓</button>
+                  <button onClick={() => movePriority(i, -1)} disabled={i === 0} aria-label={t("Move {name} up in priority", { name: PRIORITY_META[key].label })} className="text-xs px-2 py-1 rounded-lg disabled:opacity-30 transition-opacity" style={{ color: T.mute }}>↑</button>
+                  <button onClick={() => movePriority(i, 1)} disabled={i === priority.length - 1} aria-label={t("Move {name} down in priority", { name: PRIORITY_META[key].label })} className="text-xs px-2 py-1 rounded-lg disabled:opacity-30 transition-opacity" style={{ color: T.mute }}>↓</button>
                 </div>
               ))}
             </div>
             <p className="text-[10px] mt-2" style={{ color: T.mute }}>
-              Every dollar of the amount above goes to whichever is first, in full, until it&apos;s done, then moves to the next.
+              {t("Every dollar of the amount above goes to whichever is first, in full, until it's done, then moves to the next.")}
             </p>
           </div>
         </div>
@@ -520,44 +524,44 @@ export default function ProjectionsScreen({
             much larger change (approach B) and an open product decision. */}
         {(capacitySteps.length > 0 || financials.income > 0) && (
           <div className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-            <p className="text-xs uppercase tracking-widest mb-2" style={{ color: T.mute }}>Looking ahead</p>
+            <p className="text-xs uppercase tracking-widest mb-2" style={{ color: T.mute }}>{t("Looking ahead")}</p>
             {/* Approved in session 34 (owner, session 33, P3-A) */}
             {financials.income > 0 && (
               <div className="mb-3">
-                <p className="text-sm tabular-nums" style={{ color: T.text }}>{`Free after your commitments: ${money(freeNowUSD)}/mo.`}</p>
-                <p className="text-[11px]" style={{ color: T.mute }}>Your monthly income in Setup, less what your recurring items cost each month.</p>
+                <p className="text-sm tabular-nums" style={{ color: T.text }}>{t("Free after your commitments: {amount}/mo.", { amount: money(freeNowUSD) })}</p>
+                <p className="text-[11px]" style={{ color: T.mute }}>{t("Your monthly income in Setup, less what your recurring items cost each month.")}</p>
               </div>
             )}
             <div className="space-y-1.5">
               {capacitySteps.map((o) => (
                 <div key={o.r.id} className="flex flex-wrap items-center justify-between gap-x-3 text-sm">
                   <span style={{ color: T.text }}>
-                    {o.r.emoji ? `${o.r.emoji} ` : ""}{o.r.name} finishes
+                    {o.r.emoji ? `${o.r.emoji} ` : ""}{t("{name} finishes", { name: o.r.name })}
                   </span>
                   <span className="tabular-nums flex-shrink-0" style={{ color: T.jade }}>
-                    +{money(o.monthlyAmountUSD)}/mo from {monthYear(o.freed)}
+                    {t("{amount}/mo from {month}", { amount: gained(money(o.monthlyAmountUSD)), month: monthYear(o.freed) })}
                   </span>
                   {financials.income > 0 && (
-                    <span className="basis-full text-[11px] tabular-nums" style={{ color: T.mute }}>{`${money(freeFrom(o.freed))}/mo free from ${monthYear(o.freed)}`}</span>
+                    <span className="basis-full text-[11px] tabular-nums" style={{ color: T.mute }}>{t("{amount}/mo free from {month}", { amount: money(freeFrom(o.freed)), month: monthYear(o.freed) })}</span>
                   )}
                 </div>
               ))}
             </div>
             {capacitySteps.length > 1 && (
               <p className="text-xs mt-2 pt-2 tabular-nums" style={{ color: T.mute, borderTop: `1px solid ${T.line}` }}>
-                {money(totalFreedInHorizon)}/mo in total, once all of them have.
+                {t("{amount}/mo in total, once all of them have.", { amount: money(totalFreedInHorizon) })}
               </p>
             )}
             {capacityStepsBeyondHorizon > 0 && (
               <p className="text-[11px] mt-2" style={{ color: T.mute }}>
-                {capacityStepsBeyondHorizon === 1 ? "One more finishes" : `${capacityStepsBeyondHorizon} more finish`} beyond {CAPACITY_HORIZON_MONTHS / 12} years and {capacityStepsBeyondHorizon === 1 ? "isn't" : "aren't"} shown.
+                {tn(capacityStepsBeyondHorizon, "One more finishes beyond {years} years and isn't shown.", "{n} more finish beyond {years} years and aren't shown.", { years: CAPACITY_HORIZON_MONTHS / 12 })}
               </p>
             )}
             {capacitySteps.length > 0 && (
               <>
               {/* P3-B (owner, session 33; wording approved in session 34). Shown only when something finishes (P3-A's rule). */}
               <div className="mt-3 pt-3" style={{ borderTop: `1px solid ${T.line}` }}>
-                <label htmlFor="freed-money-to" className="block text-[11px] mb-1" style={{ color: T.mute }}>Freed money goes to</label>
+                <label htmlFor="freed-money-to" className="block text-[11px] mb-1" style={{ color: T.mute }}>{t("Freed money goes to")}</label>
                 <select
                   id="freed-money-to"
                   value={financials.freedMoneyTo === "none" ? "none" : "goals"}
@@ -565,14 +569,14 @@ export default function ProjectionsScreen({
                   className="w-full rounded-xl px-3 py-2 text-sm"
                   style={{ background: T.panelSoft, border: `1px solid ${T.line}`, color: T.text, outline: "none" }}
                 >
-                  <option value="goals">Goals</option>
-                  <option value="none">Keep it out of the plan</option>
+                  <option value="goals">{t("Goals")}</option>
+                  <option value="none">{t("Keep it out of the plan")}</option>
                 </select>
               </div>
               <p className="text-[11px] mt-3" style={{ color: T.mute }}>
                 {financials.freedMoneyTo === "none"
-                  ? "This is what changes in your commitments, not in the plan below — that uses the single monthly amount you set above for every month, including these. Nothing below has been brought forward to account for it."
-                  : "From each month above, what frees up goes to your goals in the plan below."}
+                  ? t("This is what changes in your commitments, not in the plan below — that uses the single monthly amount you set above for every month, including these. Nothing below has been brought forward to account for it.")
+                  : t("From each month above, what frees up goes to your goals in the plan below.")}
               </p>
               </>
             )}
@@ -581,19 +585,21 @@ export default function ProjectionsScreen({
 
         {/* The plan */}
         <div className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.brass}50` }}>
-          <p className="text-xs uppercase tracking-widest mb-2" style={{ color: T.brass }}>Your plan</p>
+          <p className="text-xs uppercase tracking-widest mb-2" style={{ color: T.brass }}>{t("Your plan")}</p>
           {!hasIncome ? (
-            <p className="text-sm" style={{ color: T.mute }}>Set your monthly income to see this.</p>
+            <p className="text-sm" style={{ color: T.mute }}>{t("Set your monthly income to see this.")}</p>
           ) : emergencyFund.targetAmount <= 0 ? (
-            <p className="text-sm" style={{ color: T.mute }}>Set a needs percentage above 0% in Budget to calculate a real safety net target — it&apos;s part of this plan.</p>
+            <p className="text-sm" style={{ color: T.mute }}>{t("Set a needs percentage above 0% in Budget to calculate a real safety net target — it's part of this plan.")}</p>
           ) : testAmount <= 0 ? (
-            <p className="text-sm" style={{ color: T.mute }}>Set a monthly amount above to see where this plan leads.</p>
+            <p className="text-sm" style={{ color: T.mute }}>{t("Set a monthly amount above to see where this plan leads.")}</p>
           ) : totalMonths !== null ? (
             <>
               <p className="text-4xl" style={{ ...SERIF, ...NUMS, color: T.brass }}>{stabilityDateDisplay}</p>
               {dashData.notCounted.plan.length > 0 ? <NotCountedLine names={dashData.notCounted.plan} className="text-xs mt-1" /> : (
               <p className="text-xs mt-1" style={{ color: T.mute }}>
-                Safety net funded, debt-free, and every current goal met, {totalMonths === 0 ? "today" : `${totalMonths} month${totalMonths === 1 ? "" : "s"} from now`}, at {money(testAmount)}/mo.
+                {totalMonths === 0
+                  ? t("Safety net funded, debt-free, and every current goal met, today, at {amount}/mo.", { amount: money(testAmount) })
+                  : tn(totalMonths, "Safety net funded, debt-free, and every current goal met, {n} month from now, at {amount}/mo.", "Safety net funded, debt-free, and every current goal met, {n} months from now, at {amount}/mo.", { amount: money(testAmount) })}
               </p>
               )}
 
@@ -609,33 +615,33 @@ export default function ProjectionsScreen({
               <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs mt-3" style={{ color: T.mute }}>
                 {priority.map((key, i) => (
                   <span key={key}>{i + 1}. {PRIORITY_META[key].label}: {stages[key].months === 0 && leftOutOf[key].length > 0
-                    ? <span style={{ color: T.coral }}>amount missing</span>
-                    : <span style={{ color: T.text }}>{stages[key].months === 0 ? "already there" : stages[key].dateDisplay ?? "…"}</span>}</span>
+                    ? <span style={{ color: T.coral }}>{t("amount missing")}</span>
+                    : <span style={{ color: T.text }}>{stages[key].months === 0 ? t("already there") : stages[key].dateDisplay ?? "…"}</span>}</span>
                 ))}
               </div>
             </>
           ) : (
-            <p className="text-sm" style={{ color: T.coral }}>{stopReason ?? "Not reachable at this monthly amount."}</p>
+            <p className="text-sm" style={{ color: T.coral }}>{stopReason ?? t("Not reachable at this monthly amount.")}</p>
           )}
         </div>
 
         {/* Safety net */}
         <div className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
           <div className="flex items-center justify-between gap-3 mb-3">
-            <p className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>Safety net</p>
-            <span className="text-xs tabular-nums" style={{ color: T.mute }}>{money(emergencyFund.balance)} of {money(emergencyFund.targetAmount)}</span>
+            <p className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>{t("Safety net")}</p>
+            <span className="text-xs tabular-nums" style={{ color: T.mute }}>{t("{amount} of {target}", { amount: money(emergencyFund.balance), target: money(emergencyFund.targetAmount) })}</span>
           </div>
           <Bar pct={emergencyFund.pctFunded} color={T.jade} T={T} />
           {/* PR B2: what the safety net's figure leaves out; never "Fully funded already" while it does. */}
           <NotCountedLine names={dashData.notCounted.safetyNet} className="text-xs mt-3" />
           {!hasIncome || emergencyFund.targetAmount <= 0 ? (
-            <p className="text-sm mt-4" style={{ color: T.mute }}>Set your income to calculate a real target here.</p>
+            <p className="text-sm mt-4" style={{ color: T.mute }}>{t("Set your income to calculate a real target here.")}</p>
           ) : emergencyFund.remaining <= 0 && dashData.notCounted.safetyNet.length > 0 ? null : emergencyFund.remaining <= 0 ? (
-            <p className="text-sm mt-4" style={{ color: T.jade }}>Fully funded already. 🎉</p>
+            <p className="text-sm mt-4" style={{ color: T.jade }}>{t("Fully funded already. 🎉")}</p>
           ) : (
             <div className="grid grid-cols-2 gap-4 mt-4">
-              <PaceRow label="At recommended pace" months={efRecommendedPace.months} dateDisplay={efRecommendedPace.dateDisplay} color={T.text} T={T} />
-              <PaceRow label="In your plan" months={monthsFromToday(stages.ef)} dateDisplay={stages.ef.dateDisplay} color={T.jade} T={T} />
+              <PaceRow label={t("At recommended pace")} months={efRecommendedPace.months} dateDisplay={efRecommendedPace.dateDisplay} color={T.text} T={T} />
+              <PaceRow label={t("In your plan")} months={monthsFromToday(stages.ef)} dateDisplay={stages.ef.dateDisplay} color={T.jade} T={T} />
             </div>
           )}
         </div>
@@ -643,22 +649,22 @@ export default function ProjectionsScreen({
         {/* Debt */}
         <div className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
           <div className="flex items-center justify-between gap-3 mb-3">
-            <p className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>Debt</p>
-            {liveDebts.length > 0 && <span className="text-xs tabular-nums" style={{ color: T.coral }}>{money(debt.totalBalance)} owed</span>}
+            <p className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>{t("Debt")}</p>
+            {liveDebts.length > 0 && <span className="text-xs tabular-nums" style={{ color: T.coral }}>{t("{amount} owed", { amount: money(debt.totalBalance) })}</span>}
           </div>
           {liveDebts.length === 0 && dashData.notCounted.debtPlan.length > 0 ? (
             <NotCountedLine names={dashData.notCounted.debtPlan} className="text-sm" />
           ) : liveDebts.length === 0 ? (
-            <p className="text-sm" style={{ color: T.jade }}>Debt-free already. 🏁</p>
+            <p className="text-sm" style={{ color: T.jade }}>{t("Debt-free already. 🏁")}</p>
           ) : (
             <div className="grid grid-cols-2 gap-4">
               <PaceRow
-                label="Your current plan"
+                label={t("Your current plan")}
                 months={debt.plan?.feasible ? debt.plan.months : null}
                 dateDisplay={debt.plan?.feasible ? debt.plan.debtFreeDateDisplay : null}
                 color={T.text} T={T}
               />
-              <PaceRow label="In your plan" months={monthsFromToday(stages.debt)} dateDisplay={stages.debt.dateDisplay} color={T.jade} T={T} />
+              <PaceRow label={t("In your plan")} months={monthsFromToday(stages.debt)} dateDisplay={stages.debt.dateDisplay} color={T.jade} T={T} />
             </div>
           )}
           {stages.debt.warning && (
@@ -670,7 +676,7 @@ export default function ProjectionsScreen({
         {/* Goals -- F3 (Goal Feasibility Engine) sub-phase 3: per-goal breakdown + conflict banner, replacing the old lumped "combined" pair (2.4.44, live bug fixed as a side effect of this wiring). */}
         <div className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
           <div className="flex items-center justify-between gap-3 mb-3">
-            <p className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>Goals</p>
+            <p className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>{t("Goals")}</p>
             {goalAllocationReport && goalAllocationReport.goals.length > 0 && (
               <button
                 type="button"
@@ -683,46 +689,47 @@ export default function ProjectionsScreen({
                   color: showFastest ? T.brass : T.mute,
                 }}
               >
-                {showFastest ? "✓ Fastest possible" : "Show fastest possible"}
+                {showFastest ? `✓ ${t("Fastest possible")}` : t("Show fastest possible")}
               </button>
             )}
           </div>
           <NotCountedLine names={dashData.notCounted.goals} className="text-xs mb-3" />
           {openGoalsWithId.length === 0 && dashData.notCounted.goals.length > 0 ? null : openGoalsWithId.length === 0 ? (
-            <p className="text-sm" style={{ color: T.mute }}>{goals.length === 0 ? "No goals yet. Add one in Goals." : goals.every((g) => g.achieved) ? "All goals achieved. 🎉" : "Nothing left to plan: every goal is achieved or paused."}</p>
+            <p className="text-sm" style={{ color: T.mute }}>{goals.length === 0 ? t("No goals yet. Add one in Goals.") : goals.every((g) => g.achieved) ? t("All goals achieved. 🎉") : t("Nothing left to plan: every goal is achieved or paused.")}</p>
           ) : !hasIncome ? (
-            <p className="text-sm" style={{ color: T.mute }}>Set your monthly income to see this.</p>
+            <p className="text-sm" style={{ color: T.mute }}>{t("Set your monthly income to see this.")}</p>
           ) : testAmount <= 0 ? (
-            <p className="text-sm" style={{ color: T.mute }}>Set a monthly amount above to see where this plan leads.</p>
+            <p className="text-sm" style={{ color: T.mute }}>{t("Set a monthly amount above to see where this plan leads.")}</p>
           ) : stages.goals.skipped ? (
             // hasIncome and testAmount > 0, so this can only mean an earlier
             // stage (safety net or debt, per the current priority order)
             // never finished -- goals genuinely haven't been reached yet,
             // not a data problem.
-            <p className="text-sm" style={{ color: T.mute }}>This plan reaches goals only after safety net and debt are handled first — reorder priorities above, or raise the monthly amount, to see them here.</p>
+            <p className="text-sm" style={{ color: T.mute }}>{t("This plan reaches goals only after safety net and debt are handled first — reorder priorities above, or raise the monthly amount, to see them here.")}</p>
           ) : !goalAllocationReport ? (
-            <p className="text-sm" style={{ color: T.mute }}>Set a monthly amount above to see where your goals stand.</p>
+            <p className="text-sm" style={{ color: T.mute }}>{t("Set a monthly amount above to see where your goals stand.")}</p>
           ) : (
             <>
               {goalAllocationReport.conflict.hasConflict && (
                 <div className="rounded-xl px-3 py-2.5 mb-3" style={{ background: T.coral + "15", border: `1px solid ${T.coral}40` }}>
                   <p className="text-sm font-medium" style={{ color: T.coral }}>
-                    Your goals need {money(goalAllocationReport.conflict.totalRequiredMonthlyRateUSD)}/mo combined to hit every target date — {money(goalAllocationReport.conflict.shortfallUSD)}/mo more than the {money(testAmount)}/mo this plan gives them.
+                    {t("Your goals need {needed}/mo combined to hit every target date — {more}/mo more than the {given}/mo this plan gives them.", {
+                      needed: money(goalAllocationReport.conflict.totalRequiredMonthlyRateUSD), more: money(goalAllocationReport.conflict.shortfallUSD), given: money(testAmount),
+                    })}
                   </p>
                   <p className="text-xs mt-1" style={{ color: T.coral }}>
-                    Something has to give: reorder your goals (soonest-deadline goals are funded first) or raise the monthly amount above.
+                    {t("Something has to give: reorder your goals (soonest-deadline goals are funded first) or raise the monthly amount above.")}
                   </p>
                 </div>
               )}
               {/* Approved in session 34 (owner, session 33): goals whose target date passes before the plan reaches goals. */}
               {goalAllocationReport.conflict.passedTargets.length > 0 && (() => {
                 const names = goalAllocationReport.conflict.passedTargets.map((g) => openGoalsWithId.find((x) => x.stored.id === g.id)?.dash.name ?? g.name);
-                const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
                 return (
                   <p className="text-xs mb-3" style={{ color: T.mute }}>
                     {names.length === 1
-                      ? `${list}'s target date passes before this plan reaches your goals, so no monthly amount here meets it.`
-                      : `${list}'s target dates pass before this plan reaches your goals, so no monthly amount here meets them.`}
+                      ? t("{names}'s target date passes before this plan reaches your goals, so no monthly amount here meets it.", { names: names[0] })
+                      : t("{names}'s target dates pass before this plan reaches your goals, so no monthly amount here meets them.", { names: listed(names) })}
                   </p>
                 );
               })()}
@@ -733,7 +740,7 @@ export default function ProjectionsScreen({
                   const fastest = fastestReport?.goals.find((f) => f.id === result.id) ?? null;
                   // TODO 152, PR B3a: at 0 months with an entry feeding it left out, the goal isn't "already there" (the step
                   // list's rule, #38): its saved figure is short by an amount nobody knows.
-                  const there = dash.leftOut.length > 0 ? <span style={{ color: T.coral }}>amount missing</span> : "Already there";
+                  const there = dash.leftOut.length > 0 ? <span style={{ color: T.coral }}>{t("amount missing")}</span> : t("Already there");
                   return (
                     <div key={result.id} className="rounded-xl px-3 py-2" style={{ background: T.panelSoft }}>
                       <div className="flex items-center justify-between gap-3">
@@ -741,30 +748,30 @@ export default function ProjectionsScreen({
                         <span className="text-[10px] uppercase tracking-widest font-medium" style={{ color: meta.color(T) }}>{meta.label}</span>
                       </div>
                       <div className="flex items-center justify-between gap-3 mt-1">
-                        <span className="text-xs" style={{ color: T.mute }}>{dash.projection.pctComplete}% saved · target {dash.projection.targetDateDisplay}</span>
+                        <span className="text-xs" style={{ color: T.mute }}>{t("{percent} saved · target {date}", { percent: percent(dash.projection.pctComplete), date: dash.projection.targetDateDisplay })}</span>
                         <span className="text-xs tabular-nums" style={{ color: meta.color(T) }}>
                           {/* Prefixed only while the fastest row is visible
                               beneath it: two bare dates with no labels is
                               exactly the misread this toggle exists to
                               avoid, but an unnecessary "Plan ·" on the
                               default view would be noise. */}
-                          {showFastest && <span style={{ color: T.mute }}>Plan · </span>}
-                          {result.projectedMonths === null ? "Not reachable" : result.projectedMonths === 0 ? there : `${result.projectedDateDisplay} (${stages.goals.startMonths + result.projectedMonths} mo)`}
+                          {showFastest && <span style={{ color: T.mute }}>{t("Plan")} · </span>}
+                          {result.projectedMonths === null ? t("Not reachable") : result.projectedMonths === 0 ? there : `${result.projectedDateDisplay} (${monthsShort(stages.goals.startMonths + result.projectedMonths)})`}
                         </span>
                       </div>
                       {fastest && (
                         <div className="flex items-center justify-between gap-3 mt-1 pt-1" style={{ borderTop: `1px dashed ${T.line}` }}>
-                          <span className="text-[11px]" style={{ color: T.mute }}>If everything went here first</span>
+                          <span className="text-[11px]" style={{ color: T.mute }}>{t("If everything went here first")}</span>
                           <span className="text-xs tabular-nums" style={{ color: T.brass }}>
-                            <span style={{ color: T.mute }}>Fastest · </span>
-                            {fastest.monthsToComplete === null ? "Not reachable" : fastest.monthsToComplete === 0 ? there : `${fastest.dateDisplay} (${stages.goals.startMonths + fastest.monthsToComplete} mo)`}
+                            <span style={{ color: T.mute }}>{t("Fastest")} · </span>
+                            {fastest.monthsToComplete === null ? t("Not reachable") : fastest.monthsToComplete === 0 ? there : `${fastest.dateDisplay} (${monthsShort(stages.goals.startMonths + fastest.monthsToComplete)})`}
                           </span>
                         </div>
                       )}
                       {/* Session 35 (owner): not for a goal whose target has passed -- the line above says no monthly amount meets it. */}
                       {result.shortfallMonthlyRateUSD > 0 && !goalAllocationReport.conflict.passedTargets.some((g) => g.id === result.id) && (
                         <p className="text-[11px] mt-1" style={{ color: T.mute }}>
-                          Needs {money(result.shortfallMonthlyRateUSD)}/mo more to hit its own target date at this priority.
+                          {t("Needs {amount}/mo more to hit its own target date at this priority.", { amount: money(result.shortfallMonthlyRateUSD) })}
                         </p>
                       )}
                     </div>
@@ -782,7 +789,7 @@ export default function ProjectionsScreen({
                   than finishing any goal early. Disclaiming the whole slider
                   would be wrong about two of its three stages. */}
               <p className="text-[11px] mt-3 pt-3" style={{ color: T.mute, borderTop: `1px solid ${T.line}` }}>
-                Each goal is funded up to what it needs to arrive on its own target date, and anything left over passes to the next goal in priority order. Raising the monthly amount can rescue a goal that&apos;s behind — it won&apos;t pull one in ahead of its target date. Safety net and debt above do finish sooner as you raise it.
+                {t("Each goal is funded up to what it needs to arrive on its own target date, and anything left over passes to the next goal in priority order. Raising the monthly amount can rescue a goal that's behind — it won't pull one in ahead of its target date. Safety net and debt above do finish sooner as you raise it.")}
                 {/* The sentence above describes the plan and stays true
                     whether or not the toggle is on. This one explains what
                     the second date means, so the two read as one
@@ -793,7 +800,7 @@ export default function ProjectionsScreen({
                   <>
                     {" "}
                     <span style={{ color: T.brass }}>
-                      The fastest line ignores target dates entirely: it puts every available dollar into the soonest goal until it&apos;s done, then the next. It&apos;s what this amount could do, not what the plan above does.
+                      {t("The fastest line ignores target dates entirely: it puts every available dollar into the soonest goal until it's done, then the next. It's what this amount could do, not what the plan above does.")}
                     </span>
                   </>
                 )}
