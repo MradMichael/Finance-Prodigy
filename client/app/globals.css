@@ -113,6 +113,9 @@
   .log-again-tap { margin-top: -12px; margin-bottom: -12px; }
 }
 
+/* The words of another language are on their way (lib/language.ts, components/LanguageGate.tsx). */
+html[data-language-wait] body { visibility: hidden; }
+
 /*
  * Spectral, served from ESSA's own site (PRIV-01, FB-1c). It used to load from
  * Google's CDN on every page, telling Google each visitor's IP, browser and

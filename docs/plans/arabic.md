@@ -1,22 +1,23 @@
-# ESSA in Arabic
+# ESSA in French and Arabic
 
-ROADMAP Phase 8. Owner, 1 Jan 2027: "Plan Arabic", then "Build the fix" for part 1. Parts 2 to 8 wait for his word.
+ROADMAP Phase 8. Owner, 1 Jan 2027: "Plan Arabic", "Build the fix" (part 1), then "I want to have the choices in the setting
+like the theme strictly the default will be English [...] when French and Arabic are add it both we can proceed with getting
+them both live together", and "Start now" for the rest. Each part going live is its own yes.
 
 ## The order
 
 | Part | What | Status |
 | --- | --- | --- |
-| 1 | Arabic digits work in every number box | approved, in draft pull requests |
-| 2 | A language setting kept per device and not shown yet, Arabic plurals, right-to-left layout | not approved |
-| 3 | Home, entries, Transactions, Budget, Setup, My Finances | not approved |
-| 4 | The other screens | not approved |
-| 5 | Sign-in, Profile, backup, errors, About | not approved |
-| 6 | Reminders, the monthly report's picture, the printed report, the loan message | not approved |
-| 7 | Privacy, Terms, Security, account deletion | not approved |
-| 8 | The language choice shows in Profile | not approved |
+| 1 | Arabic digits work in every number box | live, 1 Jan 2027 |
+| 2 | The language setting (out of sight), figures and dates for each language, right-to-left layout | in draft pull requests |
+| 3 | Home, entries, Transactions, Budget, Setup, My Finances | approved, not started |
+| 4 | The other screens | approved, not started |
+| 5 | Sign-in, Profile, backup, errors, About | approved, not started; after the emailed code |
+| 6 | Reminders, the monthly report's picture, the printed report, the loan message | approved, not started |
+| 7 | Privacy, Terms, Security, account deletion | approved, not started |
+| 8 | The language choice shows in Profile | approved, not started |
 
-Part 1 comes first because it's a fault in the English app too. The rest comes after the owner's own phone test, so that test
-isn't done twice. Until part 8 nobody sees a half-translated app.
+Until part 8 nobody sees a half-translated app: the choice is out of sight, and everyone is in English.
 
 Kept throughout: no figure changes with the language, what a person typed stays as typed, and the titles ESSA saves itself
 ("Goal: Car") stay as they're stored, since `lib/goalsPaid.ts` counts older goal payments by that word.
@@ -57,3 +58,32 @@ change.
 
 jsdom has no keypad, so what a given phone sends is checked by hand, once this is live: on a phone with an Arabic keyboard, type
 ١٢٫٥٠ as an amount, leave the box, and it reads 12.50.
+
+## Part 2: the groundwork
+
+### The setting
+
+Kept on the device like the colour theme (`lib/language.ts`), never in the backup. English always, until someone chooses
+another: the phone's own language is never followed. Opening the site with `?languages=on` shows the choice in Profile on that
+device, for trying it out; `?languages=off` puts the device back to English. Anyone who can't see the choice is in English,
+whatever is kept.
+
+### The words
+
+The English sentence stays in the code and is the key to its French (`lib/words/fr.ts`) and Arabic (`lib/words/ar.ts`), through
+`t`, `tn` for a count and `tx` for a sentence with an element in it (`lib/words.ts`). So the English app and its tests read as
+they do today, and a sentence with no translation shows in English. Each language is a file of its own, which an English screen
+never downloads. `lib/words-in-code.test.ts` fails when a sentence has no French or no Arabic, when a part of it (`{amount}`)
+is missing, or when it's asked for before the words are here.
+
+### How a page opens in another language
+
+The pages are built once, in English. `components/LanguageGate.tsx` leaves the built page alone until the words are here, then
+puts a fresh one in its place, so no screen renders in English first or runs twice. The built page is out of sight meanwhile,
+for 8 seconds at most, and words that never arrive leave the page in English.
+
+### The changes, one behaviour each
+
+1. **The setting and the words**, with Profile's own card as the first sentence translated.
+2. **Figures and dates** written the way each language writes them.
+3. **Right-to-left layout** for Arabic.
