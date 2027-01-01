@@ -1,3 +1,5 @@
+import { plainNumber } from "./digits";
+
 // TODO 150 (AUDIT 2.4.201; owner, 2026-12-01): the one way an amount box is read. A lone "." read as not-a-number, and a
 // figure of 309 digits as infinity; both were saved, and JSON keeps both as nothing.
 
@@ -16,7 +18,7 @@ export function settleAmount(text: string, max: number, allowNegative = false): 
   return text;
 }
 
-const read = (text: string) => parseFloat(withDecimalPoint(text));
+const read = (text: string) => parseFloat(withDecimalPoint(plainNumber(text)));
 
 /**
  * The text with a point for its decimal mark and no thousands commas (plan docs/plans/decimal-comma.md). A comma is the
