@@ -51,4 +51,10 @@ export const PLACES: readonly (readonly [string, number])[] = [
   ["Monthly report", 23],
   ["Trips", 54],
   ["Your story", 37],
+  ["Backup", 22],
+  ["Signing out", 7],
+  ["Password and recovery code", 55],
+  ["This device", 20],
+  ["Erasing everything", 12],
+  ["Versions of ESSA", 22],
 ];

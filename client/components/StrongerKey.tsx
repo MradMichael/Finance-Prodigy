@@ -8,6 +8,7 @@ import Field from "./form/Field";
 import { strengthenDataKey } from "../lib/auth";
 import { strongerKeyNeed } from "../lib/dataKey";
 import { STRONGER_KEY as SAYS } from "../lib/strongerKeyMessages";
+import { t } from "../lib/words";
 
 export default function StrongerKey({ userId, codeOnScreen, onCode }: {
   userId: string;
@@ -53,7 +54,7 @@ export default function StrongerKey({ userId, codeOnScreen, onCode }: {
         <form onSubmit={submit} className="space-y-4">
           <p className="text-xs" style={{ color: T.mute }}>{need === "key" ? SAYS.intro : SAYS.codeIntro}</p>
           <p className="text-xs" style={{ color: T.mute }}>{need === "key" ? SAYS.what : SAYS.codeWhat}</p>
-          <Field label="Your password" type="password" value={password} onChange={setPassword} autoComplete="current-password" />
+          <Field label={t("Your password")} type="password" value={password} onChange={setPassword} autoComplete="current-password" />
           <button type="submit" disabled={busy || !password} className="px-5 py-2.5 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink, minHeight: 44 }}>
             {busy ? SAYS.busy : need === "key" ? SAYS.button : SAYS.codeButton}
           </button>

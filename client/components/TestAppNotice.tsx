@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import { newerTestFile, testBuildNumber, type TestFile } from "../lib/testApp";
+import { t } from "../lib/words";
 
 const ASK_EVERY_MS = 10 * 60_000;
 
@@ -30,8 +31,8 @@ export default function TestAppNotice() {
   if (!file) return null;
   return (
     <div role="status" className="mx-4 mt-4 md:mx-10 rounded-2xl px-4 py-3 flex items-center gap-3" style={{ background: T.panel, border: `1px solid ${T.brass}60` }}>
-      <p className="text-sm flex-1" style={{ color: T.text }}>A newer ESSA Test is ready ({file.build}). You have {testBuildNumber()}.</p>
-      <a href={file.url} className="text-xs font-semibold px-3 py-1.5 rounded-full flex-shrink-0 hover:opacity-90" style={{ background: T.jade, color: T.ink }}>Download it</a>
+      <p className="text-sm flex-1" style={{ color: T.text }}>{t("A newer ESSA Test is ready ({newest}). You have {yours}.", { newest: file.build, yours: testBuildNumber() ?? "" })}</p>
+      <a href={file.url} className="text-xs font-semibold px-3 py-1.5 rounded-full flex-shrink-0 hover:opacity-90" style={{ background: T.jade, color: T.ink }}>{t("Download it")}</a>
     </div>
   );
 }

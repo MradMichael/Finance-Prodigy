@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import type { BackupChoice } from "../lib/syncService";
 import { backupPrivacy, EARLIER_COPY } from "../lib/backupWords";
+import { t } from "../lib/words";
 
 /**
  * The backup switch on Profile (audit 2.4.153, opt-in sync part 2).
@@ -31,7 +32,7 @@ export default function BackupSwitch({ on, encrypts, busy, onChoose }: {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <span id="backup-switch-label" className="text-sm" style={{ color: T.text }}>Automatic backup to ESSA&apos;s server</span>
+        <span id="backup-switch-label" className="text-sm" style={{ color: T.text }}>{t("Automatic backup to ESSA's server")}</span>
         <button
           role="switch"
           aria-checked={on}
@@ -50,44 +51,42 @@ export default function BackupSwitch({ on, encrypts, busy, onChoose }: {
 
       {on ? (
         <p className="text-xs leading-relaxed" style={{ color: T.mute }}>
-          On. Your data is copied to our server a few seconds after each change, so you can sign in and restore it on
-          another device. {backupPrivacy(encrypts)}
+          {t("On. Your data is copied to our server a few seconds after each change, so you can sign in and restore it on another device.")} {backupPrivacy(encrypts)}
         </p>
       ) : (
         <p className="text-xs leading-relaxed" style={{ color: T.mute }}>
           {/* LB0 (session 41): "off" is also the state after "keep the existing copy", which this
               switch can't tell apart, so the text holds for both (was "Your data stays in this
               browser only", false while a kept copy is on the server). */}
-          Off. Nothing is uploaded from this device. If you kept the existing copy, it stays on our server without
-          updating. If that copy {EARLIER_COPY} Without a server copy you can&apos;t sign in on another device, and
-          your recovery code only works on this device. Download my data (below) is the way to keep your own backup.
+          {t("Off. Nothing is uploaded from this device. If you kept the existing copy, it stays on our server without updating.")} {EARLIER_COPY.kept}{" "}
+          {t("Without a server copy you can't sign in on another device, and your recovery code only works on this device. Download my data (below) is the way to keep your own backup.")}
         </p>
       )}
 
       {askingOff && (
         <div className="rounded-xl p-3 space-y-2" style={{ background: T.ink, border: `1px solid ${T.line}` }}>
-          <p className="text-xs" style={{ color: T.text }}>Turn off automatic backup. What should happen to the copy already on our server?</p>
+          <p className="text-xs" style={{ color: T.text }}>{t("Turn off automatic backup. What should happen to the copy already on our server?")}</p>
           <div className="flex flex-col gap-2">
             <button
               onClick={() => { setAskingOff(false); onChoose("off-delete"); }}
               className="px-3 py-2 rounded-lg text-xs font-semibold text-start"
               style={{ background: T.coral, color: T.ink }}
             >
-              Turn off and delete the server copy
+              {t("Turn off and delete the server copy")}
             </button>
             <button
               onClick={() => { setAskingOff(false); onChoose("off-keep"); }}
               className="px-3 py-2 rounded-lg text-xs text-start"
               style={{ color: T.text, border: `1px solid ${T.line}` }}
             >
-              Turn off, keep the existing copy (it will stop updating)
+              {t("Turn off, keep the existing copy (it will stop updating)")}
             </button>
             <button
               onClick={() => setAskingOff(false)}
               className="px-3 py-1.5 rounded-lg text-xs text-start"
               style={{ color: T.mute }}
             >
-              Cancel
+              {t("Cancel")}
             </button>
           </div>
         </div>
