@@ -3,7 +3,8 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
-import { currentLanguage, loadWords, speak, t, tn, tx } from "./words";
+import { currentLanguage, loadWords, speak, t, tn } from "./words";
+import { tx } from "../components/words";
 
 afterEach(() => speak("en", {}));
 const html = (node: React.ReactNode) => renderToStaticMarkup(createElement("p", null, node));
