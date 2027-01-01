@@ -29,6 +29,7 @@ import { parseAmount, isMissing, overLimit } from "../lib/amount";
 import { foreignEntriesLeftOut } from "../lib/missingEntries";
 import { NotCountedLine } from "./MissingLines";
 import { missingEdit } from "../lib/missing";
+import { t } from "../lib/words";
 
 const num = (s: string) => parseAmount(s) ?? 0; // every amount here must be over 0
 const signed = (n: number, code: string) => `${n < 0 ? "−" : "+"}${fmtForeign(Math.abs(n), code)}`;
@@ -54,7 +55,7 @@ export default function ForeignCashPanel({ financials, onChange }: { financials:
   };
   const codeSelect = (id: string, value: string, onPick: (v: string) => void) => (
     <div>
-      <Label htmlFor={id}>Currency</Label>
+      <Label htmlFor={id}>{t("Currency")}</Label>
       <select id={id} value={value} onChange={(e) => onPick(e.target.value)} className="w-full rounded-lg px-2 py-1.5 text-sm" style={field}>
         {codes.map((c) => <option key={c} value={c}>{c}</option>)}
       </select>
@@ -62,7 +63,7 @@ export default function ForeignCashPanel({ financials, onChange }: { financials:
   );
   const shortBy = (code: string, date: string, amount: number) => {
     const after = code && amount > 0 ? sheet(financials, code, { through: date || todayISO() }).balance - amount : 0;
-    return after < 0 ? <p className="text-[11px]" style={{ color: T.brass }}>{`That's ${fmtForeign(-after, code)} more than this cash held on that date.`}</p> : null;
+    return after < 0 ? <p className="text-[11px]" style={{ color: T.brass }}>{t("That's {amount} more than this cash held on that date.", { amount: fmtForeign(-after, code) })}</p> : null;
   };
 
   // ── change back ──
@@ -81,7 +82,7 @@ export default function ForeignCashPanel({ financials, onChange }: { financials:
 
   function saveChangeBack() {
     if (!backCode) return;
-    if (!(num(given) > 0) || !(num(cbReceived) > 0)) { setCbError("Enter both amounts."); return; }
+    if (!(num(given) > 0) || !(num(cbReceived) > 0)) { setCbError(t("Enter both amounts.")); return; }
     const row = buildChangeBack({
       date: cbDate || todayISO(), code: backCode, given: num(given), received: num(cbReceived), receivedCurrency: cbCurrency,
       to: poolFrom(cbMethod, cbCardId), description: `Changed back from ${backCode}`, ...(cbTrip ? { tripId: cbTrip } : {}),
@@ -100,8 +101,8 @@ export default function ForeignCashPanel({ financials, onChange }: { financials:
   const [inError, setInError] = useState("");
 
   function saveReceived() {
-    if (!isValidForeignCode(inCodeUpper)) { setInError("Use a three-letter currency code other than USD or LBP, like EUR."); return; }
-    if (!(num(inAmount) > 0) || !inDesc.trim()) { setInError("Enter the amount and a description."); return; }
+    if (!isValidForeignCode(inCodeUpper)) { setInError(t("Use a three-letter currency code other than USD or LBP, like EUR.")); return; }
+    if (!(num(inAmount) > 0) || !inDesc.trim()) { setInError(t("Enter the amount and a description.")); return; }
     const entry = buildForeignEntry({ kind: "in", code: inCodeUpper, amount: num(inAmount), date: inDate || todayISO(), description: inDesc.trim() });
     onChange({ ...financials, foreignEntries: [...(financials.foreignEntries ?? []), entry] });
     setInAmount(""); setInDesc(""); setInError(""); setOpen(null);
@@ -129,13 +130,13 @@ export default function ForeignCashPanel({ financials, onChange }: { financials:
       amount: num(edAmount), description: edDesc, date: edDate,
       ...(edCategory ? { category: edCategory } : {}), ...(edTrip ? { tripId: edTrip } : {}),
     });
-    if (!r.ok) { setEdError("Enter the amount and a description."); return; }
+    if (!r.ok) { setEdError(t("Enter the amount and a description.")); return; }
     onChange(r.data);
     setEditing(null);
   }
 
   function removeEntry(id: string) {
-    if (!confirm("Delete this entry? To undo, enter it again.")) return;
+    if (!confirm(t("Delete this entry? To undo, enter it again."))) return;
     onChange({ ...financials, foreignEntries: (financials.foreignEntries ?? []).filter((e) => e.id !== id), deletedKeys: recordDeletion(financials, "foreignEntries", id, new Date()) });
   }
 
@@ -145,17 +146,17 @@ export default function ForeignCashPanel({ financials, onChange }: { financials:
   return (
     <div className="rounded-2xl p-5 space-y-4" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
       <div>
-        <p className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>Foreign cash</p>
+        <p className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>{t("Foreign cash")}</p>
         <p className="text-[11px] mt-1" style={{ color: T.mute }}>
-          Cash in another currency. Buying it counts as Travel spending when you exchange; spending it doesn&apos;t count again.
+          {t("Cash in another currency. Buying it counts as Travel spending when you exchange; spending it doesn't count again.")}
         </p>
       </div>
 
       {codes.map((c) => {
         const s = sheet(financials, c);
         return (
-          <section key={c} aria-label={`${c} cash`} className="rounded-xl px-3 py-2 space-y-1.5" style={{ background: T.ink, border: `1px solid ${T.line}` }}>
-            <p className="text-sm tabular-nums" style={{ color: T.text }}>{`${c} cash · balance ${fmtForeign(s.balance, c)}`}</p>
+          <section key={c} aria-label={t("{code} cash", { code: c })} className="rounded-xl px-3 py-2 space-y-1.5" style={{ background: T.ink, border: `1px solid ${T.line}` }}>
+            <p className="text-sm tabular-nums" style={{ color: T.text }}>{t("{code} cash · balance {amount}", { code: c, amount: fmtForeign(s.balance, c) })}</p>
             {/* TODO 152, PR B3a: its entries left out of the balance. */}
             <NotCountedLine names={foreignEntriesLeftOut(financials, c)} className="text-[11px]" />
             <ul className="space-y-1">
@@ -169,9 +170,9 @@ export default function ForeignCashPanel({ financials, onChange }: { financials:
                     <span className="whitespace-nowrap">{fmtForeign(l.balance, c)}</span>
                     {(l.source === "spend" || l.source === "in") && (
                       <>
-                        <button type="button" onClick={() => toggleEdit(l.id)} aria-label="Edit entry" aria-expanded={editing === l.id}
+                        <button type="button" onClick={() => toggleEdit(l.id)} aria-label={t("Edit entry")} aria-expanded={editing === l.id}
                           className="text-[10px] px-1.5 py-0.5 rounded" style={{ color: T.brass, border: `1px solid ${T.brass}40` }}>✎</button>
-                        <button type="button" onClick={() => removeEntry(l.id)} className="underline" style={{ color: T.coral }}>Delete</button>
+                        <button type="button" onClick={() => removeEntry(l.id)} className="underline" style={{ color: T.coral }}>{t("Delete")}</button>
                       </>
                     )}
                   </span>
@@ -179,29 +180,29 @@ export default function ForeignCashPanel({ financials, onChange }: { financials:
               ))}
             </ul>
             {editing && s.lines.some((l) => l.id === editing) && (
-              <form aria-label="Edit entry" className="space-y-2.5 pt-2" style={{ borderTop: `1px solid ${T.line}` }} onSubmit={(e) => { e.preventDefault(); saveEdit(editing); }}>
+              <form aria-label={t("Edit entry")} className="space-y-2.5 pt-2" style={{ borderTop: `1px solid ${T.line}` }} onSubmit={(e) => { e.preventDefault(); saveEdit(editing); }}>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
-                    <Label htmlFor="fx-ed-amount">Amount</Label>
+                    <Label htmlFor="fx-ed-amount">{t("Amount")}</Label>
                     <MoneyInput id="fx-ed-amount" value={edAmount} onChange={setEdAmount} placeholder="0" max={moneyMaxFor("USD", lbpRate)} />
                   </div>
                   <div>
-                    <Label htmlFor="fx-ed-date">Date</Label>
+                    <Label htmlFor="fx-ed-date">{t("Date")}</Label>
                     <DateFieldDMY id="fx-ed-date" value={edDate} onChange={setEdDate} />
                   </div>
                 </div>
                 <div>
-                  <Label htmlFor="fx-ed-desc">Description</Label>
+                  <Label htmlFor="fx-ed-desc">{t("Description")}</Label>
                   <FocusInput id="fx-ed-desc" value={edDesc} onChange={(e) => setEdDesc(e.target.value)} />
                 </div>
-                <select value={edCategory} onChange={(e) => setEdCategory(e.target.value)} aria-label="Category"
+                <select value={edCategory} onChange={(e) => setEdCategory(e.target.value)} aria-label={t("Category")}
                   className="w-full rounded-lg px-2 py-1.5 text-[11px]" style={field}>
-                  <option value="">No category</option>
+                  <option value="">{t("No category")}</option>
                   <CategoryOptions customCategories={financials.customCategories} />
                 </select>
                 <TripSelect id="fx-ed-trip" value={edTrip} onPick={setEdTrip} financials={financials} />
                 <div role="status">{edError && <p className="text-[11px]" style={{ color: T.coral }}>{edError}</p>}</div>
-                <button type="submit" disabled={overLimit(edAmount, moneyMaxFor("USD", lbpRate)) /* TODO 152, PR C (M9) */} className="w-full py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save changes</button>
+                <button type="submit" disabled={overLimit(edAmount, moneyMaxFor("USD", lbpRate)) /* TODO 152, PR C (M9) */} className="w-full py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>{t("Save changes")}</button>
               </form>
             )}
           </section>
@@ -209,14 +210,14 @@ export default function ForeignCashPanel({ financials, onChange }: { financials:
       })}
 
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => toggle("exchange")} className="px-3 py-1.5 rounded-lg text-xs font-semibold" style={btn(open === "exchange")}>Record an exchange</button>
+        <button type="button" onClick={() => toggle("exchange")} className="px-3 py-1.5 rounded-lg text-xs font-semibold" style={btn(open === "exchange")}>{t("Record an exchange")}</button>
         {codes.length > 0 && (
           <>
-            <button type="button" onClick={() => toggle("spend")} className="px-3 py-1.5 rounded-lg text-xs font-semibold" style={btn(open === "spend")}>Spend from foreign cash</button>
-            <button type="button" onClick={() => toggle("back")} className="px-3 py-1.5 rounded-lg text-xs font-semibold" style={btn(open === "back")}>Change back</button>
+            <button type="button" onClick={() => toggle("spend")} className="px-3 py-1.5 rounded-lg text-xs font-semibold" style={btn(open === "spend")}>{t("Spend from foreign cash")}</button>
+            <button type="button" onClick={() => toggle("back")} className="px-3 py-1.5 rounded-lg text-xs font-semibold" style={btn(open === "back")}>{t("Change back")}</button>
           </>
         )}
-        <button type="button" onClick={() => toggle("in")} className="px-3 py-1.5 rounded-lg text-xs font-semibold" style={btn(open === "in")}>Cash received</button>
+        <button type="button" onClick={() => toggle("in")} className="px-3 py-1.5 rounded-lg text-xs font-semibold" style={btn(open === "in")}>{t("Cash received")}</button>
       </div>
 
       {open === "exchange" && <ExchangeForm financials={financials} onChange={onChange} onDone={() => setOpen(null)} />}
@@ -224,21 +225,21 @@ export default function ForeignCashPanel({ financials, onChange }: { financials:
       {open === "spend" && <SpendForm financials={financials} onChange={onChange} onDone={() => setOpen(null)} />}
 
       {open === "back" && backCode && (
-        <form aria-label="Change back" className="space-y-2.5" onSubmit={(e) => { e.preventDefault(); saveChangeBack(); }}>
+        <form aria-label={t("Change back")} className="space-y-2.5" onSubmit={(e) => { e.preventDefault(); saveChangeBack(); }}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {codeSelect("fx-cb-code", backCode, setCbCode)}
             <div>
-              <Label htmlFor="fx-cb-date">Date</Label>
+              <Label htmlFor="fx-cb-date">{t("Date")}</Label>
               <DateFieldDMY id="fx-cb-date" value={cbDate} onChange={setCbDate} />
             </div>
           </div>
           <div>
-            <Label htmlFor="fx-cb-given">Amount changed back</Label>
+            <Label htmlFor="fx-cb-given">{t("Amount changed back")}</Label>
             <MoneyInput id="fx-cb-given" value={given} onChange={setGiven} placeholder="0" max={moneyMaxFor("USD", lbpRate)} />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <Label htmlFor="fx-cb-received">Amount received</Label>
+              <Label htmlFor="fx-cb-received">{t("Amount received")}</Label>
               <MoneyInput id="fx-cb-received" value={cbReceived} onChange={setCbReceived} placeholder="0" max={moneyMaxFor(cbCurrency, lbpRate)} />
             </div>
             <div className="flex items-end"><CurrencyToggle value={cbCurrency} onChange={setCbCurrency} /></div>
@@ -248,32 +249,32 @@ export default function ForeignCashPanel({ financials, onChange }: { financials:
           <TripSelect id="fx-cb-trip" value={cbTrip} onPick={setCbTripPick} financials={financials} />
           {shortBy(backCode, cbDate, num(given))}
           <div role="status">{cbError && <p className="text-[11px]" style={{ color: T.coral }}>{cbError}</p>}</div>
-          <button type="submit" disabled={cardUnpicked(cards, cbMethod, cbCardId) || overLimit(given, moneyMaxFor("USD", lbpRate)) || overLimit(cbReceived, moneyMaxFor(cbCurrency, lbpRate)) /* TODO 152, PR C (M9) */} className="w-full py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save change-back</button>
+          <button type="submit" disabled={cardUnpicked(cards, cbMethod, cbCardId) || overLimit(given, moneyMaxFor("USD", lbpRate)) || overLimit(cbReceived, moneyMaxFor(cbCurrency, lbpRate)) /* TODO 152, PR C (M9) */} className="w-full py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>{t("Save change-back")}</button>
         </form>
       )}
 
       {open === "in" && (
-        <form aria-label="Cash received" className="space-y-2.5" onSubmit={(e) => { e.preventDefault(); saveReceived(); }}>
+        <form aria-label={t("Cash received")} className="space-y-2.5" onSubmit={(e) => { e.preventDefault(); saveReceived(); }}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
-              <Label htmlFor="fx-in-code">Currency</Label>
+              <Label htmlFor="fx-in-code">{t("Currency")}</Label>
               <FocusInput id="fx-in-code" value={inCodeShown} onChange={(e) => setInCode(e.target.value)} maxLength={3} autoComplete="off" />
             </div>
             <div>
-              <Label htmlFor="fx-in-date">Date</Label>
+              <Label htmlFor="fx-in-date">{t("Date")}</Label>
               <DateFieldDMY id="fx-in-date" value={inDate} onChange={setInDate} />
             </div>
           </div>
           <div>
-            <Label htmlFor="fx-in-amount">Amount</Label>
+            <Label htmlFor="fx-in-amount">{t("Amount")}</Label>
             <MoneyInput id="fx-in-amount" value={inAmount} onChange={setInAmount} placeholder="0" max={moneyMaxFor("USD", lbpRate)} />
           </div>
           <div>
-            <Label htmlFor="fx-in-desc">Description</Label>
+            <Label htmlFor="fx-in-desc">{t("Description")}</Label>
             <FocusInput id="fx-in-desc" value={inDesc} onChange={(e) => setInDesc(e.target.value)} />
           </div>
           <div role="status">{inError && <p className="text-[11px]" style={{ color: T.coral }}>{inError}</p>}</div>
-          <button type="submit" disabled={overLimit(inAmount, moneyMaxFor("USD", lbpRate)) /* TODO 152, PR C (M9) */} className="w-full py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save cash received</button>
+          <button type="submit" disabled={overLimit(inAmount, moneyMaxFor("USD", lbpRate)) /* TODO 152, PR C (M9) */} className="w-full py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>{t("Save cash received")}</button>
         </form>
       )}
     </div>

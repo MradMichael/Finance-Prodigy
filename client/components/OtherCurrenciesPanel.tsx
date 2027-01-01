@@ -9,19 +9,20 @@
 import { useState } from "react";
 import type { LocalFinancials } from "../lib/localData";
 import { ledgerCodes, addCurrency, addCurrencyProblem, setCurrencyRate, confirmCurrencyRate, ratePerUSDFrom, type RateWay } from "../lib/localData";
-import { currencyMeta, rateBoundsFor } from "../lib/currencyBook";
+import { rateBoundsFor } from "../lib/currencyBook";
 import { rateAge } from "../lib/rateAge";
 import { parseAmount } from "../lib/amount";
 import { useTheme } from "../contexts/ThemeContext";
 import { PrimaryBtn } from "./form/Primitives";
-import { number } from "../lib/figures";
+import { currencyName, number } from "../lib/figures";
+import { apart, t, tn } from "../lib/words";
 
 /** A rate for showing: up to 4 significant decimals, as typed rates are (0.92, 1.087, 3.6725). */
 export const showRate = (r: number) => number(r, r >= 100 ? 0 : 4);
 
 /** "1 USD = 0.92 EUR · 1 EUR = 1.087 USD": a rate (units per 1 USD) both ways round. */
 export function bothWays(code: string, ratePerUSD: number): string {
-  return `1 USD = ${showRate(ratePerUSD)} ${code} · 1 ${code} = ${showRate(1 / ratePerUSD)} USD`;
+  return `${apart(`1 USD = ${showRate(ratePerUSD)} ${code}`)} · ${apart(`1 ${code} = ${showRate(1 / ratePerUSD)} USD`)}`;
 }
 
 /** A rate box with its way-round toggle and the two-way line under it. */
@@ -33,14 +34,14 @@ function RateField({ id, code, raw, onRaw, way, onWay }: {
   const rate = ratePerUSDFrom(parseAmount(raw) ?? Number.NaN, way);
   return (
     <div className="space-y-1.5">
-      <div className="flex rounded-lg overflow-hidden" style={{ border: `1px solid ${T.line}` }} role="group" aria-label="Which way round">
+      <div className="flex rounded-lg overflow-hidden" style={{ border: `1px solid ${T.line}` }} role="group" aria-label={t("Which way round")}>
         {(["perUSD", "usdPer"] as RateWay[]).map((w, i) => (
           <button
             key={w} type="button" onClick={() => onWay(w)} aria-pressed={way === w}
             className="flex-1 py-2 text-xs font-semibold"
             style={{ background: way === w ? T.jade + "25" : T.panelSoft, color: way === w ? T.jade : T.mute, borderInlineEnd: i === 0 ? `1px solid ${T.line}` : undefined }}
           >
-            {w === "perUSD" ? `${shown} per $1` : `$ per 1 ${shown}`}
+            {w === "perUSD" ? t("{rate} per $1", { rate: shown }) : t("$ per 1 {code}", { code: shown })}
           </button>
         ))}
       </div>
@@ -56,11 +57,11 @@ function RateField({ id, code, raw, onRaw, way, onWay }: {
 }
 
 const PROBLEM: Record<"code" | "listed" | "rate", (code: string) => string> = {
-  code: () => "That isn't a currency code ESSA knows. Use the three letters, like EUR.",
-  listed: (code) => `${code} is already one of your currencies.`,
+  code: () => t("That isn't a currency code ESSA knows. Use the three letters, like EUR."),
+  listed: (code) => t("{code} is already one of your currencies.", { code }),
   rate: (code) => {
     const { max } = rateBoundsFor(code);
-    return `Enter a rate above 0 and up to ${number(max)} ${code || "units"} per $1.`;
+    return t("Enter a rate above 0 and up to {most} {code} per $1.", { most: number(max), code: code || t("units") });
   },
 };
 
@@ -72,7 +73,6 @@ function CurrencyRow({ financials, onChange, code }: { financials: LocalFinancia
   const [way, setWay] = useState<RateWay>("perUSD");
   const [confirmed, setConfirmed] = useState(false);
   if (!book) return null;
-  const { name } = currencyMeta(code);
   const age = rateAge(book.updatedAt);
   const typed = ratePerUSDFrom(parseAmount(raw) ?? Number.NaN, way);
   const { min, max } = rateBoundsFor(code);
@@ -87,36 +87,36 @@ function CurrencyRow({ financials, onChange, code }: { financials: LocalFinancia
   return (
     <div className="rounded-xl p-3.5 space-y-2" style={{ background: T.ink, border: `1px solid ${T.line}` }} data-testid={`currency-row-${code}`}>
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-sm font-medium" style={{ color: T.text }}>{code} <span style={{ color: T.mute }}>· {name}</span></span>
+        <span className="text-sm font-medium" style={{ color: T.text }}>{code} <span style={{ color: T.mute }}>· {currencyName(code)}</span></span>
         {!editing && (
-          <button type="button" onClick={() => setEditing(true)} className="text-xs px-2 py-1 rounded-lg" style={{ color: T.brass }} aria-label={`Change the ${code} rate`}>
-            Change rate
+          <button type="button" onClick={() => setEditing(true)} className="text-xs px-2 py-1 rounded-lg" style={{ color: T.brass }} aria-label={t("Change the {code} rate", { code })}>
+            {t("Change rate")}
           </button>
         )}
       </div>
       <p className="text-xs tabular-nums" style={{ color: T.text }}>{bothWays(code, book.live)}</p>
       {warn && !editing && (
         <div className="space-y-2">
-          <p className="text-[11px] font-medium" style={{ color }}>⚠ Rate last updated {age.ageDays} days ago.</p>
+          <p className="text-[11px] font-medium" style={{ color }}>⚠ {tn(age.ageDays, "Rate last updated {n} days ago.", "Rate last updated {n} days ago.")}</p>
           <button
             type="button"
             onClick={() => { onChange(confirmCurrencyRate(financials, code)); setConfirmed(true); }}
             className="w-full sm:w-auto min-h-[44px] rounded-xl px-4 text-sm font-medium"
             style={{ background: "transparent", border: `1px solid ${color}`, color }}
           >
-            Still {showRate(book.live)} {code} per $1 — confirm
+            {t("Still {rate} per $1 — confirm", { rate: `${showRate(book.live)} ${code}` })}
           </button>
         </div>
       )}
-      {!warn && confirmed && <p className="text-[11px]" style={{ color: T.mute }}>Rate confirmed today.</p>}
+      {!warn && confirmed && <p className="text-[11px]" style={{ color: T.mute }}>{t("Rate confirmed today.")}</p>}
       {editing && (
         <div className="space-y-2">
           <RateField id={`rate-${code}`} code={code} raw={raw} onRaw={setRaw} way={way} onWay={setWay} />
           {raw !== "" && !typedOk && <p className="text-[11px] px-1" style={{ color: T.coral }}>{PROBLEM.rate(code)}</p>}
           <div className="flex gap-2">
-            <div className="flex-1"><PrimaryBtn onClick={save} color={T.jade} disabled={!typedOk}>Save rate</PrimaryBtn></div>
+            <div className="flex-1"><PrimaryBtn onClick={save} color={T.jade} disabled={!typedOk}>{t("Save rate")}</PrimaryBtn></div>
             <button type="button" onClick={() => { setEditing(false); setRaw(""); }} className="min-h-[44px] rounded-xl px-4 text-sm" style={{ color: T.mute, border: `1px solid ${T.line}` }}>
-              Cancel
+              {t("Cancel")}
             </button>
           </div>
         </div>
@@ -144,40 +144,40 @@ export default function OtherCurrenciesPanel({ financials, onChange }: { financi
   }
   return (
     <div className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-      <p className="text-xs uppercase tracking-widest mb-2" style={{ color: T.mute }}>Other currencies</p>
+      <p className="text-xs uppercase tracking-widest mb-2" style={{ color: T.mute }}>{t("Other currencies")}</p>
       {added.length === 0 && !adding && (
-        <p className="text-[11px] mb-3" style={{ color: T.mute }}>Keep savings in another currency, like euros? Add it with today&apos;s rate.</p>
+        <p className="text-[11px] mb-3" style={{ color: T.mute }}>{t("Keep savings in another currency, like euros? Add it with today's rate.")}</p>
       )}
       {added.length > 0 && (
         <div className="space-y-2 mb-3">
           {added.map((c) => <CurrencyRow key={c} financials={financials} onChange={onChange} code={c} />)}
-          <p className="text-[11px] px-1" style={{ color: T.mute }}>Used for accounts, assets and goals held in these currencies, valued at today&apos;s rate.</p>
+          <p className="text-[11px] px-1" style={{ color: T.mute }}>{t("Used for accounts, assets and goals held in these currencies, valued at today's rate.")}</p>
         </div>
       )}
       {adding ? (
         <div className="space-y-2">
-          <label htmlFor="add-currency-code" className="block text-[11px] px-1" style={{ color: T.mute }}>Currency code</label>
+          <label htmlFor="add-currency-code" className="block text-[11px] px-1" style={{ color: T.mute }}>{t("Currency code")}</label>
           <input
             id="add-currency-code" value={code} onChange={(e) => setCode(e.target.value)} maxLength={3} autoCapitalize="characters"
             className="w-full rounded-xl px-4 py-2.5 text-sm uppercase"
             style={{ background: T.ink, border: `1px solid ${T.line}`, color: T.text, outline: "none" }}
             placeholder="EUR"
           />
-          {clean.length === 3 && problem !== "code" && <p className="text-[11px] px-1" style={{ color: T.mute }}>{currencyMeta(clean).name}</p>}
-          <label htmlFor="add-currency-rate" className="block text-[11px] px-1 pt-1" style={{ color: T.mute }}>Today&apos;s rate</label>
+          {clean.length === 3 && problem !== "code" && <p className="text-[11px] px-1" style={{ color: T.mute }}>{currencyName(clean)}</p>}
+          <label htmlFor="add-currency-rate" className="block text-[11px] px-1 pt-1" style={{ color: T.mute }}>{t("Today's rate")}</label>
           <RateField id="add-currency-rate" code={clean.length === 3 ? clean : ""} raw={raw} onRaw={setRaw} way={way} onWay={setWay} />
           {shownProblem && <p className="text-[11px] px-1" style={{ color: T.coral }} role="alert">{PROBLEM[shownProblem](clean)}</p>}
           <div className="flex gap-2">
-            <div className="flex-1"><PrimaryBtn onClick={add} color={T.jade} disabled={problem !== null}>{problem === null ? `Add ${clean}` : "Add"}</PrimaryBtn></div>
+            <div className="flex-1"><PrimaryBtn onClick={add} color={T.jade} disabled={problem !== null}>{problem === null ? t("Add {code}", { code: clean }) : t("Add")}</PrimaryBtn></div>
             <button type="button" onClick={() => { setAdding(false); setCode(""); setRaw(""); }} className="min-h-[44px] rounded-xl px-4 text-sm" style={{ color: T.mute, border: `1px solid ${T.line}` }}>
-              Cancel
+              {t("Cancel")}
             </button>
           </div>
         </div>
       ) : (
         <button type="button" onClick={() => setAdding(true)} className="text-[11px] px-2.5 py-1.5 rounded-lg"
           style={{ background: T.panelSoft, color: T.brass, border: `1px solid ${T.line}` }}>
-          + Add a currency
+          {t("+ Add a currency")}
         </button>
       )}
     </div>

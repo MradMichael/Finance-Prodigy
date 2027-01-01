@@ -3,6 +3,7 @@
 // keeps its digits and order, held together as one piece: inside right-to-left text "-$1,500" would show as "$1,500-".
 //
 // Words and figures for the screens only. What's saved, exported or read back never comes through here.
+import { currencyMeta } from "./currencyBook";
 import { currentLanguage } from "./words";
 
 const LTR = "\u2066", RTL = "\u2067", END = "\u2069"; // the marks that hold a piece of text in its own direction
@@ -86,6 +87,14 @@ const LONG = {
   fr: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"],
   ar: SHORT.ar, // Arabic has no short names
 } as const;
+
+/** A currency's own name, in the language on the screen. */
+export function currencyName(code: string): string {
+  const { name } = currencyMeta(code);
+  if (currentLanguage() === "en") return name;
+  const its = new Intl.DisplayNames([currentLanguage()], { type: "currency", fallback: "none" }).of(code);
+  return its ? its[0].toUpperCase() + its.slice(1) : name;
+}
 
 /** Month 1 to 12, as a range or a chart names it. */
 export const monthShort = (month: number): string => SHORT[currentLanguage()][month - 1];

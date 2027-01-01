@@ -21,6 +21,7 @@ import { suggestedTripId } from "../lib/trips";
 import CategoryOptions from "./form/CategoryOptions";
 import { parseAmount, amountMissing, isMissing, overLimit } from "../lib/amount";
 import { inCurrency } from "../lib/figures";
+import { t } from "../lib/words";
 
 const usd = (n: number | null, digits = 2) => isMissing(n) ? amountMissing() : inCurrency(n, "USD", digits, digits);
 const num = (s: string) => parseAmount(s) ?? 0; // every amount here must be over 0
@@ -42,10 +43,10 @@ export function TripSelect({ id, value, onPick, financials }: { id: string; valu
   if (trips.length === 0) return null;
   return (
     <div>
-      <Label htmlFor={id}>Trip</Label>
+      <Label htmlFor={id}>{t("Trip")}</Label>
       <select id={id} value={value} onChange={(e) => onPick(e.target.value)} className="w-full rounded-lg px-2 py-1.5 text-sm"
         style={{ background: T.ink, border: `1px solid ${T.line}`, color: T.text }}>
-        <option value="">No trip</option>
+        <option value="">{t("No trip")}</option>
         {trips.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
       </select>
     </div>
@@ -89,11 +90,12 @@ export function ExchangeForm({ financials, onChange, onDone, presetTripId, idPre
   const [toCardId, setToCardId] = useState<string | null>(null);
   const [toNote, setToNote] = useState("");
   const toCard = toMethod === "card" && toCardId ? cards.find((c) => c.id === toCardId) : undefined;
-  const toWhere = toMethod === "cash" ? "cash" : toMethod === "card" ? (toCard?.label ?? "a card") : (toNote.trim() || "another account");
+  const toWhere = toMethod === "cash" ? t("cash") : toMethod === "card" ? (toCard?.label ?? t("a card")) : (toNote.trim() || t("another account"));
   const paidUSD = num(paid) > 0 ? toUSD(num(paid), payIn, exDate || todayISO()) : NaN;
-  const ratePreview = paidUSD > 0 && num(received) > 0 && isValidForeignCode(codeUpper)
-    ? `You got ${fmtForeign(num(received) / paidUSD, codeUpper)} per $1 (${usd(paidUSD / num(received), 4)} per ${fmtForeign(1, codeUpper).replace(/\.00$/, "")})${payIn === "LBP" ? ", at this period's L£ rate" : ""}.`
-    : "";
+  const got = paidUSD > 0 && num(received) > 0 && isValidForeignCode(codeUpper)
+    ? { got: fmtForeign(num(received) / paidUSD, codeUpper), back: usd(paidUSD / num(received), 4), one: fmtForeign(1, codeUpper).replace(/[.,]00(?!\d)/, "") }
+    : null;
+  const ratePreview = got === null ? "" : payIn === "LBP" ? t("You got {got} per $1 ({back} per {one}), at this period's L£ rate.", got) : t("You got {got} per $1 ({back} per {one}).", got);
 
   function saveCard(type: StoredCard["type"], last4: string): StoredCard | null {
     const saved = storeCard(cards, type, last4);
@@ -103,8 +105,8 @@ export function ExchangeForm({ financials, onChange, onDone, presetTripId, idPre
   }
 
   function save() {
-    if (kind === null) { setError("Use a three-letter currency code other than USD, like EUR, or LBP for lira."); return; }
-    if (!(num(paid) > 0) || !(num(received) > 0)) { setError("Enter both amounts."); return; }
+    if (kind === null) { setError(t("Use a three-letter currency code other than USD, like EUR, or LBP for lira.")); return; }
+    if (!(num(paid) > 0) || !(num(received) > 0)) { setError(t("Enter both amounts.")); return; }
     const card = payMethod === "card" && cardId ? cards.find((c) => c.id === cardId) : undefined;
     if (toLedger) {
       const rows = buildLedgerExchange({
@@ -127,40 +129,40 @@ export function ExchangeForm({ financials, onChange, onDone, presetTripId, idPre
   }
 
   return (
-    <form aria-label="Record an exchange" className="space-y-2.5" onSubmit={(e) => { e.preventDefault(); save(); }}>
+    <form aria-label={t("Record an exchange")} className="space-y-2.5" onSubmit={(e) => { e.preventDefault(); save(); }}>
       <div>
-        <Label htmlFor={`${idPrefix}-date`}>Date</Label>
+        <Label htmlFor={`${idPrefix}-date`}>{t("Date")}</Label>
         <DateFieldDMY id={`${idPrefix}-date`} value={exDate} onChange={setExDate} />
       </div>
       <PaymentMethodPicker value={payMethod} onChange={setPayMethod} cardId={cardId} onCardIdChange={setCardId}
         otherNote={payNote} onOtherNoteChange={setPayNote} cards={cards} onSaveCard={saveCard} />
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <Label htmlFor={`${idPrefix}-paid`}>Amount paid</Label>
+          <Label htmlFor={`${idPrefix}-paid`}>{t("Amount paid")}</Label>
           <MoneyInput id={`${idPrefix}-paid`} value={paid} onChange={setPaid} placeholder="0" max={paidMax} />
         </div>
         {!lira && <div className="flex items-end"><CurrencyToggle value={payIn} onChange={setPaidCurrency} codes={paidCodes} /></div>}
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <Label htmlFor={`${idPrefix}-code`}>Currency received</Label>
+          <Label htmlFor={`${idPrefix}-code`}>{t("Currency received")}</Label>
           <FocusInput id={`${idPrefix}-code`} value={code} onChange={(e) => setCode(e.target.value)} maxLength={3} autoComplete="off" />
         </div>
         <div>
-          <Label htmlFor={`${idPrefix}-received`}>Amount received</Label>
+          <Label htmlFor={`${idPrefix}-received`}>{t("Amount received")}</Label>
           <MoneyInput id={`${idPrefix}-received`} value={received} onChange={setReceived} placeholder="0" max={receivedMax} />
         </div>
       </div>
       {toLedger && (
-        <PaymentMethodPicker label="Received into" value={toMethod} onChange={setToMethod} cardId={toCardId} onCardIdChange={setToCardId}
+        <PaymentMethodPicker label={t("Received into")} value={toMethod} onChange={setToMethod} cardId={toCardId} onCardIdChange={setToCardId}
           otherNote={toNote} onOtherNoteChange={setToNote} cards={cards} onSaveCard={saveCard} />
       )}
       {!toLedger && <TripSelect id={`${idPrefix}-trip`} value={exTrip} onPick={setTripPick} financials={financials} />}
       {!toLedger && ratePreview && <p className="text-[11px]" style={{ color: T.text }}>{ratePreview}</p>}
-      {!toLedger && paidUSD > 0 && <p className="text-[11px]" style={{ color: T.text }}>{`Counts as Travel spending of ${usd(paidUSD)}.`}</p>}
-      {toLedger && paidUSD > 0 && <p className="text-[11px]" style={{ color: T.text }}>{`Moves ${usd(paidUSD)} into ${lira ? "lira" : codeUpper} ${toWhere}. Not counted as spending.`}</p>}
+      {!toLedger && paidUSD > 0 && <p className="text-[11px]" style={{ color: T.text }}>{t("Counts as Travel spending of {amount}.", { amount: usd(paidUSD) })}</p>}
+      {toLedger && paidUSD > 0 && <p className="text-[11px]" style={{ color: T.text }}>{t("Moves {amount} into {currency} {where}. Not counted as spending.", { amount: usd(paidUSD), currency: lira ? t("lira") : codeUpper, where: toWhere })}</p>}
       <div role="status">{error && <p className="text-[11px]" style={{ color: T.coral }}>{error}</p>}</div>
-      <button type="submit" disabled={cardUnpicked(cards, payMethod, cardId) || (toLedger && cardUnpicked(cards, toMethod, toCardId)) || overLimit(paid, paidMax) || overLimit(received, receivedMax) /* TODO 152, PR C (M9) */} className="w-full py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save exchange</button>
+      <button type="submit" disabled={cardUnpicked(cards, payMethod, cardId) || (toLedger && cardUnpicked(cards, toMethod, toCardId)) || overLimit(paid, paidMax) || overLimit(received, receivedMax) /* TODO 152, PR C (M9) */} className="w-full py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>{t("Save exchange")}</button>
     </form>
   );
 }
@@ -185,7 +187,7 @@ export function SpendForm({ financials, onChange, onDone, presetTripId, idPrefix
   const after = spendCode && num(spAmount) > 0 ? sheet(financials, spendCode, { through: spDate || todayISO() }).balance - num(spAmount) : 0;
 
   function save() {
-    if (!(num(spAmount) > 0) || !spDesc.trim()) { setError("Enter the amount and a description."); return; }
+    if (!(num(spAmount) > 0) || !spDesc.trim()) { setError(t("Enter the amount and a description.")); return; }
     const entry = buildForeignEntry({
       kind: "spend", code: spendCode, amount: num(spAmount), date: spDate || todayISO(), description: spDesc.trim(),
       ...(spCategory ? { category: spCategory } : {}), ...(spTrip ? { tripId: spTrip } : {}),
@@ -196,37 +198,37 @@ export function SpendForm({ financials, onChange, onDone, presetTripId, idPrefix
 
   if (!spendCode) return null;
   return (
-    <form aria-label="Spend from foreign cash" className="space-y-2.5" onSubmit={(e) => { e.preventDefault(); save(); }}>
+    <form aria-label={t("Spend from foreign cash")} className="space-y-2.5" onSubmit={(e) => { e.preventDefault(); save(); }}>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <div>
-          <Label htmlFor={`${idPrefix}-code`}>Currency</Label>
+          <Label htmlFor={`${idPrefix}-code`}>{t("Currency")}</Label>
           <select id={`${idPrefix}-code`} value={spendCode} onChange={(e) => setSpCode(e.target.value)} className="w-full rounded-lg px-2 py-1.5 text-sm" style={field}>
             {codes.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </div>
         <div>
-          <Label htmlFor={`${idPrefix}-date`}>Date</Label>
+          <Label htmlFor={`${idPrefix}-date`}>{t("Date")}</Label>
           <DateFieldDMY id={`${idPrefix}-date`} value={spDate} onChange={setSpDate} />
         </div>
       </div>
       <div>
-        <Label htmlFor={`${idPrefix}-amount`}>Amount</Label>
+        <Label htmlFor={`${idPrefix}-amount`}>{t("Amount")}</Label>
         <MoneyInput id={`${idPrefix}-amount`} value={spAmount} onChange={setSpAmount} placeholder="0" max={moneyMaxFor("USD", lbpRate)} />
       </div>
       <div>
-        <Label htmlFor={`${idPrefix}-desc`}>Description</Label>
+        <Label htmlFor={`${idPrefix}-desc`}>{t("Description")}</Label>
         <FocusInput id={`${idPrefix}-desc`} value={spDesc} onChange={(e) => setSpDesc(e.target.value)} />
       </div>
-      <select value={spCategory} onChange={(e) => setSpCategory(e.target.value)} aria-label="Category"
+      <select value={spCategory} onChange={(e) => setSpCategory(e.target.value)} aria-label={t("Category")}
         className="w-full rounded-lg px-2 py-1.5 text-[11px]" style={field}>
-        <option value="">No category</option>
+        <option value="">{t("No category")}</option>
         <CategoryOptions customCategories={financials.customCategories} />
       </select>
       <TripSelect id={`${idPrefix}-trip`} value={spTrip} onPick={setTripPick} financials={financials} />
-      <p className="text-[11px]" style={{ color: T.mute }}>Not counted in your budget: the exchange already was.</p>
-      {after < 0 && <p className="text-[11px]" style={{ color: T.brass }}>{`That's ${fmtForeign(-after, spendCode)} more than this cash held on that date.`}</p>}
+      <p className="text-[11px]" style={{ color: T.mute }}>{t("Not counted in your budget: the exchange already was.")}</p>
+      {after < 0 && <p className="text-[11px]" style={{ color: T.brass }}>{t("That's {amount} more than this cash held on that date.", { amount: fmtForeign(-after, spendCode) })}</p>}
       <div role="status">{error && <p className="text-[11px]" style={{ color: T.coral }}>{error}</p>}</div>
-      <button type="submit" disabled={overLimit(spAmount, moneyMaxFor("USD", lbpRate)) /* TODO 152, PR C (M9) */} className="w-full py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save spend</button>
+      <button type="submit" disabled={overLimit(spAmount, moneyMaxFor("USD", lbpRate)) /* TODO 152, PR C (M9) */} className="w-full py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>{t("Save spend")}</button>
     </form>
   );
 }

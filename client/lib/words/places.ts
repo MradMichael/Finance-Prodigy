@@ -1,6 +1,6 @@
 /** Where each line shows, in the order fr.ts and ar.ts keep them, and how many: for the Languages page (docs/plans/arabic.md, part 3b). */
 export const PLACES: readonly (readonly [string, number])[] = [
-  ["Phrases inside other sentences", 17],
+  ["Phrases inside other sentences", 18],
   ["The menus", 38],
   ["Missing amounts", 12],
   ["Notes under budgets and targets", 16],
@@ -38,4 +38,8 @@ export const PLACES: readonly (readonly [string, number])[] = [
   ["Debts", 20],
   ["Recurring", 16],
   ["Money you lent", 38],
+  ["Balance Check", 55],
+  ["Closing a cycle", 24],
+  ["Currency", 47],
+  ["Foreign cash", 31],
 ];
