@@ -5,7 +5,7 @@
 // cards, income and spending don't change. Every sentence here is a draft for the owner's word.
 import { useEffect, useState } from "react";
 import type { LocalFinancials, Currency } from "../../lib/localData";
-import { KEPT_30_DAYS } from "../../lib/recentlyDeleted";
+import { kept30Days } from "../../lib/recentlyDeleted";
 import { lbpRateOf, makeToUSDLive, moneyMaxFor, isoLocalDay, ledgerCodes } from "../../lib/localData";
 import { buildLent, addLent, lentOwed, lentRepaid, lentStatus, addRepayment, closeLent, reopenLent, deleteLent, lentTotals, type StoredLent } from "../../lib/lent";
 import { parseAmount, overLimit } from "../../lib/amount";
@@ -146,7 +146,7 @@ function LoanRow({ l, today, max, onPay, onClose, onReopen, onDelete }: {
         {status === "closed" && (
           <button onClick={onReopen} className="text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.line}`, color: T.mute }}>Reopen</button>
         )}
-        <button onClick={() => { if (confirm(`Delete the loan to ${l.person}? ${KEPT_30_DAYS}`)) onDelete(); }} className="text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.line}`, color: T.coral }}>Delete</button>
+        <button onClick={() => { if (confirm(`Delete the loan to ${l.person}? ${kept30Days()}`)) onDelete(); }} className="text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.line}`, color: T.coral }}>Delete</button>
       </div>
     </li>
   );

@@ -4,6 +4,8 @@ import { useRef } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import { useDialogFocus } from "./useDialogFocus";
 import { number } from "../lib/figures";
+import { tx } from "./words";
+import { t } from "../lib/words";
 
 /** What a low lira amount is, where it isn't a purchase or a goal payment. */
 export type LbpAbout = "debt" | "moneyIn";
@@ -45,20 +47,20 @@ export default function LbpMistypeDialog({ amount, onFix, onSave, closeOnEscape 
         ref={ref}
         role="dialog"
         aria-modal="true"
-        aria-label={`Confirm low ${currency} amount`}
+        aria-label={t("Confirm low {currency} amount", { currency })}
         className="w-full max-w-sm rounded-2xl p-6 shadow-2xl"
         style={{ background: T.panel, border: `1px solid ${T.line}` }}
       >
-        <p className="text-[10px] uppercase tracking-widest font-semibold mb-2" style={{ color: T.brass }}>Double-check this amount</p>
+        <p className="text-[10px] uppercase tracking-widest font-semibold mb-2" style={{ color: T.brass }}>{t("Double-check this amount")}</p>
         <p className="text-sm mb-5" style={{ color: T.text }}>
           {forGoal ? (
-            <><strong>{number(amount)} {currency}</strong> is unusually low for a goal payment. Did you mean a larger amount?</>
+            tx("{amount} is unusually low for a goal payment. Did you mean a larger amount?", { amount: <strong>{number(amount)} {currency}</strong> })
           ) : about === "debt" ? (
-            <><strong>{number(amount)} {currency}</strong> is unusually low for a debt. Did you mean to enter this in USD instead?</>
+            tx("{amount} is unusually low for a debt. Did you mean to enter this in USD instead?", { amount: <strong>{number(amount)} {currency}</strong> })
           ) : about === "moneyIn" ? (
-            <><strong>{number(amount)} {currency}</strong> is unusually low for money coming in. Did you mean to enter this in USD instead?</>
+            tx("{amount} is unusually low for money coming in. Did you mean to enter this in USD instead?", { amount: <strong>{number(amount)} {currency}</strong> })
           ) : (
-            <><strong>{number(amount)} {currency}</strong> is unusually low for a real purchase — most things this cheap are actually meant to be USD. Did you mean to log this in USD instead?</>
+            tx("{amount} is unusually low for a real purchase — most things this cheap are actually meant to be USD. Did you mean to log this in USD instead?", { amount: <strong>{number(amount)} {currency}</strong> })
           )}
         </p>
         <div className="flex flex-col gap-2">
@@ -67,14 +69,14 @@ export default function LbpMistypeDialog({ amount, onFix, onSave, closeOnEscape 
             className="w-full py-2.5 rounded-xl text-sm font-semibold hover:opacity-90"
             style={{ background: T.jade, color: T.ink }}
           >
-            {forGoal ? "Let me fix the amount" : "Let me fix the currency"}
+            {forGoal ? t("Let me fix the amount") : t("Let me fix the currency")}
           </button>
           <button
             onClick={onSave}
             className="w-full py-2.5 rounded-xl text-sm hover:opacity-90"
             style={{ background: T.panelSoft, color: T.mute, border: `1px solid ${T.line}` }}
           >
-            No, save it as {number(amount)} {currency}
+            {t("No, save it as {amount}", { amount: `${number(amount)} ${currency}` })}
           </button>
         </div>
       </div>

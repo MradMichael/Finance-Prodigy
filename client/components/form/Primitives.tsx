@@ -10,6 +10,7 @@ import { settleAmount, overLimit, limitLine, cutLine, withDecimalPoint, parseAmo
 import { plainDigits, plainNumber, typedPlain } from "../../lib/digits";
 import { currencyMeta } from "../../lib/currencyBook";
 import { inBox, symbolShown, withoutGroups } from "../../lib/figures";
+import { t } from "../../lib/words";
 
 export function Label({ children, htmlFor }: { children: React.ReactNode; htmlFor?: string }) {
   const T = useTheme();
@@ -343,7 +344,7 @@ export function CurrencyToggle({ value, onChange, codes }: { value: Currency; on
  * short enough that the cursor position is never ambiguous.
  */
 /** Owner, 2026-12-09: under a date half-typed in an editor, while Save waits for it to be whole. */
-export const FINISH_DATE = "Finish the date to save.";
+export const finishDate = () => t("Finish the date to save.");
 
 export function DateFieldDMY({
   value, onChange, style, id, allowEmpty = false, describedBy, onTyping, onUnfinished,
@@ -392,7 +393,7 @@ export function DateFieldDMY({
   useEffect(() => () => reportRef.current?.(false), []);
   const generatedId = useId();
   const finishId = `${id ?? generatedId}-unfinished`;
-  const finish = onUnfinished && unfinished ? FINISH_DATE : null;
+  const finish = onUnfinished && unfinished ? finishDate() : null;
 
   // Stay in sync if the value changes from outside (e.g. loading a record to edit).
   useEffect(() => {
@@ -543,8 +544,8 @@ export function DateFieldDMY({
         onPaste={handlePasteIntoDay}
         onFocus={() => { setFocused(true); setSeg("d"); }}
         onBlur={() => { segLeave("d"); setTimeout(() => { if (![dayRef, monthRef, yearRef].some((r) => r.current === document.activeElement)) setFocused(false); }, 0); }}
-        placeholder="DD"
-        aria-label={id ? undefined : "Day (DD)"} // with an id, its own label names it
+        placeholder={t("DD")}
+        aria-label={id ? undefined : t("Day (DD)")} // with an id, its own label names it
         style={{ ...segStyle, ...segFocus("d"), width: "2em" }}
       />
       <span style={{ color: T.mute }}>/</span>
@@ -557,8 +558,8 @@ export function DateFieldDMY({
         onKeyDown={(e) => handleBackspace(e, month, dayRef, day, setDay)}
         onFocus={() => { setFocused(true); setSeg("m"); }}
         onBlur={() => { segLeave("m"); setTimeout(() => { if (![dayRef, monthRef, yearRef].some((r) => r.current === document.activeElement)) setFocused(false); }, 0); }}
-        placeholder="MM"
-        aria-label="Month (MM)"
+        placeholder={t("MM")}
+        aria-label={t("Month (MM)")}
         style={{ ...segStyle, ...segFocus("m"), width: "2em" }}
       />
       <span style={{ color: T.mute }}>/</span>
@@ -571,14 +572,14 @@ export function DateFieldDMY({
         onKeyDown={(e) => handleBackspace(e, year, monthRef, month, setMonth)}
         onFocus={() => { setFocused(true); setSeg("y"); }}
         onBlur={() => { segLeave("y"); setTimeout(() => { if (![dayRef, monthRef, yearRef].some((r) => r.current === document.activeElement)) setFocused(false); }, 0); }}
-        placeholder="YYYY"
-        aria-label="Year (YYYY)"
+        placeholder={t("YYYY")}
+        aria-label={t("Year (YYYY)")}
         style={{ ...segStyle, ...segFocus("y"), width: "3em" }}
       />
       <button
         type="button"
         onClick={openPicker}
-        aria-label="Pick date from calendar"
+        aria-label={t("Pick date from calendar")}
         className="ms-auto text-sm leading-none glyph-hover"
         style={{ border: "none", cursor: "pointer", color: T.mute, padding: "2px 4px" }}
       >
@@ -593,12 +594,14 @@ export function DateFieldDMY({
 }
 
 export const PM_OPTIONS: { value: PaymentMethod; label: string; icon: string }[] = [
-  { value: "cash",  label: "Cash",  icon: "💵" },
-  { value: "card",  label: "Card",  icon: "💳" },
-  { value: "other", label: "Other", icon: "🔗" },
+  { value: "cash",  get label() { return t("Cash"); },  icon: "💵" },
+  { value: "card",  get label() { return t("Card"); },  icon: "💳" },
+  { value: "other", get label() { return t("Other"); }, icon: "🔗" },
 ];
 
 export const CARD_TYPES: StoredCard["type"][] = ["Visa", "Mastercard", "Amex", "Other"];
+/** A card type as it's shown: the three names are the same in every language. */
+export const cardTypeName = (type: StoredCard["type"]) => (type === "Other" ? t("Other") : type);
 
 /**
  * Phase 2.6.4 -- shared payment-method-plus-card picker, extracted so the
@@ -673,25 +676,25 @@ export function CardPicker({
           className="text-[11px] px-2.5 py-1.5 rounded-lg transition-all"
           style={{ background: T.panelSoft, color: T.brass, border: `1px solid ${T.line}` }}
         >
-          + New card
+          {t("+ New card")}
         </button>
       ) : (
         <div className="rounded-xl p-3 space-y-2" style={{ background: T.ink, border: `1px solid ${T.line}` }}>
-          <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.brass }}>Add card</p>
+          <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.brass }}>{t("Add card")}</p>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <Label>Type</Label>
+              <Label>{t("Type")}</Label>
               <select
                 value={newCardType}
                 onChange={(e) => setNewCardType(e.target.value as StoredCard["type"])}
                 className="w-full rounded-xl px-3 py-2 text-xs"
                 style={{ background: T.panelSoft, border: `1px solid ${T.line}`, color: T.text, outline: "none", colorScheme: "dark" }}
               >
-                {CARD_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                {CARD_TYPES.map((type) => <option key={type} value={type}>{cardTypeName(type)}</option>)}
               </select>
             </div>
             <div>
-              <Label htmlFor="card-picker-new-last4">Last 4 digits</Label>
+              <Label htmlFor="card-picker-new-last4">{t("Last 4 digits")}</Label>
               <FocusInput
                 id="card-picker-new-last4"
                 type="text"
@@ -710,7 +713,7 @@ export function CardPicker({
               className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all hover:opacity-90"
               style={{ background: T.jade, color: T.ink }}
             >
-              Save & use
+              {t("Save & use")}
             </button>
             <button
               type="button"
@@ -718,7 +721,7 @@ export function CardPicker({
               className="px-3 py-1.5 rounded-lg text-xs transition-all"
               style={{ color: T.mute }}
             >
-              Cancel
+              {t("Cancel")}
             </button>
           </div>
         </div>
@@ -729,7 +732,7 @@ export function CardPicker({
 }
 
 export function PaymentMethodPicker({
-  value, onChange, cardId, onCardIdChange, otherNote, onOtherNoteChange, cards, onSaveCard, label = "Payment method",
+  value, onChange, cardId, onCardIdChange, otherNote, onOtherNoteChange, cards, onSaveCard, label = t("Payment method"),
 }: {
   /** CUR-06 (session 30): the exchange form's second picker is "Received into" (approved, merged in session 31). */
   label?: string;
@@ -774,10 +777,10 @@ export function PaymentMethodPicker({
           <FocusInput
             value={otherNote ?? ""}
             onChange={(e) => onOtherNoteChange(e.target.value)}
-            placeholder="Who paid or how?"
+            placeholder={t("Who paid or how?")}
           />
           <p className="text-[10px] px-1" style={{ color: T.mute }}>
-            Still counted in your budget. You consumed the expense.
+            {t("Still counted in your budget. You consumed the expense.")}
           </p>
         </div>
       )}

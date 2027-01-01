@@ -9,6 +9,7 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { fmtCur } from "../screens/shared";
 import { Label, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY, PaymentMethodPicker } from "../form/Primitives";
 import { parseAmount, overLimit } from "../../lib/amount";
+import { t } from "../../lib/words";
 
 /** Transfer: its form's state. InputPanel calls this, so the state lives there and what is typed survives closing the section, as before the move. */
 export function useTransferForm() {
@@ -48,10 +49,11 @@ export default function TransferSection({ financials, update, lbpRate, cards, sa
   // Human-readable pool name for a transfer leg's own "Transfer to/from X"
   // description -- not the same lookup as CardPicker's own label rendering,
   // since "other" has no persisted record to read a label from.
-  function transferPoolLabel(method: PaymentMethod, cardId: string | null, otherNote: string): string {
-    if (method === "cash") return "Cash";
-    if (method === "card") return cards.find((c) => c.id === cardId)?.label ?? "Card";
-    return otherNote.trim() || "Other";
+  // The entry keeps the English name; what's said on the screen uses its own language.
+  const IN_ENTRY = { cash: t("Cash"), card: t("Card"), other: t("Other") } as const;
+  function transferPoolLabel(method: PaymentMethod, cardId: string | null, otherNote: string, names: Record<PaymentMethod, string> = IN_ENTRY): string {
+    if (method === "card") return cards.find((c) => c.id === cardId)?.label ?? names.card;
+    return (method === "other" && otherNote.trim()) || names[method];
   }
 
   // True once source and destination resolve to the same (paymentMethod,
@@ -90,20 +92,20 @@ export default function TransferSection({ financials, update, lbpRate, cards, sa
       date: trDate || todayISO(),
     });
     update({ transactions: [incoming, outgoing, ...financials.transactions] });
-    showToast(`Transferred ${fmtCur(amt, trCurrency)} from ${source.label} to ${dest.label}`);
+    const names = { cash: t("Cash"), card: t("Card"), other: t("Other") };
+    showToast(t("Transferred {amount} from {from} to {to}", {
+      amount: fmtCur(amt, trCurrency), from: transferPoolLabel(trFromMethod, trFromCardId, trFromOtherNote, names), to: transferPoolLabel(trToMethod, trToCardId, trToOtherNote, names),
+    }));
     setTrAmt(""); setTrFromCardId(null); setTrToCardId(null); setTrFromOtherNote(""); setTrToOtherNote(""); setTrDate(todayISO());
   }
 
   return (
     <>
       <p className="text-xs" style={{ color: T.mute }}>
-        Move money between two of your own payment methods — an ATM withdrawal, moving cash onto a card,
-        consolidating between accounts. Doesn&apos;t count as spending or income, so it won&apos;t skew your
-        budget — only Balance Check sees it move.
+        {t("Move money between two of your own payment methods — an ATM withdrawal, moving cash onto a card, consolidating between accounts. Doesn't count as spending or income, so it won't skew your budget — only Balance Check sees it move.")}
       </p>
       <p className="text-[10px] px-1" style={{ color: T.mute }}>
-        Moving money to or from your Safety net? Use the Safety net checkbox on a regular entry instead — a
-        Safety net contribution or withdrawal is a real budget event, not a transfer between pools.
+        {t("Moving money to or from your Safety net? Use the Safety net checkbox on a regular entry instead — a Safety net contribution or withdrawal is a real budget event, not a transfer between pools.")}
       </p>
       {/* Cash out from a card (owner, 24 Dec 2026; docs/plans/cash-from-card.md): one tap sets From and To. A draft. */}
       {cards.length > 0 && (
@@ -116,7 +118,7 @@ export default function TransferSection({ financials, update, lbpRate, cards, sa
               style={{ background: T.line, color: T.text, minHeight: 44 }}
               onClick={() => { setTrFromMethod("card"); setTrFromCardId(c.id); setTrToMethod("cash"); setTrToCardId(null); }}
             >
-              Cash out from {c.label}
+              {t("Cash out from {card}", { card: c.label })}
             </button>
           ))}
         </div>
@@ -126,7 +128,7 @@ export default function TransferSection({ financials, update, lbpRate, cards, sa
         style={{ background: T.ink, border: `1px solid ${T.line}` }}
       >
         <div>
-          <p className="text-[10px] uppercase tracking-widest font-semibold mb-1.5" style={{ color: T.jade }}>From</p>
+          <p className="text-[10px] uppercase tracking-widest font-semibold mb-1.5" style={{ color: T.jade }}>{t("From")}</p>
           <PaymentMethodPicker
             value={trFromMethod}
             onChange={setTrFromMethod}
@@ -139,7 +141,7 @@ export default function TransferSection({ financials, update, lbpRate, cards, sa
           />
         </div>
         <div>
-          <p className="text-[10px] uppercase tracking-widest font-semibold mb-1.5" style={{ color: T.brass }}>To</p>
+          <p className="text-[10px] uppercase tracking-widest font-semibold mb-1.5" style={{ color: T.brass }}>{t("To")}</p>
           <PaymentMethodPicker
             value={trToMethod}
             onChange={setTrToMethod}
@@ -153,21 +155,21 @@ export default function TransferSection({ financials, update, lbpRate, cards, sa
         </div>
         {transferSamePool() && (
           <p className="text-[10px] px-1" style={{ color: T.coral }}>
-            From and To are the same pool — pick two different payment methods, or two different cards, to transfer between.
+            {t("From and To are the same pool — pick two different payment methods, or two different cards, to transfer between.")}
           </p>
         )}
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <Label htmlFor="new-transfer-amount">Amount</Label>
+            <Label htmlFor="new-transfer-amount">{t("Amount")}</Label>
             <MoneyInput id="new-transfer-amount" value={trAmt} onChange={setTrAmt} placeholder="0" max={moneyMaxFor(trCurrency, lbpRate, financials.rates)} />
           </div>
           <div>
-            <Label>Currency</Label>
+            <Label>{t("Currency")}</Label>
             <CurrencyToggle value={trCurrency} onChange={setTrCurrency} codes={ledgerCodes(financials)} />
           </div>
         </div>
         <div>
-          <Label htmlFor="new-transfer-date">Date</Label>
+          <Label htmlFor="new-transfer-date">{t("Date")}</Label>
           <DateFieldDMY id="new-transfer-date" value={trDate} onChange={setTrDate} />
         </div>
         <PrimaryBtn
@@ -175,7 +177,7 @@ export default function TransferSection({ financials, update, lbpRate, cards, sa
           color={T.jade}
           disabled={parseAmount(trAmt) === null || overLimit(trAmt, moneyMaxFor(trCurrency, lbpRate, financials.rates)) || (trFromMethod === "card" && !trFromCardId) || (trToMethod === "card" && !trToCardId) || transferSamePool()}
         >
-          ⇄ Transfer
+          {t("⇄ Transfer")}
         </PrimaryBtn>
       </div>
     </>

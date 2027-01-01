@@ -13,13 +13,14 @@ import { parseAmount, overLimit } from "../lib/amount";
 import { debtEntriesLeftOut, safetyNetEntriesLeftOut } from "../lib/missingEntries";
 import { CARD_BILL_TEXT, looksLikeCard } from "../lib/cardBill";
 import { NotCountedLine } from "./MissingLines";
+import { t } from "../lib/words";
 
 type Bucket = "NEEDS" | "WANTS" | "SAVINGS" | "TRANSFER";
 const BUCKET_META: { value: Bucket; label: string; icon: string }[] = [
-  { value: "NEEDS",   label: "Needs",   icon: "🏠" },
-  { value: "WANTS",   label: "Wants",   icon: "✨" },
-  { value: "SAVINGS", label: "Savings", icon: "💰" },
-  { value: "TRANSFER", label: CARD_BILL_TEXT.type, icon: "🧾" }, // docs/plans/four-from-the-audit.md, 1
+  { value: "NEEDS",   get label() { return t("Needs"); },   icon: "🏠" },
+  { value: "WANTS",   get label() { return t("Wants"); },   icon: "✨" },
+  { value: "SAVINGS", get label() { return t("Savings"); }, icon: "💰" },
+  { value: "TRANSFER", get label() { return CARD_BILL_TEXT.type; }, icon: "🧾" }, // docs/plans/four-from-the-audit.md, 1
 ];
 
 /**
@@ -106,24 +107,24 @@ export default function PayDebtSheet({
         style={{ background: T.panel, border: `1px solid ${T.line}` }}
       >
         <div className="flex items-center justify-between mb-1">
-          <p id="pay-debt-title" className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.jade }}>Record a payment</p>
-          <button onClick={onClose} aria-label="Close" className="text-lg leading-none" style={{ color: T.mute }}>✕</button>
+          <p id="pay-debt-title" className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.jade }}>{t("Record a payment")}</p>
+          <button onClick={onClose} aria-label={t("Close")} className="text-lg leading-none" style={{ color: T.mute }}>✕</button>
         </div>
-        <p className="text-sm mb-4" style={{ color: T.text }}>{debt.name} · {fmtCur(balance, debt.currency)} owed</p>
+        <p className="text-sm mb-4" style={{ color: T.text }}>{t("{name} · {amount} owed", { name: debt.name, amount: fmtCur(balance, debt.currency) })}</p>
         {/* PR B2: the payments left out of what's owed. */}
         <NotCountedLine names={debtEntriesLeftOut(debt.id, financials)} className="text-[11px] -mt-3 mb-4" />
 
         <div className="space-y-2.5">
           <div>
-            <Label htmlFor="pay-debt-amount">Amount</Label>
-            <MoneyInput id="pay-debt-amount" value={amt} onChange={setAmt} placeholder="Payment amount" max={moneyMaxFor(debt.currency, lbpRateOf(financials), financials.rates)} />
+            <Label htmlFor="pay-debt-amount">{t("Amount")}</Label>
+            <MoneyInput id="pay-debt-amount" value={amt} onChange={setAmt} placeholder={t("Payment amount")} max={moneyMaxFor(debt.currency, lbpRateOf(financials), financials.rates)} />
           </div>
           <div>
-            <Label htmlFor="pay-debt-date">Date paid</Label>
+            <Label htmlFor="pay-debt-date">{t("Date paid")}</Label>
             <DateFieldDMY id="pay-debt-date" value={date} onChange={setDate} />
           </div>
           <div>
-            <Label>Type</Label>
+            <Label>{t("Type")}</Label>
             {/* Owner's explicit instruction: never default this -- a minimum
                 payment is a Need, a voluntary overpayment is closer to
                 Savings, and guessing wrong silently skews budget pace. */}
@@ -141,14 +142,14 @@ export default function PayDebtSheet({
             <p className="text-[10px] mt-1" style={{ color: T.mute }}>
               {bucket === "TRANSFER"
                 ? CARD_BILL_TEXT.about
-                : <>Affects your budget pace, not this debt&apos;s balance — a minimum payment is usually a Need, extra above that is closer to Savings.</>}
+                : <span>{t("Affects your budget pace, not this debt's balance — a minimum payment is usually a Need, extra above that is closer to Savings.")}</span>}
             </p>
             {bucket === null && (parseAmount(amt) ?? 0) > 0 && (
-              <p role="status" className="text-[11px] mt-1 font-medium" style={{ color: T.brass }}>Pick a type for this payment.</p>
+              <p role="status" className="text-[11px] mt-1 font-medium" style={{ color: T.brass }}>{t("Pick a type for this payment.")}</p>
             )}
           </div>
           {bucket !== "TRANSFER" && <div>
-            <Label htmlFor="pay-debt-category">Category</Label>
+            <Label htmlFor="pay-debt-category">{t("Category")}</Label>
             <select
               id="pay-debt-category"
               value={category}
@@ -156,7 +157,7 @@ export default function PayDebtSheet({
               className="w-full rounded-lg px-2 py-1.5 text-[10px]"
               style={{ background: T.ink, border: `1px solid ${T.line}`, color: T.text, outline: "none", colorScheme: "dark" }}
             >
-              <option value="">No category</option>
+              <option value="">{t("No category")}</option>
               <CategoryOptions customCategories={financials.customCategories} />
             </select>
           </div>}
@@ -169,13 +170,13 @@ export default function PayDebtSheet({
                 className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-start transition-all"
                 style={{ background: fromEF ? T.coral + "18" : T.panelSoft, border: `1px solid ${fromEF ? T.coral : T.line}` }}
               >
-                <p className="text-[10px] font-medium" style={{ color: fromEF ? T.coral : T.text }}>Pay this from Safety net</p>
+                <p className="text-[10px] font-medium" style={{ color: fromEF ? T.coral : T.text }}>{t("Pay this from Safety net")}</p>
                 <span className="text-sm">{fromEF ? "✓" : "○"}</span>
               </button>
               {/* PR B2: what the safety net's figure leaves out. */}
               <NotCountedLine names={safetyNetEntriesLeftOut(financials)} className="text-[10px] px-1" />
               {fromEF && (
-                <MoneyInput value={efAmt} onChange={setEfAmt} placeholder={`Full amount (${amt || "0"})`} max={moneyMaxFor(debt.currency, lbpRateOf(financials), financials.rates)} />
+                <MoneyInput value={efAmt} onChange={setEfAmt} placeholder={t("Full amount ({amount})", { amount: amt || "0" })} max={moneyMaxFor(debt.currency, lbpRateOf(financials), financials.rates)} />
               )}
             </>
           )}
@@ -190,16 +191,16 @@ export default function PayDebtSheet({
             onSaveCard={saveCard}
           />
           <p className="text-[10px]" style={{ color: T.mute }}>
-            Balance after: {fmtCur(Math.max(0, balance - (parseAmount(amt) ?? 0)), debt.currency)}
+            {t("Balance after: {amount}", { amount: fmtCur(Math.max(0, balance - (parseAmount(amt) ?? 0)), debt.currency) })}
             {(parseAmount(amt) ?? 0) >= balance && balance > 0 && (
-              <span style={{ color: T.jade }}>, fully paid off 🏁</span>
+              <span style={{ color: T.jade }}>{t(", fully paid off 🏁")}</span>
             )}
           </p>
         </div>
 
         <div className="flex gap-2 mt-5">
-          <button onClick={save} disabled={bucket === null || cardUnpicked(cards, method, cardId) || overLimit(amt, moneyMaxFor(debt.currency, lbpRateOf(financials), financials.rates)) || (fromEF && overLimit(efAmt, moneyMaxFor(debt.currency, lbpRateOf(financials), financials.rates))) /* TODO 152, PR C (M9) */} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
-          <button onClick={onClose} className="px-3 py-2 rounded-xl text-sm" style={{ color: T.mute }}>Cancel</button>
+          <button onClick={save} disabled={bucket === null || cardUnpicked(cards, method, cardId) || overLimit(amt, moneyMaxFor(debt.currency, lbpRateOf(financials), financials.rates)) || (fromEF && overLimit(efAmt, moneyMaxFor(debt.currency, lbpRateOf(financials), financials.rates))) /* TODO 152, PR C (M9) */} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>{t("Save")}</button>
+          <button onClick={onClose} className="px-3 py-2 rounded-xl text-sm" style={{ color: T.mute }}>{t("Cancel")}</button>
         </div>
       </div>
     </div>

@@ -7,7 +7,7 @@ import { CATEGORIES, allCategories, categoryLabel, categoryIcon, matchCategoryRu
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money } from "./shared";
 import { Label, FocusInput, PrimaryBtn } from "../form/Primitives";
-import { useTypedField, elsewhere, elsewhereId, describedBy, ElsewhereLine, ELSEWHERE_CLEARED, named } from "../form/typedField";
+import { useTypedField, elsewhere, elsewhereId, describedBy, ElsewhereLine, elsewhereCleared, named } from "../form/typedField";
 import Donut from "../charts/Donut";
 import { paydayToday,currentCycleKey, isInCycle, periodNoun } from "../../lib/period";
 import CategoryOptions from "../form/CategoryOptions";
@@ -118,7 +118,7 @@ export default function CategoriesScreen({
     name: editingCat && editName.clash(editWrites.name !== undefined) ? elsewhere.text(editingCat.label) : null,
     icon: editingCat && editIcon.clash(editWrites.icon !== undefined) ? elsewhere.emoji(editingCat.icon) : null,
     usual: editingCat && editUsual.clash(editWrites.usual !== undefined)
-      ? (editingCat.usualBucket ? elsewhere.choice(USUAL_LABEL[editingCat.usualBucket] ?? editingCat.usualBucket) : ELSEWHERE_CLEARED)
+      ? (editingCat.usualBucket ? elsewhere.choice(USUAL_LABEL[editingCat.usualBucket] ?? editingCat.usualBucket) : elsewhereCleared())
       : null,
   };
 

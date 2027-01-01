@@ -4,19 +4,21 @@
 // (title and count) stays in InputPanel; a closed section doesn't build this at all.
 import { useState } from "react";
 import type { LocalFinancials, Currency, PaymentMethod, StoredCard } from "../../lib/localData";
-import { deleteItem, KEPT_30_DAYS } from "../../lib/recentlyDeleted";
+import { deleteItem, kept30Days } from "../../lib/recentlyDeleted";
 import { missingEdit, goalMissing, goalSavedMissing } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
 import { goalEntriesLeftOut } from "../../lib/missingEntries";
 import { buildNewGoal, goalProgress, goalAchievement, goalPercent, todayISO, fmtDate, lbpRateOf, edited, moneyMaxFor, cardRef, applyGoalContribution, ledgerCodes, cardUnpicked } from "../../lib/localData";
 import { currencySign } from "../screens/shared";
-import { achievedWhenFrom, ACHIEVED_FROM_START } from "../../lib/goalAchieved";
+import { achievedWhenFrom, achievedFromStart } from "../../lib/goalAchieved";
 import { useTheme } from "../../contexts/ThemeContext";
 import { fmtCur } from "../screens/shared";
 import FutureDateNote from "../form/FutureDateNote";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY, PaymentMethodPicker } from "../form/Primitives";
 import { looksLikeMistypedIn } from "../../lib/entryGuards";
 import { parseAmount, orZero, overLimit } from "../../lib/amount";
+import { percent } from "../../lib/figures";
+import { t } from "../../lib/words";
 
 /** Goals: its form's state. InputPanel calls this, so the state lives there and what is typed survives closing the section, as before the move. */
 export function useGoalsForm() {
@@ -99,7 +101,7 @@ export default function GoalsSection({ financials, update, lbpRate, cards, saveC
     setContributeGoalId(null); setContributeGoalAmt("");
     setContributeMethod("cash"); setContributeCardId(null); setContributeOtherNote("");
     setContributeDate(todayISO());
-    showToast(`Contribution added to ${goal.name}`);
+    showToast(t("Contribution added to {name}", { name: goal.name }));
   }
 
   // Pausing stops the goal counting toward the health score's goal-pace
@@ -151,30 +153,30 @@ export default function GoalsSection({ financials, update, lbpRate, cards, saveC
                     <p className="text-sm flex items-center gap-1.5 min-w-0" style={{ color: T.text }}>
                       <span className="truncate">{g.emoji} {g.name}</span>
                       {achievement.achieved && (
-                        <span className="flex-shrink-0 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ background: T.jade + "22", color: T.jade }}>Achieved</span>
+                        <span className="flex-shrink-0 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ background: T.jade + "22", color: T.jade }}>{t("Achieved")}</span>
                       )}
                       {g.pausedAt && (
-                        <span className="flex-shrink-0 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ background: T.mute + "22", color: T.mute }}>Paused</span>
+                        <span className="flex-shrink-0 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ background: T.mute + "22", color: T.mute }}>{t("Paused")}</span>
                       )}
                     </p>
                     {missing ? (
                       <>
-                        {!goalSavedMissing(g) && <p className="text-[10px] tabular-nums mt-0.5" style={{ color: T.mute }}>{fmtCur(saved, g.currency)} saved</p>}
+                        {!goalSavedMissing(g) && <p className="text-[10px] tabular-nums mt-0.5" style={{ color: T.mute }}>{t("{amount} saved", { amount: fmtCur(saved, g.currency) })}</p>}
                         <MissingRowLine text={missingEdit()} className="text-[10px] mt-0.5" />
                       </>
                     ) : (
                     <p className="text-[10px] tabular-nums mt-0.5" style={{ color: T.mute }}>
-                      {fmtCur(saved, g.currency)} of {fmtCur(g.targetAmount, g.currency)}
-                      {remaining > 0 && <span style={{ color: T.brass }}> · {fmtCur(remaining, g.currency)} to go</span>}
+                      {t("{amount} of {target}", { amount: fmtCur(saved, g.currency), target: fmtCur(g.targetAmount, g.currency) })}
+                      {remaining > 0 && <span style={{ color: T.brass }}> · {t("{amount} to go", { amount: fmtCur(remaining, g.currency) })}</span>}
                     </p>
                     )}
                     <NotCountedLine names={leftOut} className="text-[10px] mt-0.5" />
                     {(g.createdAt || achievement.on || fromStart || g.pausedAt) && (
                       <p className="text-[9px] mt-0.5" style={{ color: T.mute }}>
-                        {g.createdAt && <span>Added {fmtDate(g.createdAt)}</span>}
-                        {achievement.on && <span style={{ color: T.jade }}> · Achieved {fmtDate(achievement.on)}</span>}
-                        {fromStart && <span style={{ color: T.jade }}> · {ACHIEVED_FROM_START}</span>}
-                        {g.pausedAt && <span> · Paused {fmtDate(g.pausedAt)}</span>}
+                        {g.createdAt && <span>{t("Added {date}", { date: fmtDate(g.createdAt) })}</span>}
+                        {achievement.on && <span style={{ color: T.jade }}> · {t("Achieved {date}", { date: fmtDate(achievement.on) })}</span>}
+                        {fromStart && <span style={{ color: T.jade }}> · {achievedFromStart()}</span>}
+                        {g.pausedAt && <span> · {t("Paused {date}", { date: fmtDate(g.pausedAt) })}</span>}
                       </p>
                     )}
                   </div>
@@ -185,28 +187,28 @@ export default function GoalsSection({ financials, update, lbpRate, cards, saveC
                   <div className="flex gap-1.5 flex-shrink-0">
                     <button
                       onClick={() => onEdit("goal", g.id)}
-                      aria-label="Edit goal"
+                      aria-label={t("Edit goal")}
                       className="text-[10px] px-1.5 py-0.5 rounded transition-all glyph-hover"
                       style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
                     >✎</button>
                     <button
                       onClick={() => toggleGoalPause(g.id)}
-                      aria-label={g.pausedAt ? "Resume goal" : "Pause goal"}
-                      title={g.pausedAt ? "Resume this goal" : "Pause this goal — won't count toward pace/score until resumed"}
+                      aria-label={g.pausedAt ? t("Resume goal") : t("Pause goal")}
+                      title={g.pausedAt ? t("Resume this goal") : t("Pause this goal — won't count toward pace/score until resumed")}
                       className="text-[10px] px-1.5 py-0.5 rounded transition-all glyph-hover"
                       style={{ color: g.pausedAt ? T.jade : T.mute, border: `1px solid ${g.pausedAt ? T.jade : T.mute}40` }}
                     >{g.pausedAt ? "▶" : "⏸"}</button>
                     {!missing && (
                     <button
                       onClick={() => { setContributeGoalId(isContrib ? null : g.id); setContributeGoalAmt(""); setContributeDate(todayISO()); }}
-                      aria-label="Add to this goal"
+                      aria-label={t("Add to this goal")}
                       className="text-[10px] px-1.5 py-0.5 rounded transition-all"
                       style={{ color: T.jade, border: `1px solid ${T.jade}40` }}
-                    >+add</button>
+                    >{t("+add")}</button>
                     )}
                     <button
-                      onClick={() => { if (confirm(`Delete this goal? ${KEPT_30_DAYS}`)) update(deleteItem(financials, "goals", g.id)); }}
-                      aria-label="Delete goal"
+                      onClick={() => { if (confirm(`${t("Delete this goal?")} ${kept30Days()}`)) update(deleteItem(financials, "goals", g.id)); }}
+                      aria-label={t("Delete goal")}
                       className="text-xs glyph-hover"
                       style={{ color: T.mute }}
                     >✕</button>
@@ -218,29 +220,29 @@ export default function GoalsSection({ financials, update, lbpRate, cards, saveC
                 </div>
                 )}
                 <div className="flex justify-between text-[9px] mt-1">
-                  {!missing && <span style={{ color: achievement.achieved ? T.jade : T.brass }}>{pctShown}%</span>}
-                  <span style={{ color: T.mute }}>by {fmtDate(g.targetDate)}</span>
+                  {!missing && <span style={{ color: achievement.achieved ? T.jade : T.brass }}>{percent(pctShown)}</span>}
+                  <span style={{ color: T.mute }}>{t("by {date}", { date: fmtDate(g.targetDate) })}</span>
                 </div>
               </div>
             {isContrib && !missing && (
               <div className="mt-1 rounded-xl p-3 space-y-2" style={{ background: T.ink, border: `1px solid ${T.line}` }}>
                 <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.jade }}>
-                  Add to this goal
+                  {t("Add to this goal")}
                 </p>
                 <div className="flex gap-2">
                   <div className="flex-1">
-                    <MoneyInput value={contributeGoalAmt} onChange={setContributeGoalAmt} placeholder="Amount" max={moneyMaxFor(g.currency, lbpRate, financials.rates)} />
+                    <MoneyInput value={contributeGoalAmt} onChange={setContributeGoalAmt} placeholder={t("Amount")} max={moneyMaxFor(g.currency, lbpRate, financials.rates)} />
                   </div>
                   <button
                     onClick={() => contributeToGoal(g.id)}
                     disabled={cardUnpicked(cards, contributeMethod, contributeCardId) || overLimit(contributeGoalAmt, moneyMaxFor(g.currency, lbpRate, financials.rates))} // TODO 152, PR C (M9)
                     className="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none"
                     style={{ background: T.jade, color: T.ink }}
-                  >Save</button>
-                  <button onClick={() => setContributeGoalId(null)} aria-label="Cancel contribution" className="px-2 py-1.5 rounded-xl text-xs" style={{ color: T.mute }}>✕</button>
+                  >{t("Save")}</button>
+                  <button onClick={() => setContributeGoalId(null)} aria-label={t("Cancel contribution")} className="px-2 py-1.5 rounded-xl text-xs" style={{ color: T.mute }}>✕</button>
                 </div>
                 <div>
-                  <Label htmlFor={`contribute-date-${g.id}`}>Date paid</Label>
+                  <Label htmlFor={`contribute-date-${g.id}`}>{t("Date paid")}</Label>
                   <DateFieldDMY id={`contribute-date-${g.id}`} value={contributeDate} onChange={setContributeDate} />
                   <FutureDateNote date={contributeDate} />
                 </div>
@@ -254,7 +256,7 @@ export default function GoalsSection({ financials, update, lbpRate, cards, saveC
                   cards={cards}
                   onSaveCard={saveCard}
                 />
-                <p className="text-[10px]" style={{ color: T.mute }}>Logged as a Savings transaction.</p>
+                <p className="text-[10px]" style={{ color: T.mute }}>{t("Logged as a Savings transaction.")}</p>
               </div>
             )}
           </div>
@@ -266,39 +268,39 @@ export default function GoalsSection({ financials, update, lbpRate, cards, saveC
         style={{ background: T.ink, border: `1px solid ${T.line}` }}
       >
         <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.brass }}>
-          New goal
+          {t("New goal")}
         </p>
         <div className="flex gap-2">
           <div style={{ width: 68 }}>
-            <Label htmlFor="new-goal-emoji">Emoji</Label>
+            <Label htmlFor="new-goal-emoji">{t("Emoji")}</Label>
             <FocusInput id="new-goal-emoji" value={gEmoji} onChange={(e) => setGEmoji(e.target.value)} />
           </div>
           <div className="flex-1">
-            <Label htmlFor="new-goal-name">Name</Label>
-            <FocusInput id="new-goal-name" value={gName} onChange={(e) => setGName(e.target.value)} placeholder="Travel fund…" />
+            <Label htmlFor="new-goal-name">{t("Name")}</Label>
+            <FocusInput id="new-goal-name" value={gName} onChange={(e) => setGName(e.target.value)} placeholder={t("Travel fund…")} />
           </div>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <Label htmlFor="new-goal-target">Target ({currencySign(gCurrency)})</Label>
+            <Label htmlFor="new-goal-target">{t("Target ({currency})", { currency: currencySign(gCurrency) })}</Label>
             <MoneyInput id="new-goal-target" value={gTarget} onChange={setGTarget} placeholder="5,000" max={moneyMaxFor(gCurrency, lbpRate, financials.rates)} />
           </div>
           <div>
-            <Label htmlFor="new-goal-saved">Saved ({currencySign(gCurrency)})</Label>
+            <Label htmlFor="new-goal-saved">{t("Saved ({currency})", { currency: currencySign(gCurrency) })}</Label>
             <MoneyInput id="new-goal-saved" value={gCurrent} onChange={setGCurrent} placeholder="0" max={moneyMaxFor(gCurrency, lbpRate, financials.rates)} />
           </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div>
-            <Label htmlFor="new-goal-date">Target date</Label>
+            <Label htmlFor="new-goal-date">{t("Target date")}</Label>
             <DateFieldDMY id="new-goal-date" value={gDate} onChange={setGDate} />
           </div>
           <div>
-            <Label>Currency</Label>
+            <Label>{t("Currency")}</Label>
             <CurrencyToggle value={gCurrency} onChange={setGCurrency} codes={ledgerCodes(financials)} />
           </div>
         </div>
-        <PrimaryBtn onClick={addGoal} color={T.brass} disabled={!gName.trim() || target === null || !gDate || overLimit(gTarget, moneyMaxFor(gCurrency, lbpRate, financials.rates)) || overLimit(gCurrent, moneyMaxFor(gCurrency, lbpRate, financials.rates))}>+ Add goal</PrimaryBtn>
+        <PrimaryBtn onClick={addGoal} color={T.brass} disabled={!gName.trim() || target === null || !gDate || overLimit(gTarget, moneyMaxFor(gCurrency, lbpRate, financials.rates)) || overLimit(gCurrent, moneyMaxFor(gCurrency, lbpRate, financials.rates))}>{t("+ Add goal")}</PrimaryBtn>
       </div>
     </>
   );

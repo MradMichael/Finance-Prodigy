@@ -27,6 +27,7 @@ import { calendarDayOf } from "../lib/calendarDay";
 import { suggestedTripId } from "../lib/trips";
 import { backupLine, type BackupState } from "../lib/backupLabel";
 import { parseAmount } from "../lib/amount";
+import { t } from "../lib/words";
 
 export type Bucket = "NEEDS" | "WANTS" | "SAVINGS";
 // Transactions (not recurring items) can also be logged as one-off INCOME --
@@ -74,9 +75,9 @@ export default function InputPanel({ financials, dashData, onChange, session, on
   const T = useTheme();
   const startDay = paydayOf(financials);
   const BUCKETS: { value: Bucket; label: string; icon: string; color: string }[] = [
-    { value: "NEEDS",   label: "Needs",   icon: "🏠", color: T.sky   },
-    { value: "WANTS",   label: "Wants",   icon: "✨", color: T.brass },
-    { value: "SAVINGS", label: "Savings", icon: "💰", color: T.jade  },
+    { value: "NEEDS",   label: t("Needs"),   icon: "🏠", color: T.sky   },
+    { value: "WANTS",   label: t("Wants"),   icon: "✨", color: T.brass },
+    { value: "SAVINGS", label: t("Savings"), icon: "💰", color: T.jade  },
   ];
   // Transaction-only picker (adds Income, Transfer) -- recurring pickers
   // keep using BUCKETS above unchanged, since recurring income already has
@@ -97,8 +98,8 @@ export default function InputPanel({ financials, dashData, onChange, session, on
   // money arriving. "Paying off a card" (lib/cardBill.ts) is its own choice, beside these.
   const TX_BUCKETS: { value: TxBucket; label: string; icon: string; color: string }[] = [
     ...BUCKETS,
-    { value: "INCOME", label: "Income", icon: "📥", color: T.jade },
-    { value: "TRANSFER", label: "Transfer", icon: "🔁", color: T.mute },
+    { value: "INCOME", label: t("Income"), icon: "📥", color: T.jade },
+    { value: "TRANSFER", label: t("Transfer"), icon: "🔁", color: T.mute },
   ];
   const update = (patch: Partial<LocalFinancials>) => onChange({ ...financials, ...patch });
 
@@ -191,7 +192,7 @@ export default function InputPanel({ financials, dashData, onChange, session, on
     update({
       transactions: financials.transactions.map((t) => t.id !== txId ? t : softDelete(financials, t, now)),
     });
-    showToast("Deleted — recoverable in Transactions");
+    showToast(t("Deleted — recoverable in Transactions"));
   }
 
   // ── tab state ─────────────────────────────────────────────────── //
@@ -314,7 +315,7 @@ export default function InputPanel({ financials, dashData, onChange, session, on
         {activeTab === "daily" && <>
 
         {/* Log an entry */}
-        <Section title="Log an entry" icon="📝" defaultOpen openSignal={entryOpenSignal}>
+        <Section title={t("Log an entry")} icon="📝" defaultOpen openSignal={entryOpenSignal}>
           <EntrySection financials={financials} dashData={dashData} session={session} update={update} lbpRate={lbpRate} cards={cards} saveCard={saveCard} showToast={showToast} setLbpConfirm={setLbpConfirm} TX_BUCKETS={TX_BUCKETS} activeTx={activeTx} noun={noun} startDay={startDay} savOut={savOut} txTrip={txTrip} looksLikeSalary={looksLikeSalary} form={entryForm} />
         </Section>
 
@@ -323,12 +324,12 @@ export default function InputPanel({ financials, dashData, onChange, session, on
           className="w-full text-center text-xs py-2 transition-all"
           style={{ color: T.mute }}
         >
-          📄 Import a bank statement (PDF)
+          {t("📄 Import a bank statement (PDF)")}
         </button>
 
         {/* This month */}
         <Section
-          title={`This ${noun}`} icon="📋"
+          title={noun === "month" ? t("This month") : t("This cycle")} icon="📋"
           badge={monthTx.length + recurRowsThisMonth.length}
           defaultOpen={monthTx.length + recurRowsThisMonth.length > 0}
         >
@@ -340,7 +341,7 @@ export default function InputPanel({ financials, dashData, onChange, session, on
           const pastTx = activeTx.filter((t) => !isInCycle(t.date, prefix, startDay));
           if (pastTx.length === 0) return null;
           return (
-            <Section title="History" icon="📚" badge={pastTx.length} defaultOpen={false}>
+            <Section title={t("History")} icon="📚" badge={pastTx.length} defaultOpen={false}>
               <HistorySection financials={financials} cards={cards} pastTx={pastTx} startDay={startDay} TX_BUCKETS={TX_BUCKETS} toUSDOn={toUSDOn} fmt={fmt} logAgain={logAgain} onEdit={onEdit} softDeleteTransaction={softDeleteTransaction} />
             </Section>
           );
@@ -352,25 +353,25 @@ export default function InputPanel({ financials, dashData, onChange, session, on
         {activeTab === "setup" && <>
 
         {/* Goals */}
-        <Section title="Goals" icon="🎯" badge={financials.goals.length} defaultOpen={goalsAsked}>
+        <Section title={t("Goals")} icon="🎯" badge={financials.goals.length} defaultOpen={goalsAsked}>
           <GoalsSection financials={financials} update={update} lbpRate={lbpRate} cards={cards} saveCard={saveCard} showToast={showToast} onEdit={onEdit} form={goalsForm} setLbpConfirm={setLbpConfirm} />
         </Section>
 
         {/* Recurring Payments */}
-        <Section title="Recurring Payments" icon="🔁" badge={(financials.recurring ?? []).length} defaultOpen={false}>
+        <Section title={t("Recurring Payments")} icon="🔁" badge={(financials.recurring ?? []).length} defaultOpen={false}>
           <RecurringSection financials={financials} update={update} lbpRate={lbpRate} cards={cards} saveCard={saveCard} onEdit={onEdit} BUCKETS={BUCKETS} noun={noun} startDay={startDay} today={today} toUSD={toUSD} onConfirmRecurring={onConfirmRecurring} loggingRecurringIds={loggingRecurringIds} justConfirmedIds={justConfirmedIds} form={recurringForm} onLinkLogged={onLinkLogged} onUnlinkLogged={onUnlinkLogged} />
         </Section>
 
         {/* Debts */}
-        <Section title="Debts" icon="💳" badge={financials.debts.filter((d) => !debtPayoff(d, financials.transactions, financials).paidOff).length} defaultOpen={false}>
+        <Section title={t("Debts")} icon="💳" badge={financials.debts.filter((d) => !debtPayoff(d, financials.transactions, financials).paidOff).length} defaultOpen={false}>
           <DebtsSection financials={financials} update={update} lbpRate={lbpRate} onEdit={onEdit} onPay={onPay} form={debtForm} setLbpConfirm={setLbpConfirm} />
         </Section>
 
-        <Section title="Other Assets" icon="🏦" badge={(financials.assets ?? []).length} defaultOpen={false}>
+        <Section title={t("Other Assets")} icon="🏦" badge={(financials.assets ?? []).length} defaultOpen={false}>
           <AssetsSection financials={financials} update={update} lbpRate={lbpRate} form={assetsForm} onEdit={onEdit} />
         </Section>
 
-        <Section title="Transfer" icon="🔁" defaultOpen={false}>
+        <Section title={t("Transfer")} icon="🔁" defaultOpen={false}>
           <TransferSection financials={financials} update={update} lbpRate={lbpRate} cards={cards} saveCard={saveCard} showToast={showToast} form={transferForm} />
         </Section>
 
