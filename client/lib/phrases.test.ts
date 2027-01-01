@@ -1,7 +1,7 @@
 // Phrases that go inside other sentences (phrases.ts): the English ones read as they always did, and each language joins a
 // list its own way.
 import { it, expect, afterEach } from "vitest";
-import { bucketName, listed, listedWithMore, nextPeriod, PastPeriods, pastPeriods, thePeriod, thisPeriod } from "./phrases";
+import { bucketName, dayOfMonth, listed, listedWithMore, nextPeriod, PastPeriods, pastPeriods, periodBefore, thePeriod, thisPeriod } from "./phrases";
 import { periodNoun } from "./period";
 import { speak } from "./words";
 import { FR } from "./words/fr";
@@ -31,4 +31,14 @@ it("Needs, Wants and Savings", () => {
   expect(all()).toEqual(["Needs", "Wants", "Savings"]);
   speak("fr", FR);
   expect(all()).toEqual(["Besoins", "Envies", "Épargne"]);
+});
+
+it("a day of the month, and the period before", () => {
+  const days = () => [1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 28].map(dayOfMonth).join(" ");
+  expect(days()).toBe("1st 2nd 3rd 4th 11th 12th 13th 21st 22nd 23rd 28th");
+  expect([periodBefore("month"), periodBefore("cycle")]).toEqual(["the month before", "the cycle before"]);
+  speak("fr", FR);
+  expect(days()).toBe("1er 2 3 4 11 12 13 21 22 23 28");
+  speak("ar", AR);
+  expect(days()).toBe("1 2 3 4 11 12 13 21 22 23 28");
 });
