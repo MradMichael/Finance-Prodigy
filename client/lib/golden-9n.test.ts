@@ -100,6 +100,10 @@ function figures(): Record<string, unknown> {
   // lib/rateGainLoss.test.tsx pins it.
   // Bills in the budget forecast (30 Dec 2026, docs/plans/bills-not-daily.md): the generator and the gym still due are in
   // projectedPct, one date each, so in each zone Needs 0 -> 1 and Wants 9 -> 10. Nothing else moved.
+  // Debts in the budget forecast (31 Dec 2026, docs/plans/debts-in-forecast.md): the $50 still due on Rami's loan is in
+  // projectedPct, so in each zone Needs 1 -> 2. The card has no payment yet, so it's in neither. Nothing else moved.
+  // Savings counted once (31 Dec 2026, docs/plans/savings-counted-once.md): the savings line says what's met so far, "0%
+  // of this cycle's savings target met so far.", where it said "On pace for 0%". Nothing else moved.
   const { breakdown: _breakdown, rateChange: _rateChange, ...netWorth } = dash.netWorth;
   return {
     dashboard: { ...dash, netWorth },
