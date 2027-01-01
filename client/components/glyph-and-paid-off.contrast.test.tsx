@@ -14,6 +14,7 @@ import { ThemeProvider } from "../contexts/ThemeContext";
 import { computeDashboard } from "../lib/computeDashboard";
 import { THEMES } from "../lib/theme";
 import { DEFAULT_DATA, type LocalFinancials, type StoredDebt, type StoredTransaction } from "../lib/localData";
+import { asEnglish } from "../lib/asEnglish.fixture";
 
 const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const channel = (c: number) => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
@@ -123,7 +124,7 @@ it("each glyph button is muted, not dimmed: its colour, and no opacity on hover 
     ["components/form/Primitives.tsx", 'aria-label="Pick date from calendar"', 1, "T.mute"],
   ];
   for (const [file, label, n, colour] of GLYPHS) {
-    const s = fs.readFileSync(path.join(process.cwd(), file), "utf8");
+    const s = asEnglish(fs.readFileSync(path.join(process.cwd(), file), "utf8"));
     const at = [...s.matchAll(new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g"))].map((m) => m.index!);
     expect(at.length, `${file} ${label}`).toBe(n);
     for (const i of at) {
