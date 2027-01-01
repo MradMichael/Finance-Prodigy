@@ -17,6 +17,10 @@ import { missingEdit } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
 import { goalFixSentence } from "../../lib/missingEntries";
 import { achievedSentence } from "../../lib/goalAchieved";
+import { t, tn } from "../../lib/words";
+import { tx } from "../words";
+import { thisPeriod } from "../../lib/phrases";
+import { percent } from "../../lib/figures";
 
 export default function GoalsScreen({
   dashData,
@@ -147,14 +151,14 @@ export default function GoalsScreen({
         <div className="flex items-end justify-between gap-4 flex-wrap">
           <div>
             <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>ESSA</p>
-            <h1 className="text-3xl mt-1" style={SERIF}>Goals</h1>
+            <h1 className="text-3xl mt-1" style={SERIF}>{t("Goals")}</h1>
           </div>
           {totalPaidThisMonth > 0 && (
             <div className="rounded-xl px-4 py-2.5 flex items-center gap-2" style={{ background: T.jade + "18", border: `1px solid ${T.jade}35` }}>
               <span className="text-lg">🔥</span>
               <div>
-                <p className="text-xs font-semibold" style={{ color: T.jade }}>{money(totalPaidThisMonth)} paid toward goals this {noun}</p>
-                <p className="text-[10px]" style={{ color: T.mute }}>{goalTxThisMonth.length} payment{goalTxThisMonth.length !== 1 ? "s" : ""} logged</p>
+                <p className="text-xs font-semibold" style={{ color: T.jade }}>{t("{amount} paid toward goals {period}", { amount: money(totalPaidThisMonth), period: thisPeriod(noun) })}</p>
+                <p className="text-[10px]" style={{ color: T.mute }}>{tn(goalTxThisMonth.length, "{n} payment logged", "{n} payments logged")}</p>
               </div>
             </div>
           )}
@@ -168,7 +172,7 @@ export default function GoalsScreen({
         {healthGoalComponent && (
           <div className="rounded-2xl px-5 py-4 flex items-center justify-between gap-4" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
             <div>
-              <p className="text-xs uppercase tracking-widest font-semibold" style={{ color: T.mute }}>Goal momentum · health impact</p>
+              <p className="text-xs uppercase tracking-widest font-semibold" style={{ color: T.mute }}>{t("Goal momentum · health impact")}</p>
               <p className="text-sm mt-1" style={{ color: T.mute }}>{healthGoalComponent.detail}</p>
             </div>
             {healthGoalComponent.weight > 0 && (
@@ -186,9 +190,9 @@ export default function GoalsScreen({
         {goals.length === 0 ? (
           <div className="text-center py-20">
             <p className="text-2xl mb-2">🎯</p>
-            <p className="text-sm" style={{ color: T.mute }}>No goals yet.</p>
+            <p className="text-sm" style={{ color: T.mute }}>{t("No goals yet.")}</p>
             <button onClick={onAdd} className="mt-3 px-4 py-2 rounded-xl text-xs font-semibold hover:opacity-90" style={{ background: T.jade, color: T.ink }}>
-              Add one in My Finances
+              {t("Add one in My Finances")}
             </button>
           </div>
         ) : (
@@ -203,24 +207,24 @@ export default function GoalsScreen({
                     <div className="flex items-center gap-1.5 flex-shrink-0">
                       <button
                         onClick={() => editGoal(g.storedId)}
-                        aria-label="Edit goal"
+                        aria-label={t("Edit goal")}
                         className="text-[10px] px-1.5 py-0.5 rounded transition-all glyph-hover"
                         style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
                       >✎</button>
                       <button
                         onClick={() => togglePause(g.storedId)}
-                        aria-label={g.paused ? "Resume goal" : "Pause goal"}
-                        title={g.paused ? "Resume this goal" : "Pause this goal — won't count toward pace/score until resumed"}
+                        aria-label={g.paused ? t("Resume goal") : t("Pause goal")}
+                        title={g.paused ? t("Resume this goal") : t("Pause this goal — won't count toward pace/score until resumed")}
                         className="text-[10px] px-2 py-0.5 rounded-full whitespace-nowrap transition-all"
                         style={{ border: `1px solid ${T.mute}50`, color: T.mute }}
                       >
-                        {g.paused ? "▶ resume" : "⏸ pause"}
+                        {g.paused ? <>▶ {t("resume")}</> : <>⏸ {t("pause")}</>}
                       </button>
                     </div>
                   </div>
                   {g.currentAmount !== null && (
                     <div className="mb-2">
-                      <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>Saved</p>
+                      <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>{t("Saved")}</p>
                       <p className="text-xl font-medium tabular-nums" style={{ ...SERIF, color: T.text }}>{fmtCur(g.currentAmount, g.currency)}</p>
                     </div>
                   )}
@@ -263,24 +267,24 @@ export default function GoalsScreen({
                       <div className="flex items-center gap-1.5 flex-shrink-0">
                         <button
                           onClick={() => editGoal(g.storedId)}
-                          aria-label="Edit goal"
+                          aria-label={t("Edit goal")}
                           className="text-[10px] px-1.5 py-0.5 rounded transition-all glyph-hover"
                           style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
                         >✎</button>
                         <button
                           onClick={() => togglePause(g.storedId)}
-                          aria-label={g.paused ? "Resume goal" : "Pause goal"}
-                          title={g.paused ? "Resume this goal" : "Pause this goal — won't count toward pace/score until resumed"}
+                          aria-label={g.paused ? t("Resume goal") : t("Pause goal")}
+                          title={g.paused ? t("Resume this goal") : t("Pause this goal — won't count toward pace/score until resumed")}
                           className="text-[10px] px-2 py-0.5 rounded-full whitespace-nowrap transition-all"
                           style={{ border: `1px solid ${T.mute}50`, color: T.mute }}
                         >
-                          {g.paused ? "▶ resume" : "⏸ pause"}
+                          {g.paused ? <>▶ {t("resume")}</> : <>⏸ {t("pause")}</>}
                         </button>
                         <span
                           className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full whitespace-nowrap"
                           style={{ border: `1px solid ${g.paused ? T.mute : color}`, color: g.paused ? T.mute : color }}
                         >
-                          {g.paused ? "paused" : g.achieved ? "achieved!" : g.projection.onTrack ? "on pace" : "behind pace"}
+                          {g.paused ? t("paused") : g.achieved ? t("achieved!") : g.projection.onTrack ? t("on pace") : t("behind pace")}
                         </span>
                       </div>
                     </div>
@@ -296,20 +300,20 @@ export default function GoalsScreen({
                           />
                         </svg>
                         <div className="absolute inset-0 flex items-center justify-center">
-                          <span className="text-sm font-bold tabular-nums" style={{ color: T.text }}>{pct}%</span>
+                          <span className="text-sm font-bold tabular-nums" style={{ color: T.text }}>{percent(pct)}</span>
                         </div>
                       </div>
                       <div className="space-y-2 flex-1 min-w-0">
                         <div>
-                          <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>Saved</p>
+                          <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>{t("Saved")}</p>
                           <p className="text-xl font-medium tabular-nums" style={{ ...SERIF, color: T.text }}>{fmtCur(g.currentAmount, g.currency)}</p>
                         </div>
                         <div>
-                          <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>Target</p>
+                          <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>{t("Target")}</p>
                           <p className="text-sm tabular-nums" style={{ color: T.mute }}>{fmtCur(g.targetAmount, g.currency)}</p>
                         </div>
                         <div>
-                          <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>Left</p>
+                          <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>{t("Left")}</p>
                           <p className="text-sm tabular-nums font-medium" style={{ color: remaining > 0 ? T.brass : T.jade }}>{fmtCur(remaining, g.currency)}</p>
                         </div>
                       </div>
@@ -333,9 +337,9 @@ export default function GoalsScreen({
                         {/* TODO 152 (owner, 2026-12-03): at its target with an entry left out, what to fix, not "$0.00/mo needed". */}
                         {g.leftOut.length > 0 && suggested === 0
                           ? <span style={{ color: T.text }}>{goalFixSentence(g.leftOut)}</span>
-                          : <span><span style={{ color }}>{fmtCur(suggested, g.currency)}/mo</span> needed</span>}
-                        <span>{g.projection.monthsRemaining} mo left</span>
-                        <span>by {g.projection.targetDateDisplay}</span>
+                          : <span>{tx("{amount} needed", { amount: <span style={{ color }}>{t("{amount}/mo", { amount: fmtCur(suggested, g.currency) })}</span> })}</span>}
+                        <span>{tn(g.projection.monthsRemaining, "{n} mo left", "{n} mo left")}</span>
+                        <span>{t("by {date}", { date: g.projection.targetDateDisplay })}</span>
                       </>}
                     </div>
                   </div>
@@ -346,7 +350,7 @@ export default function GoalsScreen({
                       {isSuccess ? (
                         <div className="px-5 py-3 flex items-center gap-2" style={{ background: T.jade + "14" }}>
                           <span>✓</span>
-                          <p className="text-xs font-medium" style={{ color: T.jade }}>Payment added, great work!</p>
+                          <p className="text-xs font-medium" style={{ color: T.jade }}>{t("Payment added, great work!")}</p>
                         </div>
                       ) : !isPaying ? (
                         <button
@@ -354,11 +358,11 @@ export default function GoalsScreen({
                           className="w-full px-5 py-3 text-xs font-semibold text-start flex items-center gap-2 transition-all"
                           style={{ color: T.jade }}
                         >
-                          <span className="text-base">＋</span> Add payment
+                          <span className="text-base">＋</span> {t("Add payment")}
                         </button>
                       ) : (
                         <div className="px-5 py-4 space-y-3" style={{ background: T.panelSoft }}>
-                          <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.jade }}>Add payment</p>
+                          <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.jade }}>{t("Add payment")}</p>
 
                           {/* Quick amounts */}
                           {quickAmts.length > 0 && (
@@ -386,7 +390,7 @@ export default function GoalsScreen({
                                   color: T.jade,
                                 }}
                               >
-                                {fmtCur(suggested, g.currency)} target
+                                {t("{amount} target", { amount: fmtCur(suggested, g.currency) })}
                               </button>
                             </div>
                           )}
@@ -398,7 +402,7 @@ export default function GoalsScreen({
                               <MoneyInput
                                 value={payAmt}
                                 onChange={setPayAmt}
-                                placeholder={`Custom amount (${currencySign(g.currency)})`}
+                                placeholder={t("Custom amount ({currency})", { currency: currencySign(g.currency) })}
                                 max={moneyMaxFor(g.currency, lbpRate, financials.rates)}
                                 style={{ background: T.ink, fontVariantNumeric: "tabular-nums" }}
                               />
@@ -409,11 +413,11 @@ export default function GoalsScreen({
                               className="px-4 py-2 rounded-xl text-xs font-bold transition-all hover:opacity-90 disabled:opacity-40"
                               style={{ background: T.jade, color: T.ink }}
                             >
-                              Pay
+                              {t("Pay")}
                             </button>
                             <button
                               onClick={() => { setPayGoalId(null); setPayAmt(""); }}
-                              aria-label="Cancel contribution"
+                              aria-label={t("Cancel contribution")}
                               className="px-3 py-2 rounded-xl text-xs transition-all"
                               style={{ color: T.mute }}
                             >
@@ -421,7 +425,7 @@ export default function GoalsScreen({
                             </button>
                           </div>
                           <div>
-                            <Label htmlFor={`goals-pay-date-${g.id}`}>Date paid</Label>
+                            <Label htmlFor={`goals-pay-date-${g.id}`}>{t("Date paid")}</Label>
                             <DateFieldDMY id={`goals-pay-date-${g.id}`} value={payDate} onChange={setPayDate} />
                             <FutureDateNote date={payDate} />
                           </div>
@@ -436,7 +440,7 @@ export default function GoalsScreen({
                             onSaveCard={saveCard}
                           />
                           <p className="text-[10px]" style={{ color: T.mute }}>
-                            Logged as a Savings transaction · boosts your financial health score
+                            {t("Logged as a Savings transaction · boosts your financial health score")}
                           </p>
                         </div>
                       )}

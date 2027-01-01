@@ -15,16 +15,17 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money, fmtCur } from "./shared";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY } from "../form/Primitives";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
+import { t, tn } from "../../lib/words";
 
 const DAY_MS = 86_400_000;
 const dmy = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 const daysSince = (iso: string, today: string) => Math.max(0, Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${iso}T00:00:00Z`)) / DAY_MS));
-const days = (n: number) => (n === 0 ? "today" : n === 1 ? "1 day ago" : `${n} days ago`);
+const days = (n: number) => (n === 0 ? t("today") : tn(n, "{n} day ago", "{n} days ago"));
 
 const REFUSED: Record<"not_found" | "not_positive" | "more_than_owed", string> = {
-  not_found: "This loan isn't here any more.",
-  not_positive: "Type an amount above zero.",
-  more_than_owed: "That's more than what's still owed.",
+  get not_found() { return t("This loan isn't here any more."); },
+  get not_positive() { return t("Type an amount above zero."); },
+  get more_than_owed() { return t("That's more than what's still owed."); },
 };
 
 function LoanRow({ l, today, max, onPay, onClose, onReopen, onDelete }: {
@@ -62,35 +63,35 @@ function LoanRow({ l, today, max, onPay, onClose, onReopen, onDelete }: {
         <div className="min-w-0">
           <p className="text-sm" style={{ color: status === "open" ? T.text : T.mute }}>
             {l.person}
-            {status === "paid_back" && <span className="ms-1.5 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ background: T.jade + "22", color: T.jade }}>Paid back</span>}
-            {status === "closed" && <span className="ms-1.5 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ border: `1px solid ${T.mute}`, color: T.mute }}>Closed</span>}
+            {status === "paid_back" && <span className="ms-1.5 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ background: T.jade + "22", color: T.jade }}>{t("Paid back")}</span>}
+            {status === "closed" && <span className="ms-1.5 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ border: `1px solid ${T.mute}`, color: T.mute }}>{t("Closed")}</span>}
           </p>
-          <p className="text-xs mt-1" style={{ color: T.mute }}>Lent on {dmy(l.date)}, {days(daysSince(l.date, today))}{l.note ? ` · ${l.note}` : ""}</p>
+          <p className="text-xs mt-1" style={{ color: T.mute }}>{t("Lent on {date}, {ago}", { date: dmy(l.date), ago: days(daysSince(l.date, today)) })}{l.note ? ` · ${l.note}` : ""}</p>
         </div>
         {owed === null ? <MissingRowLine text={missingReadd()} className="text-xs" /> : (
           <p className="text-sm tabular-nums text-end" style={{ color: T.text }}>
             {fmtCur(owed, l.currency)}
-            <span className="block text-xs" style={{ color: T.mute }}>owed of {fmtCur(l.amount, l.currency)}</span>
+            <span className="block text-xs" style={{ color: T.mute }}>{t("owed of {amount}", { amount: fmtCur(l.amount, l.currency) })}</span>
           </p>
         )}
       </div>
       {owed !== null && repaid > 0 && (
         <div>
-          <div className="h-1.5 rounded-full overflow-hidden" style={{ background: T.panelSoft }} role="progressbar" aria-label={`${l.person} paid back`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+          <div className="h-1.5 rounded-full overflow-hidden" style={{ background: T.panelSoft }} role="progressbar" aria-label={t("{name} paid back", { name: l.person })} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
             <div className="h-full" style={{ width: `${pct}%`, background: T.jade }} />
           </div>
-          <p className="text-xs mt-1 tabular-nums" style={{ color: T.mute }}>Paid back {fmtCur(repaid, l.currency)} so far</p>
+          <p className="text-xs mt-1 tabular-nums" style={{ color: T.mute }}>{t("Paid back {amount} so far", { amount: fmtCur(repaid, l.currency) })}</p>
         </div>
       )}
       {paying && status === "open" && (
         <div className="space-y-2">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
-              <Label htmlFor={`pay-${l.id}`}>Amount paid back ({l.currency})</Label>
+              <Label htmlFor={`pay-${l.id}`}>{t("Amount paid back ({currency})", { currency: l.currency })}</Label>
               <MoneyInput id={`pay-${l.id}`} value={amt} onChange={setAmt} placeholder="0" max={max} />
             </div>
             <div>
-              <Label htmlFor={`pay-date-${l.id}`}>Day</Label>
+              <Label htmlFor={`pay-date-${l.id}`}>{t("Day")}</Label>
               <DateFieldDMY id={`pay-date-${l.id}`} value={date} onChange={setDate} />
             </div>
           </div>
@@ -106,9 +107,9 @@ function LoanRow({ l, today, max, onPay, onClose, onReopen, onDelete }: {
                   if (why) { setRefused(why); return; }
                   shutPaying();
                 }}
-              >Save repayment</PrimaryBtn>
+              >{t("Save repayment")}</PrimaryBtn>
             </div>
-            <button onClick={shutPaying} className="px-3 py-2.5 rounded-xl text-sm" style={{ color: T.mute }}>Cancel</button>
+            <button onClick={shutPaying} className="px-3 py-2.5 rounded-xl text-sm" style={{ color: T.mute }}>{t("Cancel")}</button>
           </div>
         </div>
       )}
@@ -116,7 +117,7 @@ function LoanRow({ l, today, max, onPay, onClose, onReopen, onDelete }: {
       {reminder !== null && status === "open" && (
         <div className="space-y-2">
           <textarea
-            aria-label={`Reminder to ${l.person}`}
+            aria-label={t("Reminder to {name}", { name: l.person })}
             value={reminder}
             onChange={(e) => setReminder(e.target.value)}
             rows={3}
@@ -124,10 +125,10 @@ function LoanRow({ l, today, max, onPay, onClose, onReopen, onDelete }: {
             style={{ background: T.ink, color: T.text, border: `1px solid ${T.line}` }}
           />
           <div className="flex flex-wrap gap-1.5">
-            <button onClick={() => { void copy(reminder); }} className="text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.line}`, color: T.text }}>{copied === "yes" ? "Copied ✓" : "Copy"}</button>
-            <a href={whatsappLink(reminder)} target="_blank" rel="noopener noreferrer" className="text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.jade}`, color: T.jade }}>Open WhatsApp</a>
+            <button onClick={() => { void copy(reminder); }} className="text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.line}`, color: T.text }}>{copied === "yes" ? t("Copied ✓") : t("Copy")}</button>
+            <a href={whatsappLink(reminder)} target="_blank" rel="noopener noreferrer" className="text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.jade}`, color: T.jade }}>{t("Open WhatsApp")}</a>
           </div>
-          {copied === "failed" && <p role="alert" className="text-xs" style={{ color: T.coral }}>Couldn&apos;t copy. Select the words above and copy them yourself.</p>}
+          {copied === "failed" && <p role="alert" className="text-xs" style={{ color: T.coral }}>{t("Couldn't copy. Select the words above and copy them yourself.")}</p>}
         </div>
       )}
       <div className="flex flex-wrap gap-1.5">
@@ -135,18 +136,18 @@ function LoanRow({ l, today, max, onPay, onClose, onReopen, onDelete }: {
           <button
             onClick={() => setReminder(lentReminderText({ person: l.person, amount: fmtCur(l.amount, l.currency).replace(/\.00$/, ""), owed: fmtCur(owed, l.currency).replace(/\.00$/, ""), date: dmy(l.date), partly: repaid > 0 }))}
             className="text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.line}`, color: T.text }}
-          >Remind</button>
+          >{t("Remind")}</button>
         )}
         {status === "open" && !paying && (
-          <button onClick={() => setPaying(true)} className="text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.jade}`, color: T.jade }}>Paid back</button>
+          <button onClick={() => setPaying(true)} className="text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.jade}`, color: T.jade }}>{t("Paid back")}</button>
         )}
         {status === "open" && (
-          <button onClick={() => { if (confirm(`Close the loan to ${l.person}? What's still owed won't be counted.`)) onClose(); }} className="text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.line}`, color: T.mute }}>Close it</button>
+          <button onClick={() => { if (confirm(t("Close the loan to {name}? What's still owed won't be counted.", { name: l.person }))) onClose(); }} className="text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.line}`, color: T.mute }}>{t("Close it")}</button>
         )}
         {status === "closed" && (
-          <button onClick={onReopen} className="text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.line}`, color: T.mute }}>Reopen</button>
+          <button onClick={onReopen} className="text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.line}`, color: T.mute }}>{t("Reopen")}</button>
         )}
-        <button onClick={() => { if (confirm(`Delete the loan to ${l.person}? ${kept30Days()}`)) onDelete(); }} className="text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.line}`, color: T.coral }}>Delete</button>
+        <button onClick={() => { if (confirm(`${t("Delete the loan to {name}?", { name: l.person })} ${kept30Days()}`)) onDelete(); }} className="text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.line}`, color: T.coral }}>{t("Delete")}</button>
       </div>
     </li>
   );
@@ -192,60 +193,60 @@ export default function LentScreen({ financials, onChange }: { financials: Local
 
         <div>
           <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>ESSA</p>
-          <h1 className="text-3xl mt-1" style={SERIF}>Money you lent</h1>
-          <p className="text-sm mt-2" style={{ color: T.mute }}>Money others owe you, and what they&apos;ve paid back.</p>
+          <h1 className="text-3xl mt-1" style={SERIF}>{t("Money you lent")}</h1>
+          <p className="text-sm mt-2" style={{ color: T.mute }}>{t("Money others owe you, and what they've paid back.")}</p>
         </div>
 
         {open.length > 0 && (
           <div className="rounded-2xl px-5 py-4" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-            <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>Owed to you</p>
+            <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>{t("Owed to you")}</p>
             <p className="text-2xl font-medium tabular-nums mt-0.5" style={{ ...SERIF, color: T.text }}>{money(totals.owedUSD)}</p>
-            <p className="text-xs mt-1" style={{ color: T.mute }}>By {totals.people} {totals.people === 1 ? "person" : "people"}, {codes.length > 2 ? "other currencies at today's rates" : "lira at today's rate"}.</p>
+            <p className="text-xs mt-1" style={{ color: T.mute }}>{tn(totals.people, "By {n} person, {rates}.", "By {n} people, {rates}.", { rates: codes.length > 2 ? t("other currencies at today's rates") : t("lira at today's rate") })}</p>
             <NotCountedLine names={totals.notCounted} />
           </div>
         )}
 
         <div className="rounded-2xl p-5 space-y-3" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-          <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.mute }}>Add money you lent</p>
+          <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.mute }}>{t("Add money you lent")}</p>
           <div>
-            <Label htmlFor="lent-person">Who</Label>
-            <FocusInput id="lent-person" value={person} placeholder="Name" onChange={(e) => setPerson(e.target.value)} />
+            <Label htmlFor="lent-person">{t("Who")}</Label>
+            <FocusInput id="lent-person" value={person} placeholder={t("Name")} onChange={(e) => setPerson(e.target.value)} />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <Label htmlFor="lent-amount">Amount</Label>
+              <Label htmlFor="lent-amount">{t("Amount")}</Label>
               <MoneyInput id="lent-amount" value={amount} onChange={setAmount} placeholder="0" max={max} />
             </div>
             <div>
-              <Label>Currency</Label>
+              <Label>{t("Currency")}</Label>
               <CurrencyToggle value={currency} onChange={setCurrency} codes={codes} />
             </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
-              <Label htmlFor="lent-date">Day you lent it</Label>
+              <Label htmlFor="lent-date">{t("Day you lent it")}</Label>
               <DateFieldDMY id="lent-date" value={date} onChange={setDate} />
             </div>
             <div>
-              <Label htmlFor="lent-note">Note</Label>
-              <FocusInput id="lent-note" value={note} placeholder="Optional" onChange={(e) => setNote(e.target.value)} />
+              <Label htmlFor="lent-note">{t("Note")}</Label>
+              <FocusInput id="lent-note" value={note} placeholder={t("Optional")} onChange={(e) => setNote(e.target.value)} />
             </div>
           </div>
-          <PrimaryBtn onClick={add} color={T.brass} disabled={!person.trim() || !amount || overLimit(amount, max)}>+ Add</PrimaryBtn>
-          <p className="text-xs" style={{ color: T.mute }}>This keeps a note of who owes you. It doesn&apos;t change your cash, income or spending.</p>
+          <PrimaryBtn onClick={add} color={T.brass} disabled={!person.trim() || !amount || overLimit(amount, max)}>{t("+ Add")}</PrimaryBtn>
+          <p className="text-xs" style={{ color: T.mute }}>{t("This keeps a note of who owes you. It doesn't change your cash, income or spending.")}</p>
         </div>
 
         {loans.length === 0 ? (
           <div className="text-center py-12">
-            <p className="text-sm" style={{ color: T.mute }}>Nobody owes you money here yet.</p>
+            <p className="text-sm" style={{ color: T.mute }}>{t("Nobody owes you money here yet.")}</p>
           </div>
         ) : (
           <>
-            {open.length > 0 && <ul aria-label="Owed to you" className="space-y-2.5">{open.map(row)}</ul>}
+            {open.length > 0 && <ul aria-label={t("Owed to you")} className="space-y-2.5">{open.map(row)}</ul>}
             {done.length > 0 && (
               <section className="space-y-2.5">
-                <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.mute }}>Paid back or closed</p>
-                <ul aria-label="Paid back or closed" className="space-y-2.5">{done.map(row)}</ul>
+                <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.mute }}>{t("Paid back or closed")}</p>
+                <ul aria-label={t("Paid back or closed")} className="space-y-2.5">{done.map(row)}</ul>
               </section>
             )}
           </>
