@@ -23,7 +23,7 @@ vi.mock("../../lib/localData", async (real) => {
 });
 vi.mock("../../lib/analytics", () => ({ isAnalyticsOptedIn: () => false, setAnalyticsOptIn: vi.fn() }));
 
-import { checkEachAfter, checkWords, pressWord } from "../../components/everyWord.fixture";
+import { checkEachAfter, checkWords, press, pressWord } from "../../components/everyWord.fixture";
 import { backupOffDeleteFailed } from "../../lib/backupOffMessages";
 import { activateSessionKey } from "../../lib/crypto";
 import * as damaged from "../../lib/damagedBackup";
@@ -71,7 +71,7 @@ async function page(use: () => Promise<void> | void, backupOn = true) {
 }
 /** Presses something and waits for what it answers. */
 async function answer(press: () => void) { const before = status(); press(); await waitFor(() => expect(status()).not.toBe(before)); await soon(); }
-const openAdvanced = () => pressWord("Advanced: replace one copy with the other");
+const openAdvanced = () => press(t("Advanced: replace one copy with the other"));
 
 it("the page as it opens, with every part of it open", async () => {
   sync.last.mockReturnValue("2026-10-19T18:30:00.000Z");
@@ -156,7 +156,7 @@ it("what a report that can't open, a new recovery code and erasing everything an
 
 it("copies kept of data that didn't open", async () => {
   for (const at of ["2026-10-20T09:00:00.000Z", "2026-10-21T09:00:00.000Z"]) localStorage.setItem(`essa_unreadable_u1_${at}`, "*");
-  const open = () => answer(() => pressWord("Open and merge"));
+  const open = () => answer(() => { for (const box of document.querySelectorAll(`input[autocomplete="off"][type="password"]`)) fireEvent.change(box, { target: { value: "*" } }); pressWord("Open and merge"); });
   for (const plain of [null, "*", JSON.stringify(DATA)]) { auth.openCopy.mockResolvedValue(plain); await page(open); }
   await page(async () => { store.fails = FULL; await open(); store.fails = null; });
 });
