@@ -4,7 +4,7 @@ import { FR } from "./words/fr";
 import { DEFAULT_DATA, type LocalFinancials, type StoredTransaction } from "./localData";
 
 /** Words that are the same in every language: names, codes and units. */
-const SAME = /\b(ESSA|USD|LBP|EUR|GBP|XQQ|PDF|WhatsApp|Netflix|Visa|Mastercard|Amex|Neo by Bank Audi|NEO USD|Spinneys|Uber)\b|L£|✓/g;
+const SAME = /\b(ESSA|USD|LBP|EUR|GBP|XQQ|PDF|WhatsApp|Netflix|Visa|Mastercard|Amex|Neo by Bank Audi|NEO USD|Spinneys|Uber|Google Play|Test)\b|L£|✓/g;
 const LATIN = /[A-Za-z]{2,}/;
 /** The ones French spells as English does ("Total", "Projections"), as its own words say. */
 const SAME_IN_FRENCH = [...Object.keys(FR).filter((w) => FR[w] === w && /^[A-Za-z ]+$/.test(w)), "Euro"].sort((a, b) => b.length - a.length);
