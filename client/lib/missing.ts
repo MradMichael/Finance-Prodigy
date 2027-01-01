@@ -3,6 +3,7 @@
 // left out of. These are the words and the rules every screen and the dashboard read, so none of them can disagree.
 import { isMissing } from "./amount";
 import type { LocalFinancials, StoredDebt, StoredGoal } from "./localData";
+import { monthShort } from "./figures";
 
 /** M2: a row with an Edit that can give it a figure (debts, goals, recurring payments, entries, trips, foreign cash). */
 export const MISSING_EDIT = "Amount missing: edit or remove";
@@ -21,8 +22,6 @@ export function notCountedLine(names: readonly string[]): string {
   return `Not counted, amount missing: ${joinNames(names)}.`;
 }
 
-const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
 /**
  * TODO 152, PR B3b (N4, addition 3): a month whose stored net worth left entries out: "Dec 2026 is incomplete. Not counted,
  * amount missing: Gum (01/12/2026)." With `cap` (the chart's line, L1), up to that many names, then "and N more"; without
@@ -31,7 +30,7 @@ const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "S
 export function incompleteMonthLine(ym: string, names: readonly string[], cap?: number): string {
   const [y, m] = ym.split("-").map(Number);
   const listed = cap !== undefined && names.length > cap ? `${names.slice(0, cap).join(", ")} and ${names.length - cap} more` : joinNames(names);
-  return `${MONTHS_SHORT[m - 1]} ${y} is incomplete. Not counted, amount missing: ${listed}.`;
+  return `${monthShort(m)} ${y} is incomplete. Not counted, amount missing: ${listed}.`;
 }
 
 /** A debt whose balance is missing: out of every total, the plan and net worth, never paid off. */

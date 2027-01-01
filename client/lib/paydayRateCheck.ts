@@ -4,6 +4,7 @@
 import { ledgerCodes, lbpRateOf, liveRateFor, paydayOf, type LocalFinancials } from "./localData";
 import { currentCycleKey, cycleBounds } from "./period";
 import { PAYDAY_PLAN_DAYS } from "./paydayPlan";
+import { number, signed } from "./figures";
 
 export interface RateToCheck { code: string; rate: number }
 
@@ -32,6 +33,6 @@ export function ratesToCheck(d: LocalFinancials, now: Date = new Date()): RateTo
 /** The question, with the rate as it was typed (a draft for the owner's word). */
 export function rateQuestion(r: RateToCheck): string {
   return r.code === "LBP"
-    ? `Is the lira rate still L£${r.rate.toLocaleString("en-US", { maximumFractionDigits: 0 })} per $1?`
-    : `Is the ${r.code} rate still ${r.rate.toLocaleString("en-US", { maximumFractionDigits: 6 })} per $1?`;
+    ? `Is the lira rate still ${signed("L£", r.rate, 0)} per $1?`
+    : `Is the ${r.code} rate still ${number(r.rate, 6)} per $1?`;
 }

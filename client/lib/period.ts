@@ -36,6 +36,8 @@
  * that is the calendar month itself, which is why Phase 1 is a no-op.
  */
 
+import { monthShort } from "./figures";
+
 /** `YYYY-MM` of the calendar month a budget cycle STARTS in. */
 export type CycleKey = string & { readonly __period: "cycle" };
 
@@ -351,8 +353,6 @@ export function cycleProgress(now: Date, payday: Payday): { daysInto: number; da
   return { daysInto: Math.max(1, daysInto), daysInCycle };
 }
 
-const MON = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
 /**
  * A local calendar day, DD/MM/YYYY (Q26, owner, session 22: one date format everywhere; it was spelled like
  * the cycle labels, "27 Sep 2026"). Cycle labels themselves are period names, the owner's form (b) below,
@@ -378,21 +378,21 @@ export function dayLabel(d: Date): string {
  */
 export function cycleLabel(key: CycleKey, payday: Payday): string {
   const [y, m] = key.split("-").map(Number);
-  if (isCalendarMonth(key, payday)) return `${MON[m]} ${y}`;
+  if (isCalendarMonth(key, payday)) return `${monthShort(m)} ${y}`;
   const { start, end } = cycleBounds(key, payday);
   const last = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1);
-  return `${start.getDate()} ${MON[start.getMonth() + 1]} – ${last.getDate()} ${MON[last.getMonth() + 1]}`;
+  return `${start.getDate()} ${monthShort(start.getMonth() + 1)} – ${last.getDate()} ${monthShort(last.getMonth() + 1)}`;
 }
 
 /** The same range, with years -- for a report header where space allows. */
 export function cycleLabelLong(key: CycleKey, payday: Payday): string {
   const [y, m] = key.split("-").map(Number);
-  if (isCalendarMonth(key, payday)) return `${MON[m]} ${y}`;
+  if (isCalendarMonth(key, payday)) return `${monthShort(m)} ${y}`;
   const { start, end } = cycleBounds(key, payday);
   const last = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1);
   const sameYear = start.getFullYear() === last.getFullYear();
-  const l = `${start.getDate()} ${MON[start.getMonth() + 1]}${sameYear ? "" : " " + start.getFullYear()}`;
-  return `${l} – ${last.getDate()} ${MON[last.getMonth() + 1]} ${last.getFullYear()}`;
+  const l = `${start.getDate()} ${monthShort(start.getMonth() + 1)}${sameYear ? "" : " " + start.getFullYear()}`;
+  return `${l} – ${last.getDate()} ${monthShort(last.getMonth() + 1)} ${last.getFullYear()}`;
 }
 
 /**
@@ -402,9 +402,9 @@ export function cycleLabelLong(key: CycleKey, payday: Payday): string {
 export function rangeLabelLong(startDay: string, lastDay: string): string {
   const [sy, sm, sd] = startDay.split("-").map(Number);
   const [ly, lm, ld] = lastDay.split("-").map(Number);
-  if (sd === 1 && sy === ly && sm === lm && ld === new Date(ly, lm, 0).getDate()) return `${MON[sm]} ${sy}`;
-  const l = `${sd} ${MON[sm]}${sy === ly ? "" : " " + sy}`;
-  return `${l} – ${ld} ${MON[lm]} ${ly}`;
+  if (sd === 1 && sy === ly && sm === lm && ld === new Date(ly, lm, 0).getDate()) return `${monthShort(sm)} ${sy}`;
+  const l = `${sd} ${monthShort(sm)}${sy === ly ? "" : " " + sy}`;
+  return `${l} – ${ld} ${monthShort(lm)} ${ly}`;
 }
 
 /** PR 2: a close named by its stored range; a record whose range isn't plain days is named from its key and day, as before. */
@@ -445,9 +445,9 @@ export function ymKeyToCycleKey(ymKey: number): CycleKey {
  */
 export function cycleTickLabel(key: CycleKey, payday: Payday): string {
   const [y, m] = key.split("-").map(Number);
-  if (isCalendarMonth(key, payday)) return `${MON[m]} ’${String(y).slice(2)}`;
+  if (isCalendarMonth(key, payday)) return `${monthShort(m)} ’${String(y).slice(2)}`;
   const { start } = cycleBounds(key, payday);
-  return `${start.getDate()} ${MON[start.getMonth() + 1]}`;
+  return `${start.getDate()} ${monthShort(start.getMonth() + 1)}`;
 }
 
 /**
@@ -460,7 +460,7 @@ export function cycleTicks(ymKeys: readonly number[], payday: Payday): (ymKey: n
     const key = ymKeyToCycleKey(ymKey);
     if (months) return cycleTickLabel(key, payday);
     const { start } = cycleBounds(key, payday);
-    return `${start.getDate()} ${MON[start.getMonth() + 1]}`;
+    return `${start.getDate()} ${monthShort(start.getMonth() + 1)}`;
   };
 }
 

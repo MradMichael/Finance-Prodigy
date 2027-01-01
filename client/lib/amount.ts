@@ -1,4 +1,5 @@
 import { plainNumber } from "./digits";
+import { number } from "./figures";
 
 // TODO 150 (AUDIT 2.4.201; owner, 2026-12-01): the one way an amount box is read. A lone "." read as not-a-number, and a
 // figure of 309 digits as infinity; both were saved, and JSON keeps both as nothing.
@@ -47,7 +48,7 @@ export function overLimit(text: string, max: number, allowNegative = false): boo
 }
 
 /** A limit or a cut figure as the line reads it: its thousands, no currency sign (one box doesn't know its own). */
-const figure = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+const figure = (n: number) => number(n, 2);
 /** M8, D-S1: while what's typed is past the limit. */
 export const limitLine = (max: number) => `The most this box takes is ${figure(max)}.`;
 /** M8, D-S2: once it's cut, until the box changes. */

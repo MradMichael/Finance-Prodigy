@@ -17,6 +17,7 @@ import { billsThisCycle } from "./billsBeforePayday";
 import { billPayments } from "./billPayments";
 import { debtPaymentsDue } from "./debtPaymentsDue";
 import { entriesLeftOut, entryName, safetyNetName, shareWasSet, goalEntriesLeftOut, cyclesEntriesLeftOut, holdingsEntriesLeftOut, walletEntriesLeftOut } from "./missingEntries";
+import { dollars, monthLong } from "./figures";
 
 interface Projection {
   pctComplete: number; monthsRemaining: number; requiredMonthly: number;
@@ -574,11 +575,10 @@ export function comparisonBase(d: Pick<LocalFinancials, "netWorthHistory">, now:
   };
 }
 
-const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 /** N5: a calendar month as a comparison names it: "October", with its year when it isn't this one ("October 2025"). */
 export function monthNamed(ym: CalendarKey, now: Date): string {
   const [y, m] = ym.split("-").map(Number);
-  return y === now.getFullYear() ? MONTH_NAMES[m - 1] : `${MONTH_NAMES[m - 1]} ${y}`;
+  return y === now.getFullYear() ? monthLong(m) : `${monthLong(m)} ${y}`;
 }
 
 export function toDebtInputs(debts: StoredDebt[], lbpRate: number, transactions: StoredTransaction[], data: LocalFinancials): DebtInput[] {
@@ -1626,7 +1626,7 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
         // which is rollover-adjusted and floored at 0) -- the two can
         // legitimately disagree (100/100 here, $0 there), and previously said
         // nothing to indicate they're different numbers.
-        { key: "savings", label: "Savings against target", score: Math.round(savingsScore), weight: Math.round(W.savings * 100), detail: `${coveredSavingsPct.toFixed(1)}% of income saved (target ${targetSavingsPct}% of income)${savingPastIncome >= 0.5 ? `; $${Math.round(savingPastIncome).toLocaleString("en-US")} of saving went past your income` : ""}` },
+        { key: "savings", label: "Savings against target", score: Math.round(savingsScore), weight: Math.round(W.savings * 100), detail: `${coveredSavingsPct.toFixed(1)}% of income saved (target ${targetSavingsPct}% of income)${savingPastIncome >= 0.5 ? `; ${dollars(Math.round(savingPastIncome))} of saving went past your income` : ""}` },
         { key: "needs",   label: "Needs discipline", score: Math.round(needsScore), weight: Math.round(W.needs * 100), detail: `Essentials take ${Math.round(needsPct * 100)}% of income (target ≤${budgetTargetPct.needs}%)` },
         { key: "ef",      label: "Safety net", score: Math.round(efScore), weight: Math.round(W.ef * 100), detail: `Safety net ${Math.round(efPct)}% funded` },
         { key: "debt",    label: "Debt pressure", score: Math.round(debtScore), weight: Math.round(W.debt * 100), detail: `Debt payments are ${Math.round(debtPressurePct * 100)}% of income` },

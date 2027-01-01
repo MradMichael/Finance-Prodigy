@@ -3,6 +3,7 @@
 import { useTheme } from "../contexts/ThemeContext";
 import { rateAge } from "../lib/rateAge";
 import { fmtCur } from "./screens/shared";
+import { number } from "../lib/figures";
 
 /**
  * Rate staleness, phase 3 (owner-approved 2026-11-05): the LBP rate and how
@@ -25,7 +26,7 @@ export default function RateAgeChip({ updatedAt, rate, currency = "LBP" }: { upd
   if (!age || age.level === "fresh") return null;
   return (
     <p data-level={age.level} className="text-[11px] mt-1.5 px-1 font-medium" style={{ color: age.level === "stale" ? T.coral : T.brass }}>
-      Rate {currency === "LBP" ? fmtCur(rate, "LBP") : `${rate.toLocaleString("en-US", { maximumFractionDigits: 6 })} ${currency}`} per $1, last checked {age.ageDays} days ago.
+      Rate {currency === "LBP" ? fmtCur(rate, "LBP") : `${number(rate, 6)} ${currency}`} per $1, last checked {age.ageDays} days ago.
     </p>
   );
 }

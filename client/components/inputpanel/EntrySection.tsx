@@ -26,6 +26,7 @@ import type { LbpAbout } from "../LbpMistypeDialog";
 import { parseAmount, overLimit } from "../../lib/amount";
 import { NotCountedLine } from "../MissingLines";
 import { savingsTargetWords } from "../../lib/savingsTargetNote";
+import { dollars } from "../../lib/figures";
 
 /**
  * U5 (owner, session 33, DECISIONS_PENDING 14 (a)): the last currency and payment method (and card) an entry
@@ -619,7 +620,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
               <div className="flex items-center justify-between">
                 <span className="text-[11px]" style={{ color: T.mute }}>Savings target this {noun}</span>
                 <span className="text-sm font-semibold tabular-nums" style={{ color: T.jade }}>
-                  ${targetAmt.toLocaleString("en-US")}
+                  {dollars(targetAmt)}
                 </span>
               </div>
               <p className="text-[11px] mt-1" style={{ color: T.mute }}>{targetWords}</p>
@@ -628,7 +629,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
             <div className="rounded-xl px-3 py-2 flex items-center justify-between" style={{ background: T.panelSoft }}>
               <span className="text-[11px]" style={{ color: T.mute }}>Saved so far this {noun}</span>
               <span className="text-xs font-medium tabular-nums" style={{ color: savOut >= targetAmt ? T.jade : T.brass }}>
-                ${Math.round(savOut).toLocaleString("en-US")} / ${targetAmt.toLocaleString("en-US")}
+                {dollars(Math.round(savOut))} / {dollars(targetAmt)}
               </span>
             </div>
             {/* EF toggle */}
@@ -647,7 +648,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
                       Also add to Safety net
                     </p>
                     <p className="text-[10px]" style={{ color: T.mute }}>
-                      EF: ${efBalance.toLocaleString("en-US")} of ${efTarget.toLocaleString("en-US")} · ${efRemaining.toLocaleString("en-US")} remaining
+                      EF: {dollars(efBalance)} of {dollars(efTarget)} · {dollars(efRemaining)} remaining
                     </p>
                   </div>
                   <span className="text-base ml-2">{txAddToEF ? "✓" : "○"}</span>
@@ -689,7 +690,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
                 Pay this from Safety net
               </p>
               <p className="text-[10px]" style={{ color: T.mute }}>
-                EF balance: ${dashData.emergencyFund.balance.toLocaleString("en-US")} · reduces it by this amount
+                EF balance: {dollars(dashData.emergencyFund.balance)} · reduces it by this amount
               </p>
             </div>
             <span className="text-base ml-2">{txFromEF ? "✓" : "○"}</span>

@@ -20,6 +20,7 @@ import { PAID_WITH, mustAskPaidWith, paidWithName, pickedPaidWith, savedPaidWith
 import { parseAmount, AMOUNT_MISSING, isMissing, overLimit } from "../../lib/amount";
 import { MISSING_EDIT } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
+import { dollars, lira, written } from "../../lib/figures";
 
 /** Recurring Payments: its form's state. InputPanel calls this, so the state lives there and what is typed survives closing the section, as before the move. */
 export function useRecurringForm() {
@@ -140,7 +141,7 @@ export default function RecurringSection({ financials, update, lbpRate, cards, s
                   const b      = BUCKETS.find((b) => b.value === r.bucket)!;
                   const cur    = r.currency ?? "USD";
                   // 9-N phase 4b: dollars and lira as before ("$" for every other currency, until now); another currency as fmtCur shows it.
-                  const amt    = (n: number) => cur === "LBP" || cur === "USD" ? `${cur === "LBP" ? "L£" : "$"}${n.toLocaleString("en-US")}` : fmtCur(n, cur);
+                  const amt    = (n: number) => cur === "LBP" ? lira(n) : cur === "USD" ? dollars(n) : fmtCur(n, cur);
                   const target = nextConfirmTarget(r, financials.transactions, financials, today);
                   const paidWith = savedPaidWith(r, cards);
                   // 2.4.112: "ended" is now asked of BOTH bounds, because
@@ -387,7 +388,7 @@ export default function RecurringSection({ financials, update, lbpRate, cards, s
                 >
                   <span>{recs.length} recurring</span>
                   <span className="font-semibold tabular-nums" style={{ color: T.text }}>
-                    ${Math.round(totalMonthly).toLocaleString("en-US")}<span style={{ color: T.mute }}>/mo total</span>
+                    {dollars(Math.round(totalMonthly))}<span style={{ color: T.mute }}>/mo total</span>
                   </span>
                 </div>
                 <NotCountedLine names={recs.filter((r) => isMissing(r.amount)).map((r) => r.name)} className="text-[10px] px-3" />
@@ -533,7 +534,7 @@ export default function RecurringSection({ financials, update, lbpRate, cards, s
 
               {amount !== null && (
                 <p className="text-[10px] tabular-nums px-1" style={{ color: T.mute }}>
-                  ≈ <span style={{ color: T.jade }}>{rCurrency === "LBP" || rCurrency === "USD" ? `${rCurrency === "LBP" ? "L£" : "$"}${(amount * FREQ_MONTHLY[rFreq]).toFixed(2)}` : fmtCur(amount * FREQ_MONTHLY[rFreq], rCurrency)}/month</span>
+                  ≈ <span style={{ color: T.jade }}>{rCurrency === "LBP" || rCurrency === "USD" ? written(`${rCurrency === "LBP" ? "L£" : "$"}${(amount * FREQ_MONTHLY[rFreq]).toFixed(2)}`) : fmtCur(amount * FREQ_MONTHLY[rFreq], rCurrency)}/month</span>
                 </p>
               )}
 

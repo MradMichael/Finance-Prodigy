@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import { useDialogFocus } from "./useDialogFocus";
+import { number } from "../lib/figures";
 
 /** What a low lira amount is, where it isn't a purchase or a goal payment. */
 export type LbpAbout = "debt" | "moneyIn";
@@ -51,13 +52,13 @@ export default function LbpMistypeDialog({ amount, onFix, onSave, closeOnEscape 
         <p className="text-[10px] uppercase tracking-widest font-semibold mb-2" style={{ color: T.brass }}>Double-check this amount</p>
         <p className="text-sm mb-5" style={{ color: T.text }}>
           {forGoal ? (
-            <><strong>{amount.toLocaleString("en-US")} {currency}</strong> is unusually low for a goal payment. Did you mean a larger amount?</>
+            <><strong>{number(amount)} {currency}</strong> is unusually low for a goal payment. Did you mean a larger amount?</>
           ) : about === "debt" ? (
-            <><strong>{amount.toLocaleString("en-US")} {currency}</strong> is unusually low for a debt. Did you mean to enter this in USD instead?</>
+            <><strong>{number(amount)} {currency}</strong> is unusually low for a debt. Did you mean to enter this in USD instead?</>
           ) : about === "moneyIn" ? (
-            <><strong>{amount.toLocaleString("en-US")} {currency}</strong> is unusually low for money coming in. Did you mean to enter this in USD instead?</>
+            <><strong>{number(amount)} {currency}</strong> is unusually low for money coming in. Did you mean to enter this in USD instead?</>
           ) : (
-            <><strong>{amount.toLocaleString("en-US")} {currency}</strong> is unusually low for a real purchase — most things this cheap are actually meant to be USD. Did you mean to log this in USD instead?</>
+            <><strong>{number(amount)} {currency}</strong> is unusually low for a real purchase — most things this cheap are actually meant to be USD. Did you mean to log this in USD instead?</>
           )}
         </p>
         <div className="flex flex-col gap-2">
@@ -73,7 +74,7 @@ export default function LbpMistypeDialog({ amount, onFix, onSave, closeOnEscape 
             className="w-full py-2.5 rounded-xl text-sm hover:opacity-90"
             style={{ background: T.panelSoft, color: T.mute, border: `1px solid ${T.line}` }}
           >
-            No, save it as {amount.toLocaleString("en-US")} {currency}
+            No, save it as {number(amount)} {currency}
           </button>
         </div>
       </div>

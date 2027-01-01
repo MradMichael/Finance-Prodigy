@@ -18,6 +18,7 @@ import { LimitLine, NumberInput } from "../form/Primitives";
 import { holdingsNotCounted } from "../../lib/missing";
 import { holdingsEntriesLeftOut } from "../../lib/missingEntries";
 import { NotCountedLine } from "../MissingLines";
+import { lira } from "../../lib/figures";
 
 /**
  * Moved here from SetupScreen 2026-09-13, behaviour unchanged. The rate is
@@ -377,7 +378,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
                   <div key={entry.ym} className="flex items-center justify-between text-xs">
                     <span style={{ color: T.mute }}>{monthLabel(entry.ym)}</span>
                     <span className="tabular-nums">
-                      <span style={{ color: T.text }}>L£ {entry.value.toLocaleString("en-US")}</span>
+                      <span style={{ color: T.text }}>{lira(entry.value)}</span>
                       {pctChange != null && Math.abs(pctChange) >= 0.05 && (
                         // Coral = the LBP weakened (more L£ per $1, a rate increase);
                         // jade = it strengthened -- matches this app's own convention

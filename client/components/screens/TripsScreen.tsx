@@ -31,6 +31,7 @@ import { MISSING_EDIT } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
 import { tripEntriesLeftOut, foreignEntriesLeftOut } from "../../lib/missingEntries";
 import { useTypedField, sameValue, elsewhere, elsewhereId, describedBy, ElsewhereLine } from "../form/typedField";
+import { inCurrency, lira } from "../../lib/figures";
 
 /**
  * Travel map plan, Phase 1c: the Map view's panel (components/travel/MapPanel.tsx), loaded only by the dynamic
@@ -39,7 +40,7 @@ import { useTypedField, sameValue, elsewhere, elsewhereId, describedBy, Elsewher
  */
 type MapPanelProps = { trips: StoredTrip[]; today: string; onAddTrip: () => void; onShowTrip: (tripId: string) => void };
 
-const usd = (n: number | null) => isMissing(n) ? AMOUNT_MISSING : new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+const usd = (n: number | null) => isMissing(n) ? AMOUNT_MISSING : inCurrency(n, "USD", 2, 2);
 // Session 22, item 1d (approved and merged in session 23, 2f5d30c): a category's line. With no cash it keeps the approved form ("Dining out: $0.00
 // of $400.00"); with cash, the euros sit beside the dollars, never added, and the budget compares against both.
 function categoryLine(label: string, r: TripCategoryRow): string {
@@ -443,7 +444,7 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
                   {[...actual.rows].sort((a, b) => a.date.localeCompare(b.date)).map((t) => (
                     <li key={t.id} className="text-[11px] tabular-nums flex justify-between gap-2" style={{ color: T.text }}>
                       <span>{`${fmtDate(t.date)} · ${t.description}`}</span>
-                      {isMissing(t.amount) ? <span style={{ color: T.coral }}>{MISSING_EDIT}</span> : <span>{`${t.bucket === "INCOME" || t.bucket === "TRANSFER" ? "−" : ""}${t.currency === "LBP" ? `L£${t.amount.toLocaleString("en-US")}` : (t.currency ?? "USD") === "USD" ? usd(t.amount) : fmtCur(t.amount, t.currency)}${t.fx ? ` (${fmtForeign(t.fx.amount, t.fx.code)})` : ""}`}</span>}
+                      {isMissing(t.amount) ? <span style={{ color: T.coral }}>{MISSING_EDIT}</span> : <span>{`${t.bucket === "INCOME" || t.bucket === "TRANSFER" ? "−" : ""}${t.currency === "LBP" ? lira(t.amount) : (t.currency ?? "USD") === "USD" ? usd(t.amount) : fmtCur(t.amount, t.currency)}${t.fx ? ` (${fmtForeign(t.fx.amount, t.fx.code)})` : ""}`}</span>}
                     </li>
                   ))}
                 </ul>
@@ -456,7 +457,7 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
                   <ul aria-labelledby={`untagged-${trip.id}`} className="space-y-1">
                     {untagged.map((t) => (
                       <li key={t.id} className="text-[11px] tabular-nums flex justify-between items-center gap-2" style={{ color: T.text }}>
-                        <span>{`${fmtDate(t.date)} · ${t.description} · ${t.currency === "LBP" ? (isMissing(t.amount) ? AMOUNT_MISSING : `L£${t.amount.toLocaleString("en-US")}`) : (t.currency ?? "USD") !== "USD" && !isMissing(t.amount) ? fmtCur(t.amount, t.currency) : usd(t.amount)}`}</span>
+                        <span>{`${fmtDate(t.date)} · ${t.description} · ${t.currency === "LBP" ? (isMissing(t.amount) ? AMOUNT_MISSING : lira(t.amount)) : (t.currency ?? "USD") !== "USD" && !isMissing(t.amount) ? fmtCur(t.amount, t.currency) : usd(t.amount)}`}</span>
                         <button type="button" onClick={() => onChange(tagToTrip(financials, t.id, trip.id))} aria-label={`Add ${t.description} to this trip`}
                           className="px-2 py-1 rounded-md text-[10px] font-semibold flex-shrink-0" style={{ ...fxBtn(false), minHeight: 24 }}>Add to this trip</button>
                       </li>

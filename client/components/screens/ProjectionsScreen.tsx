@@ -14,6 +14,7 @@ import { periodNoun, paydayToday } from "../../lib/period";
 import { calendarDayOf } from "../../lib/calendarDay";
 import { orZero, cutLine } from "../../lib/amount";
 import { LimitLine, NumberInput } from "../form/Primitives";
+import { monthYear as monthYearNamed } from "../../lib/figures";
 
 type PriorityKey = "ef" | "debt" | "goals";
 const PRIORITY_META: Record<PriorityKey, { label: string; color: (T: ReturnType<typeof useTheme>) => string }> = {
@@ -154,7 +155,7 @@ export default function ProjectionsScreen({
   const totalFreedInHorizon = capacitySeries[CAPACITY_HORIZON_MONTHS].capacityUSD - freeNowUSD;
   // What's free from each step's month: the base plus everything freed by then.
   const freeFrom = (freed: Date) => freeNowUSD + boundedObligations.filter((o) => o.freed <= freed).reduce((s, o) => s + o.monthlyAmountUSD, 0);
-  const monthYear = (d: Date) => d.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+  const monthYear = (d: Date) => monthYearNamed(d.getUTCFullYear(), d.getUTCMonth() + 1);
   // Phase 2.8.3: the one rule, not the rounded percent. TODO 152, PR B (M3): a goal with a figure missing isn't planned.
   const openGoals = goals.filter((g) => !g.achieved && !g.paused && !g.missing);
   const totalGoalsRemaining = openGoals.reduce((s, g) => {
