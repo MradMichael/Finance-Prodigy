@@ -31,6 +31,7 @@ import { isAnalyticsOptedIn, setAnalyticsOptIn } from "../../lib/analytics";
 import { useTheme, useThemeControl } from "../../contexts/ThemeContext";
 import DeviceUnlockSetting from "../../components/DeviceUnlockSetting";
 import PhoneRemindersSetting from "../../components/PhoneRemindersSetting";
+import LanguageChoice from "../../components/LanguageChoice";
 import StorageKeep from "../../components/StorageKeep";
 import VersionCheck from "../../components/VersionCheck";
 import { THEMES, type ThemeKey } from "../../lib/theme";
@@ -653,6 +654,8 @@ export default function ProfilePage() {
             })}
           </div>
         </div>
+
+        <LanguageChoice />
 
         {/* Edit name */}
         <div
