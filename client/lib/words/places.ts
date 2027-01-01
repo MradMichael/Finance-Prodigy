@@ -70,4 +70,5 @@ export const PLACES: readonly (readonly [string, number])[] = [
   ["The printed report", 23],
   ["Reminders and the message about a loan", 9],
   ["Tab titles", 11],
+  ["What's new", 1],
 ];

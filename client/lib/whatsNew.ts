@@ -9,6 +9,10 @@ export type Release = { id: string; lines: readonly string[] };
 /** Releases, newest first. The id is the date the notes were written (YYYY-MM-DD); later ids sort later. */
 export const RELEASES: readonly Release[] = [
   {
+    id: "2027-04-12",
+    get lines() { return [t("You can use ESSA in French or Arabic: choose it in Profile, under Language.")]; },
+  },
+  {
     id: "2027-04-05",
     lines: [
       "Your salary, rates, APR, dates and card digits can be typed in Arabic digits too.",

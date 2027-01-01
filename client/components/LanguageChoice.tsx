@@ -1,8 +1,7 @@
 "use client";
-// The language, in Profile under the colour theme (docs/plans/arabic.md, part 2; out of sight until lib/language.ts shows it).
-import { useEffect, useState } from "react";
+// The language, in Profile under the colour theme (docs/plans/arabic.md, part 2).
 import { useTheme } from "../contexts/ThemeContext";
-import { LANGUAGES, languagesShown, setStoredLanguage, type Language } from "../lib/language";
+import { LANGUAGES, setStoredLanguage, type Language } from "../lib/language";
 import { currentLanguage, t } from "../lib/words";
 import { afterAppStorage } from "../lib/appStorage";
 
@@ -10,10 +9,6 @@ const reloadPage = () => window.location.reload();
 
 export default function LanguageChoice({ reload = reloadPage }: { reload?: () => void }) {
   const T = useTheme();
-  const [shown, setShown] = useState(false);
-  useEffect(() => { setShown(languagesShown()); }, []);
-  if (!shown) return null;
-
   const active = currentLanguage();
   function choose(language: Language) {
     if (language !== active && setStoredLanguage(language)) afterAppStorage(reload);

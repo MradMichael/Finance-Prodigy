@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ensureFirstUserIsAdmin, getSession, isAdmin } from "../lib/auth";
 import { afterAppStorage } from "../lib/appStorage";
-import { directionOf, setStoredLanguage, showLanguagesHere, type Language } from "../lib/language";
+import { directionOf, setStoredLanguage, type Language } from "../lib/language";
 import { changesAsText, formsOf, keepOwnWords, laidOver, muchLonger, readOwnWords, sameLine, sampleOf, usable, wrongIn, type Line, type OwnWords, type Spoken } from "../lib/ownWords";
 import { askForPublished, readPublished } from "../lib/publishedWords";
 import { mayPublish, publishWords, type Change } from "../lib/publishWords";
@@ -109,7 +109,7 @@ export default function LanguagesPage({ go = (to: string) => window.location.ass
     if (ok) setEditing(null);
   };
   function openIn(language: Language) {
-    if ((language === "en" || showLanguagesHere()) && setStoredLanguage(language)) afterAppStorage(() => go("/"));
+    if (setStoredLanguage(language)) afterAppStorage(() => go("/"));
     else setSaid("This device wouldn't keep the choice.");
   }
   async function copy() {
