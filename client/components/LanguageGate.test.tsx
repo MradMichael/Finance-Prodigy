@@ -5,13 +5,16 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, useEffect } from "react";
 import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-import { render, screen } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import LanguageGate from "./LanguageGate";
 import { speak, t } from "../lib/words";
-import { WAIT_ATTRIBUTE } from "../lib/language";
+import { WAIT_ATTRIBUTE, type Language } from "../lib/language";
 
-const broken = vi.hoisted(() => ({ ar: false }));
-vi.mock("../lib/words/ar", async (original) => { if (broken.ar) throw new Error("offline"); return original(); });
+const net = vi.hoisted(() => ({ down: false }));
+vi.mock("../lib/words", async (original) => {
+  const words = await original<typeof import("../lib/words")>();
+  return { ...words, loadWords: (l: Language) => (net.down ? Promise.reject(new Error("offline")) : words.loadWords(l)) };
+});
 
 const rendered: string[] = [];
 let opened = 0;
@@ -34,11 +37,16 @@ async function open(language: string | null) {
   rendered.length = 0;
   if (language !== null) { localStorage.setItem("essa_languages_preview", "on"); localStorage.setItem("essa_language", language); document.documentElement.setAttribute(WAIT_ATTRIBUTE, ""); }
   await act(async () => { root = hydrateRoot(host, tree, { onRecoverableError: complaints }); });
-  await act(async () => { await vi.waitFor(() => expect(document.documentElement.hasAttribute(WAIT_ATTRIBUTE)).toBe(false)); });
+  await until(() => !document.documentElement.hasAttribute(WAIT_ATTRIBUTE));
   return { host, built };
 }
+/** The words come as a file, which takes as long as it takes. */
+async function until(done: () => boolean) {
+  for (let i = 0; i < 400 && !done(); i++) await act(async () => { await new Promise((r) => setTimeout(r, 5)); });
+  expect(done()).toBe(true);
+}
 
-beforeEach(() => { localStorage.clear(); rendered.length = 0; opened = 0; complaints.mockClear(); broken.ar = false; speak("en", {}); });
+beforeEach(() => { localStorage.clear(); rendered.length = 0; opened = 0; complaints.mockClear(); net.down = false; speak("en", {}); });
 afterEach(async () => {
   await act(async () => root?.unmount());
   root = null; document.body.innerHTML = ""; document.documentElement.lang = "en"; document.documentElement.dir = ""; localStorage.clear(); speak("en", {});
@@ -61,8 +69,7 @@ describe("a built page, opened", () => {
 });
 
 it("words that don't arrive leave the page in English, not blank", async () => {
-  broken.ar = true;
-  vi.resetModules();
+  net.down = true;
   const { host } = await open("ar");
   expect([host.textContent, opened, document.documentElement.lang]).toEqual(["Language", 1, "en"]);
 });
@@ -70,7 +77,7 @@ it("words that don't arrive leave the page in English, not blank", async () => {
 it("the phone app, whose pages wait for its own storage, opens in the words too", async () => {
   localStorage.setItem("essa_languages_preview", "on");
   localStorage.setItem("essa_language", "fr");
-  render(tree);
-  expect(await screen.findByText("Langue")).toBeInTheDocument();
+  await act(async () => { render(tree); });
+  await until(() => document.body.textContent === "Langue");
   expect([opened, new Set(rendered)]).toEqual([1, new Set(["Langue"])]);
 });
