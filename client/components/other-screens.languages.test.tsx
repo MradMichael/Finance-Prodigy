@@ -1,11 +1,15 @@
 // The other screens in French and Arabic (docs/plans/arabic.md, part 4): as daily-screens.languages.test.tsx, no English is
 // left and no place in a sentence is left unfilled.
-import { it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { speak, t } from "../lib/words";
 import { ACCOUNTS, AT, leftInEnglish, leftUnfilled } from "../lib/everyWord.fixture";
 import { checkEach, checkEachAfter, everyText, openAll, press, pressWord } from "./everyWord.fixture";
 import { computeDashboard } from "../lib/computeDashboard";
+import { forgetCities } from "../lib/places";
+import { forgetWorld } from "../lib/worldMap";
 import { asCycleKey } from "../lib/period";
 import { planClose, type LocalFinancials, type StoredTransaction, type TrackedBalance } from "../lib/localData";
 import GoalsScreen from "./screens/GoalsScreen";
@@ -21,6 +25,7 @@ import AffordScreen from "./screens/AffordScreen";
 import WishlistScreen from "./screens/WishlistScreen";
 import ProjectionsScreen from "./screens/ProjectionsScreen";
 import MonthlyReportScreen from "./screens/MonthlyReportScreen";
+import TripsScreen from "./screens/TripsScreen";
 import CurrencyScreen from "./screens/CurrencyScreen";
 
 beforeEach(() => { localStorage.clear(); vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(AT); });
@@ -273,4 +278,50 @@ it.each([...MORE, ["paid back and borrowed", { ...YEAR, transactions: [...YEAR.t
   checkEach(draw);
   checkEach(draw, () => { const list = document.querySelector("select")!; fireEvent.change(list, { target: { value: list.options[list.options.length > 1 ? 1 : 0].value } }); });
   checkEach(draw, () => { const b = [...document.querySelectorAll("button")].find((x) => x.textContent === t("Share this report")); if (b) fireEvent.click(b); });
+});
+
+const TRIP = { ...MONEY.trips![0], startDate: "2026-10-05", endDate: "2026-10-18" };
+const TRIPS = { ...MONEY, transactions: [...MONEY.transactions, row("97", 45, "2026-10-08", { category: "dining", tripId: TRIP.id }), row("98", 12, "2026-10-09", { category: "groceries" }),
+  row("99", -30, "2026-10-10", { bucket: "TRANSFER", reimbursement: true, tripId: TRIP.id } as never), row("96", 1, "2026-10-11", { amount: null, tripId: TRIP.id } as never)],
+  trips: [
+    { ...TRIP, budgetUSD: 2000, categoryBudgetsUSD: { dining: 100 }, notes: "*", stops: [{ id: "s1", countryCode: "DE", city: "*1" }, { id: "s2", countryCode: "LB" }] },
+    { ...TRIP, id: "t2", name: "*t2", budgetUSD: null }, { ...TRIP, id: "t3", name: "*t3", budgetUSD: 0 }, { ...TRIP, id: "t4", name: "*t4", startDate: "2027-05-01", endDate: "2027-05-09", stops: [{ id: "s3", countryCode: "IT" }] },
+  ] } as LocalFinancials;
+const trips = (data: LocalFinancials) => <TripsScreen financials={data} onChange={vi.fn()} />;
+const inList = (then?: () => void) => () => { pressWord("List"); then?.(); };
+
+it.each([["no trip", { ...FULL, trips: [] }], ["trips", TRIPS], ["a small budget", { ...TRIPS, trips: [{ ...TRIPS.trips![0], budgetUSD: 5 }] }]] as [string, LocalFinancials][])("Trips, the list: %s", (_, data) => {
+  checkEach(() => trips(data), inList());
+  if (data.trips!.length > 0) questions(() => checkEach(() => trips(data), inList(() => { pressWord("Edit trip"); pressWord("Record an exchange"); pressWord("Delete trip"); })));
+});
+
+it("Trips: what the form says when it can't be saved", () => {
+  const save = () => fireEvent.submit([...document.querySelectorAll("form")].at(-1)!);
+  const named = (...days: string[]) => { change("#trip-name", "*"); ["start", "end"].forEach((side, i) => change(`[data-testid=trip-${side}] input[type=date]`, days[i])); };
+  checkEach(() => trips(TRIPS), save);
+  checkEach(() => trips(TRIPS), () => { named("2027-05-10", "2027-05-09"); save(); });
+  checkEach(() => trips(TRIPS), () => { named("2027-05-10", "2027-05-11"); pressWord("Add a category budget"); pressWord("Add a country"); change("input[id^=trip-country-]", "*"); save(); });
+});
+
+describe("Trips, the map", () => {
+  const geo = (file: string) => readFileSync(join(__dirname, "..", "public", "geo", file), "utf8");
+  const served = (url: string) => new Response(url.endsWith("countries-110m.json") ? geo("countries-110m.json") : url.endsWith("countries.json") ? geo("countries.json") : JSON.stringify({ rows: [["Paris", "FR", 48.85, 2.35]] }));
+  afterEach(() => { vi.unstubAllGlobals(); forgetWorld(); forgetCities(); });
+  const drawn = (answer: (url: string) => Response) => { forgetWorld(); forgetCities(); vi.stubGlobal("fetch", vi.fn(async (url: string) => answer(String(url)))); };
+  const wait = (found: () => unknown) => waitFor(() => { if (!found()) throw new Error("not yet"); });
+
+  it("nothing on it yet", () => checkEachAfter(() => trips({ ...FULL, trips: [] } as LocalFinancials), async () => { pressWord("Map"); await wait(() => document.body.textContent!.includes(t("Add a trip"))); }));
+  it("the countries, and one of them open", () => checkEachAfter(() => trips(TRIPS), async () => {
+    drawn(served);
+    await wait(() => document.querySelectorAll("li button[aria-pressed]").length === 3);
+    for (const b of document.querySelectorAll("li button[aria-pressed]")) fireEvent.click(b);
+  }));
+  it("it can't be loaded", () => checkEachAfter(() => trips(TRIPS), async () => { drawn(() => new Response("", { status: 500 })); await wait(() => document.body.textContent!.includes(t("Try again"))); }));
+  it("a city that isn't in the list, placed by hand", () => checkEachAfter(() => trips(TRIPS), async () => {
+    drawn(served);
+    pressWord("List"); pressWord("Edit trip", 1); pressWord("Add a city");
+    await wait(() => document.body.textContent!.includes(t("Not in the list. It'll be saved as you typed it. Use Place on map to show it on the map.")));
+    pressWord("Place on map");
+    await wait(() => document.querySelector("[data-testid=place-map] svg"));
+  }));
 });
