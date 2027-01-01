@@ -3,7 +3,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
-import { currentLanguage, loadWords, speak, t, tn } from "./words";
+import { backward, currentLanguage, loadWords, onward, speak, t, tn } from "./words";
 import { tx } from "../components/words";
 
 afterEach(() => speak("en", {}));
@@ -45,6 +45,17 @@ describe("another language", () => {
     speak("fr", { "Delete {name}?": "Supprimer « {name} » ?" });
     expect(t("Delete {name}?", { name: "a ?" })).toBe("Supprimer «\u00a0a ?\u00a0»\u00a0?");
   });
+});
+
+it("a name inside an Arabic sentence is held apart; a figure already is", () => {
+  speak("ar", { "{name} is due: {amount}": "{name} مستحق: {amount}" });
+  expect(t("{name} is due: {amount}", { name: "Gym (LAU)", amount: "\u2066-$5\u2069" })).toBe("\u2068Gym (LAU)\u2069 مستحق: \u2066-$5\u2069");
+});
+
+it("arrows go the way the language reads", () => {
+  expect([onward(), backward()]).toEqual(["→", "←"]);
+  speak("fr", {}); expect([onward(), backward()]).toEqual(["→", "←"]);
+  speak("ar", {}); expect([onward(), backward()]).toEqual(["←", "→"]);
 });
 
 it("a sentence with an element in it", () => {

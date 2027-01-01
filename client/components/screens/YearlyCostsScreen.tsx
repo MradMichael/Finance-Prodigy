@@ -62,7 +62,7 @@ export default function YearlyCostsScreen({ financials, onChange }: { financials
                       {FREQ_LABELS[r.frequency]} · due {dmy(r.nextDue)}, in {months(r.monthsLeft)}
                     </p>
                   </div>
-                  <p className="text-sm tabular-nums text-right" style={{ color: T.text }}>
+                  <p className="text-sm tabular-nums text-end" style={{ color: T.text }}>
                     {fmtCur(r.amount, r.currency)}
                     {r.currency !== "USD" && <span className="block text-xs" style={{ color: T.mute }}>{money(r.amountUSD)}</span>}
                   </p>

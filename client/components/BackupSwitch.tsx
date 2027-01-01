@@ -43,7 +43,7 @@ export default function BackupSwitch({ on, encrypts, busy, onChoose }: {
         >
           <span
             className="absolute top-0.5 w-5 h-5 rounded-full transition-all"
-            style={{ left: on ? "1.375rem" : "0.125rem", background: T.panel }}
+            style={{ insetInlineStart: on ? "1.375rem" : "0.125rem", background: T.panel }}
           />
         </button>
       </div>
@@ -70,21 +70,21 @@ export default function BackupSwitch({ on, encrypts, busy, onChoose }: {
           <div className="flex flex-col gap-2">
             <button
               onClick={() => { setAskingOff(false); onChoose("off-delete"); }}
-              className="px-3 py-2 rounded-lg text-xs font-semibold text-left"
+              className="px-3 py-2 rounded-lg text-xs font-semibold text-start"
               style={{ background: T.coral, color: T.ink }}
             >
               Turn off and delete the server copy
             </button>
             <button
               onClick={() => { setAskingOff(false); onChoose("off-keep"); }}
-              className="px-3 py-2 rounded-lg text-xs text-left"
+              className="px-3 py-2 rounded-lg text-xs text-start"
               style={{ color: T.text, border: `1px solid ${T.line}` }}
             >
               Turn off, keep the existing copy (it will stop updating)
             </button>
             <button
               onClick={() => setAskingOff(false)}
-              className="px-3 py-1.5 rounded-lg text-xs text-left"
+              className="px-3 py-1.5 rounded-lg text-xs text-start"
               style={{ color: T.mute }}
             >
               Cancel

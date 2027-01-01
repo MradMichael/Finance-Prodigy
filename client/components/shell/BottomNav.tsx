@@ -40,7 +40,7 @@ export default function BottomNav({ screen, setScreen }: { screen: Screen; setSc
         <div
           ref={panelRef}
           id={PANEL_ID}
-          className="absolute bottom-full left-0 right-0 z-[60] grid grid-cols-4 gap-1 p-2 shadow-2xl"
+          className="absolute bottom-full start-0 end-0 z-[60] grid grid-cols-4 gap-1 p-2 shadow-2xl"
           style={{ background: T.panel, borderTop: `1px solid ${T.line}` }}
         >
           {NAV.map(({ key, label, icon }) => (

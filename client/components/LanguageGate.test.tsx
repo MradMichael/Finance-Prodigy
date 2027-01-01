@@ -49,7 +49,7 @@ async function until(done: () => boolean) {
 beforeEach(() => { localStorage.clear(); rendered.length = 0; opened = 0; complaints.mockClear(); net.down = false; speak("en", {}); });
 afterEach(async () => {
   await act(async () => root?.unmount());
-  root = null; document.body.innerHTML = ""; document.documentElement.lang = "en"; localStorage.clear(); speak("en", {});
+  root = null; document.body.innerHTML = ""; document.documentElement.lang = "en"; document.documentElement.dir = ""; localStorage.clear(); speak("en", {});
 });
 
 describe("a built page, opened", () => {
@@ -63,7 +63,7 @@ describe("a built page, opened", () => {
     const { host } = await open(language);
     expect(host.textContent).toBe(word);
     expect(new Set(rendered)).toEqual(new Set([word]));
-    expect([opened, document.documentElement.lang]).toEqual([1, language]);
+    expect([opened, document.documentElement.lang, document.documentElement.dir]).toEqual([1, language, language === "ar" ? "rtl" : "ltr"]);
     expect(complaints).not.toHaveBeenCalled();
   });
 });

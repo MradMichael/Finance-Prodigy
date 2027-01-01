@@ -32,7 +32,7 @@ export default function EntryRow({ variant, tx, b, divergence, financials, cards
     return (
       <div
         className="flex items-center justify-between rounded-xl px-3 py-2.5 group"
-        style={{ background: T.panelSoft, borderLeft: `3px solid ${b.color}` }}
+        style={{ background: T.panelSoft, borderInlineStart: `3px solid ${b.color}` }}
       >
         <div className="flex items-center gap-2 min-w-0">
           <span className="text-sm">{b.icon}</span>
@@ -101,7 +101,7 @@ export default function EntryRow({ variant, tx, b, divergence, financials, cards
   return (
       <div
         className="flex items-center justify-between rounded-lg px-2.5 py-2 group"
-        style={{ background: T.panelSoft, borderLeft: `2px solid ${b.color}` }}
+        style={{ background: T.panelSoft, borderInlineStart: `2px solid ${b.color}` }}
       >
         <div className="min-w-0 flex-1">
           <p className="text-xs truncate" style={{ color: T.text }}>

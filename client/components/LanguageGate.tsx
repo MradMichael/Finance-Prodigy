@@ -5,7 +5,7 @@
 // page alone until the words are here, then puts a fresh one in its place: nothing renders in English first, nothing runs
 // twice, and no English text is compared with French. The built page is out of sight meanwhile (lib/language.ts).
 import { Suspense, use, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
-import { WAIT_ATTRIBUTE, getStoredLanguage } from "../lib/language";
+import { WAIT_ATTRIBUTE, directionOf, getStoredLanguage } from "../lib/language";
 import { currentLanguage, loadWords } from "../lib/words";
 
 const NEVER = new Promise<never>(() => {});
@@ -28,6 +28,7 @@ export default function LanguageGate({ children }: { children: ReactNode }) {
   useBeforePaint(() => {
     if (!ready) return;
     document.documentElement.lang = currentLanguage();
+    document.documentElement.dir = directionOf(currentLanguage());
     document.documentElement.removeAttribute(WAIT_ATTRIBUTE);
   }, [ready]);
 

@@ -87,3 +87,17 @@ for 8 seconds at most, and words that never arrive leave the page in English.
 1. **The setting and the words**, with Profile's own card as the first sentence translated.
 2. **Figures and dates** written the way each language writes them.
 3. **Right-to-left layout** for Arabic.
+
+### Figures and dates
+
+Every figure and month name comes from `lib/figures.ts`, made in English first and then set out for the language with the same
+digits: `1 500,50 $` and `89 500 LL` in French; in Arabic the digits 1, 2, 3, held together as one piece, since "-$1,500" inside
+right-to-left text shows as "$1,500-", and the lira as ل.ل. Dates stay day/month/year. Amount boxes read what's typed the same way
+in every language. `lib/figures.test.ts` compares the digits and fails a file that formats its own.
+
+### Right to left
+
+The screens name the side a line starts or ends on, never left or right (`lib/right-to-left.test.ts`), so Arabic turns them around
+with `dir="rtl"` on the page alone. What doesn't turn is in `globals.css`: figures, addresses and passwords being typed, a date's
+boxes, and charts, whose time runs left to right. Arabic gets the phone's own font with normal spacing. A name inside an Arabic
+sentence is held apart, so an English one can't pull the words beside it.

@@ -38,7 +38,7 @@ function RateField({ id, code, raw, onRaw, way, onWay }: {
           <button
             key={w} type="button" onClick={() => onWay(w)} aria-pressed={way === w}
             className="flex-1 py-2 text-xs font-semibold"
-            style={{ background: way === w ? T.jade + "25" : T.panelSoft, color: way === w ? T.jade : T.mute, borderRight: i === 0 ? `1px solid ${T.line}` : undefined }}
+            style={{ background: way === w ? T.jade + "25" : T.panelSoft, color: way === w ? T.jade : T.mute, borderInlineEnd: i === 0 ? `1px solid ${T.line}` : undefined }}
           >
             {w === "perUSD" ? `${shown} per $1` : `$ per 1 ${shown}`}
           </button>

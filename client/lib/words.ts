@@ -20,6 +20,10 @@ let rules = new Intl.PluralRules("en");
 
 export function currentLanguage(): Language { return language; }
 
+/** An arrow that goes on to something, and one that goes back: they follow the way the language reads. */
+export const onward = () => (language === "ar" ? "←" : "→");
+export const backward = () => (language === "ar" ? "→" : "←");
+
 export function speak(next: Language, its: Words): void {
   language = next;
   words = its;
@@ -27,8 +31,10 @@ export function speak(next: Language, its: Words): void {
 }
 
 const SLOT = /\{(\w+)\}/g;
+/** A name or a note in an Arabic sentence keeps to itself, so an English one can't pull the words or marks beside it. */
+const held = (value: Value) => (language === "ar" && typeof value === "string" && !/^[\u2066-\u2068]/.test(value) ? `\u2068${value}\u2069` : String(value));
 const fill = (text: string, values?: Readonly<Record<string, Value>>) =>
-  values ? text.replace(SLOT, (slot, name: string) => (name in values ? String(values[name]) : slot)) : text;
+  values ? text.replace(SLOT, (slot, name: string) => (name in values ? held(values[name]) : slot)) : text;
 const own = (key: string) => (Object.prototype.hasOwnProperty.call(words, key) ? words[key] : undefined);
 
 /** French puts a space before ; : ! ? and inside « », which must never be left alone at a line's end. */

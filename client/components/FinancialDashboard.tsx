@@ -47,6 +47,7 @@ import { askLogCash } from "../lib/cashEntry";
 import { attentionLines } from "../lib/attention";
 import { currenciesLeftOut, leftOutLine } from "../lib/ratesLeftOut";
 import { paydayToday,currentCycleKey, cycleKeyForISO, cycleLabel, cycleBounds, periodNoun, asCycleKey, type CycleKey } from "../lib/period";
+import { onward } from "../lib/words";
 const SERIF: React.CSSProperties = { fontFamily: "Georgia, 'Times New Roman', serif" };
 const NUMS: React.CSSProperties = { fontVariantNumeric: "tabular-nums" };
 
@@ -355,7 +356,7 @@ export default function FinancialDashboard({
         {neverSynced && wouldClaim && (
           <button
             onClick={() => router.push("/profile")}
-            className="w-full text-left transition-opacity"
+            className="w-full text-start transition-opacity"
           >
             <div
               className="flex items-center gap-2.5 rounded-2xl px-4 py-3"
@@ -365,7 +366,7 @@ export default function FinancialDashboard({
               <span className="text-sm flex-1" style={{ color: T.text }}>
                 This data has never been backed up. If this device is lost, it can&apos;t be recovered — go to Profile and push a backup.
               </span>
-              <span className="text-xs flex-shrink-0" style={{ color: T.brass }}>→</span>
+              <span className="text-xs flex-shrink-0" style={{ color: T.brass }}>{onward()}</span>
             </div>
           </button>
         )}
@@ -416,11 +417,11 @@ export default function FinancialDashboard({
                   >
                     <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: color }} />
                     <span className="text-sm flex-1" style={{ color: T.text }}>{a.message}</span>
-                    {onNavigate && <span className="text-xs flex-shrink-0" style={{ color }}>→</span>}
+                    {onNavigate && <span className="text-xs flex-shrink-0" style={{ color }}>{onward()}</span>}
                   </div>
                 );
                 return onNavigate ? (
-                  <button key={a.id} onClick={() => onNavigate(a.screen as Screen)} className="w-full text-left transition-opacity hover:opacity-80">
+                  <button key={a.id} onClick={() => onNavigate(a.screen as Screen)} className="w-full text-start transition-opacity hover:opacity-80">
                     {body}
                   </button>
                 ) : (
@@ -527,7 +528,7 @@ export default function FinancialDashboard({
         {financials && <WeeklyRecapCard financials={financials} />}
 
         {/* Encouragements */}
-        <div className="rounded-2xl px-5 py-4 space-y-1.5" style={{ background: T.panelSoft, borderLeft: `3px solid ${T.brass}` }}>
+        <div className="rounded-2xl px-5 py-4 space-y-1.5" style={{ background: T.panelSoft, borderInlineStart: `3px solid ${T.brass}` }}>
           {encouragements.map((e, i) => (
             <p key={i} className="text-sm" style={{ color: i === 0 ? T.text : T.mute }}>{e}</p>
           ))}
@@ -550,7 +551,7 @@ export default function FinancialDashboard({
               return (
                 <span
                   key={r.id}
-                  className="text-xs pl-3 pr-1.5 py-1.5 rounded-full flex items-center gap-1.5"
+                  className="text-xs ps-3 pe-1.5 py-1.5 rounded-full flex items-center gap-1.5"
                   style={overdue
                     ? { background: T.coral + "18", border: `1px solid ${T.coral}`, color: T.text }
                     : { background: T.panelSoft, border: `1px solid ${T.line}`, color: T.text }}
@@ -812,7 +813,7 @@ export default function FinancialDashboard({
                 {!netWorth.tier && <p className="text-sm" style={{ color: T.mute }}>Set your monthly income to see where your net worth stands.</p>}
                 {netWorth.suggestions.map((s, i) => (
                   <p key={i} className="text-sm flex gap-2" style={{ color: i === 0 ? T.text : T.mute }}>
-                    <span style={{ color: nwColor, flexShrink: 0 }}>→</span>
+                    <span style={{ color: nwColor, flexShrink: 0 }}>{onward()}</span>
                     {s}
                   </p>
                 ))}

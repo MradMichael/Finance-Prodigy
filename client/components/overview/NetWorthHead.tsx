@@ -95,7 +95,7 @@ export default function NetWorthHead({ netWorth, onNavigate, children }: {
   const figure = (side: Side, label: string, value: number, color: string) => (
     <button
       type="button"
-      className="text-right"
+      className="text-end"
       aria-expanded={open === side}
       aria-controls={`net-worth-${side}`}
       onClick={() => toggle(side)}
@@ -110,7 +110,7 @@ export default function NetWorthHead({ netWorth, onNavigate, children }: {
     <>
       <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
         {children}
-        <div className="flex gap-6 text-right">
+        <div className="flex gap-6 text-end">
           {figure("assets", "Assets", netWorth.assets, T.jade)}
           {figure("liabilities", "Liabilities", netWorth.liabilities, netWorth.liabilities > 0 ? T.coral : T.mute)}
         </div>
