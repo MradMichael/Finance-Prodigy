@@ -78,8 +78,8 @@ it("not now: said with a button, nothing is sent again by itself, and the button
   seed = { ...DEFAULT_DATA, income: 3000 } as LocalFinancials;
   await open();
   fireEvent.click(await screen.findByRole("button", { name: "Turn backup on" }));
-  await dialog();
-  fireEvent.click(screen.getByRole("button", { name: EMAIL_CODE.notNow }));
+  // In the box: on payday, Home's rate card has a "Not now" too.
+  fireEvent.click(within(await dialog()).getByRole("button", { name: EMAIL_CODE.notNow }));
   const again = await screen.findByRole("button", { name: EMAIL_CODE.open });
   await addWish("Amber stool");
   await act(async () => { await vi.advanceTimersByTimeAsync(20 * 60_000); });
