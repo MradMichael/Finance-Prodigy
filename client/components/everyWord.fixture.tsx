@@ -46,3 +46,10 @@ export async function checkEachAfter(draw: () => ReactElement, open: () => Promi
 export const openAll = () => { for (const b of document.querySelectorAll<HTMLElement>("button[aria-expanded='false']")) fireEvent.click(b); };
 /** A button that starts with this sign, in any language. */
 export const press = (sign: string) => { const b = [...document.querySelectorAll("button")].find((x) => x.textContent!.startsWith(sign)); if (!b) throw new Error(`no button ${sign}`); fireEvent.click(b); };
+/** The button, or the nth of them, that says this English sentence in the language on the screen: in its text or its name. */
+export const pressWord = (english: string, nth = 0) => {
+  const said = [english, FR[english], AR[english]].filter((w): w is string => typeof w === "string");
+  const found = [...document.querySelectorAll("button")].filter((b) => said.some((w) => b.textContent!.trim() === w || b.getAttribute("aria-label") === w || b.textContent!.trim().endsWith(` ${w}`)));
+  if (!found[nth]) throw new Error(`no button ${english}`);
+  fireEvent.click(found[nth]);
+};
