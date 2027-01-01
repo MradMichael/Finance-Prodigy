@@ -7,6 +7,7 @@
 import { Suspense, use, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { WAIT_ATTRIBUTE, directionOf, getStoredLanguage } from "../lib/language";
 import { currentLanguage, loadWords } from "../lib/words";
+import { askForPublished } from "../lib/publishedWords";
 
 const NEVER = new Promise<never>(() => {});
 function Hold(): ReactNode { return use(NEVER); }
@@ -24,6 +25,9 @@ export default function LanguageGate({ children }: { children: ReactNode }) {
     loadWords(language).then(show, show); // words that didn't arrive: the screens are in English
     return () => { live = false; };
   }, [language, ready]);
+
+  // The owner's newer lines, for the next opening.
+  useEffect(() => { if (ready && language !== "en") void askForPublished(language); }, [language, ready]);
 
   useBeforePaint(() => {
     if (!ready) return;

@@ -148,3 +148,11 @@ their own yes.
 1. **The server's own check** (`server/src/lib/owner.ts`): the account `OWNER_EMAIL` names on the server, with the password
    proof its backup asks for. The admin page's check runs in the browser, where anyone can pass it. Every refusal reads the same,
    and wrong tries count toward the account's lock.
+2. **The changed lines**: a table, `changed_words`, holding only what was changed (`server/src/lib/changedWords.ts`). The owner
+   sends changes to `POST /api/words/publish`, all of them taken or none, each held to the page's rules. `GET /api/words/fr` and
+   `/ar` give them to anyone, from the server's memory. A device in French or Arabic asks at most once an hour, in the background,
+   and shows what it got the next time it opens (`client/lib/publishedWords.ts`). A device that can't ask keeps what it had.
+
+To put the full version live, each on its own yes: run the migration `20270102090000_add_changed_words` (one new empty table,
+nothing else changes), set `OWNER_EMAIL` on Render, merge, and move the privacy page's date. Until the table is there the server
+says it has no lines to give, and ESSA shows its own.
