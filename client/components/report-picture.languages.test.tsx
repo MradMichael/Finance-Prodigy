@@ -14,7 +14,7 @@ it.each([["en", {}, 72, "ltr"], ["fr", FR, 72, "ltr"], ["ar", AR, 1008, "rtl"]] 
   const drawn: { text: string; x: number; align: string }[] = [];
   const ctx = { direction: "", textAlign: "", textBaseline: "", font: "", fillStyle: "", fillRect: () => {}, measureText: (s: string) => ({ width: s.length }),
     fillText(text: string, x: number) { drawn.push({ text, x, align: this.textAlign }); } };
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(ctx as unknown as GPUCanvasContext);
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(ctx as never);
   speak(language, words);
   const data = ACCOUNTS[1][1];
   const report = buildMonthlyReport(data, reportPeriods(data, AT)[0], AT);
