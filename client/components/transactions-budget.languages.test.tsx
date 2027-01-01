@@ -44,7 +44,7 @@ const ROWS = {
     more("10", { recurringId: "1", cycleDate: "2026-09-10" }), more("11", { bucket: "INCOME" }),
     more("12", { deletedAt: GONE }), more("13", { deletedAt: GONE, purgedAt: "2026-10-18T09:00:00.000Z" }), more("14", { deletedAt: GONE, amount: null as never }),
   ],
-  deletedItems: (["goals", "debts", "recurring", "trips", "assets", "moneyLent"] as const).map((collection, i) => ({ collection, key: `k${i}`, deletedAt: GONE, item: i % 2 ? {} : { name: `*${i}`, person: `*${i}` } })),
+  recentlyDeleted: (["goals", "debts", "recurring", "trips", "assets", "moneyLent"] as const).map((collection, i) => ({ collection, key: `k${i}`, deletedAt: GONE, item: i % 2 ? {} : { name: `*${i}`, person: `*${i}` } })),
 } as unknown as LocalFinancials;
 const entries = (data: LocalFinancials) => <TransactionsScreen financials={data} onChange={vi.fn()} onEdit={vi.fn()} />;
 const words = { en: {}, fr: FR, ar: AR };
