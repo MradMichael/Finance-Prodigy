@@ -62,6 +62,7 @@ import { mustAskPaidWith, rememberPaidWith, type PaidWith } from "../lib/paidWit
 import { fmtCur } from "../components/screens/shared";
 import { linkLoggedEntry, loggedEntries, unlinkLoggedEntry } from "../lib/alreadyLogged";
 import { LOG_CASH_EVENT, takeLogCashFromAddress } from "../lib/cashEntry";
+import { said, t } from "../lib/words";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // HOME
@@ -709,7 +710,7 @@ export default function Home() {
   async function askPaidWith(bill: StoredRecurring, dueDate: Date): Promise<LocalFinancials | null> {
     const amount = financials ? recurringAmountDue(bill, financials.transactions, financials) : bill.amount;
     const way = await new Promise<PaidWith | null>((answer) => {
-      setPaidWithAsk({ bill, about: `${fmtCur(amount, bill.currency)}, due ${fmtDate(dueDate.toISOString().slice(0, 10))}`, answer });
+      setPaidWithAsk({ bill, about: t("{amount}, due {day}", { amount: fmtCur(amount, bill.currency), day: fmtDate(dueDate.toISOString().slice(0, 10)) }), answer });
     });
     setPaidWithAsk(null);
     return way && financialsRef.current ? rememberPaidWith(financialsRef.current, bill.id, way) : null;
@@ -1031,10 +1032,10 @@ export default function Home() {
   const firstScreenRef = useRef(true);
   useEffect(() => {
     if (!loaded) return;
-    const label = NAV.find((n) => n.key === screen)?.label ?? "Overview";
+    const label = NAV.find((n) => n.key === screen)?.label ?? t("Overview");
     document.title = `${label} · ESSA`;
     if (firstScreenRef.current) { firstScreenRef.current = false; return; }
-    setScreenAnnounced(`Showing ${label}`);
+    setScreenAnnounced(t("Showing {screen}", { screen: label }));
   }, [screen, loaded]);
 
   // Every screen shares one scrolling area: a new one starts at its top, not where the last was scrolled to. Before
@@ -1124,18 +1125,18 @@ export default function Home() {
             className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 max-w-sm w-[calc(100%-2rem)] rounded-2xl px-5 py-4 text-center shadow-2xl"
             style={{ background: T.panel, border: `1px solid ${T.coral}` }}
           >
-            <p className="text-sm" style={{ color: T.text }}>{loadFailed.title}</p>
-            <p className="text-xs mt-1" style={{ color: T.mute }}>{loadFailed.next}</p>
+            <p className="text-sm" style={{ color: T.text }}>{said(loadFailed.title)}</p>
+            <p className="text-xs mt-1" style={{ color: T.mute }}>{said(loadFailed.next)}</p>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
               <Link href="/profile" className="px-4 py-2 rounded-xl text-xs font-semibold transition-all hover:opacity-90" style={{ background: T.jade, color: T.ink }}>
-                Open Profile
+                {t("Open Profile")}
               </Link>
               <button
                 onClick={() => window.location.reload()}
                 className="px-4 py-2 rounded-xl text-xs font-semibold transition-all hover:opacity-80"
                 style={{ color: T.text, border: `1px solid ${T.line}` }}
               >
-                Reload the page
+                {t("Reload the page")}
               </button>
             </div>
           </div>
@@ -1144,14 +1145,14 @@ export default function Home() {
             className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 max-w-sm w-[calc(100%-2rem)] rounded-2xl px-5 py-4 text-center shadow-2xl"
             style={{ background: T.panel, border: `1px solid ${T.line}` }}
           >
-            <p className="text-sm" style={{ color: T.text }}>This is taking longer than expected.</p>
-            <p className="text-xs mt-1" style={{ color: T.mute }}>Your data hasn&apos;t been touched — it&apos;s still safe in your browser. A slow connection or a stuck tab can cause this.</p>
+            <p className="text-sm" style={{ color: T.text }}>{t("This is taking longer than expected.")}</p>
+            <p className="text-xs mt-1" style={{ color: T.mute }}>{t("Your data hasn't been touched — it's still safe in your browser. A slow connection or a stuck tab can cause this.")}</p>
             <button
               onClick={() => window.location.reload()}
               className="mt-3 px-4 py-2 rounded-xl text-xs font-semibold transition-all hover:opacity-90"
               style={{ background: T.jade, color: T.ink }}
             >
-              Reload the page
+              {t("Reload the page")}
             </button>
           </div>
         )}
@@ -1189,12 +1190,12 @@ export default function Home() {
           style={{ background: T.panel, border: `1px solid ${T.coral}` }}
         >
           <span className="text-sm flex-1" style={{ color: T.text }}>
-            <strong style={{ color: T.coral }}>Couldn&apos;t save on this device.</strong>{" "}
-            {saveError} Anything that wasn&apos;t saved has been undone, so the screen shows only what&apos;s stored.
+            <strong style={{ color: T.coral }}>{t("Couldn't save on this device.")}</strong>{" "}
+            {saveError} {t("Anything that wasn't saved has been undone, so the screen shows only what's stored.")}
           </span>
           <button
             onClick={() => setSaveError(null)}
-            aria-label="Dismiss save error"
+            aria-label={t("Dismiss save error")}
             className="flex-shrink-0 text-xs px-1.5 py-0.5 rounded-lg transition-opacity"
             style={{ color: T.mute }}
           >
@@ -1218,7 +1219,7 @@ export default function Home() {
             style={{ background: T.panel, border: `1px solid ${T.brass}` }}
           >
             {/* SEC-07 amended (session 26, item 2): the owner's wording (session 27). */}
-            <span className="text-sm" style={{ color: T.text }}>{isBackupSealedElsewhere(session?.userId) ? SEALED_ELSEWHERE_MESSAGE : SYNC_REFUSED_MESSAGE}</span>
+            <span className="text-sm" style={{ color: T.text }}>{said(isBackupSealedElsewhere(session?.userId) ? SEALED_ELSEWHERE_MESSAGE : SYNC_REFUSED_MESSAGE)}</span>
           </div>
         )}
         {backupDamaged && backupOn && (
@@ -1226,7 +1227,7 @@ export default function Home() {
             className={`${backupNoticePlace} rounded-2xl px-4 py-3.5`}
             style={{ background: T.panel, border: `1px solid ${T.brass}` }}
           >
-            <span className="text-sm" style={{ color: T.text }}>{BACKUP_DAMAGED_STOP}</span>
+            <span className="text-sm" style={{ color: T.text }}>{said(BACKUP_DAMAGED_STOP)}</span>
           </div>
         )}
         {backupTooLarge && (
@@ -1236,7 +1237,7 @@ export default function Home() {
           >
             {/* ERR-03 (session 22; approved and merged in session 23, b173718) */}
             <span className="text-sm" style={{ color: T.text }}>
-              Your latest changes can&apos;t be backed up: your data is larger than the 2 MB the server can hold. They&apos;re safe on this device. Export a copy from Profile to keep one safe.
+              {t("Your latest changes can't be backed up: your data is larger than the 2 MB the server can hold. They're safe on this device. Export a copy from Profile to keep one safe.")}
             </span>
           </div>
         )}
@@ -1246,18 +1247,18 @@ export default function Home() {
             style={{ background: T.panel, border: `1px solid ${T.brass}` }}
           >
             <span className="text-sm flex-1" style={{ color: T.text }}>
-              Your latest changes aren&apos;t backed up yet. They&apos;re safe on this device, and ESSA will try again.
+              {t("Your latest changes aren't backed up yet. They're safe on this device, and ESSA will try again.")}
             </span>
             <button
               onClick={() => retryBackupRef.current()}
               className="flex-shrink-0 text-xs font-semibold px-2.5 py-1 rounded-lg transition-opacity"
               style={{ color: T.brass, border: `1px solid ${T.brass}40` }}
             >
-              Try again
+              {t("Try again")}
             </button>
             <button
               onClick={() => setBackupNoticeDismissed(true)}
-              aria-label="Dismiss"
+              aria-label={t("Dismiss")}
               className="flex-shrink-0 text-xs px-1.5 py-0.5 rounded-lg transition-opacity"
               style={{ color: T.mute }}
             >
@@ -1282,7 +1283,7 @@ export default function Home() {
         <div ref={mainScrollRef} style={{ flex: 1, overflowY: "auto" }}>
           {newerBackup && (
             <div role="alert" className="mx-4 mt-4 md:mx-10 rounded-2xl px-4 py-3.5" style={{ background: T.panel, border: `1px solid ${T.brass}60` }}>
-              <p className="text-sm" style={{ color: T.text }}>{outdatedBuild ? syncStopText("outdated", OUTDATED_BUILD_MESSAGE) : syncStopText("newer", NEWER_BACKUP_MESSAGE)}</p>
+              <p className="text-sm" style={{ color: T.text }}>{said(outdatedBuild ? syncStopText("outdated", OUTDATED_BUILD_MESSAGE) : syncStopText("newer", NEWER_BACKUP_MESSAGE))}</p>
             </div>
           )}
           {/* App plan item 7: in the phone app a reload can't update ESSA, so the stop also opens a screen that links to
@@ -1344,7 +1345,7 @@ export default function Home() {
           style={{ background: T.panel, border: `1px solid ${T.line}` }}
         >
           <span className="text-sm flex-1" style={{ color: T.text }}>
-            {mergeNotice.text}
+            {said(mergeNotice.text)}
             {mergeNotice.showReviewLink && (
               <>
                 {" "}
@@ -1353,14 +1354,14 @@ export default function Home() {
                   className="underline font-medium"
                   style={{ color: T.brass }}
                 >
-                  Review in Transactions
+                  {t("Review in Transactions")}
                 </button>
               </>
             )}
           </span>
           <button
             onClick={() => setMergeNotice(null)}
-            aria-label="Dismiss"
+            aria-label={t("Dismiss")}
             className="flex-shrink-0 text-xs px-1.5 py-0.5 rounded-lg transition-opacity"
             style={{ color: T.mute }}
           >
@@ -1379,7 +1380,7 @@ export default function Home() {
           style={{ background: T.panel, border: `1px solid ${T.brass}` }}
         >
           <span className="text-sm flex-1" style={{ color: T.text }}>{closedNotice}</span>
-          <button onClick={() => setClosedNotice(null)} aria-label="Dismiss" className="flex-shrink-0 text-xs px-1.5 py-0.5 rounded-lg" style={{ color: T.mute }}>✕</button>
+          <button onClick={() => setClosedNotice(null)} aria-label={t("Dismiss")} className="flex-shrink-0 text-xs px-1.5 py-0.5 rounded-lg" style={{ color: T.mute }}>✕</button>
         </div>
       )}
       </div>

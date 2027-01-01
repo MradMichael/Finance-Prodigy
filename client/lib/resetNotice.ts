@@ -3,6 +3,7 @@
 // its items, and (session 11) its settings. Until session 10 the merge said
 // nothing. Pinned verbatim in reset-elsewhere.test.ts.
 import { dayLabel } from "./period";
+import { t } from "./words";
 
 /** The other device's reset, as the merge that takes it reports it: when, and whether anything made here was kept. */
 export interface ResetElsewhere { at: string; kept: boolean }
@@ -15,6 +16,8 @@ export interface ResetElsewhere { at: string; kept: boolean }
  * "... This device now matches it, except for changes made here that hadn't
  * been backed up yet."
  */
-export const RESET_ELSEWHERE_SENTENCE = (r: ResetElsewhere): string =>
-  `Your other device reset all data on ${dayLabel(new Date(r.at))}. This device now matches it` +
-  (r.kept ? ", except for changes made here that hadn't been backed up yet." : ".");
+export const RESET_ELSEWHERE_SENTENCE = (r: ResetElsewhere): string => {
+  const day = dayLabel(new Date(r.at));
+  return r.kept ? t("Your other device reset all data on {day}. This device now matches it, except for changes made here that hadn't been backed up yet.", { day })
+    : t("Your other device reset all data on {day}. This device now matches it.", { day });
+};

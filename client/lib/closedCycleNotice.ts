@@ -3,6 +3,8 @@
 import { closeInForceOn, historizedRecurringContribution, isCounted, parseLocalDate, paydayOf, type LocalFinancials, type PeriodClose, type StoredRecurring, type StoredTransaction } from "./localData";
 import { historizedRecurAsOf } from "./computeDashboard";
 import { spendingEffect } from "./spending";
+import { listed } from "./phrases";
+import { tn } from "./words";
 
 /** What an entry adds to its cycle's totals (income, Needs, Wants and Savings), as text to compare; null when it's in none. */
 function inTotals(t: StoredTransaction | undefined): string | null {
@@ -57,7 +59,5 @@ export function closedCyclesChanged(before: LocalFinancials, after: LocalFinanci
   return [...hit].sort((a, b) => a.rangeStart.localeCompare(b.rangeStart));
 }
 
-export const CLOSED_TOTALS_SENTENCE = (cycles: readonly string[]): string => {
-  const named = cycles.length > 1 ? `${cycles.slice(0, -1).join(", ")} and ${cycles[cycles.length - 1]}` : cycles[0];
-  return `That changed the totals of ${named}, ${cycles.length > 1 ? "cycles" : "a cycle"} you've closed.`;
-};
+export const CLOSED_TOTALS_SENTENCE = (cycles: readonly string[]): string =>
+  tn(cycles.length, "That changed the totals of {cycles}, a cycle you've closed.", "That changed the totals of {cycles}, cycles you've closed.", { cycles: listed(cycles) });
