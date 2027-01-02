@@ -11,7 +11,7 @@ them both live together", and "Start now" for the rest. Each part going live is 
 | 1 | Arabic digits work in every number box | live, 1 Jan 2027 |
 | 2 | The language setting (out of sight), figures and dates for each language, right-to-left layout | live, 1 Jan 2027, out of sight |
 | 3 | Home, entries, Transactions, Budget, Setup, My Finances | in draft pull requests, one for each of four batches |
-| 3b | A Languages page in the admin, where the owner reads every line and changes one himself | in draft pull requests: the small version, then the full one in three |
+| 3b | A Languages page in the admin, where the owner reads every line and changes one himself | the small version in a draft pull request; then the full one |
 | 4 | The other screens | approved, not started |
 | 5 | Sign-in, Profile, backup, errors, About | approved, not started; after the emailed code |
 | 6 | Reminders, the monthly report's picture, the printed report, the loan message | approved, not started |
@@ -144,19 +144,3 @@ don't match.
 Publish sends the changed lines to everyone. The server checks that it's the owner before it takes them, a small table holds only
 the changed lines, and each device asks for them in the background. The table on the live database and each step going live have
 their own yes.
-
-1. **The server's own check** (`server/src/lib/owner.ts`): the account `OWNER_EMAIL` names on the server, with the password
-   proof its backup asks for. The admin page's check runs in the browser, where anyone can pass it. Every refusal reads the same,
-   and wrong tries count toward the account's lock.
-2. **The changed lines**: a table, `changed_words`, holding only what was changed (`server/src/lib/changedWords.ts`). The owner
-   sends changes to `POST /api/words/publish`, all of them taken or none, each held to the page's rules. `GET /api/words/fr` and
-   `/ar` give them to anyone, from the server's memory. A device in French or Arabic asks at most once an hour, in the background,
-   and shows what it got the next time it opens (`client/lib/publishedWords.ts`). A device that can't ask keeps what it had.
-
-3. **The Publish button** (`client/lib/publishWords.ts`), on the Languages page for the owner's account alone: one question, then
-   every change on this device goes to everyone. A published line can be put back to the original the same way. People see a
-   change within an opening or two. Published lines are copied into `fr.ts` and `ar.ts` now and then, so the two don't drift.
-
-To put the full version live, each on its own yes: run the migration `20270102090000_add_changed_words` (one new empty table,
-nothing else changes), set `OWNER_EMAIL` on Render, merge, and move the privacy page's date. Until the table is there the server
-says it has no lines to give, and ESSA shows its own.
