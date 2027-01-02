@@ -13,6 +13,8 @@ import { BACKUP_NOT_READ, clearBackupDamaged, isBackupDamaged, markBackupDamaged
 import { newestChangeIn } from "./fileDate";
 import { keysHere, sealAheadForServer, sealedAheadFor } from "./sealedAhead";
 import { getRecoveryTokenForSync, getSession } from "./auth";
+import { emailTicketFor, noteEmailConfirmed } from "./emailCode";
+import { EMAIL_CODE } from "./emailCodeMessages";
 import { canSendWhenLeaving } from "./leavingUpload";
 import { loadSeen, saveSeen } from "./syncSeen";
 import { FIRST_PUSH_BASE, lastSyncKey } from "./syncBase";
@@ -134,6 +136,9 @@ export interface SyncResult {
   // docs/plans/damaged-backup-kept.md: the server's copy can't be read, so nothing was sent over it. The caller says so
   // (BACKUP_DAMAGED_STOP); a retry can't fix it.
   unreadable?: true;
+  // docs/plans/email-code.md: a new backup needs the address confirmed first, and this device has no ticket that says so.
+  // The caller asks for the code; retrying alone can't help.
+  emailNotConfirmed?: true;
 }
 
 // ── Encrypted server backup (owner, 23 Dec 2026: "Build it"; docs/plans/encrypted-backup.md) ──────────────────
@@ -369,14 +374,17 @@ export async function pushToServer(
   }
   try {
     const strongToken = ready ?? await strongTokenFor(email, token);
+    const emailTicket = emailTicketFor(email);
     const res = await sendPush(JSON.stringify({
       email, data: body, token, strongToken, ...(recoveryToken ? { recoveryToken } : {}), ...(baseSyncedAt ? { baseSyncedAt } : {}), ...(build ? { build } : {}),
       ...(leaving ? { existingOnly: true } : {}), ...(isSealedCopy(body) ? { knowsWraps: true } : {}),
+      ...(emailTicket ? { emailTicket } : {}), knowsEmailCode: true,
     }));
     const json = await parseJsonSafe(res);
     // TODO 154 (owner, 2026-12-07): the server refused an app older than the stored copy (reason "schema": the same stop
     // as a backup from newer code) or than its minimum build (reason "build"). Neither is retried.
     if (res.status === 409 && json?.code === "client_outdated") return json.reason === "build" ? { ok: false, outdatedBuild: true } : { ok: false, newerVersion: true };
+    if (res.status === 409 && json?.code === "email_not_confirmed") return { ok: false, emailNotConfirmed: true, error: EMAIL_CODE.backupWaits };
     if (res.status === 409 && json?.code === "stale_push") {
       return { ok: false, conflict: true, error: STALE_PUSH_MESSAGE };
     }
@@ -740,6 +748,7 @@ export async function pullFromServer(
       return { ok: false, unreadable: true, error: BACKUP_NOT_READ };
     }
     if (reader) clearBackupDamaged(reader);
+    if (reader && json.emailConfirmed === true) noteEmailConfirmed(reader, email);
     return { ok: true, data: copy.data, syncedAt: json.syncedAt, hasRecoveryCode: json.hasRecoveryCode === true, ...(copy.opened ? { opened: copy.opened } : {}) };
   } catch {
     return { ok: false, unreachable: true, error: UNREACHABLE };

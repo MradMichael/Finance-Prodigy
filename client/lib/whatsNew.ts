@@ -13,6 +13,12 @@ export const RELEASES: readonly Release[] = [
     get lines() { return [t("You can use ESSA in French or Arabic: choose it in Profile, under Language.")]; },
   },
   {
+    id: "2027-04-06",
+    lines: [
+      "Backup on? You can confirm your email in Profile, with a code we send. Your sign-in stays the same.",
+    ],
+  },
+  {
     id: "2027-04-05",
     lines: [
       "Your salary, rates, APR, dates and card digits can be typed in Arabic digits too.",
