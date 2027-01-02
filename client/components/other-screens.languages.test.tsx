@@ -22,6 +22,7 @@ import StatisticsScreen from "./screens/StatisticsScreen";
 import DailySpendScreen from "./screens/DailySpendScreen";
 import YearlyCostsScreen from "./screens/YearlyCostsScreen";
 import AffordScreen from "./screens/AffordScreen";
+import YearPlanScreen from "./screens/YearPlanScreen";
 import WishlistScreen from "./screens/WishlistScreen";
 import ProjectionsScreen from "./screens/ProjectionsScreen";
 import MonthlyReportScreen from "./screens/MonthlyReportScreen";
@@ -241,6 +242,13 @@ it.each(MORE)("Can I afford it: %s", (_, data) => {
   const draw = () => <AffordScreen financials={data} dashData={computeDashboard(data)} />;
   checkEach(draw);
   for (const price of ["5", "300", "1200", "90000"]) for (const kind of ["One payment", "Every month"]) checkEach(draw, () => { change("#afford-price", price); pressWord(kind); });
+});
+
+const ENDING = { ...FULL, recurring: [...FULL.recurring, { ...FULL.recurring[0], id: "e1", name: "*e1", endDate: "2026-12-20" }, { ...FULL.recurring[0], id: "e2", name: "*e2", currency: "XQQ" }, { ...FULL.recurring[0], id: "e3", name: "*e3", frequency: "yearly", startDate: "2026-11-05", endDate: "2026-12-01" }] } as unknown as LocalFinancials;
+it.each([...MORE, ["bills that end, and one in a currency with no rate", ENDING] as [string, LocalFinancials]])("Year plan: %s", (_, data) => {
+  const draw = () => <YearPlanScreen financials={data} dashData={computeDashboard(data)} />;
+  checkEach(draw);
+  for (let month = 0; month < 12; month++) checkEach(draw, () => { const b = document.querySelectorAll<HTMLElement>("button[aria-expanded='false']")[month]; if (b) fireEvent.click(b); });
 });
 
 it("Wishlist: empty, each kind of wish, and whether one can be afforded", () => {
