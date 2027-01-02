@@ -59,8 +59,20 @@ date or before. A goal due after the last cycle isn't judged.
 - A debt with its rate or minimum missing can't be a pot; a minimum it does have is still paid.
 - A pot that isn't in the saved order comes after those that are: the safety net, debts from the highest rate, goals by date.
 
+## Part 2: Projections while the safety net fills
+
+With the safety net first, Projections started the debts from today's balance at the later date, as if no minimum were paid in the
+meantime. A $2,000 card at 18% with a $50 minimum, after 8 months of safety net: $1,831 is owed by then, not $2,000, and the
+plan's $600 on top clears it in 3 months, not 4. Dates after the debts moved with it. A minimum that doesn't cover the interest
+makes the balance grow meanwhile, and that counts too.
+
+`simulateDebtPayoff` takes how many months only the minimums are paid, and counts from today. A minimum that's freed meanwhile
+goes to the other debts, as in the rest of the payoff. A debt its minimums clear before its turn has its own date and takes none of
+the plan's time.
+
 ## Files and tests
 
 - Part 1: `lib/yearPlanWalk.ts` (the cycles, plain figures), `lib/yearPlan.ts` (reads the account), `lib/yearPlan.test.ts`.
+- Part 2: `lib/debtEngine.ts`, `ProjectionsScreen.tsx`; `lib/debtEngine.test.ts` and the screen's own tests, whose dates change on purpose.
 
 Made-up figures only, here and in the tests. The wording in all three languages is a draft for the owner's word.

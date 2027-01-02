@@ -6,8 +6,8 @@
 // like its date. A stage that's already done still reads "Already there".
 //
 // Fixture: the anchor test's (ProjectionsScreen.anchor.test.tsx), clock at
-// 13 September 2026. The safety net takes 8 months, debt 4 more, the goal 9
-// more after that.
+// 13 September 2026. The safety net takes 8 months, debt 3 more (its minimum
+// is paid meanwhile), the goal 10 more after that.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
 import ProjectionsScreen from "./ProjectionsScreen";
@@ -29,9 +29,9 @@ function show(over: Partial<LocalFinancials> = {}) {
 const inYourPlan = (i: number) => Array.from(screen.getAllByText("In your plan")[i].parentElement!.querySelectorAll("p")).map((p) => p.textContent);
 
 describe("months away count from today, like the dates beside them", () => {
-  it("the debt stage: 13/09/2027 is 12 months away (8 for the safety net, then 4)", () => {
+  it("the debt stage: 13/08/2027 is 11 months away (8 for the safety net, then 3)", () => {
     show();
-    expect(inYourPlan(1)).toEqual(["In your plan", "13/09/2027", "12 months away"]);
+    expect(inYourPlan(1)).toEqual(["In your plan", "13/08/2027", "11 months away"]);
   });
 
   it("the first stage is unchanged: the safety net, 8 months", () => {
@@ -39,10 +39,10 @@ describe("months away count from today, like the dates beside them", () => {
     expect(inYourPlan(0)).toEqual(["In your plan", "13/05/2027", "8 months away"]);
   });
 
-  it("a goal's plan row: 13/06/2028 is 21 months away (12 before the goals stage, then 9)", () => {
+  it("a goal's plan row: 13/06/2028 is 21 months away (11 before the goals stage, then 10)", () => {
     show();
     expect(document.body.textContent).toContain("13/06/2028 (21 mo)");
-    expect(document.body.textContent).not.toContain("(9 mo)");
+    expect(document.body.textContent).not.toContain("(10 mo)");
   });
 
   it("the fastest view counts from today too", () => {
@@ -54,6 +54,12 @@ describe("months away count from today, like the dates beside them", () => {
     // The date and the count agree: months from 13 Sep 2026 to the date shown.
     const [d, m, y] = date.split("/").map(Number);
     expect(Number(mo)).toBe((y - 2026) * 12 + (m - 9) + (d >= 13 ? 0 : -1));
+  });
+
+  it("a debt its minimums clear while the safety net fills has its own date, and the plan is no longer for it", () => {
+    show({ debts: [{ id: "d1", name: "Card", openingBalance: 200, apr: 0, minPayment: 50, currency: "USD", createdAt: "2026-01-01T00:00:00.000Z" }] as LocalFinancials["debts"] });
+    expect(inYourPlan(1)).toEqual(["In your plan", "13/01/2027", "4 months away"]);
+    expect(document.body.textContent).toContain("3. Goals: 13/06/2028"); // 8 months for the safety net, then the goal's 13
   });
 
   it("a stage already done still says so", () => {

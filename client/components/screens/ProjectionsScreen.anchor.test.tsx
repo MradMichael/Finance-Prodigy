@@ -27,6 +27,10 @@
 // $2,000 at 18% clears in 10 months (13/07/2027). That one row moves on
 // purpose; the cascade's dates are not touched.
 //
+// And the year plan's part 2 (docs/plans/year-plan.md): the card's $50
+// minimum is paid while the safety net fills, so $1,831 is left after its 8
+// months, and $650 a month clears that in 3 more, not 4 (13/08/2027).
+//
 // The pair-agreement locks (2.4.81) and cross-screen identity are written
 // against the exposed anchor, so they only exist post-refactor.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -95,8 +99,8 @@ describe("shared projection anchor — zero-diff regression", () => {
   it("the debt pair renders the same two dates and month counts as before", () => {
     renderProjections();
     expect(readPaceRow("Your current plan")).toEqual(["Your current plan", "13/07/2027", "10 months away"]);
-    // COPY-01 (2026-10-07): counted from today, like its date (8 + 4).
-    expect(readInYourPlan(1)).toEqual(["In your plan", "13/09/2027", "12 months away"]);
+    // COPY-01 (2026-10-07): counted from today, like its date (8 + 3).
+    expect(readInYourPlan(1)).toEqual(["In your plan", "13/08/2027", "11 months away"]);
   });
 
   it("EVERY date rendered anywhere on the screen is unchanged, in order", () => {
@@ -108,12 +112,12 @@ describe("shared projection anchor — zero-diff regression", () => {
     expect(all).toEqual([
       "13/06/2028", // stability headline
       "13/05/2027", // timeline chip: safety net
-      "13/09/2027", // timeline chip: debt
+      "13/08/2027", // timeline chip: debt
       "13/06/2028", // timeline chip: goals
       "13/05/2027", // safety net — at recommended pace
       "13/05/2027", // safety net — in your plan
       "13/07/2027", // debt — your current plan
-      "13/09/2027", // debt — in your plan
+      "13/08/2027", // debt — in your plan
       "01/06/2028", // the goal's own target date (not anchor-derived)
       "13/06/2028", // goals — in your plan
     ]);
@@ -158,13 +162,13 @@ describe("pair-agreement locks (2.4.81) — every column derives from the one an
     // right ("In your plan") comes from the cascade, starting after the
     // safety net's 8 months. Different numbers, one anchor.
     expect(readPaceRow("Your current plan")[1]).toBe(fromAnchor(dash, 10));
-    expect(readInYourPlan(1)[1]).toBe(fromAnchor(dash, 8 + 4));
+    expect(readInYourPlan(1)[1]).toBe(fromAnchor(dash, 8 + 3));
   });
 
   it("the stability headline is the anchor advanced by the full plan length", () => {
     const dash = renderProjections();
     const all = (document.body.textContent ?? "").match(/\d{2}\/\d{2}\/\d{4}/g)!;
-    expect(all[0]).toBe(fromAnchor(dash, 21)); // 8 EF + 4 debt + 9 goals
+    expect(all[0]).toBe(fromAnchor(dash, 21)); // 8 EF + 3 debt + 10 goals
   });
 });
 
