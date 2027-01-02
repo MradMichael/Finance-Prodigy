@@ -2191,4 +2191,13 @@ export const AR: Words = {
   "The page below already shows your changes. They're kept once you press Save.": "الصفحة أدناه تعرض تغييراتك منذ الآن، وتُحفظ بعد الضغط على «حفظ».",
   "Remove the plan": "إزالة الخطة",
   "Remove your year plan? ESSA goes back to its own suggestion. Your goals, debts and entries stay as they are.": "إزالة خطة السنة؟ يعود ESSA إلى اقتراحه. أهدافك وديونك وعملياتك تبقى كما هي.",
+  "{cycle} is {amount} short.": "{cycle}: ينقص {amount}.",
+  "{name} won't be ready by its date, {date}.": "لن يكتمل {name} في تاريخه، {date}.",
+  "Keep this plan": "حفظ هذه الخطة",
+  "Keep this plan, and the page tells you later if a goal or a debt moves.": "حفظ هذه الخطة يتيح للصفحة إخبارك لاحقًا إذا تغيّر موعد هدف أو دين.",
+  "Since you kept this plan on {date}:": "منذ حفظ هذه الخطة في {date}:",
+  "Nothing has moved.": "لم يتغير شيء.",
+  "{name}: {cycle}, planned for {planned}": "{name}: {cycle}، وكان المخطط {planned}",
+  "{name}: after the year shown, planned for {cycle}": "{name}: بعد السنة المعروضة، وكان المخطط {cycle}",
+  "{name}: {cycle}, planned for later": "{name}: {cycle}، وكان المخطط بعد ذلك",
 };

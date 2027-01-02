@@ -2191,4 +2191,13 @@ export const FR: Words = {
   "The page below already shows your changes. They're kept once you press Save.": "La page ci-dessous montre déjà vos changements. Ils sont gardés quand vous touchez Enregistrer.",
   "Remove the plan": "Retirer le plan",
   "Remove your year plan? ESSA goes back to its own suggestion. Your goals, debts and entries stay as they are.": "Retirer votre plan de l’année ? ESSA revient à sa propre proposition. Vos objectifs, dettes et opérations ne changent pas.",
+  "{cycle} is {amount} short.": "{cycle} : il manque {amount}.",
+  "{name} won't be ready by its date, {date}.": "{name} ne sera pas atteint à sa date, le {date}.",
+  "Keep this plan": "Garder ce plan",
+  "Keep this plan, and the page tells you later if a goal or a debt moves.": "Gardez ce plan, et la page vous dira plus tard si un objectif ou une dette bouge.",
+  "Since you kept this plan on {date}:": "Depuis que vous avez gardé ce plan, le {date} :",
+  "Nothing has moved.": "Rien n’a bougé.",
+  "{name}: {cycle}, planned for {planned}": "{name} : {cycle}, prévu pour {planned}",
+  "{name}: after the year shown, planned for {cycle}": "{name} : après l’année affichée, prévu pour {cycle}",
+  "{name}: {cycle}, planned for later": "{name} : {cycle}, prévu pour plus tard",
 };

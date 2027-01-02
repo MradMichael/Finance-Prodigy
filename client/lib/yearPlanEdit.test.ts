@@ -3,8 +3,8 @@
 import { describe, it, expect } from "vitest";
 import { PAYDAY_LOG_FROM_START } from "./localData";
 import { asCycleKey, type CycleKey } from "./period";
-import type { YearPlanSettings } from "./yearPlan";
-import { PAY, amountsSet, movePot, removeAmount, setAmount, tidied } from "./yearPlanEdit";
+import type { YearPlan, YearPlanSettings } from "./yearPlan";
+import { PAY, amountsSet, keepPlan, movePot, movedSince, removeAmount, setAmount, tidied } from "./yearPlanEdit";
 
 const key = asCycleKey;
 const TRIP = "goal:trip", CAR = "goal:car", CARD = "debt:card", GONE = "goal:gone";
@@ -90,5 +90,39 @@ describe("tidied, before it's saved", () => {
     const now = key("2027-01") as CycleKey;
     expect(tidied(s, now)).toEqual(plan({ pay: [{ from: key("2026-11"), amount: 2100 }, { from: key("2027-04"), amount: 2300 }], amounts: [{ pot: CAR, from: key("2026-12"), amount: 80 }] }));
     for (const what of [PAY, TRIP, CAR]) expect(over(tidied(s, now), what)).toEqual(over(s, what));
+  });
+});
+
+describe("a plan kept, and what moved since (part 6)", () => {
+  /** A plan as the page has it, cut to what's read here. */
+  const planned = (months: Record<string, string | null>, first = "2027-01", last = "2027-12") =>
+    ({ cycles: [{ key: first }, { key: last }], pots: Object.entries(months).map(([k, readyIn]) => ({ key: k, readyIn })) }) as unknown as YearPlan;
+  const kept = keepPlan(plan({ order: [TRIP] }), planned({ [TRIP]: "2027-05", [CAR]: null, [CARD]: "2027-08" }), "2027-01-02");
+  const moved = (now: YearPlan) => movedSince(kept.kept!, now).map((m) => [m.pot.key, m.then, m.now, m.later]);
+
+  it("remembers the day and each pot's cycle, and changes nothing else", () => {
+    expect(kept).toEqual({ living: 700, order: [TRIP], kept: { on: "2027-01-02", until: "2027-12", months: { [TRIP]: "2027-05", [CAR]: null, [CARD]: "2027-08" } } });
+  });
+
+  it("nothing moved", () => {
+    expect(moved(planned({ [TRIP]: "2027-05", [CAR]: null, [CARD]: "2027-08" }))).toEqual([]);
+  });
+
+  it("later, sooner, and out of the year shown", () => {
+    expect(moved(planned({ [TRIP]: "2027-06", [CARD]: "2027-07" }))).toEqual([[TRIP, "2027-05", "2027-06", true], [CARD, "2027-08", "2027-07", false]]);
+    expect(moved(planned({ [TRIP]: null }))).toEqual([[TRIP, "2027-05", null, true]]);
+  });
+
+  it("one that wasn't to be ready that year: the months that come into view aren't a move, a month within it is", () => {
+    expect(moved(planned({ [CAR]: "2028-01" }, "2027-03", "2028-02"))).toEqual([]);
+    expect(moved(planned({ [CAR]: "2027-11" }))).toEqual([[CAR, null, "2027-11", false]]);
+  });
+
+  it("one that's done or gone since says nothing, nor does a new one", () => {
+    expect(moved(planned({ "goal:new": "2027-06", [CARD]: "2027-08" }))).toEqual([]);
+  });
+
+  it("stays through a change of the plan", () => {
+    expect(setAmount(tidied(kept, key("2027-01")), CAR, key("2027-02"), 50, true, 1).kept).toEqual(kept.kept);
   });
 });

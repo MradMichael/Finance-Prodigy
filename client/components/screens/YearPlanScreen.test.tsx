@@ -94,7 +94,7 @@ describe("the page", () => {
     show({ recurring: [bill("Rent", 500), bill("Fees", 1500, { frequency: "yearly", startDate: "2027-03-10" })] });
     const months = section("Month by month");
     expect(months.getByRole("button", { name: /^Mar 2027/ }).textContent).toBe("Mar 2027$1,000 short");
-    expect(section("The year doesn't add up yet").getByText("1 pay cycle is short of money.")).toBeTruthy();
+    expect(section("The year doesn't add up yet").getByText("Mar 2027 is $1,000 short.")).toBeTruthy();
   });
 
   it("names cycles by their days when payday is in the month", () => {
@@ -219,5 +219,33 @@ describe("changing the plan (part 5)", () => {
     open();
     add("pay", "1500", "2027-01");
     expect(section("This cycle").getByText("$1,500")).toBeTruthy();
+  });
+});
+
+describe("keeping the plan (part 6)", () => {
+  it("\"Keep this plan\" makes the suggestion the person's plan, with the month of each goal and debt", () => {
+    const { d, onChange } = show();
+    fireEvent.click(screen.getByRole("button", { name: "Keep this plan" }));
+    expect(onChange.mock.calls[0][0]).toEqual({
+      ...d, settingsUpdatedAt: { yearPlan: new Date().toISOString() },
+      yearPlan: { living: 900, order: [], kept: { on: "2027-01-02", until: "2027-12", months: { "debt:Loan": "2027-02", "goal:Trip": "2027-05" } } },
+    });
+  });
+
+  const kept = (trip: string) => ({ living: 900, order: [], kept: { on: "2026-12-03", until: "2027-11", months: { "debt:Loan": "2027-02", "goal:Trip": trip } } }) as unknown as LocalFinancials["yearPlan"];
+
+  it("later, says that nothing moved, or what did", () => {
+    show({ yearPlan: kept("2027-05") });
+    expect(section("The year adds up").getByText(/Since you kept this plan on 03\/12\/2026:/).textContent).toBe("Since you kept this plan on 03/12/2026: Nothing has moved.");
+    cleanup();
+    show({ yearPlan: kept("2027-04") });
+    expect(section("The year adds up").getByRole("listitem").textContent).toBe("Trip: May 2027, planned for Apr 2027");
+  });
+
+  it("isn't offered while the plan is being changed", () => {
+    show({ yearPlan: kept("2027-04") });
+    fireEvent.click(screen.getByRole("button", { name: "Change the plan" }));
+    expect(screen.queryByRole("button", { name: "Keep this plan" })).toBeNull();
+    expect(screen.queryByText(/Since you kept this plan/)).toBeNull();
   });
 });

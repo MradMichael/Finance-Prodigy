@@ -28,6 +28,8 @@ export interface YearPlanSettings {
   order: readonly PotKey[];
   /** An amount for a pot from a cycle on, in the pot's own currency; null lets the plan decide again. */
   amounts?: readonly { pot: PotKey; from: CycleKey; amount: number | null }[];
+  /** "Keep this plan": the day, the last cycle shown then, and the cycle each pot was to be ready in (null: not by that one). */
+  kept?: { on: string; until: CycleKey; months: Readonly<Record<PotKey, CycleKey | null>> };
 }
 
 /** The save for a year plan, stamped as its own setting; undefined takes the plan away. Only the person's own change calls it. */
