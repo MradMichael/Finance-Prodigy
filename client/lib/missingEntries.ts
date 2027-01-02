@@ -8,7 +8,9 @@ import {
   categoryLabel, fmtDate, goalRowsLeftOut, movesTrackedBalance, isCounted,
   type CustomCategory, type LocalFinancials, type StoredTransaction, type TrackedBalance,
 } from "./localData";
-import { goalSavedMissing, joinNames } from "./missing";
+import { goalSavedMissing } from "./missing";
+import { listed } from "./phrases";
+import { t } from "./words";
 import { isInCycle, type CycleKey } from "./period";
 import { tripActual, type StoredTrip } from "./trips";
 import type { Payday } from "./period";
@@ -28,9 +30,10 @@ export const entriesLeftOut = (d: Ledger): StoredTransaction[] => (d.transaction
 export const shareWasSet = (t: Pick<StoredTransaction, "efAmount">): boolean => t.efAmount !== undefined;
 
 /** E1: "Gum (01/12/2026)", its day as every full date reads (DD/MM/YYYY, Q26); its category when it has no description. E2: "share unknown". */
-export function entryName(t: Named, customCategories?: CustomCategory[], shareUnknown = false): string {
-  const what = t.description?.trim() || categoryLabel(t.category, customCategories);
-  return `${what} (${fmtDate(t.date)}${shareUnknown ? ", share unknown" : ""})`;
+export function entryName(entry: Named, customCategories?: CustomCategory[], shareUnknown = false): string {
+  const name = entry.description?.trim() || categoryLabel(entry.category, customCategories);
+  const date = fmtDate(entry.date);
+  return shareUnknown ? t("{name} ({date}, share unknown)", { name, date }) : `${name} (${date})`;
 }
 
 /** Entries by name, in the order the ledger holds them. */
@@ -54,8 +57,8 @@ export function safetyNetEntriesLeftOut(d: Ledger): string[] {
 export function fixFirstSentence(names: readonly string[]): string {
   if (names.length === 0) return "";
   return names.length === 1
-    ? `Fix the missing amount on ${names[0]} first. A figure typed now will be off by that amount once it's fixed.`
-    : `Fix the missing amounts on ${joinNames(names)} first. A figure typed now will be off by those amounts once they're fixed.`;
+    ? t("Fix the missing amount on {names} first. A figure typed now will be off by that amount once it's fixed.", { names: names[0] })
+    : t("Fix the missing amounts on {names} first. A figure typed now will be off by those amounts once they're fixed.", { names: listed(names) });
 }
 
 /**
@@ -65,8 +68,8 @@ export function fixFirstSentence(names: readonly string[]): string {
 export function goalFixSentence(names: readonly string[]): string {
   if (names.length === 0) return "";
   return names.length === 1
-    ? `Amount missing on ${names[0]}. Fix it to confirm this goal.`
-    : `Amounts missing on ${joinNames(names)}. Fix them to confirm this goal.`;
+    ? t("Amount missing on {names}. Fix it to confirm this goal.", { names: names[0] })
+    : t("Amounts missing on {names}. Fix them to confirm this goal.", { names: listed(names) });
 }
 
 /** B3a: the entries left out of a goal's saved figure: its live entries whose amount is missing; up to a day when one is given. */

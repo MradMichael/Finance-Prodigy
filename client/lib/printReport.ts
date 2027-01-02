@@ -4,8 +4,9 @@ import { paydayOf, BUDGET_RULES, nominalMonthlyEquivalent, nextConfirmTarget, is
 import { paydayToday, currentCycleKey, cycleLabelLong, periodNoun, dayLabel } from "./period";
 import { monthSummary, monthSpentLine, monthLeftLine, type computeDashboard } from "./computeDashboard";
 import { todayCalendarDay } from "./calendarDay";
-import { AMOUNT_MISSING, isMissing } from "./amount";
+import { amountMissing, isMissing } from "./amount";
 import { notCountedLine, debtBalanceMissing, incompleteMonthLine } from "./missing";
+import { inCurrency } from "./figures";
 
 type DashboardPayload = ReturnType<typeof computeDashboard>;
 
@@ -43,7 +44,7 @@ export function buildReportHtml(userName: string, data: LocalFinancials, dash: D
   // "27 Dec - 26 Jan" without years is ambiguous once it does.
   const reportPeriod = currentCycleKey(new Date(), startDay);
   // CODE-01 / Q26: English, comma thousands, the sign before the dollar ("-$1,500"); it followed the browser's locale.
-  const money = (n: number | null) => isMissing(n) ? AMOUNT_MISSING : new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(Math.round(n));
+  const money = (n: number | null) => isMissing(n) ? amountMissing() : inCurrency(Math.round(n), "USD", 0);
   const generatedAt = dayLabel(new Date()); // DD/MM/YYYY (Q26)
   const ruleLabel = BUDGET_RULES[dash.budgetRule]?.label ?? dash.budgetRule;
   const toUSD = makeToUSDLive(data);
@@ -109,7 +110,7 @@ export function buildReportHtml(userName: string, data: LocalFinancials, dash: D
     <tr>
       <td>${escapeHtml(d.name)}${debtPayoff(d, data.transactions, data).paidOff ? ' <span class="tag">paid off</span>' : ""}</td>
       <td class="num">${money(debtBalanceMissing(d) ? null : toUSD(derivedDebtBalance(d, data.transactions, data), d.currency))}</td>
-      <td class="num">${isMissing(d.apr) ? AMOUNT_MISSING : pct(d.apr)}</td>
+      <td class="num">${isMissing(d.apr) ? amountMissing() : pct(d.apr)}</td>
       <td class="num">${money(isMissing(d.minPayment) ? null : toUSD(d.minPayment, d.currency))}/mo</td>
     </tr>`).join("");
 

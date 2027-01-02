@@ -5,9 +5,12 @@
 // here; "Birthday dinner from dad" and "Talent show prize" are added so the two perturbations have a test that bites
 // (session 69: with the approved lists, "Gift from mom" matches no spending word and no listed word is inside
 // "Cashback", so neither can change under those perturbations).
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect } from "vitest";
 import { looksBorrowedOrPaidBack, LOAN_WORDS, PAID_BACK_PHRASES, FAMILY_WORDS, SPENDING_WORDS, GIFT_WORDS } from "./notIncome";
 import { DEFAULT_DATA, type LocalFinancials, type StoredDebt } from "./localData";
+import { speak } from "./words";
+import { FR } from "./words/fr";
+import { AR } from "./words/ar";
 
 const debt = (id: string, name: string) => ({ id, name, balance: 100, openingBalance: 100, apr: 0, minPayment: 0, currency: "USD", createdAt: "2026-01-01T00:00:00.000Z" }) as StoredDebt;
 const ACCOUNT = { ...DEFAULT_DATA, debts: [debt("d1", "Visa"), debt("d2", "Al")], categoryRules: [{ id: "r1", keyword: "Spinneys", category: "groceries" }], customCategories: [{ value: "kids", label: "Kids stuff", icon: "🧸" }] } as LocalFinancials;
@@ -51,5 +54,25 @@ describe("never asks for", () => {
     expect(asks("Eid lunch from uncle")).toBe(false);
     expect(asks("Birthday loan from dad")).toBe(true);
     expect(asks("Christmas refund")).toBe(true);
+  });
+});
+
+describe("in the language on the screen (docs/plans/arabic.md, part 3)", () => {
+  afterEach(() => speak("en", {}));
+  const FRENCH = ["Prêt de Sami", "Remboursement", "Papa essence", "Maman courses"], NOT_FRENCH = ["Cadeau de maman", "Mission freelance", "Prime"];
+  const ARABIC = ["قرض من سامي", "أعاد سامي المبلغ", "بابا بنزين", "ماما بقالة"], NOT_ARABIC = ["هدية من ماما", "مكافأة", "عمل حر"];
+  it("French", () => {
+    speak("fr", FR);
+    expect(FRENCH.filter((d) => !asks(d))).toEqual([]);
+    expect([...NOT_FRENCH, ...ARABIC].filter((d) => asks(d))).toEqual([]);
+    expect(asks("Dad fuel")).toBe(true); // English words still count: entries are typed in any language
+  });
+  it("Arabic", () => {
+    speak("ar", AR);
+    expect(ARABIC.filter((d) => !asks(d))).toEqual([]);
+    expect([...NOT_ARABIC, ...FRENCH].filter((d) => asks(d))).toEqual([]);
+  });
+  it("English asks as it did", () => {
+    expect([...FRENCH, ...ARABIC].filter((d) => asks(d))).toEqual([]);
   });
 });

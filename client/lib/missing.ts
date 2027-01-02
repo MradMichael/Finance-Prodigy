@@ -3,25 +3,21 @@
 // left out of. These are the words and the rules every screen and the dashboard read, so none of them can disagree.
 import { isMissing } from "./amount";
 import type { LocalFinancials, StoredDebt, StoredGoal } from "./localData";
+import { monthShort } from "./figures";
+import { listed, listedWithMore } from "./phrases";
+import { t } from "./words";
 
 /** M2: a row with an Edit that can give it a figure (debts, goals, recurring payments, entries, trips, foreign cash). */
-export const MISSING_EDIT = "Amount missing: edit or remove";
+export const missingEdit = () => t("Amount missing: edit or remove");
 /** M2: a row whose figure can't be edited (an asset's value, a wish's price). */
-export const MISSING_READD = "Amount missing: remove it and add it again";
+export const missingReadd = () => t("Amount missing: remove it and add it again");
 /** M2: a tracked balance, whose figure is given by a check-in. */
-export const MISSING_UPDATE = "Amount missing: update or remove";
-
-/** Names as a sentence lists them: "A", "A and B", "A, B and C". */
-export function joinNames(names: readonly string[]): string {
-  return names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-}
+export const missingUpdate = () => t("Amount missing: update or remove");
 
 /** M4: the line under a total, naming what it leaves out ("A", "A and B", "A, B and C"). */
 export function notCountedLine(names: readonly string[]): string {
-  return `Not counted, amount missing: ${joinNames(names)}.`;
+  return t("Not counted, amount missing: {names}.", { names: listed(names) });
 }
-
-const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /**
  * TODO 152, PR B3b (N4, addition 3): a month whose stored net worth left entries out: "Dec 2026 is incomplete. Not counted,
@@ -30,8 +26,8 @@ const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "S
  */
 export function incompleteMonthLine(ym: string, names: readonly string[], cap?: number): string {
   const [y, m] = ym.split("-").map(Number);
-  const listed = cap !== undefined && names.length > cap ? `${names.slice(0, cap).join(", ")} and ${names.length - cap} more` : joinNames(names);
-  return `${MONTHS_SHORT[m - 1]} ${y} is incomplete. Not counted, amount missing: ${listed}.`;
+  const shown = cap !== undefined && names.length > cap ? listedWithMore(names.slice(0, cap), names.length - cap) : listed(names);
+  return t("{month} is incomplete. Not counted, amount missing: {names}.", { month: `${monthShort(m)} ${y}`, names: shown });
 }
 
 /** A debt whose balance is missing: out of every total, the plan and net worth, never paid off. */

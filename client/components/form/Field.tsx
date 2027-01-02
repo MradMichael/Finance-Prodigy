@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { useTheme } from "../../contexts/ThemeContext";
+import { t } from "../../lib/words";
 
 export default function Field({
   label, type = "text", value, onChange, placeholder, autoComplete,
@@ -35,6 +36,7 @@ export default function Field({
           // mid-password, silently submitting a different string than what
           // was typed. Applies to every field here, not just password, since
           // none of email/name/amount should ever be autocorrected either.
+          dir={isPassword ? "ltr" : undefined} // shown or not, and beside its Show button (docs/plans/arabic.md, part 2)
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
@@ -55,12 +57,12 @@ export default function Field({
           <button
             type="button"
             onClick={() => setRevealed((v) => !v)}
-            aria-label={revealed ? "Hide password" : "Show password"}
+            aria-label={revealed ? t("Hide password") : t("Show password")}
             // A11Y-06 (session 22, WCAG 2.2 AA 2.5.8): at least 24 by 24, padded, still inside the field's 52px.
             className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-semibold uppercase tracking-wide transition-opacity inline-flex items-center justify-center rounded-md"
             style={{ color: T.mute, minWidth: 44, minHeight: 44, padding: "4px 6px" }}
           >
-            {revealed ? "Hide" : "Show"}
+            {revealed ? t("Hide") : t("Show")}
           </button>
         )}
       </div>

@@ -2,6 +2,9 @@
 // What the rate changes since payday did, in dollars, to what you hold outside dollars: each item priced at payday's
 // rate and at today's. Typed rates only; reads only.
 import { liveRateFor, rateOnFor, roundMoney, type LocalFinancials } from "./localData";
+import { dollars } from "./figures";
+import { listed } from "./phrases";
+import { t } from "./words";
 
 export interface RateChange { usd: number; codes: string[] }
 
@@ -26,9 +29,8 @@ export function rateChangeSince(
 
 /** The line under the Net worth figures (a draft for the owner's word). */
 export function rateChangeLine(r: RateChange): string {
-  const list = r.codes.length <= 1 ? r.codes.join("") : `${r.codes.slice(0, -1).join(", ")} and ${r.codes[r.codes.length - 1]}`;
-  const dollars = `$${Math.round(Math.abs(r.usd)).toLocaleString("en-US")}`;
+  const values = { amount: dollars(Math.round(Math.abs(r.usd))), codes: listed(r.codes) };
   return r.usd < 0
-    ? `Since payday, rate changes took ${dollars} off what you hold in ${list}.`
-    : `Since payday, rate changes added ${dollars} to what you hold in ${list}.`;
+    ? t("Since payday, rate changes took {amount} off what you hold in {codes}.", values)
+    : t("Since payday, rate changes added {amount} to what you hold in {codes}.", values);
 }

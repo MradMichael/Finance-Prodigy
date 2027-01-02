@@ -3,6 +3,8 @@
 import { paydayOf, type LocalFinancials } from "./localData";
 import { currentCycleKey, cycleBounds } from "./period";
 import { PAYDAY_PLAN_DAYS } from "./paydayPlan";
+import { listed } from "./phrases";
+import { t } from "./words";
 
 const DAY_MS = 86_400_000;
 const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -22,6 +24,5 @@ export function cashToCount(d: LocalFinancials, now: Date = new Date()): string[
 
 /** The card's line (a draft for the owner's word). */
 export function cashCountLine(names: string[]): string {
-  const list = names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-  return `Payday is a good time to count ${list}, so a missed entry shows up while you still remember it.`;
+  return t("Payday is a good time to count {names}, so a missed entry shows up while you still remember it.", { names: listed(names) });
 }

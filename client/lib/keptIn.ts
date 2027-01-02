@@ -5,6 +5,8 @@ import {
   type CountedTransaction, type LocalFinancials, type StoredTransaction, type TrackedBalance,
 } from "./localData";
 import { isMissing } from "./amount";
+import { listed } from "./phrases";
+import { t } from "./words";
 
 /** A tracked balance's id; null when it's kept somewhere ESSA doesn't track; absent until it's said. */
 export type KeptIn = string | null | undefined;
@@ -74,17 +76,13 @@ function safetyNetShare(t: StoredTransaction, amount: number, d: LocalFinancials
 
 /** Every sentence and choice this adds. Drafts for the owner's word. */
 export const KEPT_IN = {
-  label: "Kept in",
-  safetyNetLabel: "Safety net kept in",
-  unsaid: "Not said yet",
-  apart: "Not in a tracked balance",
-  help: "If this money sits in a balance you track, pick it. Net worth then counts it once, there.",
-  safetyNetApart: "Money spent from it doesn't lower the cash or card you pay with: it comes off your safety net alone.",
-  twice: (names: string[]) => `${listed(names)}: if this money sits in a balance you track, it's counted twice. Say where it's kept.`,
-  includes: (items: string[]) => `Includes ${listed(items)}`,
-  short: (name: string, holds: string, kept: string) => `${name} holds ${holds}, less than the ${kept} kept in it. Net worth goes by what it holds. Worth a check in Balance Check.`,
-} as const;
-
-function listed(xs: string[]): string {
-  return xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
-}
+  get label() { return t("Kept in"); },
+  get safetyNetLabel() { return t("Safety net kept in"); },
+  get unsaid() { return t("Not said yet"); },
+  get apart() { return t("Not in a tracked balance"); },
+  get help() { return t("If this money sits in a balance you track, pick it. Net worth then counts it once, there."); },
+  get safetyNetApart() { return t("Money spent from it doesn't lower the cash or card you pay with: it comes off your safety net alone."); },
+  twice: (names: string[]) => t("{names}: if this money sits in a balance you track, it's counted twice. Say where it's kept.", { names: listed(names) }),
+  includes: (items: string[]) => t("Includes {items}", { items: listed(items) }),
+  short: (name: string, holds: string, kept: string) => t("{name} holds {holds}, less than the {kept} kept in it. Net worth goes by what it holds. Worth a check in Balance Check.", { name, holds, kept }),
+};

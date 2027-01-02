@@ -2,6 +2,7 @@
 // card), and every payment logged for the bill comes off that balance. A bill that doesn't say yet is asked about once, at
 // its first payment, when there's a card saved to choose; with no card saved it's cash.
 import { cardRef, edited, type LocalFinancials, type PaymentMethod, type StoredCard, type StoredRecurring } from "./localData";
+import { t } from "./words";
 
 export type PaidWith = { paymentMethod: PaymentMethod; cardId?: string; cardLabel?: string };
 
@@ -35,17 +36,20 @@ export const rememberPaidWith = (data: LocalFinancials, recurringId: string, way
 
 /** Every sentence here is a draft for the owner's word. */
 export const PAID_WITH = {
-  label: "Paid with",
-  hint: "Each payment you log for this bill comes off this.",
-  chooseCard: "Choose a card, or add one.",
-  title: (bill: string) => `How did you pay ${bill}?`,
-  lead: "The payment comes off what you choose. ESSA remembers it for this bill, and you can change it in Edit.",
-  cancel: "Not now",
-} as const;
+  get label() { return t("Paid with"); },
+  get hint() { return t("Each payment you log for this bill comes off this."); },
+  get chooseCard() { return t("Choose a card, or add one."); },
+  title: (bill: string) => t("How did you pay {bill}?", { bill }),
+  get lead() { return t("The payment comes off what you choose. ESSA remembers it for this bill, and you can change it in Edit."); },
+  get cancel() { return t("Not now"); },
+};
 
-const NAMES: Record<PaymentMethod, string> = { cash: "Cash", card: "Card", other: "Other" };
+const methodName = (m: PaymentMethod): string => (m === "cash" ? t("Cash") : m === "card" ? t("Card") : t("Other"));
 /** "Cash", "Visa •••• 1234" or "Other". */
-export const paidWithName = (way: PaidWith): string => way.cardLabel ?? NAMES[way.paymentMethod];
-/** How a payment just logged was paid, at the end of "Logged Gym, $50.00". */
-export const paidWithEnding = (way: PaidWith): string =>
-  way.paymentMethod === "cash" ? ", paid in cash" : way.paymentMethod === "other" ? ", paid another way" : `, paid with ${paidWithName(way)}`;
+export const paidWithName = (way: PaidWith): string => way.cardLabel ?? methodName(way.paymentMethod);
+/** What's said once a bill's payment is logged, and how it was paid when that was just answered. */
+export const paymentLogged = (name: string, amount: string, way: PaidWith | null): string =>
+  way === null ? t("Logged {name}, {amount}.", { name, amount })
+    : way.paymentMethod === "cash" ? t("Logged {name}, {amount}, paid in cash.", { name, amount })
+      : way.paymentMethod === "other" ? t("Logged {name}, {amount}, paid another way.", { name, amount })
+        : t("Logged {name}, {amount}, paid with {card}.", { name, amount, card: paidWithName(way) });

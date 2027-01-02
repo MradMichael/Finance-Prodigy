@@ -7,11 +7,12 @@ import type { LocalFinancials, StoredDebt } from "../lib/localData";
 import { derivedDebtBalance, debtPaidSoFar, debtPayoff, buildDebtAdjustmentTx, roundMoney, moneyMaxFor, edited, lbpRateOf, fmtDate } from "../lib/localData";
 import { fmtCur, currencySign } from "./screens/shared";
 import { useTheme } from "../contexts/ThemeContext";
-import { Label, FocusInput, MoneyInput, DateFieldDMY } from "./form/Primitives";
+import { Label, FocusInput, MoneyInput, NumberInput, DateFieldDMY } from "./form/Primitives";
 import { useTypedField, elsewhere, elsewhereId, describedBy, ElsewhereLine, named } from "./form/typedField";
 import { parseAmount, overLimit } from "../lib/amount";
 import { debtEntriesLeftOut, fixFirstSentence } from "../lib/missingEntries";
 import { NotCountedLine } from "./MissingLines";
+import { t } from "../lib/words";
 
 /**
  * Shared edit surface for a debt -- opened from InputPanel's Manage tab and
@@ -134,13 +135,13 @@ export default function EditDebtSheet({
         style={{ background: T.panel, border: `1px solid ${T.line}` }}
       >
         <div className="flex items-center justify-between mb-4">
-          <p id="edit-debt-title" className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.jade }}>Edit debt</p>
-          <button onClick={onClose} aria-label="Close" className="text-lg leading-none" style={{ color: T.mute }}>✕</button>
+          <p id="edit-debt-title" className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.jade }}>{t("Edit debt")}</p>
+          <button onClick={onClose} aria-label={t("Close")} className="text-lg leading-none" style={{ color: T.mute }}>✕</button>
         </div>
 
         <div className="space-y-2.5">
           <div>
-            <Label htmlFor="edit-debt-name">Name</Label>
+            <Label htmlFor="edit-debt-name">{t("Name")}</Label>
             <FocusInput id="edit-debt-name" value={name.shown} onChange={(e) => name.set(e.target.value)} aria-describedby={describedBy(lines.name && elsewhereId("edit-debt-name"))} />
             <ElsewhereLine id={elsewhereId("edit-debt-name")} text={lines.name} />
           </div>
@@ -148,32 +149,32 @@ export default function EditDebtSheet({
           <div>
           <div className="grid grid-cols-3 gap-2">
             <div>
-              <Label htmlFor="edit-debt-balance">Balance ({currencySign(debt.currency)})</Label>
-              <input
+              <Label htmlFor="edit-debt-balance">{t("Balance ({currency})", { currency: currencySign(debt.currency) })}</Label>
+              <NumberInput
                 id="edit-debt-balance"
-                type="number" inputMode="decimal" min="0" step="1"
+                inputMode="decimal" min={0} step={1}
                 className="w-full rounded-lg px-3 py-2 text-sm tabular-nums"
                 style={{ background: T.ink, border: `1px solid ${T.line}`, color: T.text, outline: "none" }}
                 value={balanceBox.shown}
-                onChange={(e) => balanceBox.set(e.target.value)}
+                onChange={balanceBox.set}
                 // Left empty, it shows the balance again: the placeholder would read as a 0 that Save doesn't write.
-                onBlur={() => { if (balanceBox.typed !== null && typedBalance() === null) balanceBox.reset(); }}
+                onLeave={() => { if (balanceBox.typed !== null && typedBalance() === null) balanceBox.reset(); }}
                 placeholder="0"
                 aria-describedby={describedBy(balanceMissing ? "edit-debt-opening-line" : payoff.paidOff ? "edit-debt-paid-off" : null, leftOut.length > 0 ? "edit-debt-left-out" : null, lines.balance && elsewhereId("edit-debt-balance"))}
               />
             </div>
             <div>
-              <Label htmlFor="edit-debt-apr">APR (%)</Label>
-              <FocusInput id="edit-debt-apr" type="number" inputMode="decimal" min="0" step="0.1" value={apr.shown} onChange={(e) => apr.set(e.target.value)} placeholder="0" aria-describedby={describedBy(lines.apr && elsewhereId("edit-debt-apr"))} />
+              <Label htmlFor="edit-debt-apr">{t("APR (%)")}</Label>
+              <NumberInput ring id="edit-debt-apr" inputMode="decimal" min={0} step={0.1} value={apr.shown} onChange={apr.set} placeholder="0" aria-describedby={describedBy(lines.apr && elsewhereId("edit-debt-apr"))} />
             </div>
             <div>
-              <Label htmlFor="edit-debt-min">Min/mo</Label>
+              <Label htmlFor="edit-debt-min">{t("Min/mo")}</Label>
               <MoneyInput id="edit-debt-min" value={min.shown} onChange={min.set} placeholder="0" max={moneyMaxFor(cur, lbpRateOf(financials), financials.rates)} describedBy={describedBy(lines.min && elsewhereId("edit-debt-min"))} />
             </div>
           </div>
-          <ElsewhereLine id={elsewhereId("edit-debt-balance")} text={named("Balance", lines.balance)} />
+          <ElsewhereLine id={elsewhereId("edit-debt-balance")} text={named(t("Balance"), lines.balance)} />
           <ElsewhereLine id={elsewhereId("edit-debt-apr")} text={named("APR", lines.apr)} />
-          <ElsewhereLine id={elsewhereId("edit-debt-min")} text={named("Min/mo", lines.min)} />
+          <ElsewhereLine id={elsewhereId("edit-debt-min")} text={named(t("Min/mo"), lines.min)} />
           </div>
           {leftOut.length > 0 && (
             <div id="edit-debt-left-out" className="px-1 space-y-1">
@@ -184,27 +185,27 @@ export default function EditDebtSheet({
           {balanceMissing && (
             <p id="edit-debt-opening-line" className="text-[11px] px-1" style={{ color: T.mute }}>
               {paidSoFar > 0
-                ? `The balance you type, plus the ${fmtCur(paidSoFar, debt.currency)} already paid, becomes this debt's opening balance. No correction entry is added.`
-                : "The balance you type becomes this debt's opening balance. No correction entry is added."}
+                ? t("The balance you type, plus the {amount} already paid, becomes this debt's opening balance. No correction entry is added.", { amount: fmtCur(paidSoFar, debt.currency) })
+                : t("The balance you type becomes this debt's opening balance. No correction entry is added.")}
             </p>
           )}
           {payoff.paidOff && !balanceMissing && (
             <p id="edit-debt-paid-off" className="text-[11px] px-1" style={{ color: T.mute }}>
               {payoff.on
-                ? `Paid off on ${fmtDate(payoff.on)}. Type a balance only if you still owe something; it's saved as a correction.`
-                : "Paid off. Type a balance only if you still owe something; it's saved as a correction."}
+                ? t("Paid off on {date}. Type a balance only if you still owe something; it's saved as a correction.", { date: fmtDate(payoff.on) })
+                : t("Paid off. Type a balance only if you still owe something; it's saved as a correction.")}
             </p>
           )}
           <div>
-            <Label htmlFor="edit-debt-opened">Opened date (when this debt started)</Label>
+            <Label htmlFor="edit-debt-opened">{t("Opened date (when this debt started)")}</Label>
             <DateFieldDMY id="edit-debt-opened" value={opened.shown} onChange={opened.set} onTyping={opened.touch} onUnfinished={setOpenedUnfinished} describedBy={describedBy(lines.opened && elsewhereId("edit-debt-opened"))} />
             <ElsewhereLine id={elsewhereId("edit-debt-opened")} text={lines.opened} />
           </div>
         </div>
 
         <div className="flex gap-2 mt-5">
-          <button onClick={save} disabled={overLimit(min.shown, moneyMaxFor(cur, lbpRateOf(financials), financials.rates)) /* TODO 152, PR C (M9) */ || openedUnfinished} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
-          <button onClick={onClose} className="px-3 py-2 rounded-xl text-sm" style={{ color: T.mute }}>Cancel</button>
+          <button onClick={save} disabled={overLimit(min.shown, moneyMaxFor(cur, lbpRateOf(financials), financials.rates)) /* TODO 152, PR C (M9) */ || openedUnfinished} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>{t("Save")}</button>
+          <button onClick={onClose} className="px-3 py-2 rounded-xl text-sm" style={{ color: T.mute }}>{t("Cancel")}</button>
         </div>
       </div>
     </div>

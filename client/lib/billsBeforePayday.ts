@@ -9,6 +9,7 @@ import {
 import { calendarDayOf, type CalendarDay } from "./calendarDay";
 import { currentCycleKey, cycleBounds } from "./period";
 import { loggedEntryFor } from "./alreadyLogged";
+import { tn } from "./words";
 
 export interface BillBeforePayday {
   id: string;
@@ -95,5 +96,5 @@ export function billsThisCycle(data: LocalFinancials, now: Date): BillThisCycle[
 
 /** What the screens add when two or more of the payments counted are overdue. A draft for the owner's word. */
 export function overdueBillsNote(overdue: number): string | null {
-  return overdue > 1 ? `${overdue} of these payments are overdue. Paid one already? Confirm it in Recurring and it comes off.` : null;
+  return overdue > 1 ? tn(overdue, "{n} of these payments is overdue. Paid it already? Confirm it in Recurring and it comes off.", "{n} of these payments are overdue. Paid one already? Confirm it in Recurring and it comes off.") : null;
 }

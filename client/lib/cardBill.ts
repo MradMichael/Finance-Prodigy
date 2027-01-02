@@ -7,29 +7,37 @@ import {
   type Currency, type LocalFinancials, type PaymentMethod, type StoredDebt, type StoredTransaction,
 } from "./localData";
 import { debtBalanceMissing } from "./missing";
+import { currentLanguage, t } from "./words";
 
 export const CARD_BILL_TEXT = {
-  type: "Paying off a card",
-  about: "For a card bill when you logged what you bought with the card. Those entries already count as spending, so this isn't counted again. If you didn't log them, pick Needs instead.",
-  which: "Which card did you pay off?",
-  pick: "Choose the card.",
-  other: "Another card",
-  question: "Is this a card bill? If you logged what you bought with the card, this counts the same spending twice.",
-  forDebt: "What you bought with this card is already logged? Pick Paying off a card, so it isn't counted twice.",
-} as const;
+  get type() { return t("Paying off a card"); },
+  get about() { return t("For a card bill when you logged what you bought with the card. Those entries already count as spending, so this isn't counted again. If you didn't log them, pick Needs instead."); },
+  get which() { return t("Which card did you pay off?"); },
+  get pick() { return t("Choose the card."); },
+  get other() { return t("Another card"); },
+  get question() { return t("Is this a card bill? If you logged what you bought with the card, this counts the same spending twice."); },
+  get forDebt() { return t("What you bought with this card is already logged? Pick Paying off a card, so it isn't counted twice."); },
+};
 
 /** The pick for a card ESSA doesn't have. */
 export const OTHER_CARD = "other";
 
 const CARD_WORDS = ["card", "cards", "visa", "mastercard", "amex", "american express", "carte"] as const;
 const BILL_WORDS = ["bill", "bills", "payment", "payments", "pay", "paid", "paying", "statement", "balance", "repayment", "payoff", "settle", "settled", "facture"] as const;
+const NOT_A_CARD_BILL = ["gift", "sim", "birthday", "greeting", "business"] as const;
+/** More of each in the language on the screen. */
+const MORE = {
+  en: { card: [], bill: [], not: [], alone: [] },
+  fr: { card: ["cartes"], bill: ["factures", "paiement", "paiements", "payer", "payé", "payée", "relevé", "solde", "remboursement", "règlement"], not: ["cadeau", "anniversaire", "voeux", "vœux", "visite"], alone: ["carte de crédit", "carte bancaire"] },
+  ar: { card: ["بطاقة", "البطاقة", "بطاقات", "كارت", "فيزا", "ماستركارد"], bill: ["فاتورة", "فواتير", "دفعة", "دفع", "دفعت", "سداد", "سددت", "تسديد", "كشف", "رصيد"], not: ["هدية", "عيد", "معايدة", "شريحة", "عمل"], alone: ["بطاقة ائتمان", "بطاقة الائتمان", "كريدت كارد"] },
+} as const;
 
 const padded = (s: string): string => ` ${(s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(" ")} `;
 const has = (text: string, words: readonly string[]) => words.some((w) => text.includes(` ${w} `));
 
 /** A debt whose name says it's a card ("Visa", "Credit card"). */
 export function looksLikeCard(name: string): boolean {
-  return has(padded(name), CARD_WORDS);
+  return has(padded(name), [...CARD_WORDS, ...MORE[currentLanguage()].card]);
 }
 
 /**
@@ -39,9 +47,10 @@ export function looksLikeCard(name: string): boolean {
 export function looksLikeCardBill(description: string, debts: readonly StoredDebt[]): boolean {
   const text = padded(description);
   if (text.trim() === "") return false;
-  if (has(text, ["gift", "sim", "birthday", "greeting", "business"])) return false;
-  return text.includes(" credit card ")
-    || (has(text, CARD_WORDS) && has(text, BILL_WORDS))
+  const more = MORE[currentLanguage()];
+  if (has(text, [...NOT_A_CARD_BILL, ...more.not])) return false;
+  return has(text, ["credit card", ...more.alone])
+    || (looksLikeCard(description) && has(text, [...BILL_WORDS, ...more.bill]))
     || debts.some((d) => looksLikeCard(d.name) && padded(d.name) === text);
 }
 

@@ -13,8 +13,9 @@ import type { computeDashboard } from "../../lib/computeDashboard";
 import { LOGGED_TEXT, type LoggedEntry } from "../../lib/alreadyLogged";
 import { useLoggedLink, LinkedNotice, FoundLine, foundLineId, choiceStyles, type LinkLogged } from "../LoggedLink";
 import { orZero, isMissing } from "../../lib/amount";
-import { MISSING_EDIT } from "../../lib/missing";
+import { missingEdit } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
+import { monthYear } from "../../lib/figures";
 
 type Renewal = ReturnType<typeof computeDashboard>["upcomingRenewals"][number];
 
@@ -82,7 +83,7 @@ export default function RecurringScreen({ financials, onEdit, renewals, onConfir
     const next = calendarDayOf(new Date(now.getFullYear(), now.getMonth() + i + 1, 1));
     const active = financials.recurring.filter((r) => { const f = freedDayOf.get(r.id); return r.startDate < next && (f === null || f === undefined || f > first); });
     return {
-      label: new Date(now.getFullYear(), now.getMonth() + i, 1).toLocaleDateString("en-GB", { month: "short", year: "numeric" }),
+      label: monthYear(now.getFullYear() + Math.floor((now.getMonth() + i) / 12), ((now.getMonth() + i) % 12) + 1),
       committedUSD: active.reduce((s, r) => s + toUSD(orZero(r.amount) * FREQ_MONTHLY[r.frequency], r.currency), 0),
       starts: financials.recurring.filter((r) => r.startDate >= first && r.startDate < next).map((r) => r.name),
       ends: financials.recurring.filter((r) => { const f = freedDayOf.get(r.id); return !!f && f >= first && f < next; }).map((r) => r.name),
@@ -202,7 +203,7 @@ export default function RecurringScreen({ financials, onEdit, renewals, onConfir
                             {r.category && ` · ${categoryIcon(r.category, financials.customCategories)} ${categoryLabel(r.category, financials.customCategories)}`}
                             {remaining && ` · ${remaining.count} left, ends ${fmtDate(remaining.endsOn.toISOString().slice(0, 10))}`}
                           </p>
-                          {isMissing(r.amount) && <MissingRowLine text={MISSING_EDIT} className="text-[11px] mt-1" />}
+                          {isMissing(r.amount) && <MissingRowLine text={missingEdit()} className="text-[11px] mt-1" />}
                           {rise && (
                             <p className="text-[11px] mt-1 tabular-nums" style={{ color: T.brass }}>
                               {`Went up: ${fmtCur(rise.last, r.currency)} last time, ${fmtCur(rise.before, r.currency)} the time before.`}

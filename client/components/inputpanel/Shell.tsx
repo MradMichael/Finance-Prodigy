@@ -4,6 +4,7 @@
 // line: the month's three figures above the tabs, and the Daily / Manage tab bar. InputPanel is the shell that
 // is left: it holds the forms' state, the toast and the lira dialog, and places the sections.
 import { useTheme } from "../../contexts/ThemeContext";
+import { t } from "../../lib/words";
 
 /** Needs, Wants and Saved so far this cycle, already formatted. Shown only when an income is set (the caller decides). */
 export function StatsStrip({ needs, wants, saved }: { needs: string; wants: string; saved: string }) {
@@ -14,9 +15,9 @@ export function StatsStrip({ needs, wants, saved }: { needs: string; wants: stri
       style={{ background: T.line, borderBottom: `1px solid ${T.line}` }}
     >
       {[
-        { label: "Needs", value: needs, color: T.sky   },
-        { label: "Wants", value: wants, color: T.brass },
-        { label: "Saved", value: saved,   color: T.jade  },
+        { label: t("Needs"), value: needs, color: T.sky   },
+        { label: t("Wants"), value: wants, color: T.brass },
+        { label: t("Saved"), value: saved,   color: T.jade  },
       ].map((s) => (
         <div key={s.label} className="flex flex-col items-center py-3" style={{ background: T.panelSoft }}>
           <span className="text-xs font-semibold tabular-nums" style={{ color: s.color }}>{s.value}</span>
@@ -37,8 +38,8 @@ export function TabBar({ activeTab, setActiveTab, dailyCount }: {
   return (
     <div className="flex flex-shrink-0" style={{ borderBottom: `1px solid ${T.line}` }}>
       {([
-        { id: "daily" as const, label: "Daily",  icon: "⚡", badge: dailyCount },
-        { id: "setup" as const, label: "Manage", icon: "⚙", badge: 0 },
+        { id: "daily" as const, label: t("Daily"),  icon: "⚡", badge: dailyCount },
+        { id: "setup" as const, label: t("Manage"), icon: "⚙", badge: 0 },
       ]).map((tab) => (
         <button
           key={tab.id}
