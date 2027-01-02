@@ -42,10 +42,23 @@ export interface UserSyncRow {
   syncedAt: Date;
 }
 export interface SignInGuardRow { key: string; failures: number; lastFailureAt: Date | null; lockedUntil: Date | null; knownAt: Date | null; updatedAt: Date }
+export interface EmailCheckRow { key: string; sent: number; sentSince: Date | null; lastSentAt: Date | null; codeId: string | null; codeExpiresAt: Date | null; tries: number; confirmedAt: Date | null; updatedAt: Date }
+type EmailCheckWhere = { key?: string; updatedAt?: Date | { lt: Date }; sent?: { gt: number }; codeId?: { not: null }; codeExpiresAt?: { gt: Date }; tries?: { lt: number }; confirmedAt?: null };
+type EmailCheckData = Partial<Omit<EmailCheckRow, "sent" | "tries">> & { sent?: number | { decrement: number }; tries?: number | { increment: number } };
 export interface Write { op: string; table: string; key: string | number }
 
 const WAREHOUSE = ["factTransaction", "factMonthlySnapshot", "goal", "debt", "budget", "dimAccount"] as const;
 type WarehouseTable = (typeof WAREHOUSE)[number];
+
+function emailCheckMatches(r: EmailCheckRow, w: EmailCheckWhere): boolean {
+  return (w.key === undefined || r.key === w.key)
+    && (w.updatedAt === undefined || (w.updatedAt instanceof Date ? r.updatedAt.getTime() === w.updatedAt.getTime() : r.updatedAt < w.updatedAt.lt))
+    && (w.sent === undefined || r.sent > w.sent.gt)
+    && (w.codeId === undefined || r.codeId !== null)
+    && (w.codeExpiresAt === undefined || (r.codeExpiresAt !== null && r.codeExpiresAt > w.codeExpiresAt.gt))
+    && (w.tries === undefined || r.tries < w.tries.lt)
+    && (w.confirmedAt === undefined || r.confirmedAt === null);
+}
 
 class Store {
   userSync = new Map<string, UserSyncRow>();
@@ -61,6 +74,10 @@ class Store {
   changedWords = new Map<string, { language: string; english: string; line: string }>();
   changedWordsFails: Error | null = null;
   changedWordsReads = 0;
+  /** docs/plans/email-code.md. Not in `writes`, as above. */
+  emailCheck = new Map<string, EmailCheckRow>();
+  /** The table isn't there yet (P2021), or the database fails. */
+  emailCheckFails: Error | null = null;
   writes: Write[] = [];
   private nextId = 1;
   /** TODO 154: requests held between their read and their write (holdNextRead). */
@@ -69,6 +86,7 @@ class Store {
   reset() {
     this.userSync.clear(); this.users.clear(); this.signInGuard.clear(); this.signInGuardFails = null;
     this.changedWords.clear(); this.changedWordsFails = null; this.changedWordsReads = 0;
+    this.emailCheck.clear(); this.emailCheckFails = null;
     for (const t of WAREHOUSE) this.warehouse[t] = [];
     this.writes = []; this.nextId = 1; this.holds.clear();
   }
@@ -227,6 +245,37 @@ class Store {
           const count = s.changedWords.delete(key) ? 1 : 0;
           s.writes.push({ op: "deleteMany", table: "changedWord", key });
           return { count };
+        },
+      },
+      emailCheck: {
+        findUnique: async ({ where }: { where: { key: string } }) => {
+          if (s.emailCheckFails) throw s.emailCheckFails;
+          const r = s.emailCheck.get(where.key);
+          return r ? { ...r } : null;
+        },
+        create: async ({ data }: { data: Partial<EmailCheckRow> & { key: string } }) => {
+          if (s.emailCheckFails) throw s.emailCheckFails;
+          if (s.emailCheck.has(data.key)) throw new Prisma.PrismaClientKnownRequestError("Unique constraint failed on the fields: (`key`)", { code: "P2002", clientVersion: "fake" });
+          s.emailCheck.set(data.key, { sent: 0, sentSince: null, lastSentAt: null, codeId: null, codeExpiresAt: null, tries: 0, confirmedAt: null, updatedAt: new Date(), ...data });
+        },
+        updateMany: async ({ where, data }: { where: EmailCheckWhere; data: EmailCheckData }) => {
+          if (s.emailCheckFails) throw s.emailCheckFails;
+          let count = 0;
+          for (const [k, r] of [...s.emailCheck]) {
+            if (!emailCheckMatches(r, where)) continue;
+            const { sent, tries, ...rest } = data;
+            s.emailCheck.set(k, {
+              ...r, ...rest,
+              sent: typeof sent === "object" ? r.sent - sent.decrement : sent ?? r.sent,
+              tries: typeof tries === "object" ? r.tries + tries.increment : tries ?? r.tries,
+            });
+            count++;
+          }
+          return { count };
+        },
+        deleteMany: async ({ where }: { where: EmailCheckWhere }) => {
+          if (s.emailCheckFails) throw s.emailCheckFails;
+          for (const [k, r] of [...s.emailCheck]) if (emailCheckMatches(r, where)) s.emailCheck.delete(k);
         },
       },
       factTransaction: { deleteMany: deleteMany("factTransaction") },
