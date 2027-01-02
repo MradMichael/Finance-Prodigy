@@ -1,0 +1,66 @@
+# Year plan
+
+Owner, 2 Jan 2027: "Build the new page", from the plan he was shown that day. Nine pull requests, one behaviour each, stacked
+in this order. Parts 1 to 8 go live together, on his own yes, so two screens never disagree; part 9 can follow.
+
+| Part | What | What people notice |
+| --- | --- | --- |
+| 1 | The sums for 12 pay cycles | nothing |
+| 2 | Projections counts minimum debt payments while the safety net fills | corrected dates |
+| 3 | The plan is saved, synced, exported and reset with the rest | nothing |
+| 4 | The page, filled in from what ESSA knows | the page |
+| 5 | Order, amounts, and changes from a month | the plan is theirs |
+| 6 | Short cycles, and what slipped | two new lines on top |
+| 7 | Payday plan, Day by day and Can I afford it? follow the plan | the same amounts everywhere |
+| 8 | Projections shows the year plan's dates | one new column |
+| 9 | What if | the last section |
+
+Without a year plan, every other screen stays as it is.
+
+## What the person sets
+
+- **Living money** for a pay cycle, in dollars. ESSA suggests the average of the last three finished cycles, with bills, debt
+  payments and savings taken out. With none, it's the Budget's Needs and Wants less the next cycle's bills and debt payments.
+- **The order** of the pots: goals, the safety net and debts in one list.
+- **Amounts, where wanted:** a set amount for a pot, and expected pay, each from any cycle on.
+
+Pay, payday, bills, balances, minimums and rates come from the account.
+
+## How a cycle is worked out
+
+1. Its pay, less the bills dated in it, the minimum debt payments and the living money.
+2. Pots with a set amount are filled first, in order.
+3. What remains goes to the first unfinished pot with no set amount, then to the next. With none of those left it goes to the
+   pots with a set amount, in order, but never to one set to nothing. When every pot is ready it's spare, and said so.
+4. A cycle that can't pay its bills, debt payments and living money is short by that much, and nothing goes to the pots.
+
+**This cycle** uses what happened: pay that came in, bills paid and still due, what's already saved. Living is the larger of the
+plan's amount and what was spent. So what's left to spend is the Payday plan card's own figure.
+
+**The year adds up** when no cycle is short and every goal is ready by its own date: with the pay of a cycle that starts on that
+date or before. A goal due after the last cycle isn't judged.
+
+### Counted once
+
+- A bill under a debt's name pays that debt, in place of its minimum (`lib/debtPaymentsDue.ts` has the same rule).
+- A bill with its own savings goal (`lib/yearlyCosts.ts`) is paid from the goal, and from pay only for what the goal lacks.
+- Bills come from `lib/billsBeforePayday.ts`, the Payday plan's own list, over the whole year: end dates, totals, payments made
+  early and overdue dates all hold.
+- A payment typed by hand under a bill's or a debt's name is that payment, not living money.
+- Paid on a debt past its minimum this cycle: put in its pot.
+
+### Choices made
+
+- A typed pay is everything that cycle brings, gifts included. More coming in than was typed counts.
+- Interest is a month's for each cycle, as in the payoff (`lib/debtEngine.ts`, which both use). This cycle's is counted until
+  something is paid on the debt.
+- Every amount is in dollars at today's rate; a pot's set amount is in its own currency. A currency with no rate is left out and
+  named, and so are paused, deleted and incomplete goals.
+- A debt with its rate or minimum missing can't be a pot; a minimum it does have is still paid.
+- A pot that isn't in the saved order comes after those that are: the safety net, debts from the highest rate, goals by date.
+
+## Files and tests
+
+- Part 1: `lib/yearPlanWalk.ts` (the cycles, plain figures), `lib/yearPlan.ts` (reads the account), `lib/yearPlan.test.ts`.
+
+Made-up figures only, here and in the tests. The wording in all three languages is a draft for the owner's word.
