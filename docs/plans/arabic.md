@@ -16,7 +16,7 @@ them both live together", and "Start now" for the rest. Each part going live is 
 | 5 | Sign-in, Profile, backup, errors, About | in draft pull requests: backup, the password and this device; Profile; Home's notices; sign-in, recovery, the error page and About; sign-up and the emailed code |
 | 6 | Reminders, the monthly report's picture, the printed report, the loan message | in a draft pull request |
 | 7 | Privacy, Terms, Security, account deletion | in a draft pull request: translations that say the English page decides, kept out of the Languages page |
-| 8 | The language choice shows in Profile | in draft pull requests: the browser tab's title, then the choice and its What's new line. Goes live only with every part above, sign-up included |
+| 8 | The language choice shows in Profile | in draft pull requests: the browser tab's title, the choice and its What's new line, then the three names under sign-in and sign-up, where Profile can't be opened yet. Goes live only with every part above, sign-up included |
 
 Until part 8 nobody sees a half-translated app: the choice is out of sight, and everyone is in English. What's new lines written from then on are in all three languages;
 the ones before stay in English.
