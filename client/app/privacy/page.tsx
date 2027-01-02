@@ -143,14 +143,6 @@ export default function PrivacyPage() {
           </p>
         </Section>
 
-        {/* docs/plans/arabic.md, part 3b; lib/publishedWords.ts. */}
-        <Section title="French and Arabic wording">
-          <p>
-            When you use ESSA in French or Arabic, it asks our own server now and then for corrections to its wording.
-            The request says which language, and nothing about you or your data. In English nothing is asked.
-          </p>
-        </Section>
-
         {/* The 7 days is Render's log retention for our plan (render.com/docs/logging). A change of plan or host changes
             it; docs/plans/privacy-and-terms.md has how it was checked. */}
         <Section title="Our server's records, and how long they're kept">
