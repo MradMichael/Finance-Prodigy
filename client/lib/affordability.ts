@@ -7,6 +7,7 @@ import { currentCycleKey, cycleBounds } from "./period";
 import { billsBeforePayday } from "./billsBeforePayday";
 import { debtPaymentsDue } from "./debtPaymentsDue";
 import { calendarDayOf } from "./calendarDay";
+import { followedPlan } from "./yearPlanFollowed";
 
 export type AffordKind = "once" | "monthly";
 
@@ -33,6 +34,8 @@ export interface AffordInputs {
   safetyNet: { balance: number; targetAmount: number; targetMonths: number };
   /** Goals still being saved for (not paused, not reached, not missing a figure). */
   goalsActive: number;
+  /** The figures are the year plan's: what it still puts away is off this cycle, and a usual month is its average one. */
+  fromYearPlan?: boolean;
 }
 
 export type AffordVerdict =
@@ -173,7 +176,8 @@ export function affordInputsFor(financials: LocalFinancials, dash: DashboardPayl
   const usual = usualMonthLeft(dash.sixMonthTrend, left);
   const today = calendarDayOf(dash.anchor);
   const bills = billsBeforePayday(financials, today, localISO(end));
-  return {
+  const followed = followedPlan(financials, dash);
+  const figures = {
     priceUSD, kind, income: financials.income ?? 0,
     leftThisCycle: left,
     // Every bill before payday, not Renewing soon's 7 days (docs/plans/bills-before-payday.md).
@@ -184,5 +188,14 @@ export function affordInputsFor(financials: LocalFinancials, dash: DashboardPayl
     usualMonthLeft: usual.left, usualFromThisCycle: usual.fromThisCycle,
     safetyNet: { balance: dash.emergencyFund.balance, targetAmount: dash.emergencyFund.targetAmount, targetMonths: dash.emergencyFund.targetMonths },
     goalsActive: dash.goals.filter((g) => !g.paused && !g.achieved && !g.missing).length,
+  };
+  if (!followed) return figures;
+  const { average } = followed;
+  return {
+    ...figures, fromYearPlan: true, income: average.pay,
+    leftThisCycle: cents(followed.pay - dash.month.needsSpend - dash.month.wantsSpend - dash.month.savingsContrib - followed.stillToPut),
+    // One payment can wait for what isn't spoken for at all, so what's left over counts beside what's saved.
+    monthlySavings: kind === "once" ? cents(average.setAside + Math.max(0, average.spare)) : average.setAside,
+    usualMonthLeft: average.spare, usualFromThisCycle: false,
   };
 }

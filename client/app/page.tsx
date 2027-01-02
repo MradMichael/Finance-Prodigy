@@ -1365,7 +1365,7 @@ export default function Home() {
           {screen === "wishlist"     && <WishlistScreen financials={financials} onChange={handleChange} dashData={dashboardData} />}
           {screen === "statistics"   && <StatisticsScreen financials={financials} dashData={dashboardData} />}
           {screen === "report"       && <MonthlyReportScreen financials={financials} />}
-          {screen === "daily"        && <DailySpendScreen financials={financials} onChange={handleChange} />}
+          {screen === "daily"        && <DailySpendScreen financials={financials} dashData={dashboardData} onChange={handleChange} />}
           {screen === "afford"       && <AffordScreen financials={financials} dashData={dashboardData} />}
           {screen === "yearly"       && <YearlyCostsScreen financials={financials} onChange={handleChange} />}
           {screen === "lent"         && <LentScreen financials={financials} onChange={handleChange} />}

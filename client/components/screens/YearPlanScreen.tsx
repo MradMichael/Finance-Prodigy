@@ -3,7 +3,7 @@
 // Year plan (owner, 2 Jan 2027: "Build the new page"; plan docs/plans/year-plan.md). The next 12 pay cycles: what comes in,
 // what's spoken for, and the order the rest goes in. Every sentence here is a draft for the owner's word.
 import { useMemo, useState } from "react";
-import { fmtDate, type LocalFinancials } from "../../lib/localData";
+import { fmtDate, roundMoney, type LocalFinancials } from "../../lib/localData";
 import type { DashboardPayload } from "../../lib/computeDashboard";
 import { suggestedLiving, yearPlan, yearPlanPatch, type YearPlan, type YearPlanCycle, type YearPlanPot, type YearPlanSettings } from "../../lib/yearPlan";
 import { cycleName, endingLine, leftOutLines, livingLine, movedLine, potLate, potName, potWhen, yearHeadline } from "../../lib/yearPlanWords";
@@ -24,6 +24,7 @@ export default function YearPlanScreen({ financials, dashData, onChange }: { fin
     [financials.yearPlan, suggested, draft],
   );
   const plan = useMemo(() => yearPlan(financials, dashData, settings), [financials, dashData, settings]);
+  const budgetSavings = roundMoney(Math.max(0, dashData.budgetTargets.savings));
   const noPay = plan.cycles.every((c) => c.pay === 0);
   const headline = yearHeadline(financials, plan);
   const kept = draft ? undefined : financials.yearPlan?.kept;
@@ -47,7 +48,12 @@ export default function YearPlanScreen({ financials, dashData, onChange }: { fin
           />
         ) : (
           <div>
-            {!financials.yearPlan && !noPay && <p className="text-sm mb-2" style={{ color: T.mute }}>{t("This is ESSA's suggestion. Change it to make it your plan.")}</p>}
+            {!financials.yearPlan && !noPay && (
+              <div className="text-sm mb-2" style={{ color: T.mute }}>
+                <p>{t("This is ESSA's suggestion. Change it to make it your plan.")}</p>
+                <p className="text-xs mt-1">{t("Once you save or keep it, Payday plan, Day by day and Can I afford it? follow it.")}</p>
+              </div>
+            )}
             <button
               type="button" className="text-sm px-4 py-2 rounded-xl" style={{ border: `1px solid ${T.brass}`, color: T.brass }}
               onClick={() => setDraft({ living: String(settings.living), settings })}
@@ -81,6 +87,9 @@ export default function YearPlanScreen({ financials, dashData, onChange }: { fin
 
         <div className="space-y-1 text-xs" style={{ color: T.mute }}>
           {!noPay && !draft && !financials.yearPlan && <p>{livingLine(suggested)}</p>}
+          {!draft && financials.yearPlan && budgetSavings !== plan.cycles[0].setAside && (
+            <p>{t("Budget keeps its own savings target, {budget} this cycle. This plan sets aside {plan}.", { budget: money(budgetSavings), plan: money(plan.cycles[0].setAside) })}</p>
+          )}
           {leftOutLines(plan).map((line) => <p key={line}>{line}</p>)}
           {!noPay && otherCurrencies && <p>{t("Totals are in dollars, at today's rates.")}</p>}
         </div>
