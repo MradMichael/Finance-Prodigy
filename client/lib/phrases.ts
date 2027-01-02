@@ -21,6 +21,10 @@ export function listed(names: readonly string[]): string {
   return names.length < 2 ? names.join("") : t("{names} and {last}", { names: series(names.slice(0, -1)), last: names[names.length - 1] });
 }
 
+/** As `listed`, where any of them may be it: "A or B". */
+export const oneOf = (names: readonly string[]) =>
+  names.length < 2 ? names.join("") : t("{names} or {last}", { names: series(names.slice(0, -1)), last: names[names.length - 1] });
+
 /** Some of the names, and how many more there are: "A, B and 3 more". */
 export const listedWithMore = (names: readonly string[], more: number) =>
   more > 0 ? t("{names} and {n} more", { names: series(names), n: more }) : series(names);

@@ -23,7 +23,8 @@ import { RESET_ELSEWHERE_SENTENCE, type ResetElsewhere } from "./resetNotice";
 import { noticeMoney } from "./noticeMoney";
 import { correctionSentence } from "./correctionNotice";
 import { inCurrency, lira } from "./figures";
-import { later, said, t } from "./words";
+import { later, said, t, tn } from "./words";
+import { dayOfMonth, listed, oneOf } from "./phrases";
 import { dayAndTime } from "./figures";
 
 /** Plan H 5b: after a successful push the server holds what this device holds (see saveSeen). */
@@ -775,23 +776,24 @@ export async function pullFromServer(
 // Assets and cards are both on My Finances (Other Assets; the card picker
 // under Log an entry).
 const NON_TRANSACTION_ENTITY_FIELDS = [
-  ["goals", "goals", "Goals"],
-  ["debts", "debts", "Debts"],
-  ["recurring", "recurring items", "Recurring"],
-  ["assets", "assets", "My Finances"],
-  ["cards", "cards", "My Finances"],
+  ["goals", later("goals"), later("Goals")],
+  ["debts", later("debts"), later("Debts")],
+  ["recurring", later("recurring items"), later("Recurring")],
+  ["assets", later("assets"), later("My Finances")],
+  ["cards", later("cards"), later("My Finances")],
 ] as const satisfies readonly (readonly [keyof LocalFinancials, string, string])[];
 
 /** Settings, as the screens resolve them: an unset budget rule is 50/30/20, and an unset payday is the 1st. */
+const INCOME = later("income"), LBP_RATE = later("LBP rate"), BUDGET_SPLIT = later("budget split"), PAYDAY = later("payday"), EF_TARGET = later("emergency fund target");
 const SETTINGS: readonly (readonly [string, (d: LocalFinancials) => unknown])[] = [
-  ["income", (d) => d.income],
-  ["LBP rate", (d) => d.lbpRate],
-  ["budget split", (d) => {
+  [INCOME, (d) => d.income],
+  [LBP_RATE, (d) => d.lbpRate],
+  [BUDGET_SPLIT, (d) => {
     const rule = d.budgetRule ?? "50-30-20";
     return rule === "custom" ? { rule, needs: d.budgetCustomNeeds, wants: d.budgetCustomWants } : { rule };
   }],
-  ["payday", (d) => d.cycleStartDay ?? 1],
-  ["emergency fund target", (d) => d.emergencyFundTargetMonths],
+  [PAYDAY, (d) => d.cycleStartDay ?? 1],
+  [EF_TARGET, (d) => d.emergencyFundTargetMonths],
 ];
 
 /**
@@ -1132,7 +1134,7 @@ export function buildMergeNoticeText(
 ): { text: string; showReviewLink: boolean } {
   const parts: string[] = [];
   if (addedFromServer > 0) {
-    parts.push(`${addedFromServer} new transaction${addedFromServer === 1 ? "" : "s"} added`);
+    parts.push(tn(addedFromServer, "Merged with your other device — {n} new transaction added.", "Merged with your other device — {n} new transactions added."));
   }
   // "Kept the newer edit" only when one copy is newer (owner, 2026-10-07):
   // both carry an edit time and the kept one's is later, or only the kept one
@@ -1175,11 +1177,11 @@ export function buildMergeNoticeText(
   // The review link opens the Transactions screen's conflict view, so only when a transaction is among them.
   const showReviewLink = collapsed && described.length > 0;
   // The owner's wording (2026-12-07): each later edit its own sentence, after the additions line.
-  const mainText = parts.length > 0 ? `Merged with your other device — ${parts.join(", ")}.` : "";
+  const mainText = parts.join(" ");
   const collapseLine = collapsed
     ? collapsedConflictLine([
         ...named.map((n) => ({ kind: "transaction", name: n.name })),
-        ...otherClashes.map((c) => ({ kind: c.kind, name: c.kind === "setting" ? SETTING_NAMES[c.setting] : c.name })),
+        ...otherClashes.map((c) => ({ kind: c.kind, name: c.kind === "setting" ? settingName(c.setting) : c.name })),
       ])
     : "";
 
@@ -1195,8 +1197,8 @@ export function buildMergeNoticeText(
   //             the budget split on Budget, the LBP rate on Currency.
   const differs = (label: string) => nonTransactionDivergence.includes(label);
   const lists = NON_TRANSACTION_ENTITY_FIELDS.filter(([, label]) => differs(label));
-  const settings = SETTINGS.map(([label]) => label).filter(differs);
-  const listScreens = [...new Set(lists.map(([, , screen]) => screen))];
+  const settings = SETTINGS.map(([label]) => label).filter(differs).map(said);
+  const listScreens = [...new Set(lists.map(([, , screen]) => said(screen)))];
   const sentences = [
     resetElsewhere ? RESET_ELSEWHERE_SENTENCE(resetElsewhere) : "",
     mainText,
@@ -1207,17 +1209,17 @@ export function buildMergeNoticeText(
     // Item 7 (owner-approved, session 9): the other device's edits inside a closed cycle.
     ...closedEdits.map(CLOSED_EDIT_SENTENCE),
     lists.length
-      ? `Your ${joinNames(lists.map(([, label]) => label), "or")} may differ from your other device — this device's copy was kept. Check ${joinNames(listScreens, "and")} if something looks off.`
+      ? t("Your {names} may differ from your other device — this device's copy was kept. Check {screens} if something looks off.", { names: oneOf(lists.map(([, label]) => said(label))), screens: listed(listScreens) })
       : "",
     settings.length
-      ? `Your ${joinNames(settings, "and")} may differ from your other device — this device's copy was kept. Check Setup, Budget and Currency if something looks off.`
+      ? t("Your {names} may differ from your other device — this device's copy was kept. Check Setup, Budget and Currency if something looks off.", { names: listed(settings) })
       : "",
     // DI-11 (owner's wording, 2026-10-07): the undone close's note is shown in
     // the account's Close history on Balance Check, so the notice says where.
     ...replacedCloses.map((r) => r.undoneClosedAt
       // Session 38 (approved as drafted, session 39): this device's close stood.
-      ? `Two devices closed ${r.cycleLabel}. The earlier close, made on ${closeMomentLabel(r.standingClosedAt)}, stands; the later one, made on ${closeMomentLabel(r.undoneClosedAt)}, was undone, and any note written on it stays visible under Close history on Balance Check.`
-      : `Two devices closed ${r.cycleLabel}. The earlier close, made on another device on ${closeMomentLabel(r.standingClosedAt)}, stands; this device's close was undone, and any note you wrote on it stays visible under Close history on Balance Check.`),
+      ? t("Two devices closed {cycle}. The earlier close, made on {first}, stands; the later one, made on {second}, was undone, and any note written on it stays visible under Close history on Balance Check.", { cycle: r.cycleLabel, first: closeMomentLabel(r.standingClosedAt), second: closeMomentLabel(r.undoneClosedAt) })
+      : t("Two devices closed {cycle}. The earlier close, made on another device on {first}, stands; this device's close was undone, and any note you wrote on it stays visible under Close history on Balance Check.", { cycle: r.cycleLabel, first: closeMomentLabel(r.standingClosedAt) })),
   ].filter(Boolean);
   return sentences.length ? { text: sentences.join(" "), showReviewLink } : { text: "", showReviewLink: false };
 }
@@ -1227,23 +1229,23 @@ export function buildMergeNoticeText(
  * "may differ" sentence (2026-10-06, -07).
  */
 const SETTING_NAMES: Record<SettingKey, string> = {
-  income: "income", lbpRate: "LBP rate", budget: "budget split", payday: "payday", efTarget: "emergency fund target",
-  earlySalary: "early salary", // review of 12 Dec: drafted for the owner's word
+  income: INCOME, lbpRate: LBP_RATE, budget: BUDGET_SPLIT, payday: PAYDAY, efTarget: EF_TARGET,
+  earlySalary: later("early salary"), // review of 12 Dec: drafted for the owner's word
 };
+const settingName = (key: SettingKey) => said(SETTING_NAMES[key]);
 /** Each setting's value as the sentence shows it (owner-approved, session 6). */
 function settingValueText(setting: SettingKey, v: unknown): string {
   switch (setting) {
     case "income": return inCurrency(Number(v), "USD", 2, 0);
-    case "lbpRate": return `${lira(Number(v))} per $1`; // session 52 (owner, R14): the one rate format
+    case "lbpRate": return t("{rate} per $1", { rate: lira(Number(v)) }); // session 52 (owner, R14): the one rate format
     case "payday": {
       const n = Number(v);
-      const suffix = n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th";
-      return `the ${n}${suffix}`;
+      return t("the {day}", { day: dayOfMonth(n) });
     }
-    case "efTarget": return `${Number(v)} month${Number(v) === 1 ? "" : "s"}`;
+    case "efTarget": return tn(Number(v), "{n} month", "{n} months");
     case "earlySalary": { // review of 12 Dec: drafted for the owner's word. The days it came, or none.
       const days = Array.isArray(v) ? (v as string[]) : [];
-      return days.length ? days.map((d) => fmtDate(d)).join(" and ") : "no early salary";
+      return days.length ? days.map((d) => fmtDate(d)).reduce((list, last) => t("{names} and {last}", { names: list, last })) : t("no early salary");
     }
     case "budget": {
       const b = v as { rule: string; needs?: number; wants?: number };
@@ -1255,12 +1257,14 @@ function settingValueText(setting: SettingKey, v: unknown): string {
 }
 /** Each kind's noun (owner-approved, session 6). */
 const CLASH_NOUNS = {
-  goal: "the goal", debt: "the debt", recurring: "the recurring payment", asset: "the asset",
-  wishlist: "the wishlist item", category: "the category", rule: "the category rule",
-  trip: "the trip", // travel slice 2 (merged in session 19, 15d791f): approved in session 17
-  foreignEntry: "the foreign cash entry", // foreign cash, model 2: approved in session 19
-  lent: "the loan to", // docs/plans/money-lent.md: drafted, waiting for the owner
-  trackedBalance: "the tracked balance", // session 38: drafted; approved as drafted, session 39
+  goal: (name: string) => t('the goal "{name}"', { name }), debt: (name: string) => t('the debt "{name}"', { name }),
+  recurring: (name: string) => t('the recurring payment "{name}"', { name }), asset: (name: string) => t('the asset "{name}"', { name }),
+  wishlist: (name: string) => t('the wishlist item "{name}"', { name }), category: (name: string) => t('the category "{name}"', { name }),
+  rule: (name: string) => t('the category rule "{name}"', { name }),
+  trip: (name: string) => t('the trip "{name}"', { name }), // travel slice 2 (merged in session 19, 15d791f): approved in session 17
+  foreignEntry: (name: string) => t('the foreign cash entry "{name}"', { name }), // foreign cash, model 2: approved in session 19
+  lent: (name: string) => t('the loan to "{name}"', { name }), // docs/plans/money-lent.md: drafted, waiting for the owner
+  trackedBalance: (name: string) => t('the tracked balance "{name}"', { name }), // session 38: drafted; approved as drafted, session 39
 } as const;
 
 /**
@@ -1276,10 +1280,14 @@ const CLASH_NOUNS = {
  * later change" only when the kept edit is the later one; at the same moment, or with no edit time on either, "Kept <kept>."
  */
 function droppedValueSentence(name: string, kept: string, other: string, how: "newer" | "tie" | "versions"): string {
-  if (how === "newer") return `Both devices changed "${name}". Kept the later change, ${kept}. The other change, ${other}, wasn't kept.`;
-  if (how === "tie") return `Both devices changed "${name}" at the same moment. Kept ${kept}. The other change, ${other}, wasn't kept.`;
-  return `Your devices had different versions of "${name}". Kept ${kept}. The other version, ${other}, wasn't kept.`;
+  const what = t('"{text}"', { text: name });
+  if (how === "newer") return keptLater(what, kept, other);
+  if (how === "tie") return t("Both devices changed {what} at the same moment. Kept {kept}. The other change, {other}, wasn't kept.", { what, kept, other });
+  return t("Your devices had different versions of {what}. Kept {kept}. The other version, {other}, wasn't kept.", { what, kept, other });
 }
+
+const keptLater = (what: string, kept: string, other: string) =>
+  t("Both devices changed {what}. Kept the later change, {kept}. The other change, {other}, wasn't kept.", { what, kept, other });
 
 export function clashSentence(c: MergeClash): string {
   // Phase 2.8.5d: two devices' corrections to one account. DRAFT wording (lib/correctionNotice.ts).
@@ -1289,25 +1297,16 @@ export function clashSentence(c: MergeClash): string {
   // The owner's wording (2026-12-07). A setting's merge keeps the later edit only when both carry an edit time, and the record
   // doesn't say which: "Kept <value>." alone.
   if (c.kind === "setting") {
-    return `Both devices changed your ${SETTING_NAMES[c.setting]}. Kept ${settingValueText(c.setting, c.kept)}. The other change, ${settingValueText(c.setting, c.other)}, wasn't kept.`;
+    return t("Both devices changed your {setting}. Kept {kept}. The other change, {other}, wasn't kept.", { setting: settingName(c.setting), kept: settingValueText(c.setting, c.kept), other: settingValueText(c.setting, c.other) });
   }
   // TODO 145's E3 (owner-decided 2026-12-01; the owner's wording, 2026-12-07): an asset both devices changed says which
   // figure was kept and which wasn't, when the record has them; without figures (names only, a missing value, a record from
   // before), the same sentence's first part. The other kinds keep the approved sentence below.
-  if (c.kind === "asset" && c.later) {
-    const changed = `Both devices changed ${CLASH_NOUNS.asset} "${c.name}".`;
-    return c.kept !== undefined && c.other !== undefined
-      ? `${changed} Kept the later change, ${noticeMoney(c.kept, c.currency)}. The other change, ${noticeMoney(c.other, c.currency)}, wasn't kept.`
-      : `${changed} Kept the later change.`;
-  }
+  const what = CLASH_NOUNS[c.kind](c.name);
+  if (c.kind === "asset" && c.later && c.kept !== undefined && c.other !== undefined) return keptLater(what, noticeMoney(c.kept, c.currency), noticeMoney(c.other, c.currency));
   return c.later
-    ? `Both devices changed ${CLASH_NOUNS[c.kind]} "${c.name}". Kept the later change.`
-    : `Your devices had different versions of ${CLASH_NOUNS[c.kind]} "${c.name}" — ESSA kept one of them.`;
-}
-
-/** "a", "a and b", "a, b and c": the owner's style, no comma before the last word. */
-function joinNames(names: readonly string[], word: "and" | "or"): string {
-  return names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} ${word} ${names[names.length - 1]}`;
+    ? t("Both devices changed {what}. Kept the later change.", { what })
+    : t("Your devices had different versions of {what} — ESSA kept one of them.", { what });
 }
 
 /**
@@ -1317,9 +1316,10 @@ function joinNames(names: readonly string[], word: "and" | "or"): string {
  * only transactions reach the notice; SYNC-1 step 4 adds other kinds.
  */
 export function collapsedConflictLine(conflicts: readonly { kind: string; name: string }[]): string {
-  const noun = conflicts.every((c) => c.kind === "transaction") ? "transactions" : "items";
-  const names = [...new Set(conflicts.map((c) => c.name))].slice(0, 2).map((n) => `"${n}"`);
-  return `Your devices had different versions of ${conflicts.length} ${noun}, including ${joinNames(names, "and")} — ESSA kept one of each.`;
+  const names = listed([...new Set(conflicts.map((c) => c.name))].slice(0, 2).map((text) => t('"{text}"', { text })));
+  return conflicts.every((c) => c.kind === "transaction")
+    ? tn(conflicts.length, "Your devices had different versions of {n} transaction, including {names} — ESSA kept one of each.", "Your devices had different versions of {n} transactions, including {names} — ESSA kept one of each.", { names })
+    : tn(conflicts.length, "Your devices had different versions of {n} item, including {names} — ESSA kept one of each.", "Your devices had different versions of {n} items, including {names} — ESSA kept one of each.", { names });
 }
 
 /**

@@ -60,4 +60,6 @@ export const PLACES: readonly (readonly [string, number])[] = [
   ["Saving on this device", 12],
   ["Profile", 24],
   ["Your data and files", 45],
+  ["Two devices: what a merge says", 56],
+  ["Notices over the screens", 12],
 ];
