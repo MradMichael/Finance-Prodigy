@@ -76,12 +76,12 @@ describe("storage", () => {
     expect(isEmptyFinancials(d([]))).toBe(true);
   });
 
-  it("schema 19: a copy at 18 moves up with nothing else changed; one at 21 is from newer code", () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(20);
+  it("schema 19: a copy at 18 moves up with nothing else changed; one at 22 is from newer code", () => {
+    expect(CURRENT_SCHEMA_VERSION).toBe(21);
     const v18 = migrateFinancials({ ...DEFAULT_DATA, schemaVersion: 18 } as LocalFinancials);
     const again = migrateFinancials({ ...v18, schemaVersion: 18 });
-    expect(again).toEqual({ ...v18, schemaVersion: 20 });
-    expect(isFromNewerVersion({ schemaVersion: 20 })).toBe(false);
-    expect(isFromNewerVersion({ schemaVersion: 21 })).toBe(true);
+    expect(again).toEqual({ ...v18, schemaVersion: 21 });
+    expect(isFromNewerVersion({ schemaVersion: 21 })).toBe(false);
+    expect(isFromNewerVersion({ schemaVersion: 22 })).toBe(true);
   });
 });

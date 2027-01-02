@@ -47,6 +47,7 @@ export const SETTING_FIELDS: Record<SettingKey, readonly (keyof LocalFinancials)
   payday: ["cycleStartDay", "cycleStartDayChangedAt", "paydayLog"], // TODO 171: the log travels with the payday
   efTarget: ["emergencyFundTargetMonths", "safetyNetKeptIn"], // where the safety net is kept (docs/plans/savings-kept-in.md)
   earlySalary: ["salaryArrivals"], // A2; review of 12 Dec: apart from the income, so neither overwrites the other
+  yearPlan: ["yearPlan"], // docs/plans/year-plan.md
 };
 
 /**

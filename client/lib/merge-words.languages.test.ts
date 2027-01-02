@@ -20,6 +20,7 @@ const EARLY = "2026-10-18T08:00:00.000Z", LATE = "2026-10-19T08:00:00.000Z";
 const NAMED = ["goal", "debt", "recurring", "wishlist", "trip", "foreignEntry", "lent", "category", "rule", "trackedBalance", "asset"] as const;
 const SETTINGS = {
   income: [1000, 2000], lbpRate: [89_500, 90_000], payday: [1, 22], efTarget: [1, 6], earlySalary: [[], ["2026-10-18", "2026-09-18"]],
+  yearPlan: ["1", "2"],
   budget: [{ rule: "50-30-20" }, { rule: "custom", needs: 40, wants: 30 }],
 } as const;
 const corrected = (more: object) => (["ef", "debt", "goal"] as const).map((account) => ({ kind: "correction", account, key: account, name: "*2", currency: "USD", kept: 900, other: 800, result: 850, ...more }) as MergeClash);
@@ -45,7 +46,7 @@ const everything = () => [
   ...[[LATE, EARLY], [EARLY, EARLY], [undefined, undefined]].map(([w, l]) => notice(0, [{ winner: row(5, w), loser: row(6, l) }])),
   ...[3, 11, 100].flatMap((n) => ["transaction", "goal"].map((kind) => collapsedConflictLine(Array.from({ length: n }, (_, i) => ({ kind, name: `*${i}` }))))),
   notice(0, [], CLASHES.filter((c) => c.kind === "setting")),
-  notice(0, [], [], [], detectNonTransactionDivergence(DEFAULT_DATA, OTHER)), notice(0, [], [], [], ["debts"]), notice(0, [], [], [], ["LBP rate"]),
+  notice(0, [], [], [], detectNonTransactionDivergence(DEFAULT_DATA, OTHER)), notice(0, [], [], [], ["debts"]), notice(0, [], [], [], ["year plan"]), notice(0, [], [], [], ["LBP rate"]),
   ...(["changed", "added", "deleted"] as ClosedEdit["kind"][]).map((kind) => notice(0, [], [], [], [], [{ kind, description: "*5", amount: 5, currency: "USD", cycleLabel: "1" }])),
   ...[true, false].map((kept) => notice(0, [], [], [], [], [], { at: LATE, kept })),
   ...[undefined, LATE].map((undoneClosedAt) => notice(0, [], [], [{ cycleLabel: "1", standingClosedAt: EARLY, undoneClosedAt }])),

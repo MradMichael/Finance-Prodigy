@@ -2,7 +2,7 @@
 // living money, an order, and amounts where they want them. Reads only; the sums are lib/yearPlanWalk.ts.
 import {
   FREQ_MONTHLY, contributionToGoal, countedTransactions, derivedDebtBalance, goalProgress, isRecurringActive, liveRateFor, makeToUSDLive,
-  makeToUSDOn, nextOccurrence, paydayOf, recurringPaidSoFar, roundMoney,
+  makeToUSDOn, nextOccurrence, paydayOf, recurringPaidSoFar, roundMoney, settingsEdited,
   type CountedTransaction, type Currency, type LocalFinancials, type StoredRecurring,
 } from "./localData";
 import type { DashboardPayload } from "./computeDashboard";
@@ -28,6 +28,11 @@ export interface YearPlanSettings {
   order: readonly PotKey[];
   /** An amount for a pot from a cycle on, in the pot's own currency; null lets the plan decide again. */
   amounts?: readonly { pot: PotKey; from: CycleKey; amount: number | null }[];
+}
+
+/** The save for a year plan, stamped as its own setting; undefined takes the plan away. Only the person's own change calls it. */
+export function yearPlanPatch(d: Pick<LocalFinancials, "settingsUpdatedAt">, plan: YearPlanSettings | undefined, at?: string): Pick<LocalFinancials, "yearPlan" | "settingsUpdatedAt"> {
+  return { yearPlan: plan, ...settingsEdited(d, ["yearPlan"], at) };
 }
 
 export interface YearPlanPot {

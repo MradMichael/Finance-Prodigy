@@ -404,7 +404,7 @@ function withResetSettings(merged: LocalFinancials, local: LocalFinancials, serv
   const patch: Record<string, unknown> = {};
   const stamps: Partial<Record<SettingKey, string>> = { ...(merged.settingsUpdatedAt ?? {}) };
   for (const key of SETTING_KEYS) {
-    const was = base?.[key];
+    const was = seenSetting(base, key);
     const from = was !== undefined && fingerprint(settingValue(local, key)) !== was ? local : server;
     for (const f of SETTING_FIELDS[key]) patch[f] = from[f];
     const stamp = from.settingsUpdatedAt?.[key];
@@ -712,6 +712,14 @@ function mergeBySeen<T>(
 }
 
 /** A setting's value as the notice names it. */
+/**
+ * What this device's record of its last sync says of a setting. One written before ESSA had year plans has none for it, and
+ * there was none then: read as such, so the other device's first plan is a one-sided change and not a clash.
+ */
+function seenSetting(seen: Record<string, string> | undefined, key: SettingKey): string | undefined {
+  return seen?.[key] ?? (seen && key === "yearPlan" ? fingerprint({}) : undefined);
+}
+
 function settingShown(d: LocalFinancials, key: SettingKey): unknown {
   switch (key) {
     case "income": return d.income;
@@ -719,6 +727,7 @@ function settingShown(d: LocalFinancials, key: SettingKey): unknown {
     case "payday": return d.cycleStartDay ?? 1;
     case "efTarget": return d.emergencyFundTargetMonths;
     case "earlySalary": return (d.salaryArrivals ?? []).map((a) => a.day).sort();
+    case "yearPlan": return fingerprint(d.yearPlan ?? null); // the record says that it changed, not what the plan holds
     case "budget": return d.budgetRule === "custom"
       ? { rule: "custom", needs: d.budgetCustomNeeds, wants: d.budgetCustomWants }
       : { rule: d.budgetRule ?? "50-30-20" };
@@ -735,7 +744,7 @@ function mergeSettingsBySeen(local: LocalFinancials, server: LocalFinancials, se
     const fl = fingerprint(lv), fs = fingerprint(sv);
     let from: LocalFinancials = local;
     if (fl !== fs) {
-      const base = seen?.[key];
+      const base = seenSetting(seen, key);
       if (base !== undefined && fl === base) from = server;
       else if (base !== undefined && fs === base) from = local;
       else {
@@ -900,7 +909,7 @@ const KNOWN_FIELDS = {
   budgetSplitHealedFrom: true, budgetCustomWants: true, customCategories: true, categoryRules: true, wishlist: true,
   recurringModelNoticeSeen: true, syncChoice: true, periodCloses: true, deletedKeys: true, resetAt: true,
   revivedKeys: true, clashRecords: true, transactionClashRecords: true, balanceClashRecords: true, correctionClashRecords: true, trips: true, foreignEntries: true, moneyLent: true, recentlyDeleted: true,
-  lbpRateLog: true, salaryIntoBalanceId: true, safetyNetKeptIn: true, salaryArrivals: true, freedMoneyTo: true, billHintsSetAside: true, plannedCategories: true,
+  lbpRateLog: true, salaryIntoBalanceId: true, safetyNetKeptIn: true, salaryArrivals: true, freedMoneyTo: true, billHintsSetAside: true, plannedCategories: true, yearPlan: true,
   // Phase 9-N, phase 1: this device's copy for now (rates.LBP is rebuilt from the merged LBP fields at the next
   // migration; the list is rebuilt from the merged rows). Phase 4 adds their own merge before a currency can be added.
   currencies: true, rates: true,
@@ -1041,6 +1050,10 @@ export function mergeFinancials(localIn: LocalFinancials, serverIn: LocalFinanci
     ...(deletedKeys ? { deletedKeys } : {}),
     ...(revivedKeys ? { revivedKeys } : {}),
     ...(ruled ? ruled.data : {}),
+    // Without a record of the last sync this device's settings stay; the only year plan there is isn't dropped for none.
+    ...(!seen && !local.yearPlan && server.yearPlan ? {
+      yearPlan: server.yearPlan, settingsUpdatedAt: { ...(local.settingsUpdatedAt ?? {}), ...(server.settingsUpdatedAt?.yearPlan ? { yearPlan: server.settingsUpdatedAt.yearPlan } : {}) },
+    } : {}),
     ...(cards && ruled?.data.recurring ? { recurring: remapBillCards(ruled.data.recurring, cards.remap) } : {}),
     ...(cards ? { cards: cards.cards } : {}),
     ...mergeBillHintsSetAside(localIn, serverIn, seen),
