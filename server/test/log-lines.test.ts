@@ -75,6 +75,12 @@ const CASES: { event: string; seed?: () => void; send: () => PromiseLike<unknown
     await one("second-new@example.com");
     return one(A);
   } },
+  // docs/plans/email-code.md: a new copy for an address nobody confirmed, on a server that emails codes.
+  { event: "push_denied_email_not_confirmed", send: () => {
+    const app = createApp();
+    app.locals.emailCheck = { on: async () => true };
+    return request(app).post("/api/sync/push").set("User-Agent", UA).send({ email: A, token: "t", knowsEmailCode: true, data: {} });
+  } },
 ];
 
 /** Everything the process writes to stdout/stderr while `send` runs. */
