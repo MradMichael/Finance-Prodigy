@@ -4,7 +4,7 @@ import { it, expect, vi, beforeEach, afterEach } from "vitest";
 import { cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { speak, t } from "../lib/words";
 import { ACCOUNTS, AT, leftInEnglish, leftUnfilled } from "../lib/everyWord.fixture";
-import { checkEach, checkEachAfter, everyText, pressWord } from "./everyWord.fixture";
+import { checkEach, checkEachAfter, everyText, openAll, press, pressWord } from "./everyWord.fixture";
 import { computeDashboard } from "../lib/computeDashboard";
 import { asCycleKey } from "../lib/period";
 import { planClose, type LocalFinancials, type StoredTransaction, type TrackedBalance } from "../lib/localData";
@@ -14,6 +14,11 @@ import RecurringScreen from "./screens/RecurringScreen";
 import LentScreen from "./screens/LentScreen";
 import BalanceCheckScreen from "./screens/BalanceCheckScreen";
 import CloseCycleModal from "./CloseCycleModal";
+import StatisticsScreen from "./screens/StatisticsScreen";
+import DailySpendScreen from "./screens/DailySpendScreen";
+import YearlyCostsScreen from "./screens/YearlyCostsScreen";
+import AffordScreen from "./screens/AffordScreen";
+import WishlistScreen from "./screens/WishlistScreen";
 import CurrencyScreen from "./screens/CurrencyScreen";
 
 beforeEach(() => { localStorage.clear(); vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(AT); });
@@ -191,4 +196,51 @@ it("Currency: foreign cash, each form of it, and what each says when it's wrong"
   checkEach(() => currency(MONEY), () => { pressWord("Spend from foreign cash"); change("#fx-sp-amount", "900"); });
   checkEach(() => currency(MONEY), () => { pressWord("Cash received"); change("#fx-in-code", "US"); send(); });
   questions(() => checkEach(() => currency(MONEY), () => { pressWord("Edit entry"); change("#fx-ed-amount", ""); send(); pressWord("Delete"); }));
+});
+
+/** A year of entries, one of them in a currency with no rate. */
+const YEAR = { ...FULL, transactions: [
+  ...FULL.transactions, row("70", 20, "2026-10-12", { currency: "EUR" }), row("71", 400, "2026-10-13", { category: "dining" }), row("72", 400, "2026-10-14", { category: "groceries" }),
+  ...["2025-11", "2025-12", "2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09"].flatMap((ym, i) => [
+    row(`8${i}`, 1500, `${ym}-02`, { bucket: "INCOME" }), row(`9${i}`, 100 + 20 * i, `${ym}-05`, { category: "groceries" }), row(`10${i}`, 200, `${ym}-06`, { category: "utilities" }),
+    row(`11${i}`, 300 - 20 * i, `${ym}-07`, { category: "dining", bucket: "WANTS" }),
+  ]),
+] } as LocalFinancials;
+const inCycles = (data: LocalFinancials) => ({ ...data, cycleStartDay: 15 }) as LocalFinancials;
+const MORE: [string, LocalFinancials][] = [...ACCOUNTS, ["a year of entries", YEAR], ["a year of entries, in pay cycles", inCycles(YEAR)]];
+
+it.each(MORE)("Statistics: %s", (_, data) => { checkEach(() => <StatisticsScreen financials={data} dashData={computeDashboard(data)} />); });
+
+it.each(MORE)("Day by day: %s", (_, data) => {
+  const draw = () => <DailySpendScreen financials={data} onChange={vi.fn()} />;
+  const day = (iso: string) => fireEvent.click(document.querySelector(`[data-iso="${iso}"] button`)!);
+  checkEach(draw, () => { day("2026-10-20"); fireEvent.click(document.querySelector("button[aria-expanded=false]")!); });
+  checkEach(draw, () => day("2026-10-17"));
+  checkEach(draw, () => press("‹"));
+});
+
+it("Yearly costs: none, each of them, and one saved for", () => {
+  const each = (frequency: string, i: number) => ({ ...FULL.recurring[0], id: `y${i}`, name: `*${i}`, frequency, startDate: `2026-0${i + 4}-22`, currency: i === 1 ? "LBP" : "USD", amount: i === 1 ? 9_000_000 : 120 });
+  const recurring = ["every2months", "quarterly", "biannually", "yearly"].map(each);
+  const draw = (more: object) => <YearlyCostsScreen financials={{ ...FULL, ...more } as LocalFinancials} onChange={vi.fn()} />;
+  checkEach(() => draw({}));
+  checkEach(() => draw({ recurring: [...recurring, { ...recurring[3], id: "y9", name: "*9", amount: null }] }));
+  checkEach(() => draw({ recurring, goals: [{ ...FULL.goals[0], name: "*3", targetAmount: 120, currentAmount: 30, openingAmount: 30 }] }));
+});
+
+it.each(MORE)("Can I afford it: %s", (_, data) => {
+  const draw = () => <AffordScreen financials={data} dashData={computeDashboard(data)} />;
+  checkEach(draw);
+  for (const price of ["5", "300", "1200", "90000"]) for (const kind of ["One payment", "Every month"]) checkEach(draw, () => { change("#afford-price", price); pressWord(kind); });
+});
+
+it("Wishlist: empty, each kind of wish, and whether one can be afforded", () => {
+  const wish = (id: string, more: object) => ({ id, name: `*${id}`, emoji: "•", price: 50, currency: "USD", priority: "high", createdAt: `2026-10-0${id}T09:00:00.000Z`, ...more });
+  const wishes = [wish("1", {}), wish("2", { priority: "medium", price: 900 }), wish("3", { priority: "low", price: 9_000, currency: "LBP" }), wish("4", { price: null }), wish("5", { currency: "EUR" }), wish("6", { boughtAt: "2026-10-10T09:00:00.000Z" })];
+  const draw = (data: LocalFinancials, list: object[]) => <WishlistScreen financials={{ ...data, wishlist: list } as unknown as LocalFinancials} dashData={computeDashboard(data)} onChange={vi.fn()} />;
+  checkEach(() => draw(FULL, []));
+  checkEach(() => draw(FULL, [wish("4", { price: null }), wish("5", { currency: "EUR" })]));
+  checkEach(() => draw({ ...FULL, currencies: [{ code: "EUR", role: "ledger" }] } as unknown as LocalFinancials, wishes), () => pressWord("Save toward this"));
+  for (const [, data] of [ACCOUNTS[1], ACCOUNTS[3]]) checkEach(() => draw(data, wishes), openAll);
+  questions(() => checkEach(() => draw(FULL, wishes), () => press("✕")));
 });

@@ -15,6 +15,8 @@ import { isMissing } from "../../lib/amount";
 import { cyclesEntriesLeftOut } from "../../lib/missingEntries";
 import { NotCountedLine } from "../MissingLines";
 import type { Payday } from "../../lib/period";
+import { t, tn } from "../../lib/words";
+import { gained } from "../../lib/figures";
 
 
 /**
@@ -23,6 +25,13 @@ import type { Payday } from "../../lib/period";
  */
 function fmtYmKey(ymKey: number, startDay: Payday): string {
   return cycleLabel(ymKeyToCycleKey(ymKey), startDay);
+}
+
+/** What the forecast carries forward: one finished period's leftover, or the average of a few. */
+function forecastLead(noun: string, finished: number, its: { worth: string; kept: string }): string {
+  if (finished === 1) return noun === "month" ? t("Today's net worth ({worth}) carried forward at your usual month: {kept}, what you didn't spend in your last finished month, savings included. A directional estimate, not a plan — see Projections for debt/goal payoff timing.", its) : t("Today's net worth ({worth}) carried forward at your usual cycle: {kept}, what you didn't spend in your last finished cycle, savings included. A directional estimate, not a plan — see Projections for debt/goal payoff timing.", its);
+  const values = { ...its, n: finished };
+  return noun === "month" ? t("Today's net worth ({worth}) carried forward at your usual month: {kept}, what you didn't spend on average in your last {n} finished months, savings included. A directional estimate, not a plan — see Projections for debt/goal payoff timing.", values) : t("Today's net worth ({worth}) carried forward at your usual cycle: {kept}, what you didn't spend on average in your last {n} finished cycles, savings included. A directional estimate, not a plan — see Projections for debt/goal payoff timing.", values);
 }
 
 export default function StatisticsScreen({
@@ -42,14 +51,14 @@ export default function StatisticsScreen({
 
   // ── Cash flow trend + table (same underlying data, two views) ──────
   const trend = dashData.sixMonthTrend;
-  const trendMax = Math.max(1, ...trend.map((t) => Math.max(t.income, t.spend)));
+  const trendMax = Math.max(1, ...trend.map((m) => Math.max(m.income, m.spend)));
   // sixMonthTrend is always a fixed 6-month window (never an empty array,
   // even for a brand-new account), so the "trend.length === 0" checks below
   // used to never actually fire -- a zero-state audit (2026-08-31) found a
   // wall of six $0-in/$0-out rows shown silently instead. Checking for real
   // activity, not array length, matches JourneyScreen's own pattern for the
   // identical "nothing logged yet" case right next to this screen in the nav.
-  const hasTrendActivity = trend.some((t) => t.income > 0 || t.spend > 0);
+  const hasTrendActivity = trend.some((m) => m.income > 0 || m.spend > 0);
 
   // ── Period comparison: this month vs last month, transactions +
   // recurring blended in (matching how every other screen treats "this
@@ -71,15 +80,15 @@ export default function StatisticsScreen({
   const thisMonth = periodTotals(financials, thisYm, now);
   const lastMonth = periodTotals(financials, lastYm, lastMonthDate);
   const delta = (a: number, b: number) => a - b;
-  const comparisonRows: { label: string; a: number; b: number }[] = [
-    { label: "Income", a: thisMonth.income, b: lastMonth.income },
-    { label: "Needs", a: thisMonth.needs, b: lastMonth.needs },
-    { label: "Wants", a: thisMonth.wants, b: lastMonth.wants },
-    { label: "Savings", a: thisMonth.savings, b: lastMonth.savings },
+  const comparisonRows: { spending?: true; label: string; a: number; b: number }[] = [
+    { label: t("Income"), a: thisMonth.income, b: lastMonth.income },
+    { spending: true, label: t("Needs"), a: thisMonth.needs, b: lastMonth.needs },
+    { spending: true, label: t("Wants"), a: thisMonth.wants, b: lastMonth.wants },
+    { label: t("Savings"), a: thisMonth.savings, b: lastMonth.savings },
     // AUD-09 (external audit, 2026-08-28): omitted savings, overstating Net
     // by exactly the savings amount and disagreeing with the canonical
     // dashData.month.netCashFlow (income - needs - wants - savings).
-    { label: "Net", a: thisMonth.income - thisMonth.needs - thisMonth.wants - thisMonth.savings, b: lastMonth.income - lastMonth.needs - lastMonth.wants - lastMonth.savings },
+    { label: t("Net"), a: thisMonth.income - thisMonth.needs - thisMonth.wants - thisMonth.savings, b: lastMonth.income - lastMonth.needs - lastMonth.wants - lastMonth.savings },
   ];
   const hasComparisonActivity = comparisonRows.some((r) => r.a !== 0 || r.b !== 0);
 
@@ -106,7 +115,7 @@ export default function StatisticsScreen({
     }
   }
   timeline.sort((a, b) => a.date.getTime() - b.date.getTime());
-  const timelineTotal = timeline.reduce((s, t) => s + t.amountUSD, 0);
+  const timelineTotal = timeline.reduce((s, due) => s + due.amountUSD, 0);
 
   // ── Balance forecast: a light, directional projection (current net
   // worth carried forward at what a usual month keeps) -- distinct
@@ -123,34 +132,34 @@ export default function StatisticsScreen({
 
         <div>
           <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>ESSA</p>
-          <h1 className="text-3xl mt-1" style={SERIF}>Statistics</h1>
-          <p className="text-sm mt-2" style={{ color: T.mute }}>Trends, comparisons, and what&apos;s coming — all in USD.</p>
+          <h1 className="text-3xl mt-1" style={SERIF}>{t("Statistics")}</h1>
+          <p className="text-sm mt-2" style={{ color: T.mute }}>{t("Trends, comparisons, and what's coming — all in USD.")}</p>
         </div>
 
         {/* Cash flow trend */}
         <div className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-          <p className="text-xs uppercase tracking-widest mb-4" style={{ color: T.mute }}>Cash flow trend</p>
+          <p className="text-xs uppercase tracking-widest mb-4" style={{ color: T.mute }}>{t("Cash flow trend")}</p>
           {!hasTrendActivity ? (
-            <p className="text-sm" style={{ color: T.mute }}>Once you&apos;ve logged income and spending, this fills in with your last 6 months.</p>
+            <p className="text-sm" style={{ color: T.mute }}>{t("Once you've logged income and spending, this fills in with your last 6 months.")}</p>
           ) : (
             <div className="space-y-3">
-              {trend.map((t) => (
-                <div key={t.ymKey}>
+              {trend.map((m) => (
+                <div key={m.ymKey}>
                   <div className="flex justify-between text-[10px] mb-1" style={{ color: T.mute }}>
-                    <span>{fmtYmKey(t.ymKey, startDay)}</span>
-                    <span>{money(t.income)} in · {money(t.spend)} out</span>
+                    <span>{fmtYmKey(m.ymKey, startDay)}</span>
+                    <span>{t("{income} in · {spent} out", { income: money(m.income), spent: money(m.spend) })}</span>
                   </div>
                   <div className="relative h-2 rounded-full overflow-hidden" style={{ background: T.line }}>
-                    <div className="absolute inset-y-0 start-0 rounded-full" style={{ width: `${(t.income / trendMax) * 100}%`, background: T.jade }} />
+                    <div className="absolute inset-y-0 start-0 rounded-full" style={{ width: `${(m.income / trendMax) * 100}%`, background: T.jade }} />
                   </div>
                   <div className="relative h-2 rounded-full overflow-hidden mt-1" style={{ background: T.line }}>
-                    <div className="absolute inset-y-0 start-0 rounded-full" style={{ width: `${(t.spend / trendMax) * 100}%`, background: T.coral }} />
+                    <div className="absolute inset-y-0 start-0 rounded-full" style={{ width: `${(m.spend / trendMax) * 100}%`, background: T.coral }} />
                   </div>
                 </div>
               ))}
               <div className="flex gap-4 text-[10px] pt-1" style={{ color: T.mute }}>
-                <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{ background: T.jade }} /> Income</span>
-                <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{ background: T.coral }} /> Spent</span>
+                <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{ background: T.jade }} /> {t("Income")}</span>
+                <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{ background: T.coral }} /> {t("Spent")}</span>
               </div>
             </div>
           )}
@@ -160,7 +169,7 @@ export default function StatisticsScreen({
 
         {/* Period comparison */}
         <div className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-          <p className="text-xs uppercase tracking-widest mb-1" style={{ color: T.mute }}>This {noun} vs. last {noun}</p>
+          <p className="text-xs uppercase tracking-widest mb-1" style={{ color: T.mute }}>{noun === "month" ? t("This month vs. last month") : t("This cycle vs. last cycle")}</p>
           {/* THE ONE SITE WHERE THE EXPLICIT RANGE DOES NOT FIT the caption
               itself: two full ranges ("27 SEP - 26 OCT VS. 27 AUG - 26 SEP")
               at text-xs uppercase tracking-widest is ~300px and wraps badly
@@ -170,23 +179,23 @@ export default function StatisticsScreen({
               own line below where there is room for them. Absent entirely at
               startDay 1, where "this month" is already unambiguous. */}
           {paydayToday(startDay) > 1 && (
-            <p className="text-[10px] mb-4" style={{ color: T.mute }}>{cycleLabel(thisYm, startDay)} vs {cycleLabel(lastYm, startDay)}</p>
+            <p className="text-[10px] mb-4" style={{ color: T.mute }}>{t("{now} vs {before}", { now: cycleLabel(thisYm, startDay), before: cycleLabel(lastYm, startDay) })}</p>
           )}
           {!hasComparisonActivity ? (
-            <p className="text-sm" style={{ color: T.mute }}>Once you&apos;ve logged a {noun} or two, this compares them side by side.</p>
+            <p className="text-sm" style={{ color: T.mute }}>{noun === "month" ? t("Once you've logged a month or two, this compares them side by side.") : t("Once you've logged a cycle or two, this compares them side by side.")}</p>
           ) : (
           <div className="space-y-2.5">
             {comparisonRows.map((row) => {
               const d = delta(row.a, row.b);
-              const goodIsUp = row.label !== "Needs" && row.label !== "Wants"; // spending down is the "good" direction
+              const goodIsUp = !row.spending; // spending down is the "good" direction
               const deltaColor = d === 0 ? T.mute : (d > 0) === goodIsUp ? T.jade : T.coral;
               return (
                 <div key={row.label} className="flex items-center justify-between text-sm">
                   <span style={{ color: T.mute }}>{row.label}</span>
                   <span className="tabular-nums" style={{ ...NUMS }}>
                     <span style={{ color: T.text }}>{money(row.a)}</span>
-                    <span style={{ color: T.mute }}> vs {money(row.b)} </span>
-                    <span style={{ color: deltaColor }}>({d >= 0 ? "+" : ""}{money(d)})</span>
+                    <span style={{ color: T.mute }}> {t("vs {amount}", { amount: money(row.b) })} </span>
+                    <span style={{ color: deltaColor }}>({d >= 0 ? gained(money(d)) : money(d)})</span>
                   </span>
                 </div>
               );
@@ -201,10 +210,10 @@ export default function StatisticsScreen({
         <section className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
           <h2 className="text-xs uppercase tracking-widest mb-1" style={{ color: T.mute }}>{USUAL_TEXT.heading(usual.noun)}</h2>
           {!usual.ready ? (
-            <p className="text-sm" style={{ color: T.mute }}>{USUAL_TEXT.empty(usual.noun, usual.nounPlural)}</p>
+            <p className="text-sm" style={{ color: T.mute }}>{USUAL_TEXT.empty(usual.noun)}</p>
           ) : (
             <>
-              <p className="text-xs mb-3" style={{ color: T.mute }}>{USUAL_TEXT.lead(usual.noun, usual.nounPlural)}</p>
+              <p className="text-xs mb-3" style={{ color: T.mute }}>{USUAL_TEXT.lead(usual.noun)}</p>
               <ul className="space-y-1.5 mb-4">
                 {usual.observations.length === 0 ? (
                   <li className="text-sm" style={{ color: T.mute }}>{USUAL_TEXT.none(usual.noun)}</li>
@@ -241,10 +250,10 @@ export default function StatisticsScreen({
         <section aria-labelledby="prices-heading" className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
           <h2 id="prices-heading" className="text-xs uppercase tracking-widest mb-1" style={{ color: T.mute }}>{PRICES_TEXT.heading}</h2>
           {!prices.ready ? (
-            <p className="text-sm" style={{ color: T.mute }}>{PRICES_TEXT.empty(prices.nounPlural)}</p>
+            <p className="text-sm" style={{ color: T.mute }}>{PRICES_TEXT.empty(prices.noun)}</p>
           ) : (
             <>
-              <p className="text-xs mb-3" style={{ color: T.mute }}>{PRICES_TEXT.lead(prices.noun, prices.nounPlural, prices.periods)}</p>
+              <p className="text-xs mb-3" style={{ color: T.mute }}>{PRICES_TEXT.lead(prices.noun, prices.periods)}</p>
               {prices.rows.length === 0 ? (
                 <p className="text-sm" style={{ color: T.mute }}>{PRICES_TEXT.none}</p>
               ) : (
@@ -271,23 +280,23 @@ export default function StatisticsScreen({
         {/* Planned payments timeline */}
         <div className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
           <div className="flex items-center justify-between mb-4">
-            <p className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>Planned payments, next {TIMELINE_DAYS} days</p>
-            {timeline.length > 0 && <span className="text-xs tabular-nums" style={{ color: T.brass }}>{money(timelineTotal)} total</span>}
+            <p className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>{t("Planned payments, next {n} days", { n: TIMELINE_DAYS })}</p>
+            {timeline.length > 0 && <span className="text-xs tabular-nums" style={{ color: T.brass }}>{t("{amount} total", { amount: money(timelineTotal) })}</span>}
           </div>
           {timeline.length === 0 ? (
-            <p className="text-sm" style={{ color: T.mute }}>Nothing recurring due in the next {TIMELINE_DAYS} days.</p>
+            <p className="text-sm" style={{ color: T.mute }}>{t("Nothing recurring due in the next {n} days.", { n: TIMELINE_DAYS })}</p>
           ) : (
             <div className="space-y-2">
-              {timeline.map((t) => (
-                <div key={t.key} className="flex items-center justify-between text-sm">
+              {timeline.map((due) => (
+                <div key={due.key} className="flex items-center justify-between text-sm">
                   <span className="flex items-center gap-2" style={{ color: T.text }}>
-                    {t.emoji} {t.name}
+                    {due.emoji} {due.name}
                     <span className="text-[10px]" style={{ color: T.mute }}>
                       {/* An occurrence is a UTC-midnight calendar day: its UTC date is the day (TIME-08); DD/MM/YYYY (Q26). */}
-                      {fmtDate(t.date.toISOString().slice(0, 10))}
+                      {fmtDate(due.date.toISOString().slice(0, 10))}
                     </span>
                   </span>
-                  <span className="tabular-nums" style={{ color: T.mute }}>{money(t.amountUSD)}</span>
+                  <span className="tabular-nums" style={{ color: T.mute }}>{money(due.amountUSD)}</span>
                 </div>
               ))}
             </div>
@@ -296,17 +305,17 @@ export default function StatisticsScreen({
 
         {/* Balance forecast */}
         <div className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-          <p className="text-xs uppercase tracking-widest mb-1" style={{ color: T.mute }}>Net worth forecast</p>
+          <p className="text-xs uppercase tracking-widest mb-1" style={{ color: T.mute }}>{t("Net worth forecast")}</p>
           {usualKept === null ? (
-            <p className="text-sm" style={{ color: T.mute }}>Your forecast shows once you&apos;ve finished a {noun} with income and spending logged.</p>
+            <p className="text-sm" style={{ color: T.mute }}>{noun === "month" ? t("Your forecast shows once you've finished a month with income and spending logged.") : t("Your forecast shows once you've finished a cycle with income and spending logged.")}</p>
           ) : (<>
           <p className="text-[11px] mb-4" style={{ color: T.mute }}>
-            Today&apos;s net worth ({money(currentNetWorth)}) carried forward at your usual {noun}: {usualKept.kept >= 0 ? "+" : ""}{money(usualKept.kept)}, what you didn&apos;t spend{usualKept.cycles.length === 1 ? ` in your last finished ${noun}` : ` on average in your last ${usualKept.cycles.length} finished ${noun}s`}, savings included. A directional estimate, not a plan — see Projections for debt/goal payoff timing.
+            {forecastLead(noun, usualKept.cycles.length, { worth: money(currentNetWorth), kept: usualKept.kept >= 0 ? gained(money(usualKept.kept)) : money(usualKept.kept) })}
           </p>
           <div className="grid grid-cols-3 gap-3">
             {forecastCheckpoints.map((c) => (
               <div key={c.months} className="rounded-xl px-3 py-3" style={{ background: T.ink }}>
-                <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>{c.months} months</p>
+                <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>{tn(c.months, "{n} months", "{n} months")}</p>
                 <p className="text-base font-medium tabular-nums mt-0.5" style={{ ...SERIF, color: c.projected >= currentNetWorth ? T.jade : T.coral }}>{money(c.projected)}</p>
               </div>
             ))}
@@ -317,31 +326,31 @@ export default function StatisticsScreen({
 
         {/* Cash flow table / monthly book */}
         <div className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-          <p className="text-xs uppercase tracking-widest mb-4" style={{ color: T.mute }}>Monthly book (USD)</p>
+          <p className="text-xs uppercase tracking-widest mb-4" style={{ color: T.mute }}>{t("Monthly book (USD)")}</p>
           {!hasTrendActivity ? (
-            <p className="text-sm" style={{ color: T.mute }}>Once you&apos;ve logged income and spending, each {noun}&apos;s book appears here.</p>
+            <p className="text-sm" style={{ color: T.mute }}>{noun === "month" ? t("Once you've logged income and spending, each month's book appears here.") : t("Once you've logged income and spending, each cycle's book appears here.")}</p>
           ) : (
             <div ref={tableScrollRef} className="overflow-x-auto">
               <table className="w-full text-xs" style={{ borderCollapse: "collapse" }}>
                 <thead>
                   <tr style={{ borderBottom: `1px solid ${T.line}` }}>
-                    <th className="text-start py-2 pe-3 font-normal uppercase tracking-wider" style={{ color: T.mute }}>Month</th>
-                    <th className="text-end py-2 px-3 font-normal uppercase tracking-wider" style={{ color: T.mute }}>Income</th>
-                    <th className="text-end py-2 px-3 font-normal uppercase tracking-wider" style={{ color: T.mute }}>Spent</th>
-                    <th className="text-end py-2 px-3 font-normal uppercase tracking-wider" style={{ color: T.mute }}>Saved</th>
-                    <th className="text-end py-2 ps-3 font-normal uppercase tracking-wider" style={{ color: T.mute }}>Net</th>
+                    <th className="text-start py-2 pe-3 font-normal uppercase tracking-wider" style={{ color: T.mute }}>{t("Month")}</th>
+                    <th className="text-end py-2 px-3 font-normal uppercase tracking-wider" style={{ color: T.mute }}>{t("Income")}</th>
+                    <th className="text-end py-2 px-3 font-normal uppercase tracking-wider" style={{ color: T.mute }}>{t("Spent")}</th>
+                    <th className="text-end py-2 px-3 font-normal uppercase tracking-wider" style={{ color: T.mute }}>{t("Saved")}</th>
+                    <th className="text-end py-2 ps-3 font-normal uppercase tracking-wider" style={{ color: T.mute }}>{t("Net")}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {trend.map((t) => {
-                    const net = t.income - t.spend;
+                  {trend.map((m) => {
+                    const net = m.income - m.spend;
                     return (
-                      <tr key={t.ymKey} style={{ borderBottom: `1px solid ${T.line}` }}>
-                        <td className="py-2 pe-3" style={{ color: T.text }}>{fmtYmKey(t.ymKey, startDay)}</td>
-                        <td className="text-end py-2 px-3 tabular-nums" style={{ color: T.jade }}>{money(t.income)}</td>
-                        <td className="text-end py-2 px-3 tabular-nums" style={{ color: T.coral }}>{money(t.spend)}</td>
-                        <td className="text-end py-2 px-3 tabular-nums" style={{ color: T.text }}>{money(t.savingsContrib)}</td>
-                        <td className="text-end py-2 ps-3 tabular-nums font-medium" style={{ color: net >= 0 ? T.jade : T.coral }}>{net >= 0 ? "+" : ""}{money(net)}</td>
+                      <tr key={m.ymKey} style={{ borderBottom: `1px solid ${T.line}` }}>
+                        <td className="py-2 pe-3" style={{ color: T.text }}>{fmtYmKey(m.ymKey, startDay)}</td>
+                        <td className="text-end py-2 px-3 tabular-nums" style={{ color: T.jade }}>{money(m.income)}</td>
+                        <td className="text-end py-2 px-3 tabular-nums" style={{ color: T.coral }}>{money(m.spend)}</td>
+                        <td className="text-end py-2 px-3 tabular-nums" style={{ color: T.text }}>{money(m.savingsContrib)}</td>
+                        <td className="text-end py-2 ps-3 tabular-nums font-medium" style={{ color: net >= 0 ? T.jade : T.coral }}>{net >= 0 ? gained(money(net)) : money(net)}</td>
                       </tr>
                     );
                   })}

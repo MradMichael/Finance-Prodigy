@@ -6,6 +6,8 @@ import { paydayOf, makeToUSDOn, categoryLabel, roundMoney, isCounted, type Count
 import { paydayToday, transactionsInCycle, currentCycleKey, periodBefore, periodNoun } from "./period";
 import { spendingEffect, spentByCategory } from "./spending";
 import { money } from "../components/screens/shared";
+import { t } from "./words";
+import { percent } from "./figures";
 
 const PERIODS = 12;
 const MIN_PERIODS = 4;
@@ -28,11 +30,11 @@ export interface PriceRow {
 export interface PricesOverTime { ready: boolean; noun: string; nounPlural: string; periods: number; rows: PriceRow[] }
 
 export const PRICES_TEXT = {
-  heading: "Your prices over time",
-  lead: (noun: string, plural: string, n: number) => `What your usual categories cost a ${noun}: your first three ${plural} against your latest three, out of the last ${n}.`,
-  empty: (plural: string) => `Shows once you have four finished ${plural} with entries.`,
-  none: "No category shows up in most of them yet.",
-} as const;
+  get heading() { return t("Your prices over time"); },
+  lead: (noun: string, n: number) => (noun === "month" ? t("What your usual categories cost a month: your first three months against your latest three, out of the last {n}.", { n }) : t("What your usual categories cost a cycle: your first three cycles against your latest three, out of the last {n}.", { n })),
+  empty: (noun: string) => (noun === "month" ? t("Shows once you have four finished months with entries.") : t("Shows once you have four finished cycles with entries.")),
+  get none() { return t("No category shows up in most of them yet."); },
+};
 
 const live = (rows: readonly StoredTransaction[]) => rows.filter((t): t is CountedTransaction => t.deletedAt == null && t.purgedAt == null && isCounted(t));
 const uncategorized = (key: string) => !key || key === "uncategorized";
@@ -73,8 +75,8 @@ export function pricesOverTime(data: LocalFinancials, now: Date): PricesOverTime
 
 /** "Groceries: from $100 to $130 a month, up 30%." */
 export function priceSentence(r: PriceRow, noun: string): string {
-  const head = `${r.label}: from ${money(r.from)} to ${money(r.to)} a ${noun}`;
-  if (r.pct === null) return `${head}.`;
-  const change = Math.abs(r.pct) < SAME_PCT ? "about the same" : r.pct > 0 ? `up ${r.pct}%` : `down ${-r.pct}%`;
-  return `${head}, ${change}.`;
+  const its = { name: r.label, from: money(r.from), to: money(r.to) };
+  if (r.pct === null) return noun === "month" ? t("{name}: from {from} to {to} a month.", its) : t("{name}: from {from} to {to} a cycle.", its);
+  const change = Math.abs(r.pct) < SAME_PCT ? t("about the same") : r.pct > 0 ? t("up {percent}", { percent: percent(r.pct) }) : t("down {percent}", { percent: percent(-r.pct) });
+  return noun === "month" ? t("{name}: from {from} to {to} a month, {change}.", { ...its, change }) : t("{name}: from {from} to {to} a cycle, {change}.", { ...its, change });
 }

@@ -42,4 +42,9 @@ export const PLACES: readonly (readonly [string, number])[] = [
   ["Closing a cycle", 24],
   ["Currency", 47],
   ["Foreign cash", 31],
+  ["Statistics", 48],
+  ["Day by day", 40],
+  ["Yearly costs", 12],
+  ["Can I afford it?", 31],
+  ["Wishlist", 25],
 ];

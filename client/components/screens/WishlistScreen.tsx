@@ -13,12 +13,17 @@ import { MissingRowLine, NotCountedLine } from "../MissingLines";
 import type { DashboardPayload } from "../../lib/computeDashboard";
 import { affordInputsFor, checkAffordability } from "../../lib/affordability";
 import { affordHeadline } from "./AffordScreen";
+import { t, tn } from "../../lib/words";
+import { series } from "../../lib/phrases";
 
 const PRIORITIES: { value: WishlistItem["priority"]; label: string }[] = [
-  { value: "high", label: "High" },
-  { value: "medium", label: "Medium" },
-  { value: "low", label: "Low" },
+  { value: "high", get label() { return t("High"); } },
+  { value: "medium", get label() { return t("Medium"); } },
+  { value: "low", get label() { return t("Low"); } },
 ];
+
+/** As an item's own line says it, in small letters. */
+const PRIORITY_NAMES: Record<WishlistItem["priority"], () => string> = { high: () => t("high"), medium: () => t("medium"), low: () => t("low") };
 
 export default function WishlistScreen({
   financials,
@@ -65,11 +70,11 @@ export default function WishlistScreen({
     const r = checkAffordability(affordInputsFor(financials, dashData!, toUSD(w.price ?? 0, w.currency), "once"));
     const tone = r.verdict === "fits" ? T.jade : r.verdict === "save_first" ? T.brass : T.coral;
     return (
-      <div role="status" aria-label={`Can I afford ${w.name}?`} className="mt-2.5 pt-2.5 text-xs space-y-0.5" style={{ borderTop: `1px solid ${T.line}` }}>
+      <div role="status" aria-label={t("Can I afford {name}?", { name: w.name })} className="mt-2.5 pt-2.5 text-xs space-y-0.5" style={{ borderTop: `1px solid ${T.line}` }}>
         <p style={{ color: tone }}>{affordHeadline(r, "once")}</p>
-        {r.verdict === "fits" && <p className="tabular-nums" style={{ color: T.mute }}>Left this cycle after it: {money(r.leftAfter)}</p>}
+        {r.verdict === "fits" && <p className="tabular-nums" style={{ color: T.mute }}>{t("Left this cycle after it: {amount}", { amount: money(r.leftAfter) })}</p>}
         {r.verdict === "save_first" && r.monthsToSave !== null && (
-          <p style={{ color: T.mute }}>About {r.monthsToSave} {r.monthsToSave === 1 ? "month" : "months"} of your savings.</p>
+          <p style={{ color: T.mute }}>{tn(r.monthsToSave, "About {n} month of your savings.", "About {n} months of your savings.")}</p>
         )}
       </div>
     );
@@ -102,7 +107,7 @@ export default function WishlistScreen({
   }
 
   function deleteItem(id: string) {
-    if (!confirm("Delete this wishlist item?")) return;
+    if (!confirm(t("Delete this wishlist item?"))) return;
     // SYNC-1 step 2: recorded, so the deletion reaches the other devices instead of the item coming back from them.
     onChange({ ...financials, wishlist: wishlist.filter((w) => w.id !== id), deletedKeys: recordDeletion(financials, "wishlist", id) });
   }
@@ -136,13 +141,13 @@ export default function WishlistScreen({
 
         <div>
           <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>ESSA</p>
-          <h1 className="text-3xl mt-1" style={SERIF}>Wishlist</h1>
-          <p className="text-sm mt-2" style={{ color: T.mute }}>Things you want, before they become things you&apos;re saving for.</p>
+          <h1 className="text-3xl mt-1" style={SERIF}>{t("Wishlist")}</h1>
+          <p className="text-sm mt-2" style={{ color: T.mute }}>{t("Things you want, before they become things you're saving for.")}</p>
         </div>
 
         {activeTotal > 0 && (
           <div className="rounded-2xl px-5 py-4" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-            <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>Wishlist total</p>
+            <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>{t("Wishlist total")}</p>
             <p className="text-2xl font-medium tabular-nums mt-0.5" style={{ ...SERIF, color: T.text }}>{money(activeTotal)}</p>
             <NotCountedLine names={priceMissing} />
             <NoRateLine names={rateMissing} />
@@ -153,29 +158,29 @@ export default function WishlistScreen({
 
         {/* Add item */}
         <div className="rounded-2xl p-5 space-y-3" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-          <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.mute }}>Add to wishlist</p>
+          <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.mute }}>{t("Add to wishlist")}</p>
           <div className="flex gap-2">
             <div style={{ width: 68 }}>
-              <Label htmlFor="wish-emoji">Emoji</Label>
+              <Label htmlFor="wish-emoji">{t("Emoji")}</Label>
               <FocusInput id="wish-emoji" value={emoji} onChange={(e) => setEmoji(e.target.value)} />
             </div>
             <div className="flex-1">
-              <Label htmlFor="wish-name">Name</Label>
-              <FocusInput id="wish-name" value={name} placeholder="Noise-cancelling headphones…" onChange={(e) => setName(e.target.value)} />
+              <Label htmlFor="wish-name">{t("Name")}</Label>
+              <FocusInput id="wish-name" value={name} placeholder={t("Noise-cancelling headphones…")} onChange={(e) => setName(e.target.value)} />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <Label htmlFor="wish-price">Price</Label>
+              <Label htmlFor="wish-price">{t("Price")}</Label>
               <MoneyInput id="wish-price" value={price} onChange={setPrice} placeholder="0" max={priceMax} />
             </div>
             <div>
-              <Label>Currency</Label>
+              <Label>{t("Currency")}</Label>
               <CurrencyToggle value={currency} onChange={setCurrency} codes={codes} />
             </div>
           </div>
           <div>
-            <Label>Priority</Label>
+            <Label>{t("Priority")}</Label>
             <div className="grid grid-cols-3 gap-2">
               {PRIORITIES.map((p) => (
                 <button
@@ -192,14 +197,14 @@ export default function WishlistScreen({
               ))}
             </div>
           </div>
-          <PrimaryBtn onClick={addItem} color={T.brass} disabled={!name.trim() || !price || overLimit(price, priceMax)}>+ Add to wishlist</PrimaryBtn>
+          <PrimaryBtn onClick={addItem} color={T.brass} disabled={!name.trim() || !price || overLimit(price, priceMax)}>{t("+ Add to wishlist")}</PrimaryBtn>
         </div>
 
         {/* List */}
         {sorted.length === 0 ? (
           <div className="text-center py-16">
             <p className="text-2xl mb-2">✨</p>
-            <p className="text-sm" style={{ color: T.mute }}>Nothing on your wishlist yet.</p>
+            <p className="text-sm" style={{ color: T.mute }}>{t("Nothing on your wishlist yet.")}</p>
           </div>
         ) : (
           <div className="space-y-2.5">
@@ -216,9 +221,9 @@ export default function WishlistScreen({
                       <p className="text-sm flex items-center gap-1.5 flex-wrap [overflow-wrap:anywhere]" style={{ color: w.boughtAt ? T.mute : T.text }}>
                         {w.emoji} {w.name}
                         {w.boughtAt ? (
-                          <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ background: T.jade + "22", color: T.jade }}>Bought</span>
+                          <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ background: T.jade + "22", color: T.jade }}>{t("Bought")}</span>
                         ) : (
-                          <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ border: `1px solid ${priorityColor}`, color: priorityColor }}>{w.priority}</span>
+                          <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ border: `1px solid ${priorityColor}`, color: priorityColor }}>{PRIORITY_NAMES[w.priority]()}</span>
                         )}
                       </p>
                       {isMissing(w.price) ? <MissingRowLine text={missingReadd()} className="text-xs mt-1" /> : (
@@ -232,30 +237,30 @@ export default function WishlistScreen({
                       {canCheck(w) && (
                         <button
                           onClick={() => setAffordOpen((o) => ({ ...o, [w.id]: !o[w.id] }))}
-                          aria-label={`Can I afford it? ${w.name}`}
+                          aria-label={`${t("Can I afford it?")} ${w.name}`}
                           aria-expanded={!!affordOpen[w.id]}
                           className="text-[10px] px-2 py-1 rounded-full transition-all"
                           style={{ background: T.brass + "18", color: T.brass }}
-                        >Can I afford it?</button>
+                        >{t("Can I afford it?")}</button>
                       )}
                       {!w.boughtAt && !isMissing(w.price) && (
                         <button
                           onClick={() => saveTowardGoal(w)}
                           disabled={savedGoalIds[w.id]}
-                          title="Create a savings goal for this item"
+                          title={t("Create a savings goal for this item")}
                           className="text-[10px] px-2 py-1 rounded-full transition-all disabled:opacity-40"
                           style={{ background: T.jade + "18", color: T.jade }}
-                        >{savedGoalIds[w.id] ? "Goal added ✓" : "Save toward this"}</button>
+                        >{savedGoalIds[w.id] ? t("Goal added ✓") : t("Save toward this")}</button>
                       )}
                       <button
                         onClick={() => toggleBought(w.id)}
-                        aria-label={w.boughtAt ? "Mark as not bought" : "Mark as bought"}
+                        aria-label={w.boughtAt ? t("Mark as not bought") : t("Mark as bought")}
                         className="text-[10px] px-1.5 py-1 rounded transition-all"
                         style={{ color: T.mute, border: `1px solid ${T.mute}40` }}
                       >{w.boughtAt ? "↺" : "✓"}</button>
                       <button
                         onClick={() => deleteItem(w.id)}
-                        aria-label={`Delete ${w.name} from wishlist`}
+                        aria-label={t("Delete {name} from wishlist", { name: w.name })}
                         className="text-xs px-1"
                         style={{ color: T.coral }}
                       >✕</button>
@@ -277,5 +282,5 @@ export default function WishlistScreen({
 function NoRateLine({ names, className = "text-xs mt-2" }: { names: readonly string[]; className?: string }) {
   const T = useTheme();
   if (names.length === 0) return null;
-  return <p className={className} style={{ color: T.mute }}>Not counted, no rate for its currency yet: {names.join(", ")}.</p>;
+  return <p className={className} style={{ color: T.mute }}>{t("Not counted, no rate for its currency yet: {names}.", { names: series(names) })}</p>;
 }

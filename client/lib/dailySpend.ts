@@ -30,6 +30,8 @@ import { spendingEffect, categoryKey } from "./spending";
 import { plannedSet } from "./plannedCategories";
 import { billsThisCycle } from "./billsBeforePayday";
 import { debtPaymentsDue } from "./debtPaymentsDue";
+import { apart, currentLanguage, t } from "./words";
+import { dollars } from "./figures";
 
 export interface PlannedItem { iso: string; label: string; category: string; amount: number }
 /** One spending entry of a day, in dollars; a change-back is negative. */
@@ -76,47 +78,36 @@ export interface DailySpend {
 
 /** Every sentence the page shows. Drafted, waiting for the owner. */
 export const DAILY_TEXT = {
-  heading: "Day by day",
-  lead: (noun: string) => `What you spent each day this ${noun}, in US dollars.`,
-  earlier: (noun: string) => `Earlier ${noun}`,
-  later: (noun: string) => `Later ${noun}`,
-  totalLine: (dayToDay: string, planned: string, total: string) => `Day-to-day ${dayToDay} + planned ${planned} = ${total}`,
-  includePlanned: "Show planned payments in the bars",
-  average: "7-day average",
-  paceNow: (pace: string, spent: string) => `By today your budget's pace is ${pace}. You've spent ${spent}.`,
-  pacePast: (noun: string, budget: string, spent: string) => `Your budget for this ${noun} was ${budget}. You spent ${spent}.`,
-  noPace: "Add your salary in Setup to see your budget's pace.",
-  paceChart: "Spending so far against your budget's pace",
-  plannedHeading: "Planned payments",
-  plannedNone: (noun: string) => `No planned payments this ${noun}.`,
-  everyDay: "Every day",
-  colDay: "Day",
-  colDayToDay: "Day-to-day",
-  colPlanned: "Planned",
-  colTotal: "Total",
-  choose: "Which categories are planned payments?",
-  chooseLead: "Big payments you plan for, like rent or university fees, are kept apart so they don't hide the trend. Totals stay the same.",
-  notCounted: "Savings, income, transfers and debt payments aren't counted as spending here.",
-  leftOut: (list: string) => `Left out, with no rate on its day: ${list}.`,
-  spentSoFar: "Spent so far",
-  spent: "Spent",
-  leftPerDay: "Left per day",
-  budget: "Budget",
-  noBudget: "Add your salary in Setup",
-  overBudget: "Over budget",
-  dueOverBudget: "What's still to pay goes past your budget",
+  get heading() { return t("Day by day"); },
+  lead: (noun: string) => (noun === "month" ? t("What you spent each day this month, in US dollars.") : t("What you spent each day this cycle, in US dollars.")),
+  earlier: (noun: string) => (noun === "month" ? t("Earlier month") : t("Earlier cycle")),
+  later: (noun: string) => (noun === "month" ? t("Later month") : t("Later cycle")),
+  get plannedHeading() { return t("Planned payments"); },
+  plannedNone: (noun: string) => (noun === "month" ? t("No planned payments this month.") : t("No planned payments this cycle.")),
+  get choose() { return t("Which categories are planned payments?"); },
+  get chooseLead() { return t("Big payments you plan for, like rent or university fees, are kept apart so they don't hide the trend. Totals stay the same."); },
+  get notCounted() { return t("Savings, income, transfers and debt payments aren't counted as spending here."); },
+  leftOut: (list: string) => t("Left out, with no rate on its day: {list}.", { list }),
+  get spentSoFar() { return t("Spent so far"); },
+  get spent() { return t("Spent"); },
+  get leftPerDay() { return t("Left per day"); },
+  get budget() { return t("Budget"); },
+  get noBudget() { return t("Add your salary in Setup"); },
+  get overBudget() { return t("Over budget"); },
+  get dueOverBudget() { return t("What's still to pay goes past your budget"); },
   takenOff: (bills: string | null, debts: string | null) =>
-    `After ${[bills && `${bills} of bills still due`, debts && `${debts} of debt payments`].filter(Boolean).join(" and ")}.`,
-  weekdays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
-  calendar: "Calendar",
-  legend: "Darker: more than your daily budget. Dot: a planned payment.",
-  dayDetails: "Day details",
-  planned: "planned",
-  plannedNote: "a planned payment",
-  nothingSpent: "Nothing spent this day.",
-  tapADay: "Tap a day to see what you spent.",
-  chooseButton: "Choose planned categories",
-} as const;
+    bills && debts ? t("After {bills} of bills still due and {debts} of debt payments.", { bills, debts })
+      : bills ? t("After {bills} of bills still due.", { bills }) : t("After {debts} of debt payments.", { debts: debts ?? "" }),
+  get weekdays() { return [t("Mon"), t("Tue"), t("Wed"), t("Thu"), t("Fri"), t("Sat"), t("Sun")]; },
+  get calendar() { return t("Calendar"); },
+  get legend() { return t("Darker: more than your daily budget. Dot: a planned payment."); },
+  get dayDetails() { return t("Day details"); },
+  get planned() { return t("planned"); },
+  get plannedNote() { return t("a planned payment"); },
+  get nothingSpent() { return t("Nothing spent this day."); },
+  get tapADay() { return t("Tap a day to see what you spent."); },
+  get chooseButton() { return t("Choose planned categories"); },
+};
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const pad = (x: number) => String(x).padStart(2, "0");
@@ -295,8 +286,8 @@ export function shortMoney(n: number): string {
   const whole = Math.round(n);
   const sign = whole < 0 ? "-" : "";
   const a = Math.abs(whole);
-  if (a < 1000) return `${sign}$${a}`;
+  if (a < 1000) return dollars(whole);
   const k = a / 1000;
   const shown = k < 10 ? String(Math.round(k * 10) / 10) : String(Math.round(k));
-  return `${sign}$${shown}k`;
+  return currentLanguage() === "fr" ? `${sign}${shown.replace(".", ",")}\u00a0k$` : apart(`${sign}$${shown}k`);
 }
