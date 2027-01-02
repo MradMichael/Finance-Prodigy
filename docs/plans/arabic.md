@@ -144,3 +144,7 @@ don't match.
 Publish sends the changed lines to everyone. The server checks that it's the owner before it takes them, a small table holds only
 the changed lines, and each device asks for them in the background. The table on the live database and each step going live have
 their own yes.
+
+1. **The server's own check** (`server/src/lib/owner.ts`): the account `OWNER_EMAIL` names on the server, with the password
+   proof its backup asks for. The admin page's check runs in the browser, where anyone can pass it. Every refusal reads the same,
+   and wrong tries count toward the account's lock.

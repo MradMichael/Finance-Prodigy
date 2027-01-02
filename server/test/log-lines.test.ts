@@ -4,7 +4,7 @@
 //
 // Each case asserts its event was written (the premise) before asserting
 // what is absent from it: an absence check over zero lines passes vacuously
-// (2.4.163's lesson). The last test reads the log events out of sync.ts
+// (2.4.163's lesson). The last test reads the log events out of sync.ts and accountGate.ts
 // itself, so a new event there fails this file until it has a case.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createHmac } from "node:crypto";
@@ -158,8 +158,8 @@ describe("an outdated app's refusal, and an unreadable copy, name no account", (
 });
 
 describe("coverage", () => {
-  it("every log event in routes/sync.ts has a case above", () => {
-    const source = readFileSync(new URL("../src/routes/sync.ts", import.meta.url), "utf8");
+  it("every log event in routes/sync.ts, and in the account check it shares, has a case above", () => {
+    const source = ["../src/routes/sync.ts", "../src/lib/accountGate.ts"].map((file) => readFileSync(new URL(file, import.meta.url), "utf8")).join("\n");
     const events = [...source.matchAll(/logger\.(?:info|warn|error)\("([a-z_]+)"/g)].map((m) => m[1]);
     expect(events.length).toBeGreaterThan(0); // premise: the pattern still finds them
     expect([...new Set(events)].sort()).toEqual([...CASES, ...NO_ACCOUNT].map((c) => c.event).sort());
