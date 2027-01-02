@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import Field from "./form/Field";
+import { plainDigits } from "../lib/digits";
 import { checkEmailCode, sendEmailCode } from "../lib/emailCode";
 import { EMAIL_CODE } from "../lib/emailCodeMessages";
 
@@ -67,7 +68,7 @@ export default function EmailCodeForm({ email, onConfirmed, onOff, onSkip, onCha
       <p role="status" className="text-sm leading-relaxed" style={{ color: T.text }}>
         {sending ? EMAIL_CODE.sending(email) : sent ? EMAIL_CODE.sent(email) : ""}
       </p>
-      <Field label={EMAIL_CODE.label} value={code} onChange={(v) => { setProblem(""); setCode(v.replace(/\D/g, "").slice(0, 6)); }} autoComplete="one-time-code" inputMode="numeric" />
+      <Field label={EMAIL_CODE.label} value={code} onChange={(v) => { setProblem(""); setCode(plainDigits(v).replace(/\D/g, "").slice(0, 6)); }} autoComplete="one-time-code" inputMode="numeric" />
       <div role="alert">{problem && <p className="text-sm" style={{ color: T.coral }}>{problem}</p>}</div>
       <button type="submit" disabled={checking} className="w-full py-3 rounded-xl text-sm font-semibold disabled:opacity-60" style={{ background: T.jade, color: T.ink }}>
         {checking ? EMAIL_CODE.confirming : EMAIL_CODE.confirm}
