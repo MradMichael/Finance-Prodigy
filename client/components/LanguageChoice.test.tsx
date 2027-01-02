@@ -3,7 +3,7 @@
 import { it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import LanguageChoice from "./LanguageChoice";
+import LanguageChoice, { LanguageNames } from "./LanguageChoice";
 import { ThemeProvider } from "../contexts/ThemeContext";
 import { getStoredLanguage } from "../lib/language";
 import { loadWords, speak } from "../lib/words";
@@ -40,4 +40,14 @@ it("in Arabic it's in Arabic, and the way back to English reads English", async 
   open();
   expect(screen.getByRole("heading", { name: "اللغة" })).toBeInTheDocument();
   expect(names()).toEqual([["English", "false"], ["Français", "false"], ["العربية", "true"]]);
+});
+
+it("the names alone, for the pages before signing in: the same three, and a choice is kept the same way", async () => {
+  const reload = vi.fn();
+  render(<ThemeProvider><LanguageNames reload={reload} /></ThemeProvider>);
+  expect(screen.getByRole("group", { name: "Language" })).toBeInTheDocument();
+  expect(names()).toEqual([["English", "true"], ["Français", "false"], ["العربية", "false"]]);
+  for (const b of screen.getAllByRole("button")) expect(b.style.minHeight).toBe("44px");
+  await userEvent.click(screen.getByRole("button", { name: "Français" }));
+  expect([getStoredLanguage(), reload.mock.calls.length]).toEqual(["fr", 1]);
 });

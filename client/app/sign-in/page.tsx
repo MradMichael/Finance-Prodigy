@@ -9,6 +9,7 @@ import { useOnline } from "../../lib/useOnline";
 import { Sovereign } from "../../components/EssaBrand";
 import RecoveryCodeModal from "../../components/RecoveryCodeModal";
 import Field from "../../components/form/Field";
+import { LanguageNames } from "../../components/LanguageChoice";
 import { SIGNED_OUT_ELSEWHERE, takeSignedOutNote } from "../../lib/signedOutElsewhere";
 import { BACKUP_ANY_ACCOUNT } from "../../lib/backupWords";
 import {
@@ -235,6 +236,7 @@ export default function SignInPage() {
       >
         {t("How your data is stored")}
       </Link>
+      {!stale && !offerFor && <LanguageNames />}
 
       {recoveryCode && (
         <RecoveryCodeModal code={recoveryCode} onContinue={() => router.push("/")} />

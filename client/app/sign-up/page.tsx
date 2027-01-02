@@ -12,6 +12,7 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { Sovereign } from "../../components/EssaBrand";
 import RecoveryCodeModal from "../../components/RecoveryCodeModal";
 import Field from "../../components/form/Field";
+import { LanguageNames } from "../../components/LanguageChoice";
 import { tx } from "../../components/words";
 import { said, t } from "../../lib/words";
 
@@ -186,6 +187,9 @@ export default function SignUpPage() {
         {/* Session 41 (item C): was "Your records are private to you.", true of this browser's copy only. */}
         {t("Each account's data is stored separately, encrypted in this browser. If you turn on backup, a new account's copy on our server is encrypted on this device first, so our server can't read it.")}
       </p>
+
+      {/* Not beside the code or the recovery code: changing it reloads the page, and both would be lost. */}
+      {!confirming && !loading && !recoveryCode && <LanguageNames />}
 
       {recoveryCode && <RecoveryCodeModal code={recoveryCode} onContinue={finishSignUp} />}
     </div>
