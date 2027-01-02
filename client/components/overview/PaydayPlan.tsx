@@ -13,6 +13,8 @@ import { billsBeforePayday, overdueBillsNote } from "../../lib/billsBeforePayday
 import { debtPaymentsDue } from "../../lib/debtPaymentsDue";
 import { calendarDayOf } from "../../lib/calendarDay";
 import { exchangePlan, exchangeLine } from "../../lib/paydayExchange";
+import { followedPlan } from "../../lib/yearPlanFollowed";
+import { potName } from "../../lib/yearPlanWords";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money } from "../screens/shared";
 import { listedWithMore } from "../../lib/phrases";
@@ -44,10 +46,12 @@ export default function PaydayPlanCard({ data, financials }: { data: DashboardPa
   const bills = billsBeforePayday(financials, todayDay, endISO);
   const overdueNote = overdueBillsNote(bills.filter((b) => b.dueDate < todayDay).length);
   const savingsBills = new Set((financials.recurring ?? []).filter((r) => r.bucket === "SAVINGS").map((r) => r.id));
+  // With a year plan, its pay and what it still puts away; without one, the Budget's target (docs/plans/year-plan.md, part 7).
+  const followed = followedPlan(financials, data);
   const p = paydayPlan({
-    income: data.month.income,
+    income: followed?.pay ?? data.month.income,
     spentSoFar: data.month.needsSpend + data.month.wantsSpend,
-    savingsTarget: Math.max(0, data.budgetTargets.savings),
+    savingsTarget: followed?.savingsTarget ?? Math.max(0, data.budgetTargets.savings),
     savedSoFar: data.month.savingsContrib,
     // Every bill before payday, not Renewing soon's 7 days (docs/plans/bills-before-payday.md).
     bills: bills.map((r) => ({ id: r.id, name: r.name, amountUSD: toUSD(r.amount, r.currency), dueDate: r.dueDate, saves: savingsBills.has(r.id), overdue: r.dueDate < todayDay })),
@@ -81,6 +85,10 @@ export default function PaydayPlanCard({ data, financials }: { data: DashboardPa
       : b.overdue ? tn(b.times, "{name} ({n} time, {overdue} overdue)", "{name} ({n} times, {overdue} overdue)", { name: b.name, overdue: b.overdue })
         : tn(b.times, "{name} ({n} time)", "{name} ({n} times)", { name: b.name })), p.billsMore);
 
+  const pots = new Map(followed?.plan.pots.map((x) => [x.key, potName(x)]));
+  const toPut = followed?.plan.now.toPut.map((x) => pots.get(x.key)!) ?? [];
+  const potNames = listedWithMore(toPut.slice(0, 3), Math.max(0, toPut.length - 3));
+
   return (
     <section aria-label={t("Payday plan")} className="rounded-2xl px-5 py-4" style={{ background: T.panel, border: `1px solid ${T.jade}` }}>
       <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>{t("Payday plan")}</p>
@@ -95,7 +103,7 @@ export default function PaydayPlanCard({ data, financials }: { data: DashboardPa
         {p.savedSoFar > 0 && row(t("Saved so far"), money(-p.savedSoFar))}
         {row(t("Bills still due"), money(-p.billsStillDue), p.billsNamed.length ? billNames : undefined)}
         {p.debtsStillDue > 0 && row(t("Debt payments still due"), money(-p.debtsStillDue), listedWithMore(p.debtsNamed, p.debtsMore))}
-        {row(t("Still to save"), money(-p.stillToSave))}
+        {row(t("Still to save"), money(-p.stillToSave), potNames || undefined)}
         {row(t("Left to spend"), money(p.leftToSpend))}
       </div>
       {overdueNote && <p className="text-xs mt-3" style={{ color: T.mute }}>{overdueNote}</p>}

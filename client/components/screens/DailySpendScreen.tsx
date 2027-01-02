@@ -9,6 +9,8 @@ import { useRef, useState } from "react";
 import { allCategories, paydayOf, type LocalFinancials } from "../../lib/localData";
 import { currentCycleKey, periodBefore, periodAfter, dayLabel } from "../../lib/period";
 import { dailySpend, DAILY_TEXT, type DayRow } from "../../lib/dailySpend";
+import type { DashboardPayload } from "../../lib/computeDashboard";
+import { followedPlan } from "../../lib/yearPlanFollowed";
 import { plannedSet, setPlanned } from "../../lib/plannedCategories";
 import { cyclesEntriesLeftOut } from "../../lib/missingEntries";
 import { useTheme } from "../../contexts/ThemeContext";
@@ -24,7 +26,12 @@ const cents = (x: number) => money(x, 2);
 
 const todayLocalISO = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
-export default function DailySpendScreen({ financials, onChange }: { financials: LocalFinancials; onChange: (f: LocalFinancials) => void }) {
+export default function DailySpendScreen({ financials, dashData, onChange }: {
+  financials: LocalFinancials;
+  /** For the year plan's figures; without it the Budget's stand. */
+  dashData?: DashboardPayload;
+  onChange: (f: LocalFinancials) => void;
+}) {
   const T = useTheme();
   const now = new Date();
   const payday = paydayOf(financials);
@@ -37,13 +44,16 @@ export default function DailySpendScreen({ financials, onChange }: { financials:
     setPicked({ key, iso });
     detailsRef.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
   };
-  const r = dailySpend(financials, key, now);
+  const followed = dashData ? followedPlan(financials, dashData) : null;
+  const r = dailySpend(financials, key, now, followed ? { budget: followed.toSpend } : {});
   const planned = plannedSet(financials);
   const cal = calendarOf(r, now);
   const left = leftPerDay(r, now);
   const debts = r.debtsPaid + r.debtsDue;
-  const takenOff = left === null || (r.billsDue <= 0 && debts <= 0) ? undefined
+  const due = left === null || (r.billsDue <= 0 && debts <= 0) ? null
     : DAILY_TEXT.takenOff(r.billsDue > 0 ? money(r.billsDue) : null, debts > 0 ? money(debts) : null);
+  const forPlan = left !== null && followed && followed.stillToPut > 0 ? DAILY_TEXT.forPlan(money(followed.stillToPut)) : null;
+  const takenOff = [due, forPlan].filter(Boolean).join(" ") || undefined;
   const lowNote = (r.budget ?? 0) < r.total + r.debtsPaid ? DAILY_TEXT.overBudget : DAILY_TEXT.dueOverBudget;
   const overdueNote = left === null ? null : overdueBillsNote(r.billsOverdue);
   const todayCell = cal.cells.find((c) => c.today);

@@ -7,8 +7,7 @@ import { useState } from "react";
 import type { LocalFinancials, Currency } from "../../lib/localData";
 import { lbpRateOf, makeToUSDLive, moneyMaxFor, ledgerCodes } from "../../lib/localData";
 import type { DashboardPayload } from "../../lib/computeDashboard";
-import { monthSummary } from "../../lib/computeDashboard";
-import { checkAffordability, usualMonthLeft, affordInputsFor, type AffordKind, type AffordResult } from "../../lib/affordability";
+import { checkAffordability, affordInputsFor, type AffordKind, type AffordResult } from "../../lib/affordability";
 import { overdueBillsNote } from "../../lib/billsBeforePayday";
 import { parseAmount } from "../../lib/amount";
 import { useTheme } from "../../contexts/ThemeContext";
@@ -49,7 +48,6 @@ export default function AffordScreen({ financials, dashData }: { financials: Loc
   const r = checkAffordability(inputs);
   const goalsActive = inputs.goalsActive;
   const overdueNote = overdueBillsNote(inputs.billsOverdue ?? 0);
-  const usual = usualMonthLeft(dashData.sixMonthTrend, monthSummary(dashData.month).left);
 
   const good = r.verdict === "fits";
   const tone = good ? T.jade : (r.verdict === "save_first" || r.verdict === "save_less") ? T.brass : T.coral;
@@ -111,7 +109,7 @@ export default function AffordScreen({ financials, dashData }: { financials: Loc
 
             {kind === "once" && (
               <div>
-                {row(inputs.debtsStillDue > 0 ? t("Free this cycle, after bills and debt payments still due") : t("Free this cycle, after the bills still due"), money(Math.max(0, r.free)))}
+                {row(inputs.fromYearPlan ? t("Free this cycle, after what's still due and your year plan's savings") : inputs.debtsStillDue > 0 ? t("Free this cycle, after bills and debt payments still due") : t("Free this cycle, after the bills still due"), money(Math.max(0, r.free)))}
                 {overdueNote && <p className="text-xs pb-1.5" style={{ color: T.mute }}>{overdueNote}</p>}
                 {r.verdict === "fits" && row(t("Left after it"), money(r.leftAfter))}
                 {r.verdict !== "fits" && row(t("Short this cycle by"), money(r.shortBy))}
@@ -131,7 +129,7 @@ export default function AffordScreen({ financials, dashData }: { financials: Loc
 
             {kind === "monthly" && (
               <div>
-                {row(usual.fromThisCycle ? t("Left this cycle (no cycle has finished yet)") : t("Left in your usual month"), money(r.free))}
+                {row(inputs.fromYearPlan ? t("Left over in an average cycle of your year plan") : inputs.usualFromThisCycle ? t("Left this cycle (no cycle has finished yet)") : t("Left in your usual month"), money(r.free))}
                 {r.verdict === "fits" && row(t("Left after it"), money(r.leftAfter))}
                 {r.verdict !== "fits" && row(t("Short each month by"), money(r.shortBy))}
                 {row(t("A year of it"), money(r.perYear))}

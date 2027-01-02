@@ -5,6 +5,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent, within } from "@testing-library/react";
 import DailySpendScreen from "./DailySpendScreen";
+import { computeDashboard } from "../../lib/computeDashboard";
 import { ThemeProvider } from "../../contexts/ThemeContext";
 import { DEFAULT_DATA, type LocalFinancials, type StoredTransaction } from "../../lib/localData";
 import { NAV } from "./shared";
@@ -143,4 +144,15 @@ describe("the daily spend screen, as a calendar", () => {
     show();
     expect(document.body.textContent).toContain("Savings, income, transfers and debt payments aren't counted as spending here.");
   });
+});
+
+// docs/plans/year-plan.md, part 7
+it("with a year plan, Left per day keeps back what the plan still puts away; earlier cycles keep their budget", () => {
+  const goals = [{ id: "g", name: "House", emoji: "•", targetAmount: 90_000, currentAmount: 0, openingAmount: 0, currency: "USD", targetDate: "2040-01-01", createdAt: "2026-01-01T00:00:00.000Z" }];
+  const d = { ...DEFAULT_DATA, income: 3000, emergencyFundTargetMonths: 0, goals, transactions: ROWS, yearPlan: { living: 960, order: [] } } as unknown as LocalFinancials;
+  render(<ThemeProvider><DailySpendScreen financials={d} dashData={computeDashboard(d)} onChange={vi.fn()} /></ThemeProvider>);
+  // $960 of living money, $540 spent, 21 days left.
+  expect(screen.getByText("Left per day").parentElement!.textContent).toBe("Left per day$20$2,040 is still for your year plan.");
+  fireEvent.click(screen.getByRole("button", { name: "Earlier month" }));
+  expect(screen.getByText("Budget").parentElement!.textContent).toBe("Budget$2,400");
 });

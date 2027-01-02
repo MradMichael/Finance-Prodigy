@@ -1260,6 +1260,7 @@ export const AR: Words = {
   "No-spend days: {count} of {of}.": "أيام بلا مصاريف: {count} من {of}.",
   "{n} in a row, up to yesterday.": { one: "يوم واحد حتى أمس.", two: "يومان متتاليان حتى أمس.", few: "{n} أيام متتالية حتى أمس.", many: "{n} يومًا متتاليًا حتى أمس.", other: "{n} يوم متتالٍ حتى أمس." },
   "Longest run: {n} days.": { one: "أطول سلسلة: يوم واحد.", two: "أطول سلسلة: يومان.", few: "أطول سلسلة: {n} أيام.", many: "أطول سلسلة: {n} يومًا.", other: "أطول سلسلة: {n} يوم." },
+  "{amount} is still for your year plan.": "{amount} ما زالت مخصصة لخطة السنة.",
   // Yearly costs
   "Bills that come every few months or once a year, spread over the months between them.": "فواتير تأتي كل بضعة أشهر أو مرة في السنة، موزعة على الأشهر بينها.",
   "Put aside each month": "للتخصيص كل شهر",
@@ -1305,6 +1306,8 @@ export const AR: Words = {
   "Nothing here is saved.": "لا يُحفظ شيء هنا.",
   "Other currencies use today's rates.": "العملات الأخرى تعتمد أسعار اليوم.",
   "Lira prices use your current lira rate.": "أسعار الليرة تعتمد سعر الصرف الحالي لديك.",
+  "Free this cycle, after what's still due and your year plan's savings": "المتاح في هذه الدورة بعد المستحقات وادخار خطة السنة",
+  "Left over in an average cycle of your year plan": "الفائض في دورة متوسطة من خطة السنة",
   // Wishlist
   "High": "عالية",
   "Medium": "متوسطة",
@@ -2135,6 +2138,7 @@ export const AR: Words = {
   // What's new
   "Projections now counts the minimum payments on your debts while your safety net fills.": "تحتسب التوقعات الآن الحد الأدنى لدفعات ديونك بينما تمتلئ شبكة الأمان.",
   "New in the menu: Year plan. Your next 12 pay cycles, and when each goal and debt is done.": "جديد في القائمة: خطة السنة. دوراتك الـ12 المقبلة، ومتى يكتمل كل هدف ويُسدَّد كل دين.",
+  "Keep or save a Year plan, and Payday plan, Day by day and Can I afford it? follow it.": "بعد حفظ خطة السنة، تتبعها «خطة يوم الراتب» و«يومًا بيوم» و«هل تسمح ميزانيتي؟».",
   // Year plan
   "The next 12 pay cycles, with your bills, your living money and your savings in one place.": "الدورات الـ12 المقبلة، وفيها فواتيرك ومصاريف معيشتك ومدّخراتك في مكان واحد.",
   "The year adds up": "السنة مغطاة",
@@ -2200,4 +2204,6 @@ export const AR: Words = {
   "{name}: {cycle}, planned for {planned}": "{name}: {cycle}، وكان المخطط {planned}",
   "{name}: after the year shown, planned for {cycle}": "{name}: بعد السنة المعروضة، وكان المخطط {cycle}",
   "{name}: {cycle}, planned for later": "{name}: {cycle}، وكان المخطط بعد ذلك",
+  "Once you save or keep it, Payday plan, Day by day and Can I afford it? follow it.": "بعد حفظها، تتبعها «خطة يوم الراتب» و«يومًا بيوم» و«هل تسمح ميزانيتي؟».",
+  "Budget keeps its own savings target, {budget} this cycle. This plan sets aside {plan}.": "تحتفظ «الميزانية» بهدف ادخارها، {budget} في هذه الدورة. هذه الخطة تخصص {plan}.",
 };

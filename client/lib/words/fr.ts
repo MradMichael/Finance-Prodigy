@@ -1260,6 +1260,7 @@ export const FR: Words = {
   "No-spend days: {count} of {of}.": "Jours sans dépense : {count} sur {of}.",
   "{n} in a row, up to yesterday.": { one: "{n} de suite, jusqu’à hier.", other: "{n} de suite, jusqu’à hier." },
   "Longest run: {n} days.": { one: "Plus longue série : {n} jour.", other: "Plus longue série : {n} jours." },
+  "{amount} is still for your year plan.": "{amount} vont encore à votre plan de l’année.",
   // Yearly costs
   "Bills that come every few months or once a year, spread over the months between them.": "Les factures qui reviennent tous les quelques mois ou une fois par an, réparties sur les mois qui les séparent.",
   "Put aside each month": "À mettre de côté chaque mois",
@@ -1305,6 +1306,8 @@ export const FR: Words = {
   "Nothing here is saved.": "Rien n’est enregistré ici.",
   "Other currencies use today's rates.": "Les autres devises suivent les taux du jour.",
   "Lira prices use your current lira rate.": "Les prix en livres suivent votre taux actuel.",
+  "Free this cycle, after what's still due and your year plan's savings": "Libre ce cycle, après ce qui reste à payer et l’épargne du plan de l’année",
+  "Left over in an average cycle of your year plan": "Surplus d’un cycle moyen de votre plan de l’année",
   // Wishlist
   "High": "Haute",
   "Medium": "Moyenne",
@@ -2135,6 +2138,7 @@ export const FR: Words = {
   // What's new
   "Projections now counts the minimum payments on your debts while your safety net fills.": "Les projections comptent maintenant les paiements minimums de vos dettes pendant que le filet de sécurité se remplit.",
   "New in the menu: Year plan. Your next 12 pay cycles, and when each goal and debt is done.": "Nouveau dans le menu : Plan de l’année. Vos 12 prochains cycles de paie, et la fin de chaque objectif et dette.",
+  "Keep or save a Year plan, and Payday plan, Day by day and Can I afford it? follow it.": "Enregistrez un Plan de l’année : Plan du jour de paie, Jour par jour et Puis-je me le permettre ? le suivent.",
   // Year plan
   "The next 12 pay cycles, with your bills, your living money and your savings in one place.": "Les 12 prochains cycles de paie : vos factures, votre argent du quotidien et votre épargne au même endroit.",
   "The year adds up": "L’année est couverte",
@@ -2200,4 +2204,6 @@ export const FR: Words = {
   "{name}: {cycle}, planned for {planned}": "{name} : {cycle}, prévu pour {planned}",
   "{name}: after the year shown, planned for {cycle}": "{name} : après l’année affichée, prévu pour {cycle}",
   "{name}: {cycle}, planned for later": "{name} : {cycle}, prévu pour plus tard",
+  "Once you save or keep it, Payday plan, Day by day and Can I afford it? follow it.": "Une fois enregistré ou gardé, Plan du jour de paie, Jour par jour et Puis-je me le permettre ? le suivent.",
+  "Budget keeps its own savings target, {budget} this cycle. This plan sets aside {plan}.": "Budget garde sa propre cible d’épargne, {budget} ce cycle. Ce plan met {plan} de côté.",
 };

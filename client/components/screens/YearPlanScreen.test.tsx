@@ -249,3 +249,16 @@ describe("keeping the plan (part 6)", () => {
     expect(screen.queryByText(/Since you kept this plan/)).toBeNull();
   });
 });
+
+describe("beside the other screens (part 7)", () => {
+  it("the suggestion says which screens follow a saved plan", () => {
+    show();
+    expect(screen.getByText("Once you save or keep it, Payday plan, Day by day and Can I afford it? follow it.")).toBeTruthy();
+  });
+
+  it("a saved plan says how far the Budget's savings target is from its own", () => {
+    show({ yearPlan: { living: 1000, order: [] } });
+    expect(screen.getByText("Budget keeps its own savings target, $400 this cycle. This plan sets aside $300.")).toBeTruthy();
+    expect(screen.queryByText("Once you save or keep it, Payday plan, Day by day and Can I afford it? follow it.")).toBeNull();
+  });
+});

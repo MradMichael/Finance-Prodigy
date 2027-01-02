@@ -98,6 +98,7 @@ export const DAILY_TEXT = {
   takenOff: (bills: string | null, debts: string | null) =>
     bills && debts ? t("After {bills} of bills still due and {debts} of debt payments.", { bills, debts })
       : bills ? t("After {bills} of bills still due.", { bills }) : t("After {debts} of debt payments.", { debts: debts ?? "" }),
+  forPlan: (amount: string) => t("{amount} is still for your year plan.", { amount }),
   get weekdays() { return [t("Mon"), t("Tue"), t("Wed"), t("Thu"), t("Fri"), t("Sat"), t("Sun")]; },
   get calendar() { return t("Calendar"); },
   get legend() { return t("Darker: more than your daily budget. Dot: a planned payment."); },
@@ -135,7 +136,8 @@ function budgetOf(data: LocalFinancials, key: CycleKey, oneTime: number): number
   return Math.round(income * (pct.needs + pct.wants)) / 100;
 }
 
-export function dailySpend(data: LocalFinancials, key: CycleKey, now: Date, opts: { includePlanned?: boolean } = {}): DailySpend {
+/** `opts.budget`: this cycle's budget for spending when a year plan sets it (lib/yearPlanFollowed.ts); earlier cycles keep the Budget's. */
+export function dailySpend(data: LocalFinancials, key: CycleKey, now: Date, opts: { includePlanned?: boolean; budget?: number } = {}): DailySpend {
   const payday = paydayOf(data);
   const { start, end } = cycleBounds(key, payday);
   const daysInPeriod = Math.round((new Date(end.getFullYear(), end.getMonth(), end.getDate()).getTime() - start.getTime()) / DAY_MS);
@@ -188,8 +190,8 @@ export function dailySpend(data: LocalFinancials, key: CycleKey, now: Date, opts
     const d = Math.round(dtd.get(iso) ?? 0), p = Math.round(pl.get(iso) ?? 0);
     return { d, p, bar: opts.includePlanned ? d + p : d };
   };
-  const budget = budgetOf(data, key, oneTimeIncome);
   const current = key === currentCycleKey(now, payday);
+  const budget = current && opts.budget !== undefined ? opts.budget : budgetOf(data, key, oneTimeIncome);
   const bills = current ? billsThisCycle(data, now).filter((b) => b.bucket !== "SAVINGS") : [];
   const debts = current ? debtPaymentsDue(data, now) : [];
   let running = 0, sumD = 0, sumP = 0;
