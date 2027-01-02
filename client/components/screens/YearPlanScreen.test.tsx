@@ -262,3 +262,35 @@ describe("beside the other screens (part 7)", () => {
     expect(screen.queryByText("Once you save or keep it, Payday plan, Day by day and Can I afford it? follow it.")).toBeNull();
   });
 });
+
+describe("what if (part 9)", () => {
+  const type = (label: string | RegExp, value: string) => fireEvent.change(section("What if").getByLabelText(label), { target: { value } });
+  const answer = () => Array.from(section("What if").getByRole("status").querySelectorAll("p")).map((p) => p.textContent);
+
+  // $400 a cycle for the loan's $900, then the trip's $1,200.
+  it("says nothing until an amount is typed, then what moves, and saves nothing", () => {
+    const { onChange } = show();
+    expect(answer()).toEqual([]);
+    type("Living money goes over, each cycle, by ($)", "200");
+    expect(answer()[0]).toBe("The year still adds up.");
+    expect(answer().length).toBeGreaterThan(1);
+    expect(section("The year adds up")).toBeTruthy();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("one thing that costs more, picked by name", () => {
+    show();
+    type("What costs more", goalPot("Trip"));
+    type("More by ($)", "9000");
+    expect(answer()).toEqual(["The year wouldn't add up.", "Trip won't be ready by its date, 10/08/2027.", "Trip: after the year shown, planned for May 2027"]);
+  });
+
+  it("isn't there while the plan is being changed, or with nothing to go by", () => {
+    show();
+    fireEvent.click(screen.getByText("Change the plan"));
+    expect(screen.queryByRole("region", { name: "What if" })).toBeNull();
+    cleanup();
+    show({ income: 0 });
+    expect(screen.queryByRole("region", { name: "What if" })).toBeNull();
+  });
+});

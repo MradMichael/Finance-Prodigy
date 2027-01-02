@@ -156,6 +156,14 @@ for the safety net, the debts (after a safety net too) and the goals in Projecti
 purpose: the year plan moves to the next pot within a month, where Projections starts on the next one; and with a goal's set amount,
 what's over can bring it in sooner.
 
+## Part 9: What if
+
+The last section of the page: the living money over by an amount in every cycle, one pot that costs more, or both. It says whether the
+year still adds up, what stands in the way if not, and which pots move, in the words the page has for a kept plan. Nothing typed there
+is saved, and it isn't there while the plan is being changed.
+
+A debt that costs more is more owed, at its own rate; its minimum stays.
+
 ## Files and tests
 
 - Part 1: `lib/yearPlanWalk.ts` (the cycles, plain figures), `lib/yearPlan.ts` (reads the account), `lib/yearPlan.test.ts`.
@@ -169,5 +177,6 @@ what's over can bring it in sooner.
 - Part 7: `lib/yearPlanFollowed.ts`; `lib/yearPlanFollowed.test.ts` holds the three screens to one figure on five accounts, and to the old ones
   without a plan; each screen's own test has a case with a plan.
 - Part 8: `ProjectionsScreen.tsx`, `readyTogether` in `lib/yearPlan.ts`; `ProjectionsScreen.year-plan.test.tsx`, `lib/yearPlanAgrees.test.ts`.
+- Part 9: `YearPlanWhatIf.tsx`, `lib/yearPlanWhatIf.ts`, `more` in `yearPlan`; `lib/yearPlanWhatIf.test.ts`, `YearPlanScreen.test.tsx`.
 
 Made-up figures only, here and in the tests. The wording in all three languages is a draft for the owner's word.

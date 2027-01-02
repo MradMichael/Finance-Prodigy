@@ -263,6 +263,8 @@ it.each([...MORE, ["bills that end, and one in a currency with no rate", ENDING]
     checkEach(() => <YearPlanScreen financials={{ ...data, yearPlan }} dashData={computeDashboard(data)} onChange={vi.fn()} />);
   }
   checkEach(draw, () => { pressWord("Change the plan"); change("#year-amount", "50"); pressWord("Add the amount"); change("#year-amount", "70"); change("#year-from", asCycleKey("2026-12")); pressWord("That cycle only"); pressWord("Add the amount"); });
+  checkEach(draw, () => change("#if-living", "1"));
+  checkEach(draw, () => { change("#if-living", "300"); if (document.querySelector("#if-more")) change("#if-more", "90000"); });
   for (let month = 0; month < 12; month++) checkEach(draw, () => { const b = document.querySelectorAll<HTMLElement>("button[aria-expanded='false']")[month]; if (b) fireEvent.click(b); });
 });
 
