@@ -1,6 +1,6 @@
 // The changes a person makes to the year plan (docs/plans/year-plan.md, part 5), on its settings alone. Nothing here saves.
 import { periodAfter, type CycleKey, type Payday } from "./period";
-import type { YearPlanSettings } from "./yearPlan";
+import type { YearPlan, YearPlanPot, YearPlanSettings } from "./yearPlan";
 import type { PotKey } from "./yearPlanWalk";
 
 /** Expected pay, where a pot's key goes. */
@@ -72,4 +72,24 @@ export function tidied(s: YearPlanSettings, now: CycleKey): YearPlanSettings {
     const entries = entriesOf(left, what), inForce = entries.filter((e) => e.from <= now).at(-1);
     return withEntries(left, what, entries.filter((e) => e.from > now || e === inForce));
   }, s);
+}
+
+/** "Keep this plan" (part 6): the settings as they are, with the cycle each pot is ready in, to say later what moved. */
+export function keepPlan(s: YearPlanSettings, plan: YearPlan, today: string): YearPlanSettings {
+  return { ...s, kept: { on: today, until: plan.cycles[plan.cycles.length - 1].key, months: Object.fromEntries(plan.pots.map((p) => [p.key, p.readyIn])) } };
+}
+
+export interface Moved { pot: YearPlanPot; now: CycleKey | null; then: CycleKey | null; later: boolean }
+/**
+ * The pots that aren't ready in the cycle they were to be, in the plan's order. One that wasn't to be ready in the year kept
+ * has moved only if it's ready within that year now. One that's done, paused or deleted since isn't here.
+ */
+export function movedSince(kept: NonNullable<YearPlanSettings["kept"]>, plan: YearPlan): Moved[] {
+  return plan.pots.flatMap((pot) => {
+    const then = kept.months[pot.key];
+    if (then === undefined) return [];
+    const now = pot.readyIn;
+    if (then === null ? now === null || now > kept.until : now === then) return [];
+    return [{ pot, now, then, later: then !== null && (now === null || now > then) }];
+  });
 }

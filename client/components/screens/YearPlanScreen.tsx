@@ -3,12 +3,13 @@
 // Year plan (owner, 2 Jan 2027: "Build the new page"; plan docs/plans/year-plan.md). The next 12 pay cycles: what comes in,
 // what's spoken for, and the order the rest goes in. Every sentence here is a draft for the owner's word.
 import { useMemo, useState } from "react";
-import type { LocalFinancials } from "../../lib/localData";
+import { fmtDate, type LocalFinancials } from "../../lib/localData";
 import type { DashboardPayload } from "../../lib/computeDashboard";
-import { suggestedLiving, yearPlan, yearPlanPatch, type YearPlan, type YearPlanCycle, type YearPlanPot } from "../../lib/yearPlan";
-import { cycleName, endingLine, leftOutLines, livingLine, potLate, potName, potWhen, yearHeadline } from "../../lib/yearPlanWords";
-import { tidied } from "../../lib/yearPlanEdit";
+import { suggestedLiving, yearPlan, yearPlanPatch, type YearPlan, type YearPlanCycle, type YearPlanPot, type YearPlanSettings } from "../../lib/yearPlan";
+import { cycleName, endingLine, leftOutLines, livingLine, movedLine, potLate, potName, potWhen, yearHeadline } from "../../lib/yearPlanWords";
+import { keepPlan, movedSince, tidied } from "../../lib/yearPlanEdit";
 import { parseAmount } from "../../lib/amount";
+import { calendarDayOf } from "../../lib/calendarDay";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, fmtCur, money } from "./shared";
 import { YearPlanEditor, type YearPlanDraft } from "./YearPlanEditor";
@@ -18,12 +19,14 @@ export default function YearPlanScreen({ financials, dashData, onChange }: { fin
   const T = useTheme();
   const suggested = useMemo(() => suggestedLiving(financials, dashData), [financials, dashData]);
   const [draft, setDraft] = useState<YearPlanDraft | null>(null);
-  const plan = useMemo(
-    () => yearPlan(financials, dashData, draft ? settingsOf(draft) : financials.yearPlan ?? { living: suggested.amount, order: [] }),
-    [financials, dashData, suggested, draft],
+  const settings = useMemo<YearPlanSettings>(
+    () => (draft ? settingsOf(draft) : financials.yearPlan ?? { living: suggested.amount, order: [] }),
+    [financials.yearPlan, suggested, draft],
   );
+  const plan = useMemo(() => yearPlan(financials, dashData, settings), [financials, dashData, settings]);
   const noPay = plan.cycles.every((c) => c.pay === 0);
-  const headline = yearHeadline(plan);
+  const headline = yearHeadline(financials, plan);
+  const kept = draft ? undefined : financials.yearPlan?.kept;
   const otherCurrencies = plan.pots.some((p) => p.currency !== "USD") || financials.recurring.some((r) => r.currency !== "USD");
 
   return (
@@ -47,7 +50,7 @@ export default function YearPlanScreen({ financials, dashData, onChange }: { fin
             {!financials.yearPlan && !noPay && <p className="text-sm mb-2" style={{ color: T.mute }}>{t("This is ESSA's suggestion. Change it to make it your plan.")}</p>}
             <button
               type="button" className="text-sm px-4 py-2 rounded-xl" style={{ border: `1px solid ${T.brass}`, color: T.brass }}
-              onClick={() => { const from = financials.yearPlan ?? { living: suggested.amount, order: [] }; setDraft({ living: String(from.living), settings: from }); }}
+              onClick={() => setDraft({ living: String(settings.living), settings })}
             >{t("Change the plan")}</button>
           </div>
         )}
@@ -59,6 +62,15 @@ export default function YearPlanScreen({ financials, dashData, onChange }: { fin
             <section aria-label={headline.title} className="rounded-2xl px-5 py-4" style={{ background: T.panel, border: `1px solid ${plan.addsUp ? T.jade : T.brass}` }}>
               <p className="text-xl" style={{ ...SERIF, color: plan.addsUp ? T.jade : T.brass }}>{headline.title}</p>
               {headline.lines.map((line) => <p key={line} className="text-sm mt-1" style={{ color: T.mute }}>{line}</p>)}
+              {!draft && (
+                <div className="mt-3 pt-3 space-y-2" style={{ borderTop: `1px solid ${T.line}` }}>
+                  {kept ? <Since financials={financials} plan={plan} kept={kept} /> : <p className="text-xs" style={{ color: T.mute }}>{t("Keep this plan, and the page tells you later if a goal or a debt moves.")}</p>}
+                  <button
+                    type="button" className="text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.line}`, color: T.mute }}
+                    onClick={() => onChange({ ...financials, ...yearPlanPatch(financials, keepPlan(tidied(settings, plan.cycles[0].key), plan, calendarDayOf(dashData.anchor))) })}
+                  >{t("Keep this plan")}</button>
+                </div>
+              )}
             </section>
 
             <ThisCycle financials={financials} cycle={plan.cycles[0]} />
@@ -79,6 +91,19 @@ export default function YearPlanScreen({ financials, dashData, onChange }: { fin
 
 /** What the draft would save. The living money's box can be empty while it's typed in. */
 const settingsOf = (d: YearPlanDraft) => ({ ...d.settings, living: parseAmount(d.living) ?? 0 });
+
+/** What moved since "Keep this plan". */
+function Since({ financials, plan, kept }: { financials: LocalFinancials; plan: YearPlan; kept: NonNullable<YearPlanSettings["kept"]> }) {
+  const T = useTheme();
+  const moved = movedSince(kept, plan);
+  const since = t("Since you kept this plan on {date}:", { date: fmtDate(kept.on) });
+  return (
+    <div className="text-sm" style={{ color: T.mute }}>
+      <p>{since} {moved.length === 0 && t("Nothing has moved.")}</p>
+      {moved.length > 0 && <ul aria-label={since}>{moved.map((m) => <li key={m.pot.key} style={{ color: m.later ? T.coral : T.jade }}>{movedLine(financials, m)}</li>)}</ul>}
+    </div>
+  );
+}
 
 function ThisCycle({ financials, cycle }: { financials: LocalFinancials; cycle: YearPlanCycle }) {
   const T = useTheme();
