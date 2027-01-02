@@ -9,6 +9,7 @@
 // Call them while a screen renders or an event is handled, never as a file loads: the words arrive after the code
 // (components/LanguageGate.tsx). words-in-code.test.ts checks that, and that both languages have every sentence.
 import type { Language } from "./language";
+import { withOwnWords } from "./ownWords";
 
 /** One sentence, or one for each form a count takes (Arabic has six). */
 export type Words = Readonly<Record<string, string | Readonly<Partial<Record<Intl.LDMLPluralRule, string>>>>>;
@@ -64,5 +65,5 @@ export const pieces = (text: string): string[] => sentence(text).split(SLOT);
 export async function loadWords(next: Language): Promise<void> {
   if (next === "en") { speak("en", {}); return; }
   const its: Words = next === "fr" ? (await import("./words/fr")).FR : (await import("./words/ar")).AR;
-  speak(next, its);
+  speak(next, withOwnWords(next, its));
 }

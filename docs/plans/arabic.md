@@ -11,7 +11,7 @@ them both live together", and "Start now" for the rest. Each part going live is 
 | 1 | Arabic digits work in every number box | live, 1 Jan 2027 |
 | 2 | The language setting (out of sight), figures and dates for each language, right-to-left layout | live, 1 Jan 2027, out of sight |
 | 3 | Home, entries, Transactions, Budget, Setup, My Finances | in draft pull requests, one for each of four batches |
-| 3b | A Languages page in the admin, where the owner reads every line and changes one himself | approved, not started; the small version, then the full one |
+| 3b | A Languages page in the admin, where the owner reads every line and changes one himself | the small version in a draft pull request; then the full one |
 | 4 | The other screens | approved, not started |
 | 5 | Sign-in, Profile, backup, errors, About | approved, not started; after the emailed code |
 | 6 | Reminders, the monthly report's picture, the printed report, the loan message | approved, not started |
@@ -119,3 +119,28 @@ woman. Arabic is simple written Arabic for the same reason: no orders and no he 
 (`lib/everyWord.fixture.ts`) and fail on any English left, in the text or in what a screen reader hears, and on a place left
 unfilled. `lib/dashboard-languages.test.ts` does the same for what the Overview says from the figures. Notes about the account and
 backup that open on Home wait for part 5.
+
+## Part 3b: the Languages page
+
+Owner, 1 Jan 2027: "How the language are monitored as an admin can I check the library and change a level or a sentence for
+example?", then the full version, built in two steps.
+
+### The small version
+
+`/admin/languages` (`components/LanguagesPage.tsx`), opened from the admin page: every line in the three languages, found by any
+of them or by the place it shows, and a way to change its French or Arabic. A change is kept on that device (`lib/ownWords.ts`),
+used in place of ESSA's own line there, and can be copied as text to go into the next version. English is read there, not changed:
+it's the key to the other two.
+
+A line can't be saved with a figure missing, doubled or misspelled, or with one of its counted forms empty, and the same rules run
+again each time the words load, so a line that breaks them is ignored and the original shows. A change to a line whose English has
+changed since is listed as not used any more.
+
+`lib/words/places.ts` says where each line shows, in the order of `fr.ts` and `ar.ts`; `lib/ownWords.test.ts` fails when they
+don't match.
+
+### The full version
+
+Publish sends the changed lines to everyone. The server checks that it's the owner before it takes them, a small table holds only
+the changed lines, and each device asks for them in the background. The table on the live database and each step going live have
+their own yes.
