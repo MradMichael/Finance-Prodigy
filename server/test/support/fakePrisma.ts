@@ -70,10 +70,6 @@ class Store {
   signInGuard = new Map<string, SignInGuardRow>();
   /** The table isn't there yet (P2021), or the database fails. */
   signInGuardFails: Error | null = null;
-  /** docs/plans/arabic.md, part 3b: by language and English sentence. */
-  changedWords = new Map<string, { language: string; english: string; line: string }>();
-  changedWordsFails: Error | null = null;
-  changedWordsReads = 0;
   /** docs/plans/email-code.md. Not in `writes`, as above. */
   emailCheck = new Map<string, EmailCheckRow>();
   /** The table isn't there yet (P2021), or the database fails. */
@@ -85,7 +81,6 @@ class Store {
 
   reset() {
     this.userSync.clear(); this.users.clear(); this.signInGuard.clear(); this.signInGuardFails = null;
-    this.changedWords.clear(); this.changedWordsFails = null; this.changedWordsReads = 0;
     this.emailCheck.clear(); this.emailCheckFails = null;
     for (const t of WAREHOUSE) this.warehouse[t] = [];
     this.writes = []; this.nextId = 1; this.holds.clear();
@@ -224,27 +219,6 @@ class Store {
             const byAge = !where.OR || where.OR.some((o) => r.updatedAt < o.updatedAt.lt && (o.knownAt !== null || r.knownAt === null));
             if (byKey && byAge) s.signInGuard.delete(k);
           }
-        },
-      },
-      changedWord: {
-        findMany: async () => {
-          s.changedWordsReads++;
-          if (s.changedWordsFails) throw s.changedWordsFails;
-          return [...s.changedWords.values()].map((r) => ({ ...r }));
-        },
-        upsert: async ({ where, create, update }: { where: { language_english: { language: string; english: string } }; create: { language: string; english: string; line: string }; update: { line: string } }) => {
-          if (s.changedWordsFails) throw s.changedWordsFails;
-          const key = `${where.language_english.language} ${where.language_english.english}`;
-          const had = s.changedWords.get(key);
-          s.changedWords.set(key, had ? { ...had, line: update.line } : { language: create.language, english: create.english, line: create.line });
-          s.writes.push({ op: "upsert", table: "changedWord", key });
-        },
-        deleteMany: async ({ where }: { where: { language: string; english: string } }) => {
-          if (s.changedWordsFails) throw s.changedWordsFails;
-          const key = `${where.language} ${where.english}`;
-          const count = s.changedWords.delete(key) ? 1 : 0;
-          s.writes.push({ op: "deleteMany", table: "changedWord", key });
-          return { count };
         },
       },
       emailCheck: {
