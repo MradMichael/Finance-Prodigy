@@ -48,6 +48,11 @@ describe("sending", () => {
     expect(f.mock.calls[0][0]).toBe(URL_OK);
     expect(JSON.parse(String(f.mock.calls[0][1].body))).toEqual({ key: KEY, to: "a@example.com", code: "123456" });
   });
+  it("and the language, for someone who uses ESSA in French or Arabic", async () => {
+    const f = answers('{"ok":true}');
+    await gmailScriptSender.send("a@example.com", "123456", "ar");
+    expect(JSON.parse(String(f.mock.calls[0][1].body))).toEqual({ key: KEY, to: "a@example.com", code: "123456", language: "ar" });
+  });
   it.each([
     ["the day's emails are used up", '{"ok":false,"reason":"full"}', 200, "full"],
     ["the key is wrong", '{"ok":false,"reason":"key"}', 200, "failed"],
@@ -74,7 +79,7 @@ describe("sending", () => {
 });
 
 describe("the script", () => {
-  type Mail = { to: string; name: string; subject: string; body: string };
+  type Mail = { to: string; name: string; subject: string; body: string; htmlBody?: string };
   function script({ quota = 100, fails = false }: { quota?: number; fails?: boolean } = {}) {
     const mails: Mail[] = [], logged: string[] = [], props = new Map<string, string>();
     let n = 0;
@@ -103,6 +108,18 @@ describe("the script", () => {
     expect(s.mails[0]).toMatchObject({ to: "a@example.com", name: "ESSA", subject: "Your ESSA code: 012345" });
     expect(s.mails[0].body).toContain("012345");
     expect(s.mails[0].body).toContain("15 minutes");
+  });
+  it("in French or Arabic when that's asked for, and in English for anything else", () => {
+    const s = script(); s.setUp();
+    const mail = (language: unknown) => { expect(s.post({ key: s.key(), to: "a@example.com", code: "012345", language })).toEqual({ ok: true }); return s.mails[s.mails.length - 1]; };
+    const english = mail(undefined);
+    expect(mail("fr")).toMatchObject({ to: "a@example.com", name: "ESSA", subject: "Votre code ESSA : 012345" });
+    expect(mail("ar")).toMatchObject({ to: "a@example.com", name: "ESSA", subject: "رمز ESSA: 012345" });
+    for (const { body } of s.mails.slice(1)) { expect(body).toContain("012345"); expect(body).toContain("15"); expect(body).not.toMatch(/Your|code is|undefined/); }
+    // Arabic reads from the right, which plain text can't ask for.
+    expect(s.mails[2].htmlBody).toContain('dir="rtl"');
+    expect(s.mails[2].htmlBody).toContain("012345");
+    for (const other of ["en", "de", "", "toString", "__proto__", 7, null, { fr: 1 }]) expect(mail(other)).toEqual(english);
   });
   it("without the key, or before setUp, sends nothing", () => {
     const s = script();

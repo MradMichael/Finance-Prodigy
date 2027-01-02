@@ -6,6 +6,7 @@ vi.mock("./auth", () => ({ getSession: () => session }));
 
 import { emailCodesOn, sendEmailCode, checkEmailCode, keepEmailTicket, emailTicketFor, noteEmailConfirmed, emailConfirmedHere } from "./emailCode";
 import { EMAIL_CODE } from "./emailCodeMessages";
+import { speak } from "./words";
 
 const A = "new-person@example.com";
 const realFetch = globalThis.fetch;
@@ -58,6 +59,12 @@ describe("asking for a code", () => {
     await checkEmailCode(A, "123456");
     expect(asked.map((a) => a.path)).toEqual(["/api/auth/email-code", "/api/auth/email-confirm"]);
     expect(JSON.parse(String(asked[1].init.body))).toEqual({ email: A, code: "123456" });
+  });
+  it("says the language for French and Arabic alone, so the email is in it", async () => {
+    answers(200, { ok: true });
+    for (const language of ["en", "fr", "ar"] as const) { speak(language, {}); await sendEmailCode(A); }
+    speak("en", {});
+    expect(asked.map((a) => JSON.parse(String(a.init.body)))).toEqual([{ email: A }, { email: A, language: "fr" }, { email: A, language: "ar" }]);
   });
 });
 

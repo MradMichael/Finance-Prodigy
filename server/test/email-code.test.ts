@@ -12,13 +12,13 @@ const A = "new-person@example.com", B = "someone-else@example.com";
 const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 const keyBefore = process.env.LOG_EMAIL_KEY;
 let clock: number;
-let mails: { to: string; code: string }[];
+let mails: { to: string; code: string; language?: string }[];
 let outcome: SendResult;
 let ready: boolean;
 let app: ReturnType<typeof createApp>;
 let lines: string[];
 
-const sender: CodeSender = { ready: () => ready, send: async (to, code) => { mails.push({ to, code }); return outcome; } };
+const sender: CodeSender = { ready: () => ready, send: async (to, code, language) => { mails.push({ to, code, ...(language ? { language } : {}) }); return outcome; } };
 /** A new app over the same database: a restart. */
 const restart = () => { app = createApp(); app.locals.emailCheck = createEmailCheck(sender); };
 const later = (ms: number) => { clock += ms; vi.setSystemTime(clock); };
@@ -53,6 +53,15 @@ describe("asking for a code", () => {
     expect(mails).toHaveLength(1);
     expect(mails[0].to).toBe(A);
     expect(mails[0].code).toMatch(/^\d{6}$/);
+  });
+
+  it("passes on French or Arabic, and sends in English for anything else", async () => {
+    for (const language of ["fr", "ar", "en", "de", "", 7, null, undefined]) {
+      later(25 * 60 * MIN);
+      const res = await request(app).post("/api/auth/email-code").set("X-Forwarded-For", from()).send({ email: A, language });
+      expect(res.body).toEqual({ ok: true });
+    }
+    expect(mails.map((m) => m.language)).toEqual(["fr", "ar", ...Array(6).fill(undefined)]);
   });
 
   it("answers the same for an address that already has a backup", async () => {
