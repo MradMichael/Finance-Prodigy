@@ -15,6 +15,8 @@ import rateLimit from "express-rate-limit";
 import { createAccountLimit } from "./lib/accountLimit";
 import { signInGuardStore } from "./lib/signInGuard";
 import { createCopyCreationLimit } from "./lib/copyCreationLimit";
+import { createEmailCheck } from "./lib/emailCheck";
+import { gmailScriptSender } from "./lib/emailSender";
 import { ZodError } from "zod";
 import sync from "./routes/sync";
 import auth from "./routes/auth";
@@ -35,6 +37,8 @@ export function createApp(): express.Express {
   app.locals.copyCreationLimit = createCopyCreationLimit();
   // The French and Arabic lines the owner changed, one copy in memory per app.
   app.locals.changedWords = createChangedWords();
+  // docs/plans/email-code.md: off until its settings and its table are there.
+  app.locals.emailCheck = createEmailCheck(gmailScriptSender);
   // Railway (like most PaaS hosts) puts exactly one reverse proxy in front of
   // this process. Without this, express-rate-limit's default keyGenerator
   // (req.ip) resolves to that proxy's own address for every request — every
