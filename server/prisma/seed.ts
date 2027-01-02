@@ -8,7 +8,9 @@
  *  2. dim_category — default 50/30/20 tree
  *  3. dim_user     — demo user + two accounts
  */
-import { PrismaClient } from "@prisma/client";
+import "dotenv/config";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "../src/generated/prisma/client";
 import { checkSeedTarget } from "./seedGuard";
 
 /// NEEDS | WANTS | SAVINGS | INCOME — see DimCategory.bucket (String, not a native DB enum — kept as-is from the original schema)
@@ -16,16 +18,16 @@ type BudgetBucket = "NEEDS" | "WANTS" | "SAVINGS" | "INCOME";
 /// CHECKING | SAVINGS | CREDIT_CARD | CASH | INVESTMENT — see DimAccount.type
 type AccountType = "CHECKING" | "SAVINGS" | "CREDIT_CARD" | "CASH" | "INVESTMENT";
 
-// CODE-03: decided before a client exists. Importing @prisma/client has already
-// loaded server/.env into process.env (2.4.156), so this sees exactly what the
-// client would connect to -- and a refusal never opens a connection at all.
+// CODE-03: decided before a client exists. dotenv has already loaded
+// server/.env into process.env, so this sees exactly what the client would
+// connect to -- and a refusal never opens a connection at all.
 const verdict = checkSeedTarget(process.env);
 if (!verdict.ok) {
   console.error(`Refusing to seed: ${verdict.reason}`);
   process.exit(1);
 }
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 
 const MONTHS = ["January","February","March","April","May","June",
                 "July","August","September","October","November","December"];
