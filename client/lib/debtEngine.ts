@@ -80,7 +80,9 @@ export function payOn(d: { balance: number }, amount: number): number {
  * Simulates monthly amortization. The monthly commitment stays CONSTANT
  * (sum of original minimums + extra): when a debt closes, its freed
  * minimum automatically rolls into the next target — the rollover effect
- * that makes both strategies accelerate over time.
+ * that makes both strategies accelerate over time. For the first
+ * `extraAfter` months the commitment is the minimums alone: the extra
+ * goes somewhere else first.
  *
  *   SNOWBALL  → targets sorted by smallest balance (quick wins)
  *   AVALANCHE → targets sorted by highest APR (least total interest)
@@ -90,12 +92,14 @@ function runSimulation(
   extraMonthly: number,
   strategy: "SNOWBALL" | "AVALANCHE",
   start: Date,
+  extraAfter: number,
 ): PayoffPlan {
   const live = debts.filter((d) => d.balance > 0).map((d) => ({ ...d, paid: false }));
   // Sum only debts still owed — a caller can pass already-paid-off debts
   // (balance 0, kept for history) whose minimumPayment wasn't cleared, and
   // those shouldn't count toward a monthly commitment that no longer exists.
-  const monthlyCommitment = roundMoney(live.reduce((s, d) => s + d.minimumPayment, 0) + extraMonthly);
+  const minimums = live.reduce((s, d) => s + d.minimumPayment, 0);
+  const monthlyCommitment = roundMoney(minimums + extraMonthly);
 
   const base: PayoffPlan = {
     strategy, feasible: true, months: 0,
@@ -104,19 +108,17 @@ function runSimulation(
   };
   if (live.length === 0) return base;
 
-  const firstInterest = live.reduce((s, d) => s + (d.balance * d.aprPct) / 1200, 0);
-  if (monthlyCommitment <= firstInterest) {
+  /** Why the full payment wouldn't bring the balances down, as they stand when it starts; null when it would. */
+  const stuck = (): string | null => {
+    const firstInterest = live.reduce((s, d) => s + (d.balance * d.aprPct) / 1200, 0);
+    if (monthlyCommitment > firstInterest) return null;
     // firstInterest is only ever 0 here when every remaining debt is 0% APR
     // -- there's no interest to outpace, so "balances would grow" is simply
     // false; a $0 commitment just means the balance never moves either way.
-    const warning = firstInterest > 0
+    return firstInterest > 0
       ? t("Current payments don't cover monthly interest. Balances would grow.")
       : t("Current payments are {zero}, so balances won't go down on their own (though at 0% interest, they won't grow either).", { zero: dollars(0) });
-    return {
-      ...base, feasible: false, months: -1, debtFreeDate: null,
-      warning,
-    };
-  }
+  };
 
   const sorter =
     strategy === "SNOWBALL"
@@ -133,9 +135,11 @@ function runSimulation(
   let month = 0;
   let totalInterest = 0;
 
-  while (live.some((d) => d.balance > 0.005) && month < MAX_PAYOFF_MONTHS) {
+  while (live.some((d) => d.balance > 0.005) && month < extraAfter + MAX_PAYOFF_MONTHS) {
+    const warning = month === extraAfter ? stuck() : null;
+    if (warning !== null) return { ...base, feasible: false, months: -1, debtFreeDate: null, warning };
     month++;
-    let budget = monthlyCommitment;
+    let budget = month > extraAfter ? monthlyCommitment : minimums;
 
     for (const d of live) {
       totalInterest += addMonthInterest(d);
@@ -200,7 +204,7 @@ function runSimulation(
 const CACHE_SIZE = 8;
 const cache: { key: string; result: PayoffPlan }[] = [];
 
-function fingerprint(debts: DebtInput[], extraMonthly: number, strategy: string, start: Date): string {
+function fingerprint(debts: DebtInput[], extraMonthly: number, strategy: string, start: Date, extraAfter: number): string {
   // Only the fields runSimulation actually reads. Day-granularity (not full
   // ISO/time) is deliberate: the only consumer of debtFreeDate is dateFmt(),
   // which formats DD-MM-YYYY and drops time-of-day, so two calls within the
@@ -212,20 +216,22 @@ function fingerprint(debts: DebtInput[], extraMonthly: number, strategy: string,
   // stale cached plan across a real local-midnight boundary (two calls
   // straddling local midnight can still land on the same UTC calendar day).
   const dayKey = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, "0")}-${String(start.getDate()).padStart(2, "0")}`;
-  return `${currentLanguage()}|${strategy}|${dayKey}|${roundMoney(extraMonthly)}|${debtsKey}`;
+  return `${currentLanguage()}|${strategy}|${dayKey}|${extraAfter}|${roundMoney(extraMonthly)}|${debtsKey}`;
 }
 
+/** `extraAfter`: how many months only the minimums are paid, before `extraMonthly` joins them. `months` counts from `start`. */
 export function simulateDebtPayoff(
   debts: DebtInput[],
   extraMonthly = 0,
   strategy: "SNOWBALL" | "AVALANCHE" = "AVALANCHE",
   start: Date,
+  extraAfter = 0,
 ): PayoffPlan {
-  const key = fingerprint(debts, extraMonthly, strategy, start);
+  const key = fingerprint(debts, extraMonthly, strategy, start, extraAfter);
   const hit = cache.find((e) => e.key === key);
   if (hit) return hit.result;
 
-  const result = runSimulation(debts, extraMonthly, strategy, start);
+  const result = runSimulation(debts, extraMonthly, strategy, start, extraAfter);
   cache.unshift({ key, result });
   if (cache.length > CACHE_SIZE) cache.length = CACHE_SIZE;
   return result;

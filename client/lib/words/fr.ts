@@ -2079,4 +2079,6 @@ export const FR: Words = {
   "Backup is off, so this phone holds the only copy. Profile has Download my data.": "La sauvegarde est désactivée : ce téléphone a la seule copie. « Télécharger mes données » est dans Profil.",
   "Spent any cash today?": "Des dépenses en espèces aujourd’hui ?",
   "Tap to log it in ESSA.": "Touchez pour les noter dans ESSA.",
+  // What's new
+  "Projections now counts the minimum payments on your debts while your safety net fills.": "Les projections comptent maintenant les paiements minimums de vos dettes pendant que le filet de sécurité se remplit.",
 };

@@ -2079,4 +2079,6 @@ export const AR: Words = {
   "Backup is off, so this phone holds the only copy. Profile has Download my data.": "النسخ الاحتياطي متوقف، فهذا الهاتف يحمل النسخة الوحيدة. «تنزيل بياناتي» في الملف الشخصي.",
   "Spent any cash today?": "هل من مصروف نقدي اليوم؟",
   "Tap to log it in ESSA.": "لمسة واحدة لتسجيله في ESSA.",
+  // What's new
+  "Projections now counts the minimum payments on your debts while your safety net fills.": "تحتسب التوقعات الآن الحد الأدنى لدفعات ديونك بينما تمتلئ شبكة الأمان.",
 };

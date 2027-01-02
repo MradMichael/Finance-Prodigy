@@ -25,7 +25,11 @@ const PRIORITY_META: Record<PriorityKey, { label: string; color: (T: ReturnType<
   goals: { get label() { return t("Goals"); },          color: (T) => T.brass },
 };
 
-interface StageResult { months: number | null; startMonths: number; dateDisplay: string | null; warning?: string | null; skipped?: boolean }
+interface StageResult {
+  months: number | null; startMonths: number; dateDisplay: string | null; warning?: string | null; skipped?: boolean;
+  /** Done by its minimum payments alone while the stages before it ran: it takes none of the plan's time. */
+  alongside?: boolean;
+}
 
 /** F3 (Goal Feasibility Engine) status -> label/color, the per-goal breakdown's own equivalent of PRIORITY_META above. */
 const GOAL_STATUS_META: Record<GoalFeasibilityStatus, { label: string; color: (T: ReturnType<typeof useTheme>) => string }> = {
@@ -281,10 +285,13 @@ export default function ProjectionsScreen({
       if (liveDebts.length === 0) {
         stages.debt = { months: 0, startMonths: cursor, dateDisplay: dateFmt(startDate) };
       } else {
-        const plan = simulateDebtPayoff(liveDebts, testAmount, "AVALANCHE", startDate);
+        // Counted from today: the minimums are paid while the stages before this one run (docs/plans/year-plan.md, part 2).
+        const plan = simulateDebtPayoff(liveDebts, testAmount, "AVALANCHE", anchor, cursor);
         if (plan.feasible) {
-          stages.debt = { months: plan.months, startMonths: cursor, dateDisplay: plan.debtFreeDate ? dateFmt(new Date(plan.debtFreeDate)) : null };
-          cursor += plan.months;
+          const dateDisplay = plan.debtFreeDate ? dateFmt(new Date(plan.debtFreeDate)) : null;
+          const alongside = plan.months <= cursor;
+          stages.debt = alongside ? { months: plan.months, startMonths: 0, dateDisplay, alongside } : { months: plan.months - cursor, startMonths: cursor, dateDisplay };
+          cursor = Math.max(cursor, plan.months);
         } else {
           stages.debt = { months: null, startMonths: cursor, dateDisplay: null, warning: plan.warning };
           feasible = false; stopReason = plan.warning ?? t("Debt isn't reachable at this monthly amount.");
@@ -607,7 +614,7 @@ export default function ProjectionsScreen({
               <div className="h-3 rounded-full overflow-hidden flex mt-4" style={{ background: T.line }}>
                 {priority.map((key) => {
                   const s = stages[key];
-                  const widthPct = totalMonths > 0 ? Math.max(2, ((s.months ?? 0) / totalMonths) * 100) : 0;
+                  const widthPct = totalMonths > 0 ? Math.max(2, s.alongside ? 0 : ((s.months ?? 0) / totalMonths) * 100) : 0;
                   return <div key={key} style={{ width: `${widthPct}%`, background: PRIORITY_META[key].color(T) }} title={PRIORITY_META[key].label} />;
                 })}
               </div>
