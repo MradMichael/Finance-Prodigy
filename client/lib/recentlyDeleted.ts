@@ -7,13 +7,15 @@ import {
   type DeletedItem, type DeletedKeys, type KeptCollection, type LocalFinancials, type RevivedKeys, type StoredTransaction,
 } from "./localData";
 import { tieBreak } from "./canonical";
+import { t } from "./words";
 
 /** What each kind is called where the kept ones are listed. */
-export const KIND_NAME: Record<KeptCollection, string> = {
-  goals: "Goal", debts: "Debt", recurring: "Recurring bill", trips: "Trip", assets: "Asset", trackedBalances: "Tracked balance", moneyLent: "Money you lent",
+export const KIND_NAME: Readonly<Record<KeptCollection, string>> = {
+  get goals() { return t("Goal"); }, get debts() { return t("Debt"); }, get recurring() { return t("Recurring bill"); }, get trips() { return t("Trip"); },
+  get assets() { return t("Asset"); }, get trackedBalances() { return t("Tracked balance"); }, get moneyLent() { return t("Money you lent"); },
 };
 /** Said when asking whether to delete one. */
-export const KEPT_30_DAYS = "You can put it back for 30 days: Transactions, Recently deleted.";
+export const kept30Days = () => t("You can put it back for 30 days: Transactions, Recently deleted.");
 
 const instant = (iso: string) => new Date(iso).getTime();
 const same = (a: DeletedItem, b: Pick<DeletedItem, "collection" | "key">) => a.collection === b.collection && a.key === b.key;

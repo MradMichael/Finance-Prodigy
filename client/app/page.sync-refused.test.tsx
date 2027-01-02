@@ -170,7 +170,7 @@ it("with a save error, a refusal and the too-large notice all showing, all three
   expect(region.className.split(/\s+/)).toEqual(expect.arrayContaining(["md:fixed", "md:flex", "md:flex-col", "md:gap-3"]));
   for (const el of [refused, tooLarge]) {
     expect(el.parentElement).toBe(region);
-    expect(el.className.split(/\s+/).filter((c) => /^md:(fixed|top-|right-|left-)/.test(c))).toEqual([]);
+    expect(el.className.split(/\s+/).filter((c) => /^md:(fixed|top-|right-|left-|start-|end-)/.test(c))).toEqual([]);
   }
   const follows = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
   expect(follows(alert, refused)).toBe(true);

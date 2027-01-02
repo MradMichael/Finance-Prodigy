@@ -4,8 +4,9 @@
 import { it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { asEnglish } from "../lib/asEnglish.fixture";
 
-const src = (p: string) => readFileSync(join(__dirname, p), "utf8");
+const src = (p: string) => asEnglish(readFileSync(join(__dirname, p), "utf8"));
 const placeholders = (p: string, start: string) =>
   [...src(p).matchAll(/placeholder="([^"]*)"/g)].map((m) => m[1]).filter((t) => t.startsWith(start));
 

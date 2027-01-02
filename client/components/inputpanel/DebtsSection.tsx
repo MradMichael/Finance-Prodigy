@@ -4,17 +4,19 @@
 // (title and count) stays in InputPanel; a closed section doesn't build this at all.
 import { useState } from "react";
 import type { LocalFinancials, Currency, PaymentMethod } from "../../lib/localData";
-import { deleteItem, KEPT_30_DAYS } from "../../lib/recentlyDeleted";
+import { deleteItem, kept30Days } from "../../lib/recentlyDeleted";
 import { lbpRateOf, edited, moneyMaxFor, debtPayoff, derivedDebtBalance, fmtDate, todayISO, buildNewDebt, buildLoanReceiptTx, hasLoanReceipt, ledgerCodes } from "../../lib/localData";
 import { looksLikeMistypedIn } from "../../lib/entryGuards";
 import type { LbpAbout } from "../LbpMistypeDialog";
 import { useTheme } from "../../contexts/ThemeContext";
 import { fmtCur, currencySign } from "../screens/shared";
-import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY } from "../form/Primitives";
-import { parseAmount, AMOUNT_MISSING, overLimit } from "../../lib/amount";
-import { MISSING_EDIT, debtBalanceMissing, debtTermsMissing } from "../../lib/missing";
+import { Label, FocusInput, MoneyInput, NumberInput, PrimaryBtn, CurrencyToggle, DateFieldDMY } from "../form/Primitives";
+import { parseAmount, amountMissing, overLimit } from "../../lib/amount";
+import { missingEdit, debtBalanceMissing, debtTermsMissing } from "../../lib/missing";
 import { debtEntriesLeftOut } from "../../lib/missingEntries";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
+import { percent } from "../../lib/figures";
+import { t } from "../../lib/words";
 
 /** Debts: its form's state. InputPanel calls this, so the state lives there and what is typed survives closing the section, as before the move. */
 export function useDebtForm() {
@@ -52,7 +54,7 @@ export default function DebtsSection({ financials, update, lbpRate, onEdit, onPa
   const cards = financials.cards ?? [];
   const receivedCard = dReceivedInto.startsWith("card:") ? cards.find((c) => c.id === dReceivedInto.slice(5)) : undefined;
   const pool: { paymentMethod: PaymentMethod; cardId?: string; cardLabel?: string; label: string } | null =
-    dReceivedInto === "cash" ? { paymentMethod: "cash", label: "Cash" }
+    dReceivedInto === "cash" ? { paymentMethod: "cash", label: t("Cash") }
     : receivedCard ? { paymentMethod: "card", cardId: receivedCard.id, cardLabel: receivedCard.label, label: receivedCard.label }
     : null;
   const typed = parseAmount(dBalance);
@@ -97,7 +99,7 @@ export default function DebtsSection({ financials, update, lbpRate, onEdit, onPa
               className="rounded-xl px-3 py-2.5 group"
               style={{
                 background: T.panelSoft,
-                borderLeft: `3px solid ${payoff.paidOff ? T.jade : T.coral}`,
+                borderInlineStart: `3px solid ${payoff.paidOff ? T.jade : T.coral}`,
                 // TODO 161 (owner, 2026-12-07): no opacity (its muted lines fell under 4.5:1); a paid-off debt looks done
                 // through its "Paid off" chip and muted text at full strength.
               }}
@@ -107,43 +109,43 @@ export default function DebtsSection({ financials, update, lbpRate, onEdit, onPa
                     <p className="text-sm flex items-center gap-1.5 min-w-0" style={{ color: payoff.paidOff ? T.mute : T.text }}>
                       <span className="truncate">{d.name}</span>
                       {payoff.paidOff && (
-                        <span className="flex-shrink-0 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ background: T.jade + "22", color: T.jade }}>Paid off</span>
+                        <span className="flex-shrink-0 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ background: T.jade + "22", color: T.jade }}>{t("Paid off")}</span>
                       )}
                     </p>
                     <p className="text-[10px] tabular-nums mt-0.5" style={{ color: T.mute }}>
-                      {fmtCur(balance, d.currency)} · {d.apr === null ? `APR: ${AMOUNT_MISSING}` : `${d.apr}% APR`} · {d.minPayment === null ? `minimum: ${AMOUNT_MISSING}` : `min ${fmtCur(d.minPayment, d.currency)}/mo`}
+                      {fmtCur(balance, d.currency)} · {d.apr === null ? t("APR: {note}", { note: amountMissing() }) : t("{percent} APR", { percent: percent(d.apr) })} · {d.minPayment === null ? t("minimum: {note}", { note: amountMissing() }) : t("min {amount}/mo", { amount: fmtCur(d.minPayment, d.currency) })}
                     </p>
-                    {(balanceMissing || debtTermsMissing(d)) && <MissingRowLine text={MISSING_EDIT} className="text-[10px] mt-0.5" />}
+                    {(balanceMissing || debtTermsMissing(d)) && <MissingRowLine text={missingEdit()} className="text-[10px] mt-0.5" />}
                     {/* PR B2: the payments left out of this debt's balance (none named for a debt whose balance is missing: it's named itself). */}
                     {!balanceMissing && <NotCountedLine names={debtEntriesLeftOut(d.id, financials)} className="text-[10px] mt-0.5" />}
                     {(d.openedDate || d.createdAt || payoff.on) && (
                       <p className="text-[9px] mt-1" style={{ color: T.mute }}>
-                        {d.openedDate && <span>Opened {fmtDate(d.openedDate)}</span>}
+                        {d.openedDate && <span>{t("Opened {date}", { date: fmtDate(d.openedDate) })}</span>}
                         {d.openedDate && d.createdAt && <span> · </span>}
-                        {d.createdAt && <span>Added {fmtDate(d.createdAt)}</span>}
-                        {payoff.on && <span style={{ color: T.jade }}> · Paid {fmtDate(payoff.on)}</span>}
+                        {d.createdAt && <span>{t("Added {date}", { date: fmtDate(d.createdAt) })}</span>}
+                        {payoff.on && <span style={{ color: T.jade }}> · {t("Paid {date}", { date: fmtDate(payoff.on) })}</span>}
                       </p>
                     )}
                   </div>
                   {/* TODO 160 took the 70% off this group ("pay" fell under 4.5:1 at rest); TODO 161 (owner, 2026-12-07): ✎ and ✕ are muted, not dimmed. */}
-                  <div className="flex items-center gap-1.5 flex-shrink-0 ml-2">
+                  <div className="flex items-center gap-1.5 flex-shrink-0 ms-2">
                     <button
                       onClick={() => onEdit("debt", d.id)}
-                      aria-label="Edit debt"
+                      aria-label={t("Edit debt")}
                       className="text-[10px] px-1.5 py-0.5 rounded transition-all glyph-hover"
                       style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
                     >✎</button>
                     {!payoff.paidOff && !balanceMissing && (
                       <button
                         onClick={() => onPay(d.id)}
-                        aria-label="Record a payment"
+                        aria-label={t("Record a payment")}
                         className="text-[10px] px-1.5 py-0.5 rounded transition-all"
                         style={{ color: T.jade, border: `1px solid ${T.jade}40` }}
-                      >pay</button>
+                      >{t("pay")}</button>
                     )}
                     <button
-                      onClick={() => { if (confirm(hasLoanReceipt(d.id, financials.transactions) ? `Delete this debt? The money you received for it stays in your entries. ${KEPT_30_DAYS}` : `Delete this debt? ${KEPT_30_DAYS}`)) update(deleteItem(financials, "debts", d.id)); }}
-                      aria-label="Delete debt"
+                      onClick={() => { if (confirm(hasLoanReceipt(d.id, financials.transactions) ? `${t("Delete this debt? The money you received for it stays in your entries.")} ${kept30Days()}` : `${t("Delete this debt?")} ${kept30Days()}`)) update(deleteItem(financials, "debts", d.id)); }}
+                      aria-label={t("Delete debt")}
                       className="text-xs glyph-hover"
                       style={{ color: T.mute }}
                     >✕</button>
@@ -159,38 +161,38 @@ export default function DebtsSection({ financials, update, lbpRate, onEdit, onPa
         style={{ background: T.ink, border: `1px solid ${T.line}` }}
       >
         <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.coral }}>
-          New debt
+          {t("New debt")}
         </p>
         <div>
-          <Label htmlFor="new-debt-name">Name</Label>
-          <FocusInput id="new-debt-name" value={dName} onChange={(e) => setDName(e.target.value)} placeholder="Credit card, car loan…" />
+          <Label htmlFor="new-debt-name">{t("Name")}</Label>
+          <FocusInput id="new-debt-name" value={dName} onChange={(e) => setDName(e.target.value)} placeholder={t("Credit card, car loan…")} />
         </div>
         <div className="grid grid-cols-3 gap-2">
           <div>
-            <Label htmlFor="new-debt-balance">Balance ({currencySign(dCurrency)})</Label>
+            <Label htmlFor="new-debt-balance">{t("Balance ({currency})", { currency: currencySign(dCurrency) })}</Label>
             <MoneyInput id="new-debt-balance" value={dBalance} onChange={setDBalance} placeholder="0" max={moneyMaxFor(dCurrency, lbpRate, financials.rates)} />
           </div>
           <div>
-            <Label htmlFor="new-debt-apr">APR (%)</Label>
-            <FocusInput id="new-debt-apr" type="number" inputMode="decimal" min="0" step="0.1" value={dApr} onChange={(e) => setDApr(e.target.value)} placeholder="20" />
+            <Label htmlFor="new-debt-apr">{t("APR (%)")}</Label>
+            <NumberInput ring id="new-debt-apr" inputMode="decimal" min={0} step={0.1} value={dApr} onChange={setDApr} placeholder="20" />
           </div>
           <div>
-            <Label htmlFor="new-debt-min">Min/mo</Label>
+            <Label htmlFor="new-debt-min">{t("Min/mo")}</Label>
             <MoneyInput id="new-debt-min" value={dMin} onChange={setDMin} placeholder="25" max={moneyMaxFor(dCurrency, lbpRate, financials.rates)} />
           </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div>
-            <Label htmlFor="new-debt-opened">Opened date (optional: when this debt started)</Label>
+            <Label htmlFor="new-debt-opened">{t("Opened date (optional: when this debt started)")}</Label>
             <DateFieldDMY id="new-debt-opened" value={dOpenedDate} onChange={setDOpenedDate} />
           </div>
           <div>
-            <Label>Currency</Label>
+            <Label>{t("Currency")}</Label>
             <CurrencyToggle value={dCurrency} onChange={setDCurrency} codes={ledgerCodes(financials)} />
           </div>
         </div>
         <div>
-          <Label htmlFor="new-debt-received">Money received into (optional)</Label>
+          <Label htmlFor="new-debt-received">{t("Money received into (optional)")}</Label>
           <select
             id="new-debt-received"
             value={dReceivedInto}
@@ -199,17 +201,17 @@ export default function DebtsSection({ financials, update, lbpRate, onEdit, onPa
             className="w-full rounded-xl px-3 py-2.5 text-sm"
             style={{ background: T.panelSoft, border: `1px solid ${T.line}`, color: T.text, outline: "none", colorScheme: "dark" }}
           >
-            <option value="">Not recorded</option>
-            <option value="cash">Cash</option>
+            <option value="">{t("Not recorded")}</option>
+            <option value="cash">{t("Cash")}</option>
             {cards.map((c) => <option key={c.id} value={`card:${c.id}`}>{c.label}</option>)}
           </select>
           {pool && typedBalance > 0 && (
             <p id="new-debt-received-line" className="text-[11px] mt-1.5 px-1" style={{ color: T.mute }}>
-              {`Adds ${fmtCur(typedBalance, dCurrency)} to ${pool.label} on ${fmtDate(receiptDate)}. Not counted as income.`}
+              {t("Adds {amount} to {place} on {date}. Not counted as income.", { amount: fmtCur(typedBalance, dCurrency), place: pool.label, date: fmtDate(receiptDate) })}
             </p>
           )}
         </div>
-        <PrimaryBtn onClick={addDebt} color={T.coral} disabled={!dName.trim() || typed === null || overLimit(dBalance, moneyMaxFor(dCurrency, lbpRate, financials.rates)) || overLimit(dMin, moneyMaxFor(dCurrency, lbpRate, financials.rates))}>+ Add debt</PrimaryBtn>
+        <PrimaryBtn onClick={addDebt} color={T.coral} disabled={!dName.trim() || typed === null || overLimit(dBalance, moneyMaxFor(dCurrency, lbpRate, financials.rates)) || overLimit(dMin, moneyMaxFor(dCurrency, lbpRate, financials.rates))}>{t("+ Add debt")}</PrimaryBtn>
       </div>
     </>
   );

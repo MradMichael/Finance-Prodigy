@@ -9,9 +9,10 @@ import { currencySign } from "./screens/shared";
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput } from "./form/Primitives";
 import { parseAmount, overLimit, isMissing } from "../lib/amount";
+import { t } from "../lib/words";
 
 /** E2 (owner, 2026-12-01): the line under Value, A-S1. */
-export const ASSET_VALUE_LINE = "What it's worth today. Past months' net worth stays as it was.";
+export const assetValueLine = () => t("What it's worth today. Past months' net worth stays as it was.");
 
 /**
  * TODO 145 (owner-decided 2026-12-01: E1 (a), E2, E4): Edit for Other assets, opened from My Finances' Other Assets row. An
@@ -75,26 +76,26 @@ export default function EditAssetSheet({
         style={{ background: T.panel, border: `1px solid ${T.line}` }}
       >
         <div className="flex items-center justify-between mb-4">
-          <p id="edit-asset-title" className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.jade }}>Edit asset</p>
-          <button onClick={onClose} aria-label="Close" className="text-lg leading-none" style={{ color: T.mute }}>✕</button>
+          <p id="edit-asset-title" className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.jade }}>{t("Edit asset")}</p>
+          <button onClick={onClose} aria-label={t("Close")} className="text-lg leading-none" style={{ color: T.mute }}>✕</button>
         </div>
 
         <div className="space-y-2.5">
           <div>
-            <Label htmlFor="edit-asset-name">Name</Label>
+            <Label htmlFor="edit-asset-name">{t("Name")}</Label>
             <FocusInput id="edit-asset-name" value={nameInput ?? asset.name} onChange={(e) => setNameInput(e.target.value)} />
           </div>
           {/* Left empty or unreadable, the box shows the value again: an empty box would read as a 0 that Save doesn't write. */}
           <div onBlur={() => { if (valueInput !== null && parseAmount(valueInput) === null) setValueInput(null); }}>
-            <Label htmlFor="edit-asset-value">Value ({sign})</Label>
+            <Label htmlFor="edit-asset-value">{t("Value ({currency})", { currency: sign })}</Label>
             <MoneyInput id="edit-asset-value" value={valueInput ?? shownValue} onChange={setValueInput} placeholder="0" max={max} describedBy="edit-asset-value-line" />
-            <p id="edit-asset-value-line" className="text-[11px] mt-1.5 px-1" style={{ color: T.mute }}>{ASSET_VALUE_LINE}</p>
+            <p id="edit-asset-value-line" className="text-[11px] mt-1.5 px-1" style={{ color: T.mute }}>{assetValueLine()}</p>
           </div>
         </div>
 
         <div className="flex gap-2 mt-5">
-          <button onClick={save} disabled={overLimit(valueInput ?? "", max) /* TODO 152, PR C (M9) */} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
-          <button onClick={onClose} className="px-3 py-2 rounded-xl text-sm" style={{ color: T.mute }}>Cancel</button>
+          <button onClick={save} disabled={overLimit(valueInput ?? "", max) /* TODO 152, PR C (M9) */} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>{t("Save")}</button>
+          <button onClick={onClose} className="px-3 py-2 rounded-xl text-sm" style={{ color: T.mute }}>{t("Cancel")}</button>
         </div>
       </div>
     </div>

@@ -19,6 +19,7 @@
 import { BILL_BAND, billHintKey } from "./billHints";
 import { nextConfirmTarget, isCounted, type CountedTransaction, type Currency, type LocalFinancials, type RecurringFrequency, type StoredRecurring, type StoredTransaction } from "./localData";
 import type { CalendarDay } from "./calendarDay";
+import { t } from "./words";
 
 /** Half a cycle, in days: how far from the due day a row may be dated and still be offered for that cycle. */
 export const HALF_CYCLE_DAYS: Record<RecurringFrequency, number> = {
@@ -27,11 +28,11 @@ export const HALF_CYCLE_DAYS: Record<RecurringFrequency, number> = {
 
 /** Every sentence the reminder adds (drafted in session 63; approved by the owner, session 64). */
 export const LOGGED_TEXT = {
-  found: (name: string, date: string, amount: string) => `You logged ${name} on ${date} (${amount}).`,
-  already: "Already logged",
-  linked: (name: string, date: string) => `${name}: your entry of ${date} now counts as this payment. Nothing new was logged.`,
-  undo: "Undo",
-} as const;
+  found: (name: string, date: string, amount: string) => t("You logged {name} on {date} ({amount}).", { name, date, amount }),
+  get already() { return t("Already logged"); },
+  linked: (name: string, date: string) => t("{name}: your entry of {date} now counts as this payment. Nothing new was logged.", { name, date }),
+  get undo() { return t("Undo"); },
+};
 
 /** The row found for a renewal's cycle, as the reminder shows it: the row's own words, date, amount and currency. */
 export interface LoggedEntry {

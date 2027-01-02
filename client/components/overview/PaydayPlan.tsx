@@ -15,6 +15,8 @@ import { calendarDayOf } from "../../lib/calendarDay";
 import { exchangePlan, exchangeLine } from "../../lib/paydayExchange";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money } from "../screens/shared";
+import { listedWithMore } from "../../lib/phrases";
+import { t, tn } from "../../lib/words";
 
 export const PAYDAY_PLAN_KEY = "essa_payday_plan_hidden";
 const DAY_MS = 86_400_000;
@@ -74,29 +76,31 @@ export default function PaydayPlanCard({ data, financials }: { data: DashboardPa
       <span className="text-sm tabular-nums" style={{ color: T.text }}>{value}</span>
     </div>
   );
-  const listed = (names: string[], more: number) => names.join(", ") + (more > 0 ? ` and ${more} more` : "");
-  const billNames = listed(p.billsNamed.map((b) => (b.times > 1 ? `${b.name} (${b.times} times${b.overdue ? `, ${b.overdue} overdue` : ""})` : b.name)), p.billsMore);
+  const billNames = listedWithMore(p.billsNamed.map((b) =>
+    b.times <= 1 ? b.name
+      : b.overdue ? tn(b.times, "{name} ({n} time, {overdue} overdue)", "{name} ({n} times, {overdue} overdue)", { name: b.name, overdue: b.overdue })
+        : tn(b.times, "{name} ({n} time)", "{name} ({n} times)", { name: b.name })), p.billsMore);
 
   return (
-    <section aria-label="Payday plan" className="rounded-2xl px-5 py-4" style={{ background: T.panel, border: `1px solid ${T.jade}` }}>
-      <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>Payday plan</p>
+    <section aria-label={t("Payday plan")} className="rounded-2xl px-5 py-4" style={{ background: T.panel, border: `1px solid ${T.jade}` }}>
+      <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>{t("Payday plan")}</p>
       {p.perDay !== null ? (
-        <p className="text-xl mt-1 tabular-nums" style={{ ...SERIF, color: T.jade }}>{money(p.perDay)} a day to spend</p>
+        <p className="text-xl mt-1 tabular-nums" style={{ ...SERIF, color: T.jade }}>{t("{amount} a day to spend", { amount: money(p.perDay) })}</p>
       ) : (
-        <p className="text-xl mt-1 tabular-nums" style={{ ...SERIF, color: T.coral }}>{p.short > 0 ? `Your plan is ${money(p.short)} short this cycle.` : "Nothing left to spend this cycle."}</p>
+        <p className="text-xl mt-1 tabular-nums" style={{ ...SERIF, color: T.coral }}>{p.short > 0 ? t("Your plan is {amount} short this cycle.", { amount: money(p.short) }) : t("Nothing left to spend this cycle.")}</p>
       )}
       <div className="mt-3">
-        {row("Salary", money(p.income))}
-        {p.spentSoFar > 0 && row("Spent so far", `-${money(p.spentSoFar)}`)}
-        {p.savedSoFar > 0 && row("Saved so far", `-${money(p.savedSoFar)}`)}
-        {row("Bills still due", `-${money(p.billsStillDue)}`, p.billsNamed.length ? billNames : undefined)}
-        {p.debtsStillDue > 0 && row("Debt payments still due", `-${money(p.debtsStillDue)}`, listed(p.debtsNamed, p.debtsMore))}
-        {row("Still to save", `-${money(p.stillToSave)}`)}
-        {row("Left to spend", money(p.leftToSpend))}
+        {row(t("Salary"), money(p.income))}
+        {p.spentSoFar > 0 && row(t("Spent so far"), money(-p.spentSoFar))}
+        {p.savedSoFar > 0 && row(t("Saved so far"), money(-p.savedSoFar))}
+        {row(t("Bills still due"), money(-p.billsStillDue), p.billsNamed.length ? billNames : undefined)}
+        {p.debtsStillDue > 0 && row(t("Debt payments still due"), money(-p.debtsStillDue), listedWithMore(p.debtsNamed, p.debtsMore))}
+        {row(t("Still to save"), money(-p.stillToSave))}
+        {row(t("Left to spend"), money(p.leftToSpend))}
       </div>
       {overdueNote && <p className="text-xs mt-3" style={{ color: T.mute }}>{overdueNote}</p>}
       {exchange && <p className="text-xs mt-3" style={{ color: T.mute }}>{exchangeLine(exchange, lbpRate)}</p>}
-      <button onClick={gotIt} className="mt-3 text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.line}`, color: T.mute }}>Got it</button>
+      <button onClick={gotIt} className="mt-3 text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.line}`, color: T.mute }}>{t("Got it")}</button>
     </section>
   );
 }

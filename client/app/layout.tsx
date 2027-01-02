@@ -2,10 +2,12 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { ThemeProvider } from "../contexts/ThemeContext";
 import { THEME_SCRIPT } from "../lib/theme";
+import { LANGUAGE_SCRIPT } from "../lib/language";
 import ErrorReporting from "../components/ErrorReporting";
 import UpdateNotice from "../components/UpdateNotice";
 import { appHead } from "../lib/appShell";
 import AppStorageGate from "../components/AppStorageGate";
+import LanguageGate from "../components/LanguageGate";
 
 export const metadata: Metadata = {
   title: "ESSA: Earn Spend Save Achieve",
@@ -44,11 +46,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   // server among it.
   const head = appHead();
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>{/* the head's script sets another lang before React looks */}
       <head>
         {head.csp !== null && <meta httpEquiv="Content-Security-Policy" content={head.csp} />}
         {/* Spectral is self-hosted (globals.css, PRIV-01): no request to any other site. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: LANGUAGE_SCRIPT }} />
         {head.registerServiceWorker && <script dangerouslySetInnerHTML={{ __html: SW_INIT }} />}
       </head>
       <body>
@@ -72,10 +75,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* App plan item 5: in the phone app, the screens wait until the keys the web view lost are back from the
             app's own storage; on the website this is just its children. */}
         <AppStorageGate>
-          <ThemeProvider>
-            {children}
-            <UpdateNotice />
-          </ThemeProvider>
+          <LanguageGate>
+            <ThemeProvider>
+              {children}
+              <UpdateNotice />
+            </ThemeProvider>
+          </LanguageGate>
         </AppStorageGate>
       </body>
     </html>
