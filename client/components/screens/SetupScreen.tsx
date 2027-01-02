@@ -14,6 +14,9 @@ import { KEPT_IN } from "../../lib/keptIn";
 import { fixFirstSentence } from "../../lib/missingEntries";
 import { NotCountedLine } from "../MissingLines";
 import { dollars } from "../../lib/figures";
+import { dayOfMonth, pastPeriods, periodBefore as periodBeforeWords, thisPeriod } from "../../lib/phrases";
+import { t, tn } from "../../lib/words";
+import { tx } from "../words";
 
 /**
  * Ceiling on monthly income. This field had a floor (`min="0"`, and a
@@ -42,12 +45,6 @@ const MAX_INCOME = 1_000_000;
  * every account has until this is changed.
  */
 const MAX_CYCLE_START_DAY = 28;
-
-/** "1st", "22nd" -- for naming the SETTING, not for claiming a date. */
-function ordinalSuffix(n: number): string {
-  if (n % 100 >= 11 && n % 100 <= 13) return "th";
-  return ["th", "st", "nd", "rd"][n % 10] ?? "th";
-}
 
 export default function SetupScreen({
   financials,
@@ -158,24 +155,32 @@ export default function SetupScreen({
   /** The dates a cycle would run under a change not saved yet and, when that's very long, its days: it's judged on one income. */
   const runs = (key: CycleKey, log: Payday) => {
     const days = longCycleDays(key, log);
-    return <>{cycleLabel(key, log)}{days !== null && <span style={{ color: T.brass }}> ({days} days, judged on one month&apos;s income)</span>}</>;
+    return <>{cycleLabel(key, log)}{days !== null && <span style={{ color: T.brass }}> ({tn(days, "{n} day, judged on one month's income", "{n} days, judged on one month's income")})</span>}</>;
   };
 
+  const previewDates = (from: CycleKey) => ({ date: fmtDate(isoLocalDay(cycleBounds(from, preview).start)), range: runs(periodBefore(from, preview), preview) });
+  const hereDates = (on: { start: string; prevKey: CycleKey }) => ({
+    period: thisPeriod(nounNow), date: fmtDate(on.start), range: runs(currentCycleKey(new Date(), payday), hereLog),
+    before: periodBeforeWords(nounNow), beforeRange: runs(on.prevKey, hereLog),
+  });
+
   /** What starting the cycle you're in on the new day would do, for both places that offer it. Wording drafted for the owner's word. */
-  const hereLines = (lead: string) => here && (
+  const hereLines = (alsoOffered: boolean) => here && (
     <>
       {here.prevClosed
         ? <p className="text-[11px]" style={{ color: T.mute }}>
-            {cycleLabel(here.prevKey, payday)} is closed. Reopen it first to start this {nounNow} on {fmtDate(here.start)}.
+            {t("{cycle} is closed. Reopen it first to start {period} on {date}.", { cycle: cycleLabel(here.prevKey, payday), period: thisPeriod(nounNow), date: fmtDate(here.start) })}
           </p>
         : <p className="text-[11px]" style={{ color: T.mute }}>
-            {lead} this {nounNow} on {fmtDate(here.start)}: it then runs {runs(currentCycleKey(new Date(), payday), hereLog)}, and the {nounNow} before runs {runs(here.prevKey, hereLog)}.
+            {alsoOffered
+              ? tx("Or start {period} on {date}: it then runs {range}, and {before} runs {beforeRange}.", hereDates(here))
+              : tx("Start {period} on {date}: it then runs {range}, and {before} runs {beforeRange}.", hereDates(here))}
           </p>}
       {hereMoves && hereMoves.intoThis > 0 && (
-        <p className="text-[11px]" style={{ color: T.mute }}>{hereMoves.intoThis === 1 ? "1 entry already logged moves" : `${hereMoves.intoThis} entries already logged move`} into this {nounNow}.</p>
+        <p className="text-[11px]" style={{ color: T.mute }}>{tn(hereMoves.intoThis, "{n} entry already logged moves into {period}.", "{n} entries already logged move into {period}.", { period: thisPeriod(nounNow) })}</p>
       )}
       {hereMoves && hereMoves.intoBefore > 0 && (
-        <p className="text-[11px]" style={{ color: T.mute }}>{hereMoves.intoBefore === 1 ? "1 entry already logged moves" : `${hereMoves.intoBefore} entries already logged move`} into the {nounNow} before.</p>
+        <p className="text-[11px]" style={{ color: T.mute }}>{tn(hereMoves.intoBefore, "{n} entry already logged moves into {period}.", "{n} entries already logged move into {period}.", { period: periodBeforeWords(nounNow) })}</p>
       )}
     </>
   );
@@ -223,35 +228,35 @@ export default function SetupScreen({
 
         <div>
           <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>ESSA</p>
-          <h1 className="text-3xl mt-1" style={SERIF}>Setup</h1>
-          <p className="text-sm mt-2" style={{ color: T.mute }}>Configure your profile and financial preferences.</p>
+          <h1 className="text-3xl mt-1" style={SERIF}>{t("Setup")}</h1>
+          <p className="text-sm mt-2" style={{ color: T.mute }}>{t("Configure your profile and financial preferences.")}</p>
         </div>
 
         {financials.income === 0 && (
           <div className="rounded-2xl px-5 py-4" style={{ background: T.brass + "18", border: `1px solid ${T.brass}35`, color: T.brass }}>
-            <p className="text-sm font-medium">Set your monthly income to unlock the dashboard</p>
-            <p className="text-xs mt-1" style={{ color: T.mute }}>All insights, budgets, and projections are calculated from your income.</p>
+            <p className="text-sm font-medium">{t("Set your monthly income to unlock the dashboard")}</p>
+            <p className="text-xs mt-1" style={{ color: T.mute }}>{t("All insights, budgets, and projections are calculated from your income.")}</p>
           </div>
         )}
 
         {/* Profile */}
         <div className="rounded-2xl p-6 space-y-4" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-          <p className="text-xs uppercase tracking-widest font-semibold" style={{ color: T.mute }}>Profile</p>
+          <p className="text-xs uppercase tracking-widest font-semibold" style={{ color: T.mute }}>{t("Profile")}</p>
 
           <div>
-            <label htmlFor="setup-name" className="block text-xs mb-1.5" style={{ color: T.mute }}>Your name</label>
+            <label htmlFor="setup-name" className="block text-xs mb-1.5" style={{ color: T.mute }}>{t("Your name")}</label>
             <input
               id="setup-name"
               className="w-full rounded-xl px-4 py-2.5 text-sm"
               style={{ background: T.ink, border: `1px solid ${T.line}`, color: T.text, outline: "none" }}
               value={financials.userName}
               onChange={(e) => update({ userName: e.target.value })}
-              placeholder="Your name"
+              placeholder={t("Your name")}
             />
           </div>
 
           <div>
-            <label htmlFor="setup-income" className="block text-xs mb-1.5" style={{ color: T.mute }}>Monthly income (USD)</label>
+            <label htmlFor="setup-income" className="block text-xs mb-1.5" style={{ color: T.mute }}>{t("Monthly income (USD)")}</label>
             <NumberInput
               id="setup-income"
               className="w-full rounded-xl px-4 py-2.5 text-sm tabular-nums"
@@ -266,15 +271,15 @@ export default function SetupScreen({
             />
             <LimitLine id="setup-income-limit" text={incomeCut ? cutLine(MAX_INCOME) : ""} />
             <p className="text-[11px] mt-1.5 px-1" style={{ color: T.mute }}>
-              Changing this only affects this {periodNoun(startDay)} onward — a raise or a new job never rewrites how past {periodNoun(startDay)}s were judged. A one-off bonus or gift doesn&apos;t belong here; log it as an Income entry in My Finances instead.
+              {t("Changing this only affects {period} onward — a raise or a new job never rewrites how {past} were judged. A one-off bonus or gift doesn't belong here; log it as an Income entry in My Finances instead.", { period: thisPeriod(periodNoun(startDay)), past: pastPeriods(periodNoun(startDay)) })}
             </p>
             {/* CUR-03 (owner, session 30, entry 4 (a)): wording approved as drafted, merged in session 31; CUR-03 closes as by design. */}
             <p className="text-[11px] mt-1.5 px-1" style={{ color: T.mute }}>
-              Income and your safety net are kept in dollars. If you&apos;re paid or save in lira, enter the dollar value at today&apos;s rate, and update it when the rate moves.
+              {t("Income and your safety net are kept in dollars. If you're paid or save in lira, enter the dollar value at today's rate, and update it when the rate moves.")}
             </p>
             {/* T2 (owner, session 33, DECISIONS_PENDING 13 (b); wording approved): the balance the salary is
                 paid into. Synced and stamped with income (SETTING_FIELDS); "—" is none. */}
-            <label htmlFor="setup-salary-into" className="block text-xs mt-4 mb-1.5" style={{ color: T.mute }}>Salary paid into</label>
+            <label htmlFor="setup-salary-into" className="block text-xs mt-4 mb-1.5" style={{ color: T.mute }}>{t("Salary paid into")}</label>
             <select
               id="setup-salary-into"
               className="w-full rounded-xl px-4 py-2.5 text-sm"
@@ -286,7 +291,7 @@ export default function SetupScreen({
               {(financials.trackedBalances ?? []).map((tb) => <option key={tb.id} value={tb.id}>{tb.name}</option>)}
             </select>
             <p className="text-[11px] mt-1.5 px-1" style={{ color: T.mute }}>
-              On payday, ESSA adds your salary to this balance. It isn&apos;t counted as extra income.
+              {t("On payday, ESSA adds your salary to this balance. It isn't counted as extra income.")}
             </p>
             {/* TODO 171, A, PR 3 (A2; wording drafted for the owner's word): the early salary that's counted, and its undo. */}
             {(() => {
@@ -295,7 +300,7 @@ export default function SetupScreen({
               return (
                 <div className="mt-1.5 px-1 flex items-start justify-between gap-2">
                   <p className="text-[11px]" style={{ color: T.mute }}>
-                    Your salary came early, on {fmtDate(early.day)}. ESSA added it to this balance that day. It counts as income from payday.
+                    {t("Your salary came early, on {date}. ESSA added it to this balance that day. It counts as income from payday.", { date: fmtDate(early.day) })}
                   </p>
                   <button
                     type="button"
@@ -303,7 +308,7 @@ export default function SetupScreen({
                     style={{ border: `1px solid ${T.line}`, color: T.mute }}
                     onClick={() => update(notEarlyPatch(financials, early.key))}
                   >
-                    Not early
+                    {t("Not early")}
                   </button>
                 </div>
               );
@@ -316,18 +321,18 @@ export default function SetupScreen({
                 style={{ color: T.mute }}
                 onClick={() => setEarlyCycleOpen(true)}
               >
-                Start the new cycle that day
+                {t("Start the new cycle that day")}
               </button>
             )}
             {earlyCycle && earlyCycleOpen && (
               <div className="mt-2 rounded-xl px-3 py-3 space-y-2" style={{ background: T.ink, border: `1px solid ${T.brass}` }}>
                 {earlyCycle.prevClosed
-                  ? <p className="text-[11px]" style={{ color: T.mute }}>{cycleLabel(earlyCycle.prevKey, payday)} is closed. Reopen it first to start the new cycle on {fmtDate(earlyCycle.day)}.</p>
+                  ? <p className="text-[11px]" style={{ color: T.mute }}>{t("{cycle} is closed. Reopen it first to start the new cycle on {date}.", { cycle: cycleLabel(earlyCycle.prevKey, payday), date: fmtDate(earlyCycle.day) })}</p>
                   : <>
-                      <p className="text-xs" style={{ color: T.text }}>Start the new cycle on {fmtDate(earlyCycle.day)}?</p>
-                      <p className="text-[11px]" style={{ color: T.mute }}>It then runs {runs(earlyCycle.key, earlyCycle.log)}, and the cycle before runs {runs(earlyCycle.prevKey, earlyCycle.log)}. Later paydays stay as they are.</p>
+                      <p className="text-xs" style={{ color: T.text }}>{t("Start the new cycle on {date}?", { date: fmtDate(earlyCycle.day) })}</p>
+                      <p className="text-[11px]" style={{ color: T.mute }}>{tx("It then runs {range}, and the cycle before runs {beforeRange}. Later paydays stay as they are.", { range: runs(earlyCycle.key, earlyCycle.log), beforeRange: runs(earlyCycle.prevKey, earlyCycle.log) })}</p>
                       {earlyMoves > 0 && (
-                        <p className="text-[11px]" style={{ color: T.mute }}>{earlyMoves === 1 ? "1 entry already logged moves" : `${earlyMoves} entries already logged move`} into it.</p>
+                        <p className="text-[11px]" style={{ color: T.mute }}>{tn(earlyMoves, "{n} entry already logged moves into it.", "{n} entries already logged move into it.")}</p>
                       )}
                     </>}
                 <div className="flex gap-2">
@@ -342,7 +347,7 @@ export default function SetupScreen({
                         setEarlyCycleOpen(false);
                       }}
                     >
-                      Start it
+                      {t("Start it")}
                     </button>
                   )}
                   <button
@@ -351,14 +356,14 @@ export default function SetupScreen({
                     style={{ background: "transparent", border: `1px solid ${T.line}`, color: T.mute }}
                     onClick={() => setEarlyCycleOpen(false)}
                   >
-                    Cancel
+                    {t("Cancel")}
                   </button>
                 </div>
               </div>
             )}
             {incomeHistoryDisplay.length > 1 && (
               <div className="mt-3 rounded-xl px-3 py-2.5 space-y-1.5" style={{ background: T.ink, border: `1px solid ${T.line}` }}>
-                <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.mute }}>Income history</p>
+                <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.mute }}>{t("Income history")}</p>
                 {incomeHistoryDisplay.map((h) => (
                   <div key={h.ym} className="flex justify-between text-xs">
                     <span style={{ color: T.mute }}>{h.label}</span>
@@ -370,7 +375,7 @@ export default function SetupScreen({
           </div>
 
           <div>
-            <label htmlFor="setup-payday" className="block text-xs mb-1.5" style={{ color: T.mute }}>Payday (day of month)</label>
+            <label htmlFor="setup-payday" className="block text-xs mb-1.5" style={{ color: T.mute }}>{t("Payday (day of month)")}</label>
             <NumberInput
               id="setup-payday"
               className="w-full rounded-xl px-4 py-2.5 text-sm tabular-nums"
@@ -380,12 +385,14 @@ export default function SetupScreen({
               onChange={setStartDayDraft}
             />
             <p className="text-[11px] mt-1.5 px-1" style={{ color: T.mute }}>
-              Your budget {nounNow} runs from this day to the day before it next comes round. Leave it at 1 for calendar months.
-              {dayNow > 1 && <> Right now that&apos;s {cycleLabel(currentCycleKey(new Date(), payday), payday)}.</>}
+              {nounNow === "month"
+                ? t("Your budget month runs from this day to the day before it next comes round. Leave it at 1 for calendar months.")
+                : t("Your budget cycle runs from this day to the day before it next comes round. Leave it at 1 for calendar months.")}
+              {dayNow > 1 && " " + t("Right now that's {cycle}.", { cycle: cycleLabel(currentCycleKey(new Date(), payday), payday) })}
             </p>
             {waiting && pendingStartDay == null && (
               <p className="text-[11px] mt-1 px-1" style={{ color: T.text }}>
-                Your payday moves to the {waiting.day}{ordinalSuffix(waiting.day)} on {fmtDate(waiting.from)}. Until then it&apos;s the {waiting.was}{ordinalSuffix(waiting.was)}.
+                {t("Your payday moves to the {day} on {date}. Until then it's the {was}.", { day: dayOfMonth(waiting.day), date: fmtDate(waiting.from), was: dayOfMonth(waiting.was) })}
               </p>
             )}
             {waitingDay != null && !waitingOpen && (
@@ -395,12 +402,12 @@ export default function SetupScreen({
                 style={{ color: T.mute }}
                 onClick={() => setWaitingOpen(true)}
               >
-                Start it from this {nounNow} instead
+                {t("Start it from {period} instead", { period: thisPeriod(nounNow) })}
               </button>
             )}
             {waitingDay != null && waitingOpen && here && (
               <div className="mt-3 rounded-xl px-3 py-3 space-y-2" style={{ background: T.ink, border: `1px solid ${T.brass}` }}>
-                {hereLines("Start")}
+                {hereLines(false)}
                 <div className="flex gap-2">
                   {!here.prevClosed && (
                     <button
@@ -409,7 +416,7 @@ export default function SetupScreen({
                       style={{ background: T.brass, color: T.ink }}
                       onClick={() => { commitStartDay(waitingDay, true); setWaitingOpen(false); }}
                     >
-                      From this {nounNow}
+                      {t("From {period}", { period: thisPeriod(nounNow) })}
                     </button>
                   )}
                   <button
@@ -418,14 +425,14 @@ export default function SetupScreen({
                     style={{ background: "transparent", border: `1px solid ${T.line}`, color: T.mute }}
                     onClick={() => setWaitingOpen(false)}
                   >
-                    Cancel
+                    {t("Cancel")}
                   </button>
                 </div>
               </div>
             )}
             {/* Wording drafted for the owner's word. */}
             {paid == null && dayNow > 1 && (
-              <p className="text-[11px] mt-1 px-1" style={{ color: T.mute }}>Your cycle already starts today.</p>
+              <p className="text-[11px] mt-1 px-1" style={{ color: T.mute }}>{t("Your cycle already starts today.")}</p>
             )}
             {paid != null && !paidOpen && (
               <div className="mt-2">
@@ -435,9 +442,9 @@ export default function SetupScreen({
                   style={{ background: "transparent", border: `1px solid ${T.brass}`, color: T.brass }}
                   onClick={() => setPaidOpen(true)}
                 >
-                  I got paid today
+                  {t("I got paid today")}
                 </button>
-                <p className="text-[11px] mt-1 px-1" style={{ color: T.mute }}>Your new cycle starts that day.</p>
+                <p className="text-[11px] mt-1 px-1" style={{ color: T.mute }}>{t("Your new cycle starts that day.")}</p>
               </div>
             )}
             {earlyRange != null && !earlySaved && !earlyOpen && (financials.salaryIntoBalanceId
@@ -449,17 +456,17 @@ export default function SetupScreen({
                     style={{ background: "transparent", border: `1px solid ${T.brass}`, color: T.brass }}
                     onClick={() => setEarlyOpen(true)}
                   >
-                    My salary came early
+                    {t("My salary came early")}
                   </button>
-                  <p className="text-[11px] mt-1 px-1" style={{ color: T.mute }}>Your cycle stays as it is; the money shows from that day.</p>
+                  <p className="text-[11px] mt-1 px-1" style={{ color: T.mute }}>{t("Your cycle stays as it is; the money shows from that day.")}</p>
                 </div>
               )
-              : <p className="text-[11px] mt-2 px-1" style={{ color: T.mute }}>Set &quot;Salary paid into&quot; above to log a salary that came early.</p>
+              : <p className="text-[11px] mt-2 px-1" style={{ color: T.mute }}>{t("Set \"Salary paid into\" above to log a salary that came early.")}</p>
             )}
             {earlyRange != null && !earlySaved && earlyOpen && financials.salaryIntoBalanceId && (
               <div className="mt-3 rounded-xl px-3 py-3 space-y-2" style={{ background: T.ink, border: `1px solid ${T.brass}` }}>
                 <label className="flex items-center gap-2 text-[11px]" style={{ color: T.mute }}>
-                  Came on
+                  {t("Came on")}
                   <input
                     type="date"
                     className="rounded-lg px-2 py-1 text-xs tabular-nums"
@@ -468,7 +475,7 @@ export default function SetupScreen({
                     onChange={(e) => setEarlyDay(e.target.value || null)}
                   />
                 </label>
-                <p className="text-[11px]" style={{ color: T.mute }}>It counts as income from payday, {fmtDate(earlyRange.payday)}.</p>
+                <p className="text-[11px]" style={{ color: T.mute }}>{t("It counts as income from payday, {date}.", { date: fmtDate(earlyRange.payday) })}</p>
                 <div className="flex gap-2">
                   <button
                     type="button"
@@ -480,7 +487,7 @@ export default function SetupScreen({
                       setEarlyOpen(false); setEarlyDay(null);
                     }}
                   >
-                    Save
+                    {t("Save")}
                   </button>
                   <button
                     type="button"
@@ -488,7 +495,7 @@ export default function SetupScreen({
                     style={{ background: "transparent", border: `1px solid ${T.line}`, color: T.mute }}
                     onClick={() => { setEarlyOpen(false); setEarlyDay(null); }}
                   >
-                    Cancel
+                    {t("Cancel")}
                   </button>
                 </div>
               </div>
@@ -496,7 +503,7 @@ export default function SetupScreen({
             {paidOn != null && paidOpen && (
               <div className="mt-3 rounded-xl px-3 py-3 space-y-2" style={{ background: T.ink, border: `1px solid ${T.brass}` }}>
                 <label className="flex items-center gap-2 text-[11px]" style={{ color: T.mute }}>
-                  Paid on
+                  {t("Paid on")}
                   <input
                     type="date"
                     className="rounded-lg px-2 py-1 text-xs tabular-nums"
@@ -506,18 +513,22 @@ export default function SetupScreen({
                   />
                 </label>
                 {paidOn.prevClosed
-                  ? <p className="text-xs" style={{ color: T.text }}>{cycleLabel(paidOn.prevKey, payday)} is closed. Reopen it first to start a cycle {paidOn.start === paidRange.max ? "today" : "on that day"}.</p>
+                  ? <p className="text-xs" style={{ color: T.text }}>{paidOn.start === paidRange.max
+                      ? t("{cycle} is closed. Reopen it first to start a cycle today.", { cycle: cycleLabel(paidOn.prevKey, payday) })
+                      : t("{cycle} is closed. Reopen it first to start a cycle on that day.", { cycle: cycleLabel(paidOn.prevKey, payday) })}</p>
                   : <>
-                      <p className="text-xs" style={{ color: T.text }}>Start a new cycle {paidOn.start === paidRange.max ? "today, " : "on "}{fmtDate(paidOn.start)}? The cycle before then runs {runs(paidOn.prevKey, paidLog)}.</p>
+                      <p className="text-xs" style={{ color: T.text }}>{paidOn.start === paidRange.max
+                        ? tx("Start a new cycle today, {date}? The cycle before then runs {range}.", { date: fmtDate(paidOn.start), range: runs(paidOn.prevKey, paidLog) })
+                        : tx("Start a new cycle on {date}? The cycle before then runs {range}.", { date: fmtDate(paidOn.start), range: runs(paidOn.prevKey, paidLog) })}</p>
                       {oneOff && oneOffPatch && (
-                        <p className="text-[11px]" style={{ color: T.mute }}>Back to the {oneOff.usual}{ordinalSuffix(oneOff.usual)} next month: this cycle runs {runs(paidOn.key, oneOffPatch.paydayLog ?? [])}.</p>
+                        <p className="text-[11px]" style={{ color: T.mute }}>{tx("Back to the {day} next month: this cycle runs {range}.", { day: dayOfMonth(oneOff.usual), range: runs(paidOn.key, oneOffPatch.paydayLog ?? []) })}</p>
                       )}
-                      <p className="text-[11px]" style={{ color: T.mute }}>Keep the {pickedDay}{ordinalSuffix(pickedDay)}: this cycle runs {runs(paidOn.key, paidLog)}, and later paydays are the {pickedDay}{ordinalSuffix(pickedDay)}.</p>
+                      <p className="text-[11px]" style={{ color: T.mute }}>{tx("Keep the {day}: this cycle runs {range}, and later paydays are the {day}.", { day: dayOfMonth(pickedDay), range: runs(paidOn.key, paidLog) })}</p>
                       {moves.intoThis > 0 && (
-                        <p className="text-[11px]" style={{ color: T.mute }}>{moves.intoThis === 1 ? "1 entry already logged moves" : `${moves.intoThis} entries already logged move`} into this cycle.</p>
+                        <p className="text-[11px]" style={{ color: T.mute }}>{tn(moves.intoThis, "{n} entry already logged moves into {period}.", "{n} entries already logged move into {period}.", { period: t("this cycle") })}</p>
                       )}
                       {moves.intoBefore > 0 && (
-                        <p className="text-[11px]" style={{ color: T.mute }}>{moves.intoBefore === 1 ? "1 entry already logged moves" : `${moves.intoBefore} entries already logged move`} into the cycle before.</p>
+                        <p className="text-[11px]" style={{ color: T.mute }}>{tn(moves.intoBefore, "{n} entry already logged moves into {period}.", "{n} entries already logged move into {period}.", { period: t("the cycle before") })}</p>
                       )}
                     </>}
                 <div className="flex flex-wrap gap-2">
@@ -528,7 +539,7 @@ export default function SetupScreen({
                       style={{ background: T.brass, color: T.ink }}
                       onClick={() => { update(oneOffPatch); closePaid(); }}
                     >
-                      Start it, back to the {oneOff.usual}{ordinalSuffix(oneOff.usual)}
+                      {t("Start it, back to the {day}", { day: dayOfMonth(oneOff.usual) })}
                     </button>
                   )}
                   {paidPatch && (
@@ -538,7 +549,7 @@ export default function SetupScreen({
                       style={oneOffPatch ? { background: "transparent", border: `1px solid ${T.brass}`, color: T.brass } : { background: T.brass, color: T.ink }}
                       onClick={() => { update(paidPatch); closePaid(); }}
                     >
-                      Start it, keep the {pickedDay}{ordinalSuffix(pickedDay)}
+                      {t("Start it, keep the {day}", { day: dayOfMonth(pickedDay) })}
                     </button>
                   )}
                   <button
@@ -547,7 +558,7 @@ export default function SetupScreen({
                     style={{ background: "transparent", border: `1px solid ${T.line}`, color: T.mute }}
                     onClick={() => { setPaidOpen(false); setPaidDay(null); }}
                   >
-                    Cancel
+                    {t("Cancel")}
                   </button>
                 </div>
               </div>
@@ -561,17 +572,17 @@ export default function SetupScreen({
                   style={{ color: T.mute }}
                   onClick={() => setLastOpen(true)}
                 >
-                  Change when your last cycle started
+                  {t("Change when your last cycle started")}
                 </button>
               </div>
             )}
             {lastRange != null && pendingStartDay == null && lastOpen && (
               <div className="mt-3 rounded-xl px-3 py-3 space-y-2" style={{ background: T.ink, border: `1px solid ${T.brass}` }}>
                 {lastRange.closedKey
-                  ? <p className="text-[11px]" style={{ color: T.mute }}>{cycleLabel(lastRange.closedKey, payday)} is closed. Reopen it first to change when your last cycle started.</p>
+                  ? <p className="text-[11px]" style={{ color: T.mute }}>{t("{cycle} is closed. Reopen it first to change when your last cycle started.", { cycle: cycleLabel(lastRange.closedKey, payday) })}</p>
                   : <>
                       <label className="flex items-center gap-2 text-[11px]" style={{ color: T.mute }}>
-                        Your last cycle started on
+                        {t("Your last cycle started on")}
                         <input
                           type="date"
                           className="rounded-lg px-2 py-1 text-xs tabular-nums"
@@ -581,13 +592,13 @@ export default function SetupScreen({
                         />
                       </label>
                       {lastLog && (
-                        <p className="text-[11px]" style={{ color: T.mute }}>It then runs {runs(lastRange.key, lastLog)}, and the cycle before runs {runs(lastRange.prevKey, lastLog)}.</p>
+                        <p className="text-[11px]" style={{ color: T.mute }}>{tx("It then runs {range}, and the cycle before runs {beforeRange}.", { range: runs(lastRange.key, lastLog), beforeRange: runs(lastRange.prevKey, lastLog) })}</p>
                       )}
                       {lastMoves && lastMoves.intoThis > 0 && (
-                        <p className="text-[11px]" style={{ color: T.mute }}>{lastMoves.intoThis === 1 ? "1 entry already logged moves" : `${lastMoves.intoThis} entries already logged move`} into it.</p>
+                        <p className="text-[11px]" style={{ color: T.mute }}>{tn(lastMoves.intoThis, "{n} entry already logged moves into it.", "{n} entries already logged move into it.")}</p>
                       )}
                       {lastMoves && lastMoves.intoBefore > 0 && (
-                        <p className="text-[11px]" style={{ color: T.mute }}>{lastMoves.intoBefore === 1 ? "1 entry already logged moves" : `${lastMoves.intoBefore} entries already logged move`} into the cycle before.</p>
+                        <p className="text-[11px]" style={{ color: T.mute }}>{tn(lastMoves.intoBefore, "{n} entry already logged moves into {period}.", "{n} entries already logged move into {period}.", { period: t("the cycle before") })}</p>
                       )}
                     </>}
                 <div className="flex gap-2">
@@ -602,7 +613,7 @@ export default function SetupScreen({
                         setLastOpen(false); setLastDay(null);
                       }}
                     >
-                      Save
+                      {t("Save")}
                     </button>
                   )}
                   <button
@@ -611,7 +622,7 @@ export default function SetupScreen({
                     style={{ background: "transparent", border: `1px solid ${T.line}`, color: T.mute }}
                     onClick={() => { setLastOpen(false); setLastDay(null); }}
                   >
-                    Cancel
+                    {t("Cancel")}
                   </button>
                 </div>
               </div>
@@ -619,16 +630,18 @@ export default function SetupScreen({
             {pendingStartDay != null && (
               <div className="mt-3 rounded-xl px-3 py-3 space-y-2" style={{ background: T.ink, border: `1px solid ${T.brass}` }}>
                 <p className="text-xs" style={{ color: T.text }}>
-                  Move payday to the {pendingStartDay}{ordinalSuffix(pendingStartDay)}?
+                  {t("Move payday to the {day}?", { day: dayOfMonth(pendingStartDay) })}
                 </p>
                 <p className="text-[11px]" style={{ color: T.mute }}>
                   {atOnce
-                    ? <>It applies at once: this {periodNoun(pendingStartDay)} runs {runs(currentCycleKey(new Date(), preview), preview)}. Nothing is logged before it, so no entry moves.</>
+                    ? tx("It applies at once: {period} runs {range}. Nothing is logged before it, so no entry moves.", { period: thisPeriod(periodNoun(pendingStartDay)), range: runs(currentCycleKey(new Date(), preview), preview) })
                     : previewFrom
-                    ? <>It applies from {fmtDate(isoLocalDay(cycleBounds(previewFrom.fromKey, preview).start))}. The {nounNow} before that runs {runs(periodBefore(previewFrom.fromKey, preview), preview)}. Past {nounNow}s keep their dates. Nothing is deleted, and you can change it back before then.</>
-                    : <>The change still waiting is dropped, and nothing else moves.</>}
+                    ? (nounNow === "month"
+                      ? tx("It applies from {date}. The month before that runs {range}. Past months keep their dates. Nothing is deleted, and you can change it back before then.", previewDates(previewFrom.fromKey))
+                      : tx("It applies from {date}. The cycle before that runs {range}. Past cycles keep their dates. Nothing is deleted, and you can change it back before then.", previewDates(previewFrom.fromKey)))
+                    : t("The change still waiting is dropped, and nothing else moves.")}
                 </p>
-                {hereLines("Or start")}
+                {hereLines(true)}
                 <div className="flex gap-2">
                   <button
                     type="button"
@@ -636,7 +649,7 @@ export default function SetupScreen({
                     style={{ background: T.brass, color: T.ink }}
                     onClick={() => commitStartDay(pendingStartDay)}
                   >
-                    Move payday
+                    {t("Move payday")}
                   </button>
                   {here && !here.prevClosed && (
                     <button
@@ -645,7 +658,7 @@ export default function SetupScreen({
                       style={{ background: "transparent", border: `1px solid ${T.brass}`, color: T.brass }}
                       onClick={() => commitStartDay(pendingStartDay, true)}
                     >
-                      From this {nounNow}
+                      {t("From {period}", { period: thisPeriod(nounNow) })}
                     </button>
                   )}
                   <button
@@ -654,7 +667,7 @@ export default function SetupScreen({
                     style={{ background: "transparent", border: `1px solid ${T.line}`, color: T.mute }}
                     onClick={() => setStartDayDraft(null)}
                   >
-                    Keep the {startDay === 1 ? "1st" : `${startDay}${ordinalSuffix(startDay)}`}
+                    {t("Keep the {day}", { day: dayOfMonth(startDay) })}
                   </button>
                 </div>
               </div>
@@ -672,10 +685,10 @@ export default function SetupScreen({
 
         {/* Safety net */}
         <div className="rounded-2xl p-6 space-y-4" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-          <p className="text-xs uppercase tracking-widest font-semibold" style={{ color: T.mute }}>Safety net</p>
+          <p className="text-xs uppercase tracking-widest font-semibold" style={{ color: T.mute }}>{t("Safety net")}</p>
           <div className="grid grid-cols-2 gap-4 items-end">
             <div>
-              <label htmlFor="ef-target-months" className="block text-xs mb-1.5" style={{ color: T.mute }}>Target (months of essentials)</label>
+              <label htmlFor="ef-target-months" className="block text-xs mb-1.5" style={{ color: T.mute }}>{t("Target (months of essentials)")}</label>
               <NumberInput
                 id="ef-target-months"
                 className="w-full rounded-xl px-4 py-2.5 text-sm tabular-nums"
@@ -698,7 +711,7 @@ export default function SetupScreen({
               />
             </div>
             <div>
-              <label htmlFor="ef-balance" className="block text-xs mb-1.5" style={{ color: T.mute }}>Current balance ($)</label>
+              <label htmlFor="ef-balance" className="block text-xs mb-1.5" style={{ color: T.mute }}>{t("Current balance ($)")}</label>
               <NumberInput
                 id="ef-balance"
                 className="w-full rounded-xl px-4 py-2.5 text-sm tabular-nums"
@@ -730,7 +743,7 @@ export default function SetupScreen({
           />
           {financials.income > 0 && (
             <div className="rounded-xl px-4 py-3 flex items-center justify-between" style={{ background: T.ink }}>
-              <span className="text-xs" style={{ color: T.mute }}>Target amount</span>
+              <span className="text-xs" style={{ color: T.mute }}>{t("Target amount")}</span>
               <span className="text-sm font-medium tabular-nums" style={{ color: T.jade }}>
                 {dollars(efTarget)}
               </span>

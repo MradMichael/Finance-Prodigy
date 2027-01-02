@@ -9,6 +9,7 @@ export const thisPeriod = (noun: string) => (noun === "month" ? t("this month") 
 export const thePeriod = (noun: string) => (noun === "month" ? t("the month") : t("the cycle"));
 export const nextPeriod = (noun: string) => (noun === "month" ? t("next month") : t("next cycle"));
 export const pastPeriods = (noun: string) => (noun === "month" ? t("past months") : t("past cycles"));
+export const periodBefore = (noun: string) => (noun === "month" ? t("the month before") : t("the cycle before"));
 /** As `pastPeriods`, opening a sentence. */
 export const PastPeriods = (noun: string) => (noun === "month" ? t("Past months") : t("Past cycles"));
 
@@ -25,3 +26,9 @@ export const listedWithMore = (names: readonly string[], more: number) =>
 
 /** Needs, Wants or Savings. */
 export const bucketName = (bucket: "NEEDS" | "WANTS" | "SAVINGS") => (bucket === "NEEDS" ? t("Needs") : bucket === "WANTS" ? t("Wants") : t("Savings"));
+
+/** A day of the month by its number: "the 1st" and "the 22nd" in English, "le 1er" and "le 22" in French. */
+export function dayOfMonth(n: number): string {
+  if (currentLanguage() !== "en") return currentLanguage() === "fr" && n === 1 ? "1er" : String(n);
+  return `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
+}

@@ -115,7 +115,7 @@ woman. Arabic is simple written Arabic for the same reason: no orders and no he 
 
 ### How it's checked
 
-`components/daily-screens.languages.test.tsx` draws each screen in English, French and Arabic for a few made-up accounts
-(`lib/everyWord.fixture.ts`) and fails on any English left, in the text or in what a screen reader hears, and on a place left
+`components/daily-screens.languages.test.tsx` and `components/transactions-budget.languages.test.tsx` draw each screen in English, French and Arabic for a few made-up accounts
+(`lib/everyWord.fixture.ts`) and fail on any English left, in the text or in what a screen reader hears, and on a place left
 unfilled. `lib/dashboard-languages.test.ts` does the same for what the Overview says from the figures. Notes about the account and
 backup that open on Home wait for part 5.

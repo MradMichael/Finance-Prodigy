@@ -24,9 +24,11 @@ import EditRecurringSheet from "./EditRecurringSheet";
 import EditTransactionSheet from "./EditTransactionSheet";
 import PayDebtSheet from "./PayDebtSheet";
 import PaidWithDialog from "./PaidWithDialog";
+import SetupScreen from "./screens/SetupScreen";
 import LbpMistypeDialog from "./LbpMistypeDialog";
 import { elsewhere, named } from "./form/typedField";
-import type { LocalFinancials, StoredTransaction } from "../lib/localData";
+import { asCycleKey } from "../lib/period";
+import { changePaydayPatch, planClose, type LocalFinancials, type StoredTransaction } from "../lib/localData";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn(), back: vi.fn(), forward: vi.fn() }) }));
 
@@ -123,4 +125,35 @@ it("finds English that's left, in the text or in a name", () => {
   expect(leftInEnglish("ar", everyText(), [])).toEqual(["Left here", "Close this"]);
   expect(leftInEnglish("fr", everyText(), ["Left here"])).toEqual(["Left here"]);
   expect(screen.getByText("Left here")).toBeTruthy();
+});
+
+const setup = (data: LocalFinancials) => <SetupScreen financials={data} dashData={computeDashboard(data)} onChange={vi.fn()} />;
+const PAID_INTO = { ...FULL, salaryIntoBalanceId: "b1", cycleStartDay: 27, incomeHistory: [{ ym: "2026-08", value: 1800 }, { ym: "2026-09", value: 1900 }] } as unknown as LocalFinancials;
+/** What's behind Setup's small buttons, one at a time: each opens its own question. */
+const BEHIND = ["I got paid today", "My salary came early", "Change when your last cycle started", "Start the new cycle that day", "Start it from {period} instead"] as const;
+const shownAs = (key: string, period: "this month" | "this cycle") => [key, String(FR[key]), String(AR[key])].map((s, i) => s.replace("{period}", String([period, FR[period], AR[period]][i])));
+const openOne = (key: string) => {
+  const names = [...shownAs(key, "this month"), ...shownAs(key, "this cycle")];
+  const b = [...document.querySelectorAll("button")].find((x) => names.includes(x.textContent!.replace(/[\u2068\u2069]/g, "").trim()));
+  if (b) fireEvent.click(b);
+  return b !== undefined;
+};
+
+it.each([...ACCOUNTS, ["paid on the 27th, into a balance", PAID_INTO] as [string, LocalFinancials]])("Setup: %s", (_, data) => {
+  checkEach(() => setup(data));
+  for (const key of BEHIND) checkEach(() => setup(data), () => { openOne(key); });
+  for (const day of ["1", "5", "22", "28"]) checkEach(() => setup(data), () => type("setup-payday", day));
+});
+
+it("Setup's questions are all asked somewhere above, with each way they can go", () => {
+  const early = { ...PAID_INTO, salaryArrivals: [{ key: "2026-10", day: "2026-10-18" }] } as unknown as LocalFinancials;
+  const waiting = { ...PAID_INTO, ...changePaydayPatch(PAID_INTO, 22) } as LocalFinancials;
+  const closed = (key: string, on: string) => ({ ...early, ...planClose(early, asCycleKey(key), [], [], new Date(on)) }) as LocalFinancials;
+  const met = new Set<string>();
+  for (const data of [PAID_INTO, early, waiting, closed("2026-08", "2026-09-28T12:00:00"), closed("2026-09", "2026-10-28T12:00:00")])
+    for (const key of BEHIND) {
+      checkEach(() => setup(data), () => { if (openOne(key)) met.add(key); });
+      checkEach(() => setup(data), () => { if (openOne(key)) for (const box of document.querySelectorAll<HTMLInputElement>("input[type=date]")) fireEvent.change(box, { target: { value: box.min } }); });
+    }
+  expect([...met].sort()).toEqual([...BEHIND].sort());
 });
