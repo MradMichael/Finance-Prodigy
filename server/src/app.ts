@@ -23,8 +23,6 @@ import auth from "./routes/auth";
 import events from "./routes/events";
 import cspReport from "./routes/cspReport";
 import clientErrors from "./routes/clientErrors";
-import words from "./routes/words";
-import { createChangedWords } from "./lib/changedWords";
 import { logger } from "./lib/logger";
 import { limiterKey } from "./lib/clientKey";
 import { allowedOrigins } from "./lib/allowedOrigins";
@@ -35,8 +33,6 @@ export function createApp(): express.Express {
   app.locals.accountLimit = createAccountLimit(signInGuardStore);
   // SEC-05 (owner, session 30): new server copies counted per client address, one count per app.
   app.locals.copyCreationLimit = createCopyCreationLimit();
-  // The French and Arabic lines the owner changed, one copy in memory per app.
-  app.locals.changedWords = createChangedWords();
   // docs/plans/email-code.md: off until its settings and its table are there.
   app.locals.emailCheck = createEmailCheck(gmailScriptSender);
   // Railway (like most PaaS hosts) puts exactly one reverse proxy in front of
@@ -140,17 +136,6 @@ export function createApp(): express.Express {
     message: { error: "Too many requests. Please wait a few minutes and try again." },
   });
   app.use("/api/events", eventsLimiter, events);
-
-  // The owner's changes to the French and Arabic lines (docs/plans/arabic.md, part 3b).
-  const wordsLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 60,
-    standardHeaders: true,
-    legacyHeaders: false,
-    keyGenerator: limiterKey,
-    message: { error: "Too many requests. Please wait a few minutes and try again." },
-  });
-  app.use("/api/words", wordsLimiter, words);
 
   // Central error handler — Zod issues come back as 422 with details.
   app.use((err: unknown, req: express.Request, res: express.Response, _next: express.NextFunction) => {
