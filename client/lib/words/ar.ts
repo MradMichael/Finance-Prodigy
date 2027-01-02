@@ -2079,4 +2079,16 @@ export const AR: Words = {
   "Backup is off, so this phone holds the only copy. Profile has Download my data.": "النسخ الاحتياطي متوقف، فهذا الهاتف يحمل النسخة الوحيدة. «تنزيل بياناتي» في الملف الشخصي.",
   "Spent any cash today?": "هل من مصروف نقدي اليوم؟",
   "Tap to log it in ESSA.": "لمسة واحدة لتسجيله في ESSA.",
+  // Tab titles
+  "ESSA: Earn Spend Save Achieve": "ESSA: كسب إنفاق ادخار إنجاز",
+  "About · ESSA": "حول التطبيق · ESSA",
+  "Profile · ESSA": "الملف الشخصي · ESSA",
+  "Sign in · ESSA": "تسجيل الدخول · ESSA",
+  "Create your account · ESSA": "إنشاء حسابك · ESSA",
+  "Recover your account · ESSA": "استرداد حسابك · ESSA",
+  "Security · ESSA": "الأمان · ESSA",
+  "Privacy Policy · ESSA": "سياسة الخصوصية · ESSA",
+  "Terms of Service · ESSA": "شروط الاستخدام · ESSA",
+  "Delete your account · ESSA": "حذف حسابك · ESSA",
+  "Your ESSA data": "بياناتك في ESSA",
 };

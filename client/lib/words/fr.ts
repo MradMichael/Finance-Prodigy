@@ -2079,4 +2079,16 @@ export const FR: Words = {
   "Backup is off, so this phone holds the only copy. Profile has Download my data.": "La sauvegarde est désactivée : ce téléphone a la seule copie. « Télécharger mes données » est dans Profil.",
   "Spent any cash today?": "Des dépenses en espèces aujourd’hui ?",
   "Tap to log it in ESSA.": "Touchez pour les noter dans ESSA.",
+  // Tab titles
+  "ESSA: Earn Spend Save Achieve": "ESSA : Gagner Dépenser Épargner Réussir",
+  "About · ESSA": "À propos · ESSA",
+  "Profile · ESSA": "Profil · ESSA",
+  "Sign in · ESSA": "Se connecter · ESSA",
+  "Create your account · ESSA": "Créer votre compte · ESSA",
+  "Recover your account · ESSA": "Récupérer votre compte · ESSA",
+  "Security · ESSA": "Sécurité · ESSA",
+  "Privacy Policy · ESSA": "Politique de confidentialité · ESSA",
+  "Terms of Service · ESSA": "Conditions d’utilisation · ESSA",
+  "Delete your account · ESSA": "Supprimer votre compte · ESSA",
+  "Your ESSA data": "Vos données ESSA",
 };

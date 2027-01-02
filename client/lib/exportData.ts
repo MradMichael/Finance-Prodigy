@@ -1,6 +1,7 @@
 import { activeTransactions, exportFileName, storedOriginal, type LocalFinancials } from "./localData";
 import { recordExport } from "./exportReminder";
 import { isAppBuild } from "./appTarget";
+import { t } from "./words";
 import { shareFileFromApp, type ShareResult } from "./phoneShare";
 
 type Share = (f: { name: string; text?: string; title: string }) => Promise<ShareResult>;
@@ -22,7 +23,7 @@ export function downloadDataFile(data: LocalFinancials, userId: string): Promise
   const exportData = { ...data, transactions: activeTransactions(data.transactions), recentlyDeleted: undefined };
   const text = JSON.stringify(exportData, null, 2);
   if (isAppBuild()) {
-    return (shareOverride ?? shareFileFromApp)({ name: exportFileName(), text, title: "Your ESSA data" }).then((r) => {
+    return (shareOverride ?? shareFileFromApp)({ name: exportFileName(), text, title: t("Your ESSA data") }).then((r) => {
       if (r === "shared") recordExport(userId);
       return r;
     });
@@ -52,7 +53,7 @@ export async function downloadOriginal(userId: string): Promise<"downloaded" | S
   const text = await storedOriginal(userId);
   if (text === null) return "failed";
   const name = exportFileName().replace("essa-data-", "essa-data-original-");
-  if (isAppBuild()) return (shareOverride ?? shareFileFromApp)({ name, text, title: "Your ESSA data" });
+  if (isAppBuild()) return (shareOverride ?? shareFileFromApp)({ name, text, title: t("Your ESSA data") });
   downloadText(text, name);
   return "downloaded";
 }
