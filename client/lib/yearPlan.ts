@@ -142,7 +142,8 @@ export function suggestedSettings(data: LocalFinancials, dash: DashboardPayload)
   return { living: suggestedLiving(data, dash).amount, order: [] };
 }
 
-export function yearPlan(data: LocalFinancials, dash: DashboardPayload, settings: YearPlanSettings, opts: { cycles?: number } = {}): YearPlan {
+/** `more`: one pot tried at a higher amount, in its own currency ("What if"). */
+export function yearPlan(data: LocalFinancials, dash: DashboardPayload, settings: YearPlanSettings, opts: { cycles?: number; more?: { pot: PotKey; amount: number } } = {}): YearPlan {
   const now = dash.anchor;
   const payday = paydayOf(data);
   const toUSD = makeToUSDLive(data);
@@ -156,14 +157,16 @@ export function yearPlan(data: LocalFinancials, dash: DashboardPayload, settings
   const placeOf = (day: string) => Math.max(0, starts.filter((s) => s <= day).length - 1);
   const leftOut: YearPlan["leftOut"] = [];
   const noRate = (currency: Currency) => liveRateFor(data, currency) === null;
+  const more = (pot: PotKey) => (opts.more?.pot === pot ? opts.more.amount : 0);
 
   // ── Pots ─────────────────────────────────────────────────────────
   const pots = new Map<PotKey, Omit<YearPlanPot, "readyIn" | "late">>();
   const saving: WalkPot[] = [];
   const net = dash.emergencyFund;
   if (net.targetAmount > 0 && net.remaining > 0) {
-    pots.set(SAFETY_NET, { key: SAFETY_NET, kind: "safetyNet", name: "", currency: "USD", balance: net.balance, target: net.targetAmount, own: { balance: net.balance, target: net.targetAmount }, dueDate: null });
-    saving.push({ key: SAFETY_NET, held: net.balance, need: net.remaining });
+    const target = net.targetAmount + more(SAFETY_NET);
+    pots.set(SAFETY_NET, { key: SAFETY_NET, kind: "safetyNet", name: "", currency: "USD", balance: net.balance, target, own: { balance: net.balance, target }, dueDate: null });
+    saving.push({ key: SAFETY_NET, held: net.balance, need: net.remaining + more(SAFETY_NET) });
   }
 
   const owed: WalkDebt[] = [];
@@ -173,10 +176,10 @@ export function yearPlan(data: LocalFinancials, dash: DashboardPayload, settings
   const toUSDOn = makeToUSDOn(data);
   for (const d of [...(data.debts ?? [])].sort((a, b) => orZero(b.apr) - orZero(a.apr))) {
     if (debtBalanceMissing(d)) { leftOut.push({ name: d.name, why: "missing" }); continue; }
-    const balance = derivedDebtBalance(d, data.transactions ?? [], data);
+    const key = debtPot(d.id);
+    const balance = derivedDebtBalance(d, data.transactions ?? [], data) + more(key);
     if (!(balance > 0)) continue;
     if (noRate(d.currency)) { leftOut.push({ name: d.name, why: "noRate" }); continue; }
-    const key = debtPot(d.id);
     // Its minimum still counts when its rate is missing; it can't be a pot without one.
     if (debtTermsMissing(d)) leftOut.push({ name: d.name, why: "missing" });
     else pots.set(key, { key, kind: "debt", name: d.name, currency: d.currency, balance: toUSD(balance, d.currency), target: null, own: { balance, target: null }, dueDate: null });
@@ -195,8 +198,9 @@ export function yearPlan(data: LocalFinancials, dash: DashboardPayload, settings
     const why = shown.paused ? "paused" : shown.missing ? "missing" : noRate(g.currency) ? "noRate" : null;
     if (why) { leftOut.push({ name: g.name, why }); continue; }
     const key = goalPot(g.id);
-    const held = toUSD(goalProgress(g, data), g.currency), target = toUSD(orZero(g.targetAmount), g.currency);
-    pots.set(key, { key, kind: "goal", name: g.name, currency: g.currency, balance: held, target, own: { balance: goalProgress(g, data), target: orZero(g.targetAmount) }, dueDate: g.targetDate.slice(0, 10) });
+    const own = { balance: goalProgress(g, data), target: orZero(g.targetAmount) + more(key) };
+    const held = toUSD(own.balance, g.currency), target = toUSD(own.target, g.currency);
+    pots.set(key, { key, kind: "goal", name: g.name, currency: g.currency, balance: held, target, own, dueDate: g.targetDate.slice(0, 10) });
     saving.push({ key, held, need: Math.max(0, target - held) });
   }
   for (const d of data.recentlyDeleted ?? []) {

@@ -2207,6 +2207,14 @@ export const AR: Words = {
   "{name}: {cycle}, planned for later": "{name}: {cycle}، وكان المخطط بعد ذلك",
   "Once you save or keep it, Payday plan, Day by day and Can I afford it? follow it.": "بعد حفظها، تتبعها «خطة يوم الراتب» و«يومًا بيوم» و«هل تسمح ميزانيتي؟».",
   "Budget keeps its own savings target, {budget} this cycle. This plan sets aside {plan}.": "تحتفظ «الميزانية» بهدف ادخارها، {budget} في هذه الدورة. هذه الخطة تخصص {plan}.",
+  "What if": "ماذا لو",
+  "Try an amount and see what moves. Nothing here is saved.": "جرّب مبلغًا لترى ما يتغير. لا يُحفظ شيء هنا.",
+  "Living money goes over, each cycle, by": "زيادة مصاريف المعيشة في كل دورة",
+  "What costs more": "ما يكلّف أكثر",
+  "More by": "الزيادة",
+  "The year still adds up.": "تبقى السنة مغطاة.",
+  "The year wouldn't add up.": "لن تكون السنة مغطاة.",
+  "Nothing moves in the year shown.": "لا يتغير شيء في السنة المعروضة.",
   // News
   "With a Year plan, Projections shows its dates beside its own.": "مع خطة السنة، تعرض التوقعات تواريخ الخطة بجانب تواريخها.",
 };
