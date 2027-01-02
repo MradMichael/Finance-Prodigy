@@ -10,6 +10,7 @@ import { trackedBalanceExpectedAsOf } from "../lib/computeDashboard";
 import { closeLabelLong } from "../lib/period";
 import { useTheme } from "../contexts/ThemeContext";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, DateFieldDMY } from "./form/Primitives";
+import { plainDigits, typedPlain } from "../lib/digits";
 import { extractPositionedText, readerNeedsNetwork, TooManyPagesError, CancelledError, LoadTimeoutError } from "../lib/statementImport/pdfText";
 import {
   parseNeoStatement, normalizeDescription, guessAccountLast4,
@@ -21,23 +22,25 @@ import CategoryOptions from "./form/CategoryOptions";
 import { suggestedTripId } from "../lib/trips";
 import { parseAmount, overLimit } from "../lib/amount";
 import { fmtCur } from "./screens/shared";
+import { t, tn } from "../lib/words";
 
 /** PWA P3, owner-approved wording (2026-11-05): a statement can't be read for want of a connection. */
-export const IMPORT_NEEDS_NETWORK = "Reading a statement needs an internet connection right now. Connect, then try again. Nothing was imported.";
+export const importNeedsNetwork = () => t("Reading a statement needs an internet connection right now. Connect, then try again. Nothing was imported.");
 
 /** What the import says about the card's Balance Check (docs/plans/import-keeps-newer-balance.md; drafts for the owner's word). */
 const BALANCE_TEXT = {
   newer: (name: string, setOn: string, statementDay: string) =>
-    `${name}'s Balance Check stays as it is: it was set on ${fmtDate(setOn)}, after this statement's closing date, ${fmtDate(statementDay)}.`,
+    t("{name}'s Balance Check stays as it is: it was set on {date}, after this statement's closing date, {closing}.", { name, date: fmtDate(setOn), closing: fmtDate(statementDay) }),
   closed: (name: string, setOn: string) =>
-    `${name}'s Balance Check stays as it is: it was set when you closed the cycle that ended on ${fmtDate(setOn)}, this statement's closing date.`,
-  updated: (name: string, amount: number, statementDay: string) => ` ${name}'s Balance Check is now ${fmtCur(amount, "USD")}, as of ${fmtDate(statementDay)}.`,
-  unchanged: (name: string) => ` ${name}'s Balance Check wasn't changed.`,
+    t("{name}'s Balance Check stays as it is: it was set when you closed the cycle that ended on {date}, this statement's closing date.", { name, date: fmtDate(setOn) }),
+  updated: (name: string, amount: number, statementDay: string) => " " + t("{name}'s Balance Check is now {amount}, as of {date}.", { name, amount: fmtCur(amount, "USD"), date: fmtDate(statementDay) }),
+  unchanged: (name: string) => " " + t("{name}'s Balance Check wasn't changed.", { name }),
 } as const;
 
 /** What the review says about rows dated in a closed cycle (docs/plans/import-names-closed-cycle.md; a draft for the owner's word). */
 const CLOSED_CYCLE_SENTENCE = (rows: number, cycle: string) =>
-  `${rows} of these ${rows === 1 ? "is" : "are"} dated in ${cycle}, a cycle you've closed. Importing ${rows === 1 ? "it" : "them"} changes that cycle's totals.`;
+  tn(rows, "{n} of these is dated in {cycle}, a cycle you've closed. Importing it changes that cycle's totals.",
+    "{n} of these are dated in {cycle}, a cycle you've closed. Importing them changes that cycle's totals.", { cycle });
 
 type Step = "pick" | "parsing" | "error" | "card" | "review";
 
@@ -57,9 +60,9 @@ interface ReviewRow {
 }
 
 const BUCKET_OPTIONS: { value: Bucket; label: string }[] = [
-  { value: "NEEDS", label: "Needs" },
-  { value: "WANTS", label: "Wants" },
-  { value: "SAVINGS", label: "Savings" },
+  { value: "NEEDS", get label() { return t("Needs"); } },
+  { value: "WANTS", get label() { return t("Wants"); } },
+  { value: "SAVINGS", get label() { return t("Savings"); } },
 ];
 
 export default function ImportStatement({
@@ -114,7 +117,7 @@ export default function ImportStatement({
     // PWA P3: offline without the saved reader, say so before reading anything (it would fail, blaming the file).
     if (await readerNeedsNetwork()) {
       if (cancelledRef.current) return;
-      setError(IMPORT_NEEDS_NETWORK);
+      setError(importNeedsNetwork());
       setStep("error");
       return;
     }
@@ -124,19 +127,19 @@ export default function ImportStatement({
       const result = parseNeoStatement(items);
 
       if (result.noRowsFound) {
-        setError("Couldn't find any purchases in this file. Is it a Neo by Bank Audi statement?");
+        setError(t("Couldn't find any purchases in this file. Is it a Neo by Bank Audi statement?"));
         setStep("error");
         return;
       }
       if (result.transactions.length === 0) {
-        setError("This statement parsed fine, but it has no purchases to import for this period. Nothing to do here.");
+        setError(t("This statement parsed fine, but it has no purchases to import for this period. Nothing to do here."));
         setStep("error");
         return;
       }
       // DD-15, part A (owner's pick, 18 Dec 2026: refuse): every row is written in dollars, so a lira statement would
       // record L£4,475,000 as $4,475,000. Refused until lira statements can be imported properly.
       if (looksLikeLiraStatement(result.transactions)) {
-        setError("These amounts look like Lebanese lira. ESSA can only import dollar statements for now, so nothing was imported.");
+        setError(t("These amounts look like Lebanese lira. ESSA can only import dollar statements for now, so nothing was imported."));
         setStep("error");
         return;
       }
@@ -157,15 +160,15 @@ export default function ImportStatement({
     } catch (e) {
       if (cancelledRef.current || e instanceof CancelledError) return;
       if (e instanceof TooManyPagesError) {
-        setError("This PDF is too long to be a bank statement. Double-check it's the right file.");
+        setError(t("This PDF is too long to be a bank statement. Double-check it's the right file."));
       } else if (e instanceof LoadTimeoutError) {
-        setError("This file took too long to open. It may be corrupted. Try re-exporting the statement PDF and uploading it again.");
+        setError(t("This file took too long to open. It may be corrupted. Try re-exporting the statement PDF and uploading it again."));
       } else if (await readerNeedsNetwork()) {
         // PWA P3: the connection went while reading; the file isn't the problem.
         if (cancelledRef.current) return;
-        setError(IMPORT_NEEDS_NETWORK);
+        setError(importNeedsNetwork());
       } else {
-        setError("Couldn't read this PDF. Make sure it's a real statement file, not a scanned image.");
+        setError(t("Couldn't read this PDF. Make sure it's a real statement file, not a scanned image."));
       }
       setStep("error");
     }
@@ -318,7 +321,7 @@ export default function ImportStatement({
     }
 
     onImport(patch);
-    onDone?.(`Imported ${newTransactions.length} transaction${newTransactions.length === 1 ? "" : "s"}.${balanceSaid}`);
+    onDone?.(tn(newTransactions.length, "Imported {n} transaction.", "Imported {n} transactions.") + balanceSaid);
     onClose();
   }
 
@@ -331,7 +334,7 @@ export default function ImportStatement({
     if (c) inClosed.set(c, (inClosed.get(c) ?? 0) + 1);
   }
   const closedText = inClosed.size === 0 ? ""
-    : [...[...inClosed].map(([c, n]) => CLOSED_CYCLE_SENTENCE(n, closeLabelLong(c))), "Untick any you don't want."].join(" ");
+    : [...[...inClosed].map(([c, n]) => CLOSED_CYCLE_SENTENCE(n, closeLabelLong(c))), t("Untick any you don't want.")].join(" ");
   const reviewed = step === "review" && closingBalance !== null ? heldBalance(chosenCardId()) : null;
   const keptText = !reviewed || reviewed.against.balance === "older" ? null
     : reviewed.against.balance === "closed" ? BALANCE_TEXT.closed(reviewed.tb.name, reviewed.against.setOn)
@@ -347,30 +350,30 @@ export default function ImportStatement({
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Import statement"
+        aria-label={t("Import statement")}
         className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl p-6 shadow-2xl"
         style={{ background: T.panel, border: `1px solid ${T.line}` }}
       >
         <div className="flex items-center justify-between mb-4">
           <div>
-            <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.brass }}>Import statement</p>
+            <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.brass }}>{t("Import statement")}</p>
             <h2 className="text-lg mt-1" style={{ color: T.text, fontFamily: "Spectral, Georgia, serif" }}>
-              {step === "review" ? "Review before importing" : "Neo by Bank Audi"}
+              {step === "review" ? t("Review before importing") : t("Neo by Bank Audi")}
             </h2>
           </div>
-          <button onClick={onClose} aria-label="Close import dialog" className="text-sm px-2" style={{ color: T.mute }}>✕</button>
+          <button onClick={onClose} aria-label={t("Close import dialog")} className="text-sm px-2" style={{ color: T.mute }}>✕</button>
         </div>
 
         {step === "pick" && (
           <div className="text-center py-10">
             <p className="text-xs mb-4" style={{ color: T.mute }}>
-              Upload a PDF statement. Everything is parsed in your browser, the file never leaves your device.
+              {t("Upload a PDF statement. Everything is parsed in your browser, the file never leaves your device.")}
             </p>
             <label
               className="inline-block px-5 py-3 rounded-xl text-sm font-semibold cursor-pointer transition-all hover:opacity-90"
               style={{ background: T.jade, color: T.ink }}
             >
-              Choose PDF file
+              {t("Choose PDF file")}
               <input
                 type="file" accept="application/pdf" className="hidden"
                 onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); }}
@@ -381,47 +384,47 @@ export default function ImportStatement({
 
         {step === "parsing" && (
           <div className="text-center py-10">
-            <p className="text-sm" style={{ color: T.mute }}>Reading statement…</p>
+            <p className="text-sm" style={{ color: T.mute }}>{t("Reading statement…")}</p>
           </div>
         )}
 
         {step === "error" && (
           <div className="text-center py-10">
             <p className="text-sm mb-4" style={{ color: T.coral }}>{error}</p>
-            <button onClick={() => setStep("pick")} className="text-xs underline" style={{ color: T.mute }}>Try another file</button>
+            <button onClick={() => setStep("pick")} className="text-xs underline" style={{ color: T.mute }}>{t("Try another file")}</button>
           </div>
         )}
 
         {step === "card" && (
           <div className="space-y-4">
             <p className="text-xs" style={{ color: T.mute }}>
-              Which card/account should these {rows.length} purchases be logged against?
-              {skippedTransferCount > 0 && ` (${skippedTransferCount} account top-up transfer${skippedTransferCount === 1 ? "" : "s"} skipped, not spending.)`}
+              {t("Which card/account should these {n} purchases be logged against?", { n: rows.length })}
+              {skippedTransferCount > 0 && ` (${tn(skippedTransferCount, "{n} account top-up transfer skipped, not spending.", "{n} account top-up transfers skipped, not spending.")})`}
             </p>
             {financials.cards.length > 0 && (
               <div>
-                <Label>Existing card</Label>
+                <Label>{t("Existing card")}</Label>
                 <select
                   value={cardChoice} onChange={(e) => setCardChoice(e.target.value)}
                   className="w-full rounded-xl px-3 py-2.5 text-sm"
                   style={{ background: T.panelSoft, border: `1px solid ${T.line}`, color: T.text }}
                 >
                   {financials.cards.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-                  <option value="new">+ New card</option>
+                  <option value="new">{t("+ New card")}</option>
                 </select>
               </div>
             )}
             {cardChoice === "new" && (
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label>Label</Label>
+                  <Label>{t("Label")}</Label>
                   <FocusInput value={newCardLabel} onChange={(e) => setNewCardLabel(e.target.value)} placeholder="NEO USD" />
                 </div>
                 <div>
-                  <Label>Last 4 digits</Label>
+                  <Label>{t("Last 4 digits")}</Label>
                   <FocusInput
                     value={newCardLast4} maxLength={4} inputMode="numeric"
-                    onChange={(e) => setNewCardLast4(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                    onChange={(e) => setNewCardLast4(typedPlain(e.target, plainDigits).replace(/\D/g, "").slice(0, 4))}
                     placeholder="0005"
                   />
                 </div>
@@ -431,7 +434,7 @@ export default function ImportStatement({
               onClick={() => { matchToCard(); setStep("review"); }}
               disabled={cardChoice === "new" && !/^\d{4}$/.test(newCardLast4)}
             >
-              Continue
+              {t("Continue")}
             </PrimaryBtn>
           </div>
         )}
@@ -439,9 +442,11 @@ export default function ImportStatement({
         {step === "review" && (
           <div className="space-y-4">
             <p className="text-xs" style={{ color: T.mute }}>
-              {includedCount} of {rows.length} selected.
-              {unmatchedRefundCount > 0 && ` ${unmatchedRefundCount} refund${unmatchedRefundCount === 1 ? "" : "s"} in this statement had no matching purchase to net against, so ${unmatchedRefundCount === 1 ? "it wasn't" : "they weren't"} imported.`}
-              {unparsedAmountCount > 0 && ` ${unparsedAmountCount} row${unparsedAmountCount === 1 ? "" : "s"} had an amount in an unexpected format and couldn't be read. Check the statement for anything missing.`}
+              {t("{n} of {total} selected.", { n: includedCount, total: rows.length })}
+              {unmatchedRefundCount > 0 && " " + tn(unmatchedRefundCount, "{n} refund in this statement had no matching purchase to net against, so it wasn't imported.",
+                "{n} refunds in this statement had no matching purchase to net against, so they weren't imported.")}
+              {unparsedAmountCount > 0 && " " + tn(unparsedAmountCount, "{n} row had an amount in an unexpected format and couldn't be read. Check the statement for anything missing.",
+                "{n} rows had an amount in an unexpected format and couldn't be read. Check the statement for anything missing.")}
             </p>
 
             <div ref={rowsScrollRef} className="space-y-2 max-h-96 overflow-y-auto">
@@ -458,20 +463,20 @@ export default function ImportStatement({
                     />
                     <div className="flex-1 space-y-2">
                       {/* TODO 162 (owner, 2026-12-07): a "Not imported" chip, not 50% opacity (under 4.5:1). */}
-                      {!r.include && <p><span className="flex-shrink-0 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full inline-block" style={{ background: T.mute + "18", color: T.mute }}>Not imported</span></p>}
+                      {!r.include && <p><span className="flex-shrink-0 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full inline-block" style={{ background: T.mute + "18", color: T.mute }}>{t("Not imported")}</span></p>}
                       {r.isDuplicate && (
                         <p className="text-[10px] font-semibold" style={{ color: T.coral }}>
-                          Possible duplicate: same date, amount, and description as a transaction you already have. Left unchecked; check the box above if it&apos;s actually a separate purchase.
+                          {t("Possible duplicate: same date, amount, and description as a transaction you already have. Left unchecked; check the box above if it's actually a separate purchase.")}
                         </p>
                       )}
                       {r.possiblySame && (
                         // DI-04 (session 30): wording approved by the owner, merged in session 31.
                         <p className="text-[10px] font-semibold" style={{ color: T.coral }}>
-                          Possibly the same: a transaction on this card has the same date and amount, with a different description. Left unchecked; check the box above if it&apos;s a separate purchase.
+                          {t("Possibly the same: a transaction on this card has the same date and amount, with a different description. Left unchecked; check the box above if it's a separate purchase.")}
                         </p>
                       )}
                       {r.include && !isRowValid(r) && (
-                        <p className="text-[10px] font-semibold" style={{ color: T.coral }}>Enter a valid amount. This row won&apos;t be imported as-is.</p>
+                        <p className="text-[10px] font-semibold" style={{ color: T.coral }}>{t("Enter a valid amount. This row won't be imported as-is.")}</p>
                       )}
                       <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2 items-center">
                         <FocusInput value={r.description} onChange={(e) => updateRow(r.key, { description: e.target.value })} />
@@ -488,19 +493,19 @@ export default function ImportStatement({
                         </select>
                         <select
                           value={r.category} onChange={(e) => updateRow(r.key, { category: e.target.value })}
-                          aria-label="Category"
+                          aria-label={t("Category")}
                           className="w-full rounded-xl px-3 py-2 text-sm"
                           style={{ background: T.panel, border: `1px solid ${T.line}`, color: T.text }}
                         >
-                          <option value="">No category</option>
+                          <option value="">{t("No category")}</option>
                           <CategoryOptions customCategories={financials.customCategories} />
                         </select>
                       </div>
                       {(financials.trips ?? []).length > 0 && (
-                        <select value={tripOf(r)} onChange={(e) => updateRow(r.key, { tripPick: e.target.value })} aria-label="Trip"
+                        <select value={tripOf(r)} onChange={(e) => updateRow(r.key, { tripPick: e.target.value })} aria-label={t("Trip")}
                           className="w-full rounded-xl px-3 py-2 text-sm" style={{ background: T.panel, border: `1px solid ${T.line}`, color: T.text }}>
-                          <option value="">No trip</option>
-                          {[...(financials.trips ?? [])].sort((a, b) => b.startDate.localeCompare(a.startDate)).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                          <option value="">{t("No trip")}</option>
+                          {[...(financials.trips ?? [])].sort((a, b) => b.startDate.localeCompare(a.startDate)).map((trip) => <option key={trip.id} value={trip.id}>{trip.name}</option>)}
                         </select>
                       )}
                     </div>
@@ -510,18 +515,18 @@ export default function ImportStatement({
             </div>
 
             {/* Always in place, empty with nothing to say, so a screen reader hears it change. */}
-            <p role="status" aria-label="Closed cycles" className={closedText ? "text-xs font-semibold" : "sr-only"} style={{ color: T.brass }}>{closedText}</p>
+            <p role="status" aria-label={t("Closed cycles")} className={closedText ? "text-xs font-semibold" : "sr-only"} style={{ color: T.brass }}>{closedText}</p>
             {keptText && <p className="text-xs" style={{ color: T.mute }}>{keptText}</p>}
             {closingBalance !== null && !keptText && (
               <label className="flex items-start gap-2.5 cursor-pointer">
                 <input type="checkbox" checked={addBalanceCheck} onChange={(e) => setAddBalanceCheck(e.target.checked)} className="mt-0.5" />
                 <span className="text-xs" style={{ color: T.mute }}>
-                  Also update this card&apos;s Balance Check with the statement&apos;s closing balance ({fmtCur(closingBalance, "USD")}).
+                  {t("Also update this card's Balance Check with the statement's closing balance ({amount}).", { amount: fmtCur(closingBalance, "USD") })}
                 </span>
               </label>
             )}
 
-            <PrimaryBtn onClick={commit} disabled={includedCount === 0 || rows.some((r) => r.include && overLimit(r.amount, MONEY_MAX_USD)) /* TODO 152, PR C (M9) */}>Import {includedCount} transaction{includedCount === 1 ? "" : "s"}</PrimaryBtn>
+            <PrimaryBtn onClick={commit} disabled={includedCount === 0 || rows.some((r) => r.include && overLimit(r.amount, MONEY_MAX_USD)) /* TODO 152, PR C (M9) */}>{tn(includedCount, "Import {n} transaction", "Import {n} transactions")}</PrimaryBtn>
           </div>
         )}
       </div>

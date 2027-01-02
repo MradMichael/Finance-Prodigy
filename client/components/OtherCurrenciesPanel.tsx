@@ -14,9 +14,10 @@ import { rateAge } from "../lib/rateAge";
 import { parseAmount } from "../lib/amount";
 import { useTheme } from "../contexts/ThemeContext";
 import { PrimaryBtn } from "./form/Primitives";
+import { number } from "../lib/figures";
 
 /** A rate for showing: up to 4 significant decimals, as typed rates are (0.92, 1.087, 3.6725). */
-export const showRate = (r: number) => r.toLocaleString("en-US", { maximumFractionDigits: r >= 100 ? 0 : 4 });
+export const showRate = (r: number) => number(r, r >= 100 ? 0 : 4);
 
 /** "1 USD = 0.92 EUR · 1 EUR = 1.087 USD": a rate (units per 1 USD) both ways round. */
 export function bothWays(code: string, ratePerUSD: number): string {
@@ -37,7 +38,7 @@ function RateField({ id, code, raw, onRaw, way, onWay }: {
           <button
             key={w} type="button" onClick={() => onWay(w)} aria-pressed={way === w}
             className="flex-1 py-2 text-xs font-semibold"
-            style={{ background: way === w ? T.jade + "25" : T.panelSoft, color: way === w ? T.jade : T.mute, borderRight: i === 0 ? `1px solid ${T.line}` : undefined }}
+            style={{ background: way === w ? T.jade + "25" : T.panelSoft, color: way === w ? T.jade : T.mute, borderInlineEnd: i === 0 ? `1px solid ${T.line}` : undefined }}
           >
             {w === "perUSD" ? `${shown} per $1` : `$ per 1 ${shown}`}
           </button>
@@ -59,7 +60,7 @@ const PROBLEM: Record<"code" | "listed" | "rate", (code: string) => string> = {
   listed: (code) => `${code} is already one of your currencies.`,
   rate: (code) => {
     const { max } = rateBoundsFor(code);
-    return `Enter a rate above 0 and up to ${max.toLocaleString("en-US")} ${code || "units"} per $1.`;
+    return `Enter a rate above 0 and up to ${number(max)} ${code || "units"} per $1.`;
   },
 };
 

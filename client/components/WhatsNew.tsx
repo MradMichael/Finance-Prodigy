@@ -28,7 +28,7 @@ export default function WhatsNew({ hasData, blocked }: { hasData: boolean; block
       style={{ background: T.panel, border: `1px solid ${T.brass}60` }}
     >
       <p id="whats-new-title" className="text-sm font-semibold mb-1.5" style={{ color: T.text }}>{WHATS_NEW.title}</p>
-      <ul className="text-sm list-disc pl-5 space-y-1 mb-3" style={{ color: T.text }}>
+      <ul className="text-sm list-disc ps-5 space-y-1 mb-3" style={{ color: T.text }}>
         {lines.map((line, i) => <li key={i}>{line}</li>)}
       </ul>
       <div className="flex justify-end">

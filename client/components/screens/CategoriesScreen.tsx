@@ -7,12 +7,13 @@ import { CATEGORIES, allCategories, categoryLabel, categoryIcon, matchCategoryRu
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money } from "./shared";
 import { Label, FocusInput, PrimaryBtn } from "../form/Primitives";
-import { useTypedField, elsewhere, elsewhereId, describedBy, ElsewhereLine, ELSEWHERE_CLEARED, named } from "../form/typedField";
+import { useTypedField, elsewhere, elsewhereId, describedBy, ElsewhereLine, elsewhereCleared, named } from "../form/typedField";
 import Donut from "../charts/Donut";
 import { paydayToday,currentCycleKey, isInCycle, periodNoun } from "../../lib/period";
 import CategoryOptions from "../form/CategoryOptions";
 import { NotCountedLine } from "../MissingLines";
 import { leftOutAmong } from "../../lib/missingEntries";
+import { onward } from "../../lib/words";
 
 function slugify(name: string): string {
   return name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "category";
@@ -117,7 +118,7 @@ export default function CategoriesScreen({
     name: editingCat && editName.clash(editWrites.name !== undefined) ? elsewhere.text(editingCat.label) : null,
     icon: editingCat && editIcon.clash(editWrites.icon !== undefined) ? elsewhere.emoji(editingCat.icon) : null,
     usual: editingCat && editUsual.clash(editWrites.usual !== undefined)
-      ? (editingCat.usualBucket ? elsewhere.choice(USUAL_LABEL[editingCat.usualBucket] ?? editingCat.usualBucket) : ELSEWHERE_CLEARED)
+      ? (editingCat.usualBucket ? elsewhere.choice(USUAL_LABEL[editingCat.usualBucket] ?? editingCat.usualBucket) : elsewhereCleared())
       : null,
   };
 
@@ -370,7 +371,7 @@ export default function CategoriesScreen({
                   style={{ background: T.panelSoft, border: `1px solid ${T.line}` }}
                 >
                   <span className="text-sm min-w-0 truncate" style={{ color: T.text }}>
-                    <span style={{ color: T.mute }}>&quot;{r.keyword}&quot;</span> → {categoryIcon(r.category, customCategories)} {categoryLabel(r.category, customCategories)}
+                    <span style={{ color: T.mute }}>&quot;{r.keyword}&quot;</span> {onward()} {categoryIcon(r.category, customCategories)} {categoryLabel(r.category, customCategories)}
                   </span>
                   <div className="flex gap-1.5 flex-shrink-0">
                     <button

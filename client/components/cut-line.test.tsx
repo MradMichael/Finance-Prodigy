@@ -126,7 +126,7 @@ describe("the boxes that cut without MoneyInput", () => {
   it("Projections' monthly amount: cut as it's typed, and said", () => {
     const d = data();
     render(<ProjectionsScreen financials={d} dashData={computeDashboard(d)} />);
-    const amount = screen.getByRole("spinbutton", { name: "Monthly amount to plan with" }) as HTMLInputElement;
+    const amount = screen.getByRole("textbox", { name: "Monthly amount to plan with" }) as HTMLInputElement;
     fireEvent.change(amount, { target: { value: "50000" } });
     expect(amount.value).toBe("9000");
     expect(text()).toContain("Cut to 9,000, the most this box takes.");

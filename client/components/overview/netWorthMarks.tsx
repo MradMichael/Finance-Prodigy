@@ -8,6 +8,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { notCountedLine } from "../../lib/missing";
 import { money } from "./format";
+import { t } from "../../lib/words";
 
 export type NetWorthPoint = { ym: string; value: number; leftOut?: readonly string[] };
 
@@ -44,5 +45,5 @@ export function useTooltipTrigger(): "hover" | "click" {
 /** The tooltip's figure: as before; for a marked month, then every name ("Incomplete. Not counted, amount missing: ..."). */
 export function netWorthTooltipValue(value: number, point: NetWorthPoint | undefined): ReactNode {
   if (!isMarked(point)) return money(value);
-  return (<>{money(value)}<span style={{ display: "block", maxWidth: 240, whiteSpace: "normal", marginTop: 4 }}>{`Incomplete. ${notCountedLine(point!.leftOut!)}`}</span></>);
+  return (<>{money(value)}<span style={{ display: "block", maxWidth: 240, whiteSpace: "normal", marginTop: 4 }}>{t("Incomplete. {line}", { line: notCountedLine(point!.leftOut!) })}</span></>);
 }

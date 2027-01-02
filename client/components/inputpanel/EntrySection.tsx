@@ -7,13 +7,14 @@ import { currentCycleKey, cycleKeyForISO, type Payday } from "../../lib/period";
 import { useState, useEffect, useMemo, useRef } from "react";
 import type { LocalFinancials, Currency, PaymentMethod, StoredCard, StoredTransaction } from "../../lib/localData";
 import { uid, todayISO, withRate, looksRecurring, buildQuickRecurring, quickRecurringStart, matchCategoryRule, roundMoney, moneyMaxFor, cardRef, onlyCardId, cardUnpicked, edited, saveCard as storeCard, toUSDOn, lbpRateOf, ledgerCodes, liveRateFor, buildNewDebt, earlySalaryPatch, fmtDate } from "../../lib/localData";
-import { PAID_WITH } from "../../lib/paidWith";
+import { PAID_WITH, paymentLogged } from "../../lib/paidWith";
 import type { Session } from "../../lib/auth";
 import type { computeDashboard } from "../../lib/computeDashboard";
 import type { periodNoun } from "../../lib/period";
 import type { Bucket, TxBucket } from "../InputPanel";
 import { useTheme } from "../../contexts/ThemeContext";
-import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY, PM_OPTIONS, CARD_TYPES } from "../form/Primitives";
+import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY, PM_OPTIONS, CARD_TYPES, cardTypeName } from "../form/Primitives";
+import { plainDigits, typedPlain } from "../../lib/digits";
 import { fmtCur } from "../screens/shared";
 import CategoryOptions from "../form/CategoryOptions";
 import RateAgeChip from "../RateAgeChip";
@@ -25,6 +26,9 @@ import type { LbpAbout } from "../LbpMistypeDialog";
 import { parseAmount, overLimit } from "../../lib/amount";
 import { NotCountedLine } from "../MissingLines";
 import { savingsTargetWords } from "../../lib/savingsTargetNote";
+import { dollars } from "../../lib/figures";
+import { thisPeriod } from "../../lib/phrases";
+import { t } from "../../lib/words";
 
 /**
  * U5 (owner, session 33, DECISIONS_PENDING 14 (a)): the last currency and payment method (and card) an entry
@@ -243,7 +247,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
     setTxAmt(""); setTxDesc(""); setTxPayNote(""); setTxAddToEF(false); setTxFromEF(false); setTxEfAmt(""); setTxCategory(""); setTxTripPick(null);
     afterSaveType();
     rememberEntry(session?.userId, { currency: txCurrency, paymentMethod: txPayMethod, cardId });
-    showToast(`Logged ${description}, ${fmtCur(amt, txCurrency)}${onDay}.`); // U4 (session 33): the reminder's approved text
+    showToast(loggedLine(description, fmtCur(amt, txCurrency))); // U4 (session 33): the reminder's approved text
   }
 
   function commitCardBill(amount: number) {
@@ -261,7 +265,8 @@ export default function EntrySection({ financials, dashData, session, update, lb
     setTxAmt(""); setTxDesc(""); setTxPayNote(""); setTxCategory(""); setTxTripPick(null); setTxCardBill(false); setTxCardBillFor("");
     afterSaveType();
     rememberEntry(session?.userId, { currency: txCurrency, paymentMethod: txPayMethod, cardId });
-    showToast(`Card bill logged, ${fmtCur(amount, txCurrency)}${onDay}. Not counted as spending.`);
+    showToast(txDate === todayDate ? t("Card bill logged, {amount}. Not counted as spending.", { amount: fmtCur(amount, txCurrency) })
+      : t("Card bill logged, {amount}, on {date}. Not counted as spending.", { amount: fmtCur(amount, txCurrency), date: fmtDate(txDate) }));
   }
 
   // Batch C: one real payment, two currency legs, sharing everything except
@@ -314,7 +319,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
     setTxSplitUSD(""); setTxSplitLBP(""); setTxSplitMode(false); setTxDesc(""); setTxPayNote(""); setTxCategory(""); setTxTripPick(null); setTxKeptAsIncome(false);
     afterSaveType();
     rememberEntry(session?.userId, { currency: txCurrency, paymentMethod: txPayMethod, cardId });
-    showToast(`Logged ${description}, ${fmtCur(amtUSDLeg, splitA)} + ${fmtCur(amtLBPLeg, splitB)}${onDay}.`); // U4 (session 33)
+    showToast(loggedLine(description, `${fmtCur(amtUSDLeg, splitA)} + ${fmtCur(amtLBPLeg, splitB)}`)); // U4 (session 33)
   }
 
   /** Quick-add a Recurring item from a transaction that looksRecurring flagged — monthly, editable further in the Recurring screen. Past transactions are left untouched; this only affects future months. Session 62 (TODO 117): it starts one month after the latest payment of that bill, this entry's date included (the entry is logged right after), so this period is never asked for again. */
@@ -329,22 +334,24 @@ export default function EntrySection({ financials, dashData, session, update, lb
   const dateNote = txDate !== todayDate && (
     <div id="tx-date-note" className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5 px-1">
       <p role="status" className="text-[11px]" style={{ color: T.brass }}>
-        This entry is dated {fmtDate(txDate)}, {cycleKeyForISO(txDate, startDay) < currentCycleKey(new Date(), startDay) ? `in an earlier ${noun}` : "not today"}.
+        {cycleKeyForISO(txDate, startDay) >= currentCycleKey(new Date(), startDay) ? t("This entry is dated {date}, not today.", { date: fmtDate(txDate) })
+          : noun === "month" ? t("This entry is dated {date}, in an earlier month.", { date: fmtDate(txDate) }) : t("This entry is dated {date}, in an earlier cycle.", { date: fmtDate(txDate) })}
       </p>
-      <button type="button" onClick={() => setTxDate(todayDate)} className="text-[11px] font-semibold underline" style={{ color: T.text }}>Use today</button>
+      <button type="button" onClick={() => setTxDate(todayDate)} className="text-[11px] font-semibold underline" style={{ color: T.text }}>{t("Use today")}</button>
     </div>
   );
   // A new card typed in full is saved with the entry (resolveCard), so it counts as picked.
   const needsCard = cardUnpicked(cards, txPayMethod, txCardId) && !(showAddCard && newCardLast4.length === 4);
-  /** ", on 22/12/2026" after an entry that isn't dated today. */
-  const onDay = txDate === todayDate ? "" : `, on ${fmtDate(txDate)}`;
+  /** What's said once an entry is saved, with its date when that isn't today. */
+  const loggedLine = (name: string, amount: string) =>
+    txDate === todayDate ? paymentLogged(name, amount, null) : t("Logged {name}, {amount}, on {date}.", { name, amount, date: fmtDate(txDate) });
 
   return (
     <>
       {!txSplitMode ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
-            <Label htmlFor="tx-amount">Amount</Label>
+            <Label htmlFor="tx-amount">{t("Amount")}</Label>
             <MoneyInput
               id="tx-amount"
               value={txAmt}
@@ -354,7 +361,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
             />
           </div>
           <div>
-            <Label htmlFor="tx-date">Date</Label>
+            <Label htmlFor="tx-date">{t("Date")}</Label>
             <DateFieldDMY id="tx-date" value={txDate} onChange={setTxDate} describedBy={dateNote ? "tx-date-note" : undefined} />
             {dateNote}
           </div>
@@ -363,18 +370,18 @@ export default function EntrySection({ financials, dashData, session, update, lb
         <>
           <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <Label htmlFor="tx-split-usd">Amount ({splitA})</Label>
+              <Label htmlFor="tx-split-usd">{t("Amount ({currency})", { currency: splitA })}</Label>
               <MoneyInput id="tx-split-usd" value={txSplitUSD} onChange={setTxSplitUSD} placeholder="0" max={splitMaxA} />
               {manyCodes && <div className="mt-1"><CurrencyToggle value={splitA as Currency} onChange={setTxSplitA} codes={splitCodes.filter((c) => c !== splitB)} /></div>}
             </div>
             <div>
-              <Label htmlFor="tx-split-lbp">Amount ({splitB})</Label>
+              <Label htmlFor="tx-split-lbp">{t("Amount ({currency})", { currency: splitB })}</Label>
               <MoneyInput id="tx-split-lbp" value={txSplitLBP} onChange={setTxSplitLBP} placeholder="0" max={splitMaxB} />
               {manyCodes && <div className="mt-1"><CurrencyToggle value={splitB as Currency} onChange={setTxSplitB} codes={splitCodes.filter((c) => c !== splitA)} /></div>}
             </div>
           </div>
           <div>
-            <Label htmlFor="tx-date">Date</Label>
+            <Label htmlFor="tx-date">{t("Date")}</Label>
             <DateFieldDMY id="tx-date" value={txDate} onChange={setTxDate} describedBy={dateNote ? "tx-date-note" : undefined} />
             {dateNote}
           </div>
@@ -392,12 +399,12 @@ export default function EntrySection({ financials, dashData, session, update, lb
         style={{ color: txSplitMode ? T.jade : T.mute }}
       >
         {manyCodes
-          ? (txSplitMode ? "✓ Split across two currencies" : "Split across two currencies?")
-          : (txSplitMode ? "✓ Split across USD and LBP" : "Split across USD and LBP?")}
+          ? (txSplitMode ? t("✓ Split across two currencies") : t("Split across two currencies?"))
+          : (txSplitMode ? t("✓ Split across USD and LBP") : t("Split across USD and LBP?"))}
       </button>}
 
       <div>
-        <Label>Type</Label>
+        <Label>{t("Type")}</Label>
         <div className="grid grid-cols-2 gap-2">
           {TX_BUCKETS.map((b) => (
             <button
@@ -457,25 +464,25 @@ export default function EntrySection({ financials, dashData, session, update, lb
             <p role="status" className="text-[11px] font-medium" style={{ color: T.brass }}>{CARD_BILL_TEXT.question}</p>
             <button type="button" className="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg transition-all" style={{ color: T.brass, border: `1px solid ${T.brass}60` }}
               onClick={() => { pickCardBill(); focusNext.current = "description"; }}>
-              It&apos;s a card bill
+              {t("It's a card bill")}
             </button>
           </div>
         )}
         {/* TODO 140 (owner, session 69's follow-ups, S27): "+ Add entry" waits for it. */}
         {txBucket === null && (
           <p role="status" className="text-[11px] mt-1.5 px-1 font-medium" style={{ color: T.brass }}>
-            Pick a type for this entry.
+            {t("Pick a type for this entry.")}
           </p>
         )}
         {/* T1 (owner, session 33, DECISIONS_PENDING 13; wording approved): Setup's income is the salary. */}
         {txBucket === "INCOME" && (
           <p className="text-[10px] mt-1.5 px-1" style={{ color: T.mute }}>
-            Your monthly salary is already counted from Setup. Log only extra income here, like a bonus, a gift or freelance work.
+            {t("Your monthly salary is already counted from Setup. Log only extra income here, like a bonus, a gift or freelance work.")}
           </p>
         )}
         {txBucket === "INCOME" && looksLikeSalary && (
           <p role="status" className="text-[11px] mt-1.5 px-1 font-medium" style={{ color: T.brass }}>
-            This looks like your salary, which Setup already counts. Saving it as Income counts it twice.
+            {t("This looks like your salary, which Setup already counts. Saving it as Income counts it twice.")}
           </p>
         )}
         {/* TODO 171, A, PR 3 (A2; wording drafted for the owner's word): a salary that came 1 to SALARY_EARLY_MAX_DAYS days before payday.
@@ -483,7 +490,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
         {txBucket === "INCOME" && looksLikeSalary && financials.salaryIntoBalanceId && earlySalaryPatch(financials, txDate) && (
           <div className="mt-1.5 px-1 space-y-1.5">
             <p className="text-[11px]" style={{ color: T.mute }}>
-              Came before payday? ESSA can add it to the balance it&apos;s paid into from {fmtDate(txDate)}. It still counts as income from payday.
+              {t("Came before payday? ESSA can add it to the balance it's paid into from {date}. It still counts as income from payday.", { date: fmtDate(txDate) })}
             </p>
             <button
               type="button"
@@ -494,10 +501,10 @@ export default function EntrySection({ financials, dashData, session, update, lb
                 if (!patch) return;
                 update(patch);
                 setTxAmt(""); setTxDesc("");
-                showToast(`Salary counted from ${fmtDate(txDate)}. No entry was saved.`);
+                showToast(t("Salary counted from {date}. No entry was saved.", { date: fmtDate(txDate) }));
               }}
             >
-              My salary came early
+              {t("My salary came early")}
             </button>
           </div>
         )}
@@ -511,20 +518,20 @@ export default function EntrySection({ financials, dashData, session, update, lb
           return (
             <div className="mt-1.5 px-1 space-y-1.5">
               <p role="status" className="text-[11px] font-medium" style={{ color: T.brass }}>
-                This looks like money borrowed or paid back to you. Neither counts as income.
+                {t("This looks like money borrowed or paid back to you. Neither counts as income.")}
               </p>
               <div className="flex flex-wrap gap-1.5">
                 <button type="button" className={btn} style={{ color: T.brass, border: `1px solid ${T.brass}60` }}
                   onClick={() => { toTransfer(); setTxBorrowedFor(q.debtId && borrowed.offered.some((d) => d.id === q.debtId) ? q.debtId : NEW_DEBT); focusNext.current = "list"; }}>
-                  Record as a loan
+                  {t("Record as a loan")}
                 </button>
                 <button type="button" className={btn} style={{ color: T.brass, border: `1px solid ${T.brass}60` }}
                   onClick={() => { toTransfer(); setTxBorrowedFor(""); focusNext.current = "list"; }}>
-                  Record as paid back to me
+                  {t("Record as paid back to me")}
                 </button>
                 <button type="button" className={btn} style={{ color: T.mute, border: `1px solid ${T.line}` }}
                   onClick={() => { setTxKeptAsIncome(true); focusNext.current = "description"; }}>
-                  Keep as income
+                  {t("Keep as income")}
                 </button>
               </div>
             </div>
@@ -532,16 +539,14 @@ export default function EntrySection({ financials, dashData, session, update, lb
         })()}
         {txBucket === "TRANSFER" && !cardBill && (
           <p className="text-[10px] mt-1.5 px-1" style={{ color: T.mute }}>
-            For money arriving that isn&apos;t real income — a reimbursement, a repayment. Not counted as
-            spending or income, excluded from every budget total. Moving money between your own Cash/Card/Other
-            pools has its own form in Manage → Transfer.
+            {t("For money arriving that isn't real income — a reimbursement, a repayment. Not counted as spending or income, excluded from every budget total. Moving money between your own Cash/Card/Other pools has its own form in Manage → Transfer.")}
           </p>
         )}
         {txBucket === "TRANSFER" && !txSplitMode && !cardBill && (() => {
           const newAmt = parseAmount(txAmt) ?? 0;
           return (
             <div className="mt-2">
-              <Label htmlFor="tx-borrowed-for">Money borrowed for</Label>
+              <Label htmlFor="tx-borrowed-for">{t("Money borrowed for")}</Label>
               <select
                 id="tx-borrowed-for"
                 ref={borrowedForRef}
@@ -551,16 +556,16 @@ export default function EntrySection({ financials, dashData, session, update, lb
                 className="w-full rounded-xl px-3 py-2.5 text-sm"
                 style={{ background: T.panelSoft, border: `1px solid ${T.line}`, color: T.text, outline: "none", colorScheme: "dark" }}
               >
-                <option value="">Not a loan</option>
+                <option value="">{t("Not a loan")}</option>
                 {borrowed.offered.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-                <option value={NEW_DEBT}>A new debt</option>
+                <option value={NEW_DEBT}>{t("A new debt")}</option>
               </select>
               {borrowed.line && (
                 <p id="tx-borrowed-line" role="status" className="text-[11px] mt-1.5 px-1 font-medium" style={{ color: T.brass }}>{borrowed.line}</p>
               )}
               {borrowed.value === NEW_DEBT && newAmt > 0 && (
                 <p id="tx-borrowed-new-line" className="text-[11px] mt-1.5 px-1" style={{ color: T.mute }}>
-                  {`Adds a debt named ${txDesc.trim() || "Loan"} of ${fmtCur(newAmt, txCurrency)}. Set its interest and monthly minimum under Manage → Debts.`}
+                  {t("Adds a debt named {name} of {amount}. Set its interest and monthly minimum under Manage → Debts.", { name: txDesc.trim() || "Loan", amount: fmtCur(newAmt, txCurrency) })}
                 </p>
               )}
             </div>
@@ -569,7 +574,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
       </div>
 
       {!cardBill && <div>
-        <Label htmlFor="tx-category">Category</Label>
+        <Label htmlFor="tx-category">{t("Category")}</Label>
         <select
           id="tx-category"
           value={txCategory}
@@ -577,17 +582,17 @@ export default function EntrySection({ financials, dashData, session, update, lb
           className="w-full rounded-xl px-3 py-2.5 text-sm"
           style={{ background: T.panelSoft, border: `1px solid ${T.line}`, color: T.text, outline: "none", colorScheme: "dark" }}
         >
-          <option value="">No category</option>
+          <option value="">{t("No category")}</option>
           <CategoryOptions customCategories={financials.customCategories} />
         </select>
       </div>}
 
       {!cardBill && (financials.trips ?? []).length > 0 && (
       <div>
-        <Label htmlFor="tx-trip">Trip</Label>
+        <Label htmlFor="tx-trip">{t("Trip")}</Label>
         <select id="tx-trip" value={txTrip} onChange={(e) => setTxTripPick(e.target.value)}
           className="w-full rounded-xl px-3 py-2.5 text-sm" style={{ background: T.panelSoft, border: `1px solid ${T.line}`, color: T.text, outline: "none", colorScheme: "dark" }}>
-          <option value="">No trip</option>
+          <option value="">{t("No trip")}</option>
           {[...(financials.trips ?? [])].sort((a, b) => b.startDate.localeCompare(a.startDate)).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
       </div>
@@ -616,18 +621,18 @@ export default function EntrySection({ financials, dashData, session, update, lb
             {/* Target hint */}
             <div data-testid="entry-savings-target" className="rounded-xl px-3 py-2.5" style={{ background: T.jade + "14", border: `1px solid ${T.jade}30` }}>
               <div className="flex items-center justify-between">
-                <span className="text-[11px]" style={{ color: T.mute }}>Savings target this {noun}</span>
+                <span className="text-[11px]" style={{ color: T.mute }}>{t("Savings target {period}", { period: thisPeriod(noun) })}</span>
                 <span className="text-sm font-semibold tabular-nums" style={{ color: T.jade }}>
-                  ${targetAmt.toLocaleString("en-US")}
+                  {dollars(targetAmt)}
                 </span>
               </div>
               <p className="text-[11px] mt-1" style={{ color: T.mute }}>{targetWords}</p>
             </div>
             {/* So far this month */}
             <div className="rounded-xl px-3 py-2 flex items-center justify-between" style={{ background: T.panelSoft }}>
-              <span className="text-[11px]" style={{ color: T.mute }}>Saved so far this {noun}</span>
+              <span className="text-[11px]" style={{ color: T.mute }}>{t("Saved so far {period}", { period: thisPeriod(noun) })}</span>
               <span className="text-xs font-medium tabular-nums" style={{ color: savOut >= targetAmt ? T.jade : T.brass }}>
-                ${Math.round(savOut).toLocaleString("en-US")} / ${targetAmt.toLocaleString("en-US")}
+                {dollars(Math.round(savOut))} / {dollars(targetAmt)}
               </span>
             </div>
             {/* EF toggle */}
@@ -635,7 +640,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
               <>
                 <button
                   onClick={() => setTxAddToEF((v) => !v)}
-                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left transition-all"
+                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-start transition-all"
                   style={{
                     background: txAddToEF ? T.jade + "18" : T.panelSoft,
                     border: `1px solid ${txAddToEF ? T.jade : T.line}`,
@@ -643,25 +648,25 @@ export default function EntrySection({ financials, dashData, session, update, lb
                 >
                   <div>
                     <p className="text-xs font-medium" style={{ color: txAddToEF ? T.jade : T.text }}>
-                      Also add to Safety net
+                      {t("Also add to Safety net")}
                     </p>
                     <p className="text-[10px]" style={{ color: T.mute }}>
-                      EF: ${efBalance.toLocaleString("en-US")} of ${efTarget.toLocaleString("en-US")} · ${efRemaining.toLocaleString("en-US")} remaining
+                      {t("EF: {amount} of {target} · {rest} remaining", { amount: dollars(efBalance), target: dollars(efTarget), rest: dollars(efRemaining) })}
                     </p>
                   </div>
-                  <span className="text-base ml-2">{txAddToEF ? "✓" : "○"}</span>
+                  <span className="text-base ms-2">{txAddToEF ? "✓" : "○"}</span>
                 </button>
                 {/* PR B2: what the safety net's figure leaves out. */}
                 <NotCountedLine names={dashData.notCounted.safetyNet} className="text-[10px] px-1" />
                 {/* Blank = full transaction amount -- only needed to type
                     something here for a PARTIAL EF contribution. */}
                 {txAddToEF && (
-                  <MoneyInput value={txEfAmt} onChange={setTxEfAmt} placeholder={`Full amount (${txAmt || "0"})`} max={moneyMaxFor(txCurrency, lbpRate, financials.rates)} />
+                  <MoneyInput value={txEfAmt} onChange={setTxEfAmt} placeholder={t("Full amount ({amount})", { amount: txAmt || "0" })} max={moneyMaxFor(txCurrency, lbpRate, financials.rates)} />
                 )}
               </>
             ) : (
               <div className="rounded-xl px-3 py-2" style={{ background: T.jade + "14", border: `1px solid ${T.jade}30` }}>
-                <p className="text-xs font-medium" style={{ color: T.jade }}>✓ Safety net is fully funded</p>
+                <p className="text-xs font-medium" style={{ color: T.jade }}>{t("✓ Safety net is fully funded")}</p>
               </div>
             )}
           </div>
@@ -677,7 +682,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
         <>
           <button
             onClick={() => setTxFromEF((v) => !v)}
-            className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left transition-all"
+            className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-start transition-all"
             style={{
               background: txFromEF ? T.coral + "18" : T.panelSoft,
               border: `1px solid ${txFromEF ? T.coral : T.line}`,
@@ -685,13 +690,13 @@ export default function EntrySection({ financials, dashData, session, update, lb
           >
             <div>
               <p className="text-xs font-medium" style={{ color: txFromEF ? T.coral : T.text }}>
-                Pay this from Safety net
+                {t("Pay this from Safety net")}
               </p>
               <p className="text-[10px]" style={{ color: T.mute }}>
-                EF balance: ${dashData.emergencyFund.balance.toLocaleString("en-US")} · reduces it by this amount
+                {t("EF balance: {amount} · reduces it by this amount", { amount: dollars(dashData.emergencyFund.balance) })}
               </p>
             </div>
-            <span className="text-base ml-2">{txFromEF ? "✓" : "○"}</span>
+            <span className="text-base ms-2">{txFromEF ? "✓" : "○"}</span>
           </button>
           {/* PR B2: what the safety net's figure leaves out. */}
           <NotCountedLine names={dashData.notCounted.safetyNet} className="text-[10px] px-1" />
@@ -699,30 +704,30 @@ export default function EntrySection({ financials, dashData, session, update, lb
               represent only PART of this payment coming from EF (2.4.27's
               exact case: $300 of a $325 payment). */}
           {txFromEF && (
-            <MoneyInput value={txEfAmt} onChange={setTxEfAmt} placeholder={`Full amount (${txAmt || "0"})`} max={moneyMaxFor(txCurrency, lbpRate, financials.rates)} />
+            <MoneyInput value={txEfAmt} onChange={setTxEfAmt} placeholder={t("Full amount ({amount})", { amount: txAmt || "0" })} max={moneyMaxFor(txCurrency, lbpRate, financials.rates)} />
           )}
         </>
       )}
 
       <div>
-        <Label htmlFor="tx-desc">Description</Label>
+        <Label htmlFor="tx-desc">{t("Description")}</Label>
         <FocusInput
           id="tx-desc"
           value={txDesc}
           onChange={(e) => setTxDesc(e.target.value)}
-          placeholder={cardBill ? "Card bill, October…" : txBucket === "INCOME" ? "Bonus, freelance gig, gift…" : txBucket === "TRANSFER" ? "Dad paid me back for gas…" : "Rent, groceries, gym…"}
+          placeholder={cardBill ? t("Card bill, October…") : txBucket === "INCOME" ? t("Bonus, freelance gig, gift…") : txBucket === "TRANSFER" ? t("Dad paid me back for gas…") : t("Rent, groceries, gym…")}
           onKeyDown={(e) => e.key === "Enter" && (txSplitMode ? addSplitTransaction() : addTransaction())}
         />
         {!txSplitMode && txBucket !== null && txBucket !== "INCOME" && txBucket !== "TRANSFER" && looksRecurring(txDesc, txDate, activeTx, financials.recurring ?? [], startDay) && (
           <div className="mt-2 rounded-xl px-3 py-2.5 flex items-center justify-between gap-2" style={{ background: T.brass + "14", border: `1px solid ${T.brass}30` }}>
-            <p className="text-[11px]" style={{ color: T.brass }}>You&apos;ve logged this before in another month. Looks recurring.</p>
+            <p className="text-[11px]" style={{ color: T.brass }}>{t("You've logged this before in another month. Looks recurring.")}</p>
             <button
               type="button"
               onClick={() => convertToRecurring(txDesc, txAmt, txCurrency, txBucket, txCategory)}
               className="text-[11px] font-semibold px-2.5 py-1 rounded-lg flex-shrink-0 transition-opacity"
               style={{ background: T.brass + "22", color: T.brass }}
             >
-              Add to Recurring
+              {t("Add to Recurring")}
             </button>
           </div>
         )}
@@ -730,7 +735,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
 
       {!txSplitMode && (
         <div>
-          <Label>Currency</Label>
+          <Label>{t("Currency")}</Label>
           <CurrencyToggle value={txCurrency} onChange={setTxCurrency} codes={ledgerCodes(financials)} />
           {txCurrency === "LBP" && <RateAgeChip updatedAt={financials.lbpRateUpdatedAt} rate={lbpRate} />}
           {/* 9-N phase 4b: a third currency's rate, when it is getting old, as the lira one. */}
@@ -742,7 +747,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
 
       {/* Payment method */}
       <div>
-        <Label>Payment method</Label>
+        <Label>{t("Payment method")}</Label>
         <div className="grid grid-cols-3 gap-2 mb-2">
           {PM_OPTIONS.map((p) => (
             <button
@@ -768,10 +773,10 @@ export default function EntrySection({ financials, dashData, session, update, lb
             <FocusInput
               value={txPayNote}
               onChange={(e) => setTxPayNote(e.target.value)}
-              placeholder="Who paid or how?"
+              placeholder={t("Who paid or how?")}
             />
             <p className="text-[10px] px-1" style={{ color: T.mute }}>
-              Still counted in your budget. You consumed the expense.
+              {t("Still counted in your budget. You consumed the expense.")}
             </p>
           </div>
         )}
@@ -804,32 +809,32 @@ export default function EntrySection({ financials, dashData, session, update, lb
                 className="text-[11px] px-2.5 py-1.5 rounded-lg transition-all"
                 style={{ background: T.panelSoft, color: T.brass, border: `1px solid ${T.line}` }}
               >
-                + New card
+                {t("+ New card")}
               </button>
             ) : (
               <div className="rounded-xl p-3 space-y-2" style={{ background: T.ink, border: `1px solid ${T.line}` }}>
-                <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.brass }}>Add card</p>
+                <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.brass }}>{t("Add card")}</p>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <Label>Type</Label>
+                    <Label>{t("Type")}</Label>
                     <select
                       value={newCardType}
                       onChange={(e) => setNewCardType(e.target.value as StoredCard["type"])}
                       className="w-full rounded-xl px-3 py-2 text-xs"
                       style={{ background: T.panelSoft, border: `1px solid ${T.line}`, color: T.text, outline: "none", colorScheme: "dark" }}
                     >
-                      {CARD_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                      {CARD_TYPES.map((type) => <option key={type} value={type}>{cardTypeName(type)}</option>)}
                     </select>
                   </div>
                   <div>
-                    <Label htmlFor="new-card-last4">Last 4 digits</Label>
+                    <Label htmlFor="new-card-last4">{t("Last 4 digits")}</Label>
                     <FocusInput
                       id="new-card-last4"
                       type="text"
                       inputMode="numeric"
                       maxLength={4}
                       value={newCardLast4}
-                      onChange={(e) => setNewCardLast4(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                      onChange={(e) => setNewCardLast4(typedPlain(e.target, plainDigits).replace(/\D/g, "").slice(0, 4))}
                       placeholder="1234"
                     />
                   </div>
@@ -843,14 +848,14 @@ export default function EntrySection({ financials, dashData, session, update, lb
                     className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all hover:opacity-90"
                     style={{ background: T.jade, color: T.ink }}
                   >
-                    Save & use
+                    {t("Save & use")}
                   </button>
                   <button
                     onClick={() => { setShowAddCard(false); setTxCardId(onlyCardId(cards)); }}
                     className="px-3 py-1.5 rounded-lg text-xs transition-all"
                     style={{ color: T.mute }}
                   >
-                    Cancel
+                    {t("Cancel")}
                   </button>
                 </div>
               </div>
@@ -868,7 +873,7 @@ export default function EntrySection({ financials, dashData, session, update, lb
           || (txSplitMode ? overLimit(txSplitUSD, splitMaxA) || overLimit(txSplitLBP, splitMaxB) : overLimit(txAmt, moneyMaxFor(txCurrency, lbpRate, financials.rates)))
           || ((txAddToEF || txFromEF) && overLimit(txEfAmt, moneyMaxFor(txCurrency, lbpRate, financials.rates)))}
       >
-        + Add entry
+        {t("+ Add entry")}
       </PrimaryBtn>
     </>
   );

@@ -1,4 +1,5 @@
 import { isAppBuild } from "./appTarget";
+import { t } from "./words";
 
 /**
  * WebKit's 7-day rule (docs/plans/safari-seven-days.md): a browser built on Apple's WebKit deletes everything a website
@@ -27,9 +28,11 @@ function installed(): boolean {
   try { return typeof window.matchMedia === "function" && window.matchMedia("(display-mode: standalone)").matches; } catch { return false; }
 }
 
+const named = (browser: string) => (browser === "This browser" ? t("This browser") : browser);
+
 /** Every sentence here is a draft for the owner's word. */
 export const WEEK_RULE = {
-  home: (browser: string) => `${browser} can delete your ESSA data if you don't use ESSA for 7 days. Backup is off, so this is the only copy. Download one now, or turn on backup in Profile.`,
-  storage: (browser: string) => `${browser} can also delete it if you don't use ESSA for 7 days. ESSA opened from your Home Screen doesn't have that limit, but it starts empty there, so turn on backup before you sign in to it.`,
-  profile: "Open Profile",
-} as const;
+  home: (browser: string) => t("{browser} can delete your ESSA data if you don't use ESSA for 7 days. Backup is off, so this is the only copy. Download one now, or turn on backup in Profile.", { browser: named(browser) }),
+  storage: (browser: string) => t("{browser} can also delete it if you don't use ESSA for 7 days. ESSA opened from your Home Screen doesn't have that limit, but it starts empty there, so turn on backup before you sign in to it.", { browser: named(browser) }),
+  get profile() { return t("Open Profile"); },
+};

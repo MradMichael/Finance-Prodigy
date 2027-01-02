@@ -6,6 +6,7 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { Signet } from "../EssaBrand";
 import type { SyncStatus } from "../screens/shared";
 import { syncStatusColor, syncStatusLongLabel } from "./SyncDot";
+import { onward, t } from "../../lib/words";
 
 export default function TopBar({ session, onProfile, onSignOut, syncStatus }: { session: Session; onProfile: () => void; onSignOut: () => void; syncStatus: SyncStatus }) {
   const T        = useTheme();
@@ -57,7 +58,7 @@ export default function TopBar({ session, onProfile, onSignOut, syncStatus }: { 
           aria-expanded={menu}
           aria-controls={menu ? menuId : undefined}
           // Session 53 (owner): the name starts with the initials the button shows (WCAG 2.5.3).
-          aria-label={initials ? `${initials}, account menu` : "Account menu"}
+          aria-label={initials ? t("{initials}, account menu", { initials }) : t("Account menu")}
           className="flex items-center gap-2 rounded-xl px-2.5 py-1.5"
           style={{ background: T.panelSoft }}
         >
@@ -66,7 +67,7 @@ export default function TopBar({ session, onProfile, onSignOut, syncStatus }: { 
               style={{ background: T.jade + "2A", color: T.jade }}>{initials}</div>
             {syncStatus !== "idle" && (
               <span
-                className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full border"
+                className="absolute -bottom-0.5 -end-0.5 w-2 h-2 rounded-full border"
                 style={{ background: syncStatusColor(syncStatus, T), borderColor: T.panel }}
               />
             )}
@@ -76,7 +77,7 @@ export default function TopBar({ session, onProfile, onSignOut, syncStatus }: { 
         {menu && (
           <>
             <div className="fixed inset-0 z-10" onClick={closeMenu} />
-            <div className="absolute right-0 top-full mt-2 w-48 rounded-2xl py-2 z-20 shadow-2xl"
+            <div className="absolute end-0 top-full mt-2 w-48 rounded-2xl py-2 z-20 shadow-2xl"
               style={{ background: T.panel, border: `1px solid ${T.line}` }}>
               {syncStatus !== "idle" && (
                 <p className="px-4 pb-2 mb-1 text-[10px] flex items-center gap-1.5" style={{ color: T.mute, borderBottom: `1px solid ${T.line}` }}>
@@ -96,12 +97,12 @@ export default function TopBar({ session, onProfile, onSignOut, syncStatus }: { 
                 onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setMenu(false); }}
               >
                 <button role="menuitem" tabIndex={-1} onClick={() => { closeMenu(); onProfile(); }}
-                  className="w-full text-left px-4 py-2.5 text-sm hover:opacity-80 flex gap-2" style={{ color: T.text }}>
-                  <span>⚙</span> Settings
+                  className="w-full text-start px-4 py-2.5 text-sm hover:opacity-80 flex gap-2" style={{ color: T.text }}>
+                  <span>⚙</span> {t("Settings")}
                 </button>
                 <button role="menuitem" tabIndex={-1} onClick={() => { closeMenu(); onSignOut(); }}
-                  className="w-full text-left px-4 py-2.5 text-sm flex gap-2" style={{ color: T.coral }}>
-                  <span>→</span> Sign out
+                  className="w-full text-start px-4 py-2.5 text-sm flex gap-2" style={{ color: T.coral }}>
+                  <span>{onward()}</span> {t("Sign out")}
                 </button>
               </div>
             </div>

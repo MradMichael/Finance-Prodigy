@@ -6,8 +6,11 @@ import type { Currency, PaymentMethod, StoredCard } from "../../lib/localData";
 import { cardUnpicked, onlyCardId } from "../../lib/localData";
 import { PAID_WITH } from "../../lib/paidWith";
 import { useTheme } from "../../contexts/ThemeContext";
-import { settleAmount, overLimit, limitLine, cutLine, withDecimalPoint } from "../../lib/amount";
+import { settleAmount, overLimit, limitLine, cutLine, withDecimalPoint, parseAmount, orZero } from "../../lib/amount";
+import { plainDigits, plainNumber, typedPlain } from "../../lib/digits";
 import { currencyMeta } from "../../lib/currencyBook";
+import { inBox, symbolShown, withoutGroups } from "../../lib/figures";
+import { t } from "../../lib/words";
 
 export function Label({ children, htmlFor }: { children: React.ReactNode; htmlFor?: string }) {
   const T = useTheme();
@@ -84,12 +87,11 @@ export function MoneyInput({
     if (!raw) return "";
     if (raw.startsWith("-")) return "-" + fmt(raw.slice(1));
     const [int, dec] = raw.split(".");
-    const intFmt = parseInt(int || "0").toLocaleString("en-US");
-    return dec !== undefined ? `${intFmt}.${dec}` : intFmt;
+    return inBox(parseInt(int || "0"), dec);
   }
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const typed = e.target.value.trimStart();
+    const typed = typedPlain(e.target, plainNumber).trimStart();
     const sign = allowNegative && typed.startsWith("-") ? "-" : "";
     const kept = typed.replace(/[^\d.,]/g, "");
     const raw = withDecimalPoint(kept).replace(/,/g, "");
@@ -124,7 +126,7 @@ export function MoneyInput({
           if (!input.isConnected || focusTurn.current !== turn) return;
           const shown = input.value;
           if (shown !== value) {
-            const at = (pos: number | null) => (pos === null ? null : shown.slice(0, pos).replace(/,/g, "").length);
+            const at = (pos: number | null) => (pos === null ? null : withoutGroups(shown.slice(0, pos)).length);
             const start = at(input.selectionStart), end = at(input.selectionEnd);
             input.value = value;
             if (start !== null && end !== null) input.setSelectionRange(start, end);
@@ -171,6 +173,50 @@ export function MoneyInput({
     <p id={lineId} aria-live="polite" className={line ? "text-[10px] mt-1" : ""} style={line ? { color: T.mute } : undefined}>{line}</p>
     </div>
   );
+}
+
+/**
+ * A plain number box (docs/plans/arabic.md, part 1): the salary, payday, the lira rate, a debt's APR and the like. A text box,
+ * because type="number" follows the browser's language: it drops Arabic digits and, in most, a decimal mark that isn't its
+ * own ("19٫9" became 199). No thousands commas and no limit of its own, so its screen reads and bounds the figure.
+ *
+ * `onChange` and `onLeave` get digits, at most one point and a leading minus ("" when there's no digit). What's typed shows
+ * while the box has focus and stands for the same figure as `value`; a figure its screen changed (cut) shows at once. The
+ * up and down keys step the figure within `min` and `max`, as they did. `ring`: the focus ring of FocusInput.
+ */
+export function NumberInput({
+  value, onChange, onLeave, step, min, max, ring = false, ...props
+}: Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "onBlur" | "onKeyDown" | "type" | "step" | "min" | "max"> & {
+  value: string | number; onChange: (raw: string) => void; onLeave?: (raw: string) => void;
+  step?: number; min?: number; max?: number; ring?: boolean;
+}) {
+  const [draft, setDraft] = useState<{ text: string; read: string } | null>(null);
+  const shown = draft !== null && orZero(parseAmount(draft.read)) === orZero(parseAmount(String(value))) ? draft.text : String(value);
+
+  function clean(typed: string): { text: string; read: string } {
+    const sign = typed.trimStart().startsWith("-") ? "-" : "";
+    const kept = typed.replace(/[^\d.,]/g, "");
+    const [whole, ...rest] = withDecimalPoint(kept).split(".");
+    return { text: sign + kept, read: sign + whole + (rest.length > 0 ? "." + rest.join("") : "") };
+  }
+  function take(next: { text: string; read: string }) {
+    setDraft(next);
+    onChange(next.read);
+  }
+
+  const box = {
+    ...props, min, max, type: "text", value: shown,
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => take(clean(typedPlain(e.target, plainNumber))),
+    onBlur: (e: React.FocusEvent<HTMLInputElement>) => { setDraft(null); onLeave?.(clean(e.target.value).read); },
+    onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (!step || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+      e.preventDefault();
+      const stepped = orZero(parseAmount(shown)) + (e.key === "ArrowUp" ? step : -step);
+      const figure = String(Number(Math.min(max ?? Infinity, Math.max(min ?? -Infinity, stepped)).toFixed(4)));
+      take({ text: figure, read: figure });
+    },
+  };
+  return ring ? <FocusInput {...box} /> : <input {...box} />;
 }
 
 /**
@@ -227,7 +273,7 @@ export function Section({
     <div>
       <div style={{ height: 1, background: T.line }} />
       <button
-        className="w-full flex items-center gap-2.5 py-3.5 text-left"
+        className="w-full flex items-center gap-2.5 py-3.5 text-start"
         onClick={() => setOpen((v) => !v)}
       >
         <span className="text-base leading-none">{icon}</span>
@@ -269,10 +315,10 @@ export function CurrencyToggle({ value, onChange, codes }: { value: Currency; on
           style={{
             background: value === c ? T.jade + "25" : T.panelSoft,
             color: value === c ? T.jade : T.mute,
-            borderRight: i < list.length - 1 ? `1px solid ${T.line}` : undefined,
+            borderInlineEnd: i < list.length - 1 ? `1px solid ${T.line}` : undefined,
           }}
         >
-          {c === "USD" ? "$ USD" : c === "LBP" ? "L£ LBP" : `${currencyMeta(c).symbol} ${c}`}
+          {`${symbolShown(currencyMeta(c).symbol)} ${c}`}
         </button>
       ))}
     </div>
@@ -298,7 +344,7 @@ export function CurrencyToggle({ value, onChange, codes }: { value: Currency; on
  * short enough that the cursor position is never ambiguous.
  */
 /** Owner, 2026-12-09: under a date half-typed in an editor, while Save waits for it to be whole. */
-export const FINISH_DATE = "Finish the date to save.";
+export const finishDate = () => t("Finish the date to save.");
 
 export function DateFieldDMY({
   value, onChange, style, id, allowEmpty = false, describedBy, onTyping, onUnfinished,
@@ -347,7 +393,7 @@ export function DateFieldDMY({
   useEffect(() => () => reportRef.current?.(false), []);
   const generatedId = useId();
   const finishId = `${id ?? generatedId}-unfinished`;
-  const finish = onUnfinished && unfinished ? FINISH_DATE : null;
+  const finish = onUnfinished && unfinished ? finishDate() : null;
 
   // Stay in sync if the value changes from outside (e.g. loading a record to edit).
   useEffect(() => {
@@ -397,8 +443,8 @@ export function DateFieldDMY({
       // used to carry maxLength, so the browser refused that keystroke before
       // this handler saw it: typing over a prefilled date (today's, say) did
       // nothing at all. Anything else (a part-filled box, a paste) is as before.
-      const raw = e.target.value.replace(/\D/g, "");
-      const typed = ((e.nativeEvent as InputEvent).data ?? "").replace(/\D/g, "");
+      const raw = typedPlain(e.target, plainDigits).replace(/\D/g, "");
+      const typed = plainDigits((e.nativeEvent as InputEvent).data ?? "").replace(/\D/g, "");
       let digits = (raw.length > maxLen && typed ? typed : raw).slice(0, maxLen);
       if (maxLen === 2 && digits.length === 2 && parseInt(digits, 10) > maxValue) {
         digits = String(maxValue).padStart(2, "0");
@@ -426,7 +472,7 @@ export function DateFieldDMY({
   }
 
   function handlePasteIntoDay(e: React.ClipboardEvent<HTMLInputElement>) {
-    const digits = e.clipboardData.getData("text").replace(/\D/g, "");
+    const digits = plainDigits(e.clipboardData.getData("text")).replace(/\D/g, "");
     if (digits.length < 4) return; // too short to be a pasted date — let default paste happen
     e.preventDefault();
     onTyping?.();
@@ -498,8 +544,8 @@ export function DateFieldDMY({
         onPaste={handlePasteIntoDay}
         onFocus={() => { setFocused(true); setSeg("d"); }}
         onBlur={() => { segLeave("d"); setTimeout(() => { if (![dayRef, monthRef, yearRef].some((r) => r.current === document.activeElement)) setFocused(false); }, 0); }}
-        placeholder="DD"
-        aria-label={id ? undefined : "Day (DD)"} // with an id, its own label names it
+        placeholder={t("DD")}
+        aria-label={id ? undefined : t("Day (DD)")} // with an id, its own label names it
         style={{ ...segStyle, ...segFocus("d"), width: "2em" }}
       />
       <span style={{ color: T.mute }}>/</span>
@@ -512,8 +558,8 @@ export function DateFieldDMY({
         onKeyDown={(e) => handleBackspace(e, month, dayRef, day, setDay)}
         onFocus={() => { setFocused(true); setSeg("m"); }}
         onBlur={() => { segLeave("m"); setTimeout(() => { if (![dayRef, monthRef, yearRef].some((r) => r.current === document.activeElement)) setFocused(false); }, 0); }}
-        placeholder="MM"
-        aria-label="Month (MM)"
+        placeholder={t("MM")}
+        aria-label={t("Month (MM)")}
         style={{ ...segStyle, ...segFocus("m"), width: "2em" }}
       />
       <span style={{ color: T.mute }}>/</span>
@@ -526,15 +572,15 @@ export function DateFieldDMY({
         onKeyDown={(e) => handleBackspace(e, year, monthRef, month, setMonth)}
         onFocus={() => { setFocused(true); setSeg("y"); }}
         onBlur={() => { segLeave("y"); setTimeout(() => { if (![dayRef, monthRef, yearRef].some((r) => r.current === document.activeElement)) setFocused(false); }, 0); }}
-        placeholder="YYYY"
-        aria-label="Year (YYYY)"
+        placeholder={t("YYYY")}
+        aria-label={t("Year (YYYY)")}
         style={{ ...segStyle, ...segFocus("y"), width: "3em" }}
       />
       <button
         type="button"
         onClick={openPicker}
-        aria-label="Pick date from calendar"
-        className="ml-auto text-sm leading-none glyph-hover"
+        aria-label={t("Pick date from calendar")}
+        className="ms-auto text-sm leading-none glyph-hover"
         style={{ border: "none", cursor: "pointer", color: T.mute, padding: "2px 4px" }}
       >
         📅
@@ -548,12 +594,14 @@ export function DateFieldDMY({
 }
 
 export const PM_OPTIONS: { value: PaymentMethod; label: string; icon: string }[] = [
-  { value: "cash",  label: "Cash",  icon: "💵" },
-  { value: "card",  label: "Card",  icon: "💳" },
-  { value: "other", label: "Other", icon: "🔗" },
+  { value: "cash",  get label() { return t("Cash"); },  icon: "💵" },
+  { value: "card",  get label() { return t("Card"); },  icon: "💳" },
+  { value: "other", get label() { return t("Other"); }, icon: "🔗" },
 ];
 
 export const CARD_TYPES: StoredCard["type"][] = ["Visa", "Mastercard", "Amex", "Other"];
+/** A card type as it's shown: the three names are the same in every language. */
+export const cardTypeName = (type: StoredCard["type"]) => (type === "Other" ? t("Other") : type);
 
 /**
  * Phase 2.6.4 -- shared payment-method-plus-card picker, extracted so the
@@ -628,32 +676,32 @@ export function CardPicker({
           className="text-[11px] px-2.5 py-1.5 rounded-lg transition-all"
           style={{ background: T.panelSoft, color: T.brass, border: `1px solid ${T.line}` }}
         >
-          + New card
+          {t("+ New card")}
         </button>
       ) : (
         <div className="rounded-xl p-3 space-y-2" style={{ background: T.ink, border: `1px solid ${T.line}` }}>
-          <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.brass }}>Add card</p>
+          <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.brass }}>{t("Add card")}</p>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <Label>Type</Label>
+              <Label>{t("Type")}</Label>
               <select
                 value={newCardType}
                 onChange={(e) => setNewCardType(e.target.value as StoredCard["type"])}
                 className="w-full rounded-xl px-3 py-2 text-xs"
                 style={{ background: T.panelSoft, border: `1px solid ${T.line}`, color: T.text, outline: "none", colorScheme: "dark" }}
               >
-                {CARD_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                {CARD_TYPES.map((type) => <option key={type} value={type}>{cardTypeName(type)}</option>)}
               </select>
             </div>
             <div>
-              <Label htmlFor="card-picker-new-last4">Last 4 digits</Label>
+              <Label htmlFor="card-picker-new-last4">{t("Last 4 digits")}</Label>
               <FocusInput
                 id="card-picker-new-last4"
                 type="text"
                 inputMode="numeric"
                 maxLength={4}
                 value={newCardLast4}
-                onChange={(e) => setNewCardLast4(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                onChange={(e) => setNewCardLast4(typedPlain(e.target, plainDigits).replace(/\D/g, "").slice(0, 4))}
                 placeholder="1234"
               />
             </div>
@@ -665,7 +713,7 @@ export function CardPicker({
               className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all hover:opacity-90"
               style={{ background: T.jade, color: T.ink }}
             >
-              Save & use
+              {t("Save & use")}
             </button>
             <button
               type="button"
@@ -673,7 +721,7 @@ export function CardPicker({
               className="px-3 py-1.5 rounded-lg text-xs transition-all"
               style={{ color: T.mute }}
             >
-              Cancel
+              {t("Cancel")}
             </button>
           </div>
         </div>
@@ -684,7 +732,7 @@ export function CardPicker({
 }
 
 export function PaymentMethodPicker({
-  value, onChange, cardId, onCardIdChange, otherNote, onOtherNoteChange, cards, onSaveCard, label = "Payment method",
+  value, onChange, cardId, onCardIdChange, otherNote, onOtherNoteChange, cards, onSaveCard, label = t("Payment method"),
 }: {
   /** CUR-06 (session 30): the exchange form's second picker is "Received into" (approved, merged in session 31). */
   label?: string;
@@ -729,10 +777,10 @@ export function PaymentMethodPicker({
           <FocusInput
             value={otherNote ?? ""}
             onChange={(e) => onOtherNoteChange(e.target.value)}
-            placeholder="Who paid or how?"
+            placeholder={t("Who paid or how?")}
           />
           <p className="text-[10px] px-1" style={{ color: T.mute }}>
-            Still counted in your budget. You consumed the expense.
+            {t("Still counted in your budget. You consumed the expense.")}
           </p>
         </div>
       )}

@@ -9,7 +9,7 @@ import { buildReportHtml } from "./printReport";
 import { spentByBucket, spentByCategory } from "./spending";
 import { tripActual } from "./trips";
 import { sheet } from "./foreignCash";
-import { notCountedLine, MISSING_EDIT, MISSING_READD, MISSING_UPDATE } from "./missing";
+import { notCountedLine, missingEdit, missingReadd, missingUpdate } from "./missing";
 
 const NOW = new Date("2026-12-02T10:00:00");
 beforeEach(() => { vi.useFakeTimers({ now: NOW, toFake: ["Date"] }); });
@@ -83,9 +83,9 @@ describe("what isn't counted is named, for the line under each total", () => {
     expect(computeDashboard(acct()).notCounted).toEqual({ netWorth: [], debts: [], debtPlan: [], plan: [], goals: [], recurring: [], holdings: [], debtEntries: {}, safetyNet: [], netWorthEntries: [], walletEntries: {}, month: [], sixMonths: [] });
   });
   it("the words", () => {
-    expect(MISSING_EDIT).toBe("Amount missing: edit or remove");
-    expect(MISSING_READD).toBe("Amount missing: remove it and add it again");
-    expect(MISSING_UPDATE).toBe("Amount missing: update or remove");
+    expect(missingEdit()).toBe("Amount missing: edit or remove");
+    expect(missingReadd()).toBe("Amount missing: remove it and add it again");
+    expect(missingUpdate()).toBe("Amount missing: update or remove");
     expect(notCountedLine(["Birch loan"])).toBe("Not counted, amount missing: Birch loan.");
     expect(notCountedLine(["Birch loan", "Dune rent"])).toBe("Not counted, amount missing: Birch loan and Dune rent.");
     expect(notCountedLine(["A", "B", "C"])).toBe("Not counted, amount missing: A, B and C.");

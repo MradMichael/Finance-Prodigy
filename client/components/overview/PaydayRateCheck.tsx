@@ -9,6 +9,7 @@ import { paydayOf } from "../../lib/localData";
 import { currentCycleKey } from "../../lib/period";
 import { ratesToCheck, rateQuestion } from "../../lib/paydayRateCheck";
 import { useTheme } from "../../contexts/ThemeContext";
+import { t } from "../../lib/words";
 
 export const PAYDAY_RATE_CHECK_KEY = "essa_payday_rate_check_hidden";
 
@@ -33,18 +34,18 @@ export default function PaydayRateCheck({ financials, onKeep, onChangeRate }: {
   }
 
   return (
-    <section aria-label="Rate check" className="rounded-2xl px-5 py-4" style={{ background: T.panel, border: `1px solid ${T.brass}` }}>
-      <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>Payday rate check</p>
+    <section aria-label={t("Rate check")} className="rounded-2xl px-5 py-4" style={{ background: T.panel, border: `1px solid ${T.brass}` }}>
+      <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>{t("Payday rate check")}</p>
       {rows.map((r) => (
         <div key={r.code} className="flex flex-wrap items-center justify-between gap-2 py-2" style={{ borderTop: `1px solid ${T.line}` }}>
           <p className="text-sm" style={{ color: T.text }}>{rateQuestion(r)}</p>
           <div className="flex gap-2">
-            <button type="button" className="text-sm font-semibold px-3 rounded-xl hover:opacity-90 transition-opacity" style={{ background: T.jade, color: T.ink, minHeight: 44 }} onClick={() => onKeep(r.code)}>Keep it</button>
-            <button type="button" className="text-sm font-semibold px-3 rounded-xl hover:opacity-90 transition-opacity" style={{ background: T.line, color: T.text, minHeight: 44 }} onClick={onChangeRate}>Change</button>
+            <button type="button" className="text-sm font-semibold px-3 rounded-xl hover:opacity-90 transition-opacity" style={{ background: T.jade, color: T.ink, minHeight: 44 }} onClick={() => onKeep(r.code)}>{t("Keep it")}</button>
+            <button type="button" className="text-sm font-semibold px-3 rounded-xl hover:opacity-90 transition-opacity" style={{ background: T.line, color: T.text, minHeight: 44 }} onClick={onChangeRate}>{t("Change")}</button>
           </div>
         </div>
       ))}
-      <button type="button" className="text-xs mt-1 underline" style={{ color: T.mute, minHeight: 44 }} onClick={notNow}>Not now</button>
+      <button type="button" className="text-xs mt-1 underline" style={{ color: T.mute, minHeight: 44 }} onClick={notNow}>{t("Not now")}</button>
     </section>
   );
 }

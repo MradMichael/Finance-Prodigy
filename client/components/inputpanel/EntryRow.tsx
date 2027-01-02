@@ -10,7 +10,8 @@ import { logAgainEntry } from "../../lib/logAgain";
 import { useTheme } from "../../contexts/ThemeContext";
 import { entryFigure } from "../screens/shared";
 import { isMissing } from "../../lib/amount";
-import { MISSING_EDIT } from "../../lib/missing";
+import { missingEdit } from "../../lib/missing";
+import { t } from "../../lib/words";
 
 export default function EntryRow({ variant, tx, b, divergence, financials, cards, logAgain, onEdit, softDeleteTransaction }: {
   variant: "month" | "history";
@@ -32,7 +33,7 @@ export default function EntryRow({ variant, tx, b, divergence, financials, cards
     return (
       <div
         className="flex items-center justify-between rounded-xl px-3 py-2.5 group"
-        style={{ background: T.panelSoft, borderLeft: `3px solid ${b.color}` }}
+        style={{ background: T.panelSoft, borderInlineStart: `3px solid ${b.color}` }}
       >
         <div className="flex items-center gap-2 min-w-0">
           <span className="text-sm">{b.icon}</span>
@@ -45,19 +46,19 @@ export default function EntryRow({ variant, tx, b, divergence, financials, cards
             {divergence && (
               <span className="text-[9px] block" style={{ color: T.brass }}>{divergence}</span>
             )}
-            {missing && <span className="text-[9px] block" style={{ color: T.coral }}>{MISSING_EDIT}</span>}
+            {missing && <span className="text-[9px] block" style={{ color: T.coral }}>{missingEdit()}</span>}
             {(tx.paymentMethod || tx.category) && (
               <span className="text-[9px]" style={{ color: T.mute }}>
                 {tx.paymentMethod && (
                   tx.paymentMethod === "card" && tx.cardLabel
                     ? <span className="whitespace-nowrap">{tx.cardLabel}</span>
                     : tx.paymentMethod === "cash"
-                    ? "💵 Cash"
+                    ? t("💵 Cash")
                     : tx.paymentMethod === "card"
-                    ? "💳 Card"
+                    ? t("💳 Card")
                     : tx.paymentNote
                     ? `🤝 ${tx.paymentNote}`
-                    : "🤝 Other"
+                    : t("🤝 Other")
                 )}
                 {tx.paymentMethod && tx.category && " · "}
                 {tx.category && `${categoryIcon(tx.category, financials.customCategories)} ${categoryLabel(tx.category, financials.customCategories)}`}
@@ -77,20 +78,20 @@ export default function EntryRow({ variant, tx, b, divergence, financials, cards
             {logAgainEntry(tx, cards) && (
               <button
                 onClick={() => logAgain(tx)}
-                aria-label={`Log again: ${tx.description}`}
+                aria-label={t("Log again: {name}", { name: tx.description })}
                 className="log-again-tap md:flex md:items-stretch text-[10px] whitespace-nowrap"
-              ><span className="inline-flex items-center h-5 md:h-auto px-1.5 rounded" style={{ color: T.jade, border: `1px solid ${T.jade}40` }}>Log again</span></button>
+              ><span className="inline-flex items-center h-5 md:h-auto px-1.5 rounded" style={{ color: T.jade, border: `1px solid ${T.jade}40` }}>{t("Log again")}</span></button>
             )}
           </div>
           <button
             onClick={() => onEdit("transaction", tx.id)}
-            aria-label="Edit transaction"
+            aria-label={t("Edit transaction")}
             className="text-[10px] px-1.5 py-0.5 rounded glyph-hover"
             style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
           >✎</button>
           <button
-            onClick={() => { if (confirm("Delete this transaction?")) softDeleteTransaction(tx.id); }}
-            aria-label="Delete transaction"
+            onClick={() => { if (confirm(t("Delete this transaction?"))) softDeleteTransaction(tx.id); }}
+            aria-label={t("Delete transaction")}
             className="text-xs px-1 glyph-hover"
             style={{ color: T.mute }}
           >✕</button>
@@ -101,7 +102,7 @@ export default function EntryRow({ variant, tx, b, divergence, financials, cards
   return (
       <div
         className="flex items-center justify-between rounded-lg px-2.5 py-2 group"
-        style={{ background: T.panelSoft, borderLeft: `2px solid ${b.color}` }}
+        style={{ background: T.panelSoft, borderInlineStart: `2px solid ${b.color}` }}
       >
         <div className="min-w-0 flex-1">
           <p className="text-xs truncate" style={{ color: T.text }}>
@@ -115,7 +116,7 @@ export default function EntryRow({ variant, tx, b, divergence, financials, cards
           {divergence && (
             <p className="text-[9px]" style={{ color: T.brass }}>{divergence}</p>
           )}
-          {missing && <p className="text-[9px]" style={{ color: T.coral }}>{MISSING_EDIT}</p>}
+          {missing && <p className="text-[9px]" style={{ color: T.coral }}>{missingEdit()}</p>}
         </div>
         <div className="flex items-center gap-1.5 flex-shrink-0">
           {/* Session 54 (owner): as in This month, under the amount below md. */}
@@ -124,20 +125,20 @@ export default function EntryRow({ variant, tx, b, divergence, financials, cards
             {logAgainEntry(tx, cards) && (
               <button
                 onClick={() => logAgain(tx)}
-                aria-label={`Log again: ${tx.description}`}
+                aria-label={t("Log again: {name}", { name: tx.description })}
                 className="log-again-tap md:flex md:items-stretch text-[10px] whitespace-nowrap"
-              ><span className="inline-flex items-center h-5 md:h-auto px-1.5 rounded" style={{ color: T.jade, border: `1px solid ${T.jade}40` }}>Log again</span></button>
+              ><span className="inline-flex items-center h-5 md:h-auto px-1.5 rounded" style={{ color: T.jade, border: `1px solid ${T.jade}40` }}>{t("Log again")}</span></button>
             )}
           </div>
           <button
             onClick={() => onEdit("transaction", tx.id)}
-            aria-label="Edit transaction"
+            aria-label={t("Edit transaction")}
             className="text-[10px] px-1.5 py-0.5 rounded glyph-hover"
             style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
           >✎</button>
           <button
-            onClick={() => { if (confirm("Delete this transaction?")) softDeleteTransaction(tx.id); }}
-            aria-label="Delete transaction"
+            onClick={() => { if (confirm(t("Delete this transaction?"))) softDeleteTransaction(tx.id); }}
+            aria-label={t("Delete transaction")}
             className="text-[10px] px-1 glyph-hover"
             style={{ color: T.mute }}
           >✕</button>

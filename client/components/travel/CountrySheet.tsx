@@ -37,7 +37,7 @@ export default function CountrySheet({ code, trips, today, onClose, onShowTrip }
       <ul className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 sm:gap-x-6 sm:gap-y-3">
         {rows.map(({ trip, cities, planned }) => (
           <li key={trip.id} className="space-y-0.5">
-            <button type="button" onClick={() => onShowTrip(trip.id)} className="text-sm underline text-left" style={{ color: T.text, minHeight: 44 }}>{trip.name}</button>
+            <button type="button" onClick={() => onShowTrip(trip.id)} className="text-sm underline text-start" style={{ color: T.text, minHeight: 44 }}>{trip.name}</button>
             <p className="text-[11px] tabular-nums" style={{ color: T.mute }}>{`${dayOf(trip.startDate)} – ${dayOf(trip.endDate)}`}</p>
             {planned && <p className="text-[11px] font-semibold uppercase tracking-widest" style={{ color: T.brass }}>Planned</p>}
             {cities.length > 0 && <p className="text-xs" style={{ color: T.text }}>{cities.join(", ")}</p>}
