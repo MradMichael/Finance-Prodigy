@@ -9,6 +9,7 @@ import { emailSchema, tokenSchema } from "../lib/validation";
 import { lockedSentence, type AccountLimit } from "../lib/accountLimit";
 import { COPY_LIMIT_SENTENCE, type CopyCreationLimit } from "../lib/copyCreationLimit";
 import { clientAddress } from "../lib/clientKey";
+import { ticketHolds, type EmailCheck } from "../lib/emailCheck";
 import { checkCredentials, hashToken, hashToKeep, hashesEqual } from "../lib/syncCredentials";
 import { buildSchema, belowBuildFloor, minClientBuiltAt, pushedSchemaVersion, storedSchemaVersion, isSealedData, OUTDATED_BUILD_SENTENCE, OUTDATED_SCHEMA_SENTENCE, SEALED_COPY_SENTENCE, OLD_APP_REWRAP_SENTENCE, rewrapSchema, passwordRewrapSchema, storedSealed, withoutPrevious, sameWraps, type StoredSealed } from "../lib/clientVersion";
 
@@ -33,6 +34,12 @@ async function refuseIfLocked(req: Request, res: Response, email: string): Promi
 // client address (lib/copyCreationLimit.ts); pushes to a copy that exists aren't counted.
 const copyCreationLimit = (req: Request): CopyCreationLimit => req.app.locals.copyCreationLimit as CopyCreationLimit;
 class CopyLimitError extends Error {}
+
+// docs/plans/email-code.md: a new copy is made only for an address whose owner confirmed it. Nothing else here asks.
+const emailCheck = (req: Request): EmailCheck => req.app.locals.emailCheck as EmailCheck;
+/** The app says the same in its own words (client/lib/emailCodeMessages.ts); this is for one that shows the server's. */
+export const EMAIL_NOT_CONFIRMED_SENTENCE = "Backup hasn't started. Confirm your email address first.";
+class EmailNotConfirmedError extends Error {}
 
 const router = Router();
 
@@ -105,6 +112,10 @@ const pushSchema = z.object({
   // Sealed backup keys (docs/plans/sealed-backup-keys.md): this app understands stale_push for older wraps and
   // recovery_code_changed. One that doesn't is told to reload instead.
   knowsWraps: z.boolean().optional(),
+  // docs/plans/email-code.md: the ticket the emailed code brought, for a copy that doesn't exist yet; and that this app can
+  // ask for one. One that can't is told to reload instead.
+  emailTicket: z.string().max(2000).optional(),
+  knowsEmailCode: z.boolean().optional(),
   data: z.record(z.string(), z.unknown()).refine( // zod 4 (session 30): the key schema is required
     // .length counts UTF-16 code units, not bytes — a payload heavy in
     // multi-byte UTF-8 characters (e.g. Arabic text in transaction notes,
@@ -196,7 +207,7 @@ class RewrapNeededError extends Error {
 // POST /api/sync/push  — body: { email, data, token, baseSyncedAt? }
 router.post("/push", async (req, res, next) => {
   try {
-    const { email: normalizedEmail, data, token, strongToken, recoveryToken, baseSyncedAt, build, existingOnly, knowsWraps } = pushSchema.parse(req.body);
+    const { email: normalizedEmail, data, token, strongToken, recoveryToken, baseSyncedAt, build, existingOnly, knowsWraps, emailTicket, knowsEmailCode } = pushSchema.parse(req.body);
     const pushedVersion = pushedSchemaVersion(data);
     if (await refuseIfLocked(req, res, normalizedEmail)) return;
     const tokenHash = hashToKeep({ token, strongToken });
@@ -217,10 +228,12 @@ router.post("/push", async (req, res, next) => {
     // (a refusal, a failed write, or another request creating the row first).
     const client = clientAddress(req); // SEC-04 / R1: the person's address behind our proxy, else the one that connected
     let reservation = null as number | null; // set inside the transaction below
+    const unconfirmed = !ticketHolds(emailTicket, normalizedEmail) && (await emailCheck(req).on());
     try {
       syncedAt = await withTransactionRetry(() => prisma.$transaction(async (tx) => {
         const existing = await tx.userSync.findUnique({ where: { email: normalizedEmail } });
         if (!existing && existingOnly) throw new NoCopyError(); // before the copy limit's reservation: nothing used
+        if (!existing && unconfirmed) throw new EmailNotConfirmedError();
         if (existing && reservation !== null) { copyCreationLimit(req).release(client, reservation); reservation = null; }
         if (!existing && reservation === null) {
           reservation = copyCreationLimit(req).reserve(client);
@@ -316,6 +329,11 @@ router.post("/push", async (req, res, next) => {
       // pull already says to any caller.
       if (err instanceof NoCopyError) return res.json({ ok: false, notFound: true });
       if (err instanceof OutdatedTokenError) return refuseOutdated(req, res, "push", normalizedEmail);
+      if (err instanceof EmailNotConfirmedError) {
+        logger.info("push_denied_email_not_confirmed", { emailRef: emailRef(normalizedEmail), userAgent: req.header("user-agent") ?? null, appKnows: knowsEmailCode === true });
+        if (!knowsEmailCode) return res.status(409).json({ code: "client_outdated", reason: "build", error: OUTDATED_BUILD_SENTENCE });
+        return res.status(409).json({ code: "email_not_confirmed", error: EMAIL_NOT_CONFIRMED_SENTENCE });
+      }
       if (err instanceof PlainOverSealedError) {
         logger.warn("push_denied_plain_over_sealed", { emailRef: emailRef(normalizedEmail), userAgent: req.header("user-agent") ?? null });
         return res.status(409).json({ code: "sealed_copy", error: SEALED_COPY_SENTENCE });

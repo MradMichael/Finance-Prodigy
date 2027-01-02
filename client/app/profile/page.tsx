@@ -9,6 +9,8 @@ import ChangePassword from "../../components/ChangePassword";
 import StrongerKey from "../../components/StrongerKey";
 import { useSignOut } from "../../components/useSignOut";
 import BackupSwitch from "../../components/BackupSwitch";
+import ConfirmEmailDialog from "../../components/ConfirmEmailDialog";
+import { EMAIL_CODE } from "../../lib/emailCodeMessages";
 import { useEncryptsBackup } from "../../components/useEncryptsBackup";
 import ResetDataPanel from "../../components/ResetDataPanel";
 import type { Session } from "../../lib/auth";
@@ -76,6 +78,7 @@ export default function ProfilePage() {
   const [deleteConfirm, setDeleteConfirm] = useState("");
   const [syncMsg,       setSyncMsg]       = useState("");
   const [syncing,       setSyncing]       = useState(false);
+  const [confirmingEmail, setConfirmingEmail] = useState(false); // docs/plans/email-code.md: before a new backup starts
   const [pdfDetailed,   setPdfDetailed]   = useState(false);
   const [advancedOpen,  setAdvancedOpen]  = useState(false);
   const [pdfDateFrom,   setPdfDateFrom]   = useState("");
@@ -184,7 +187,7 @@ export default function ProfilePage() {
   }
 
   /** Audit 2.4.153: record the backup choice and perform its one consequence. */
-  async function chooseBackup(choice: BackupChoice) {
+  async function chooseBackup(choice: BackupChoice, emailJustConfirmed = false) {
     if (!session) return;
     setSyncing(true); setSyncMsg("");
     const current = await readLocal(session.userId);
@@ -209,6 +212,7 @@ export default function ProfilePage() {
       else if (result?.newerVersion) setSyncMsg(newerText());
       else if (result?.outdatedBuild) setSyncMsg(outdatedText());
       else if (result?.unreadable) setSyncMsg(BACKUP_DAMAGED_STOP);
+      else if (result?.emailNotConfirmed) { setSyncMsg(EMAIL_CODE.backupWaits); setConfirmingEmail(!emailJustConfirmed); }
       else setSyncMsg("Backup is on, but the first upload failed: " + (result?.error ?? "unknown error") + " It will retry after your next change.");
     } else if (choice === "off-delete") {
       setSyncMsg(result?.ok
@@ -280,6 +284,7 @@ export default function ProfilePage() {
       setSyncMsg(r.notRecorded ? MERGED_NO_BACKUP + " " + PUSH_NOT_RECORDED : MERGED_NO_BACKUP);
       return;
     }
+    if (r.emailNotConfirmed) { setSyncMsg(EMAIL_CODE.backupWaits); setConfirmingEmail(true); return; }
     setSyncMsg(r.newerVersion ? newerText() : r.outdatedBuild ? outdatedText() : "✗ " + r.error);
   }
 
@@ -747,7 +752,7 @@ export default function ProfilePage() {
                 with backup on) and "disable sync by not pushing" (never true:
                 every edit pushed on its own). */}
             <div className="mt-3">
-              {backupOn !== null && <BackupSwitch on={backupOn} encrypts={encryptsBackup} busy={syncing} onChoose={chooseBackup} />}
+              {backupOn !== null && <BackupSwitch on={backupOn} encrypts={encryptsBackup} busy={syncing} onChoose={(choice) => void chooseBackup(choice)} />}
             </div>
             {lastSync && (
               <p className="text-[11px] mt-2 flex items-center gap-1.5" style={{ color: T.jade }}>
@@ -1058,6 +1063,13 @@ export default function ProfilePage() {
       </div>
 
       {signOutDialog}
+      {confirmingEmail && session && (
+        <ConfirmEmailDialog
+          session={session}
+          onConfirmed={() => { setConfirmingEmail(false); void chooseBackup("on", true); }}
+          onClose={() => setConfirmingEmail(false)}
+        />
+      )}
       {newRecoveryCode && (
         <RecoveryCodeModal code={newRecoveryCode} note={newRecoveryNote} onContinue={() => { void confirmRecoveryCodeSaved(); setNewRecoveryCode(null); setNewRecoveryNote(undefined); }} />
       )}
