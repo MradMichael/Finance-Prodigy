@@ -4,6 +4,7 @@ import { prisma } from "../lib/prisma";
 import { emailSchema } from "../lib/validation";
 import { clientAddress } from "../lib/clientKey";
 import type { EmailCheck } from "../lib/emailCheck";
+import { EMAIL_LANGUAGES } from "../lib/emailSender";
 
 const router = Router();
 
@@ -56,11 +57,12 @@ router.get("/email-code", async (req, res, next) => {
   }
 });
 
-/** POST /api/auth/email-code, body { email }: sends a code. */
+/** POST /api/auth/email-code, body { email, language? }: sends a code. In English unless the language is one the email has. */
 router.post("/email-code", async (req, res, next) => {
   try {
     const { email } = checkEmailSchema.parse(req.body);
-    const r = await emailCheck(req).ask(email, clientAddress(req));
+    const language = EMAIL_LANGUAGES.find((l) => l === req.body.language);
+    const r = await emailCheck(req).ask(email, clientAddress(req), undefined, language);
     if (r.kind === "sent") return res.json({ ok: true });
     if (r.kind === "off") return res.json({ ok: false, code: "off" });
     if (r.kind === "wait") {

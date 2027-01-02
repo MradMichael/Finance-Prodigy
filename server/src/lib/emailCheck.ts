@@ -15,7 +15,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { logKeyStatus, emailRef } from "./emailRef";
 import { logger } from "./logger";
-import type { CodeSender } from "./emailSender";
+import type { CodeSender, EmailLanguage } from "./emailSender";
 
 const MINUTE = 60_000, DAY = 24 * 60 * MINUTE;
 export const CODE_LASTS_MS = 15 * MINUTE;
@@ -60,7 +60,7 @@ export interface EmailCheck {
   /** Whether codes can be sent here at all. */
   on(now?: number): Promise<boolean>;
   /** Sends a code to this address. Asked again while one still works, the same code goes again. */
-  ask(email: string, client: string, now?: number): Promise<AskResult>;
+  ask(email: string, client: string, now?: number, language?: EmailLanguage): Promise<AskResult>;
   confirm(email: string, code: string, now?: number): Promise<ConfirmResult>;
   /** An account with a backup sent a ticket that holds: kept, so its other devices don't ask. Never fails the upload. */
   remember(email: string, now?: number): Promise<void>;
@@ -133,7 +133,7 @@ export function createEmailCheck(sender: CodeSender): EmailCheck {
 
   return {
     on,
-    async ask(email, client, now = Date.now()) {
+    async ask(email, client, now = Date.now(), language) {
       if (!(await on(now))) return { kind: "off" };
       if (now - tidiedAt > DAY) {
         tidiedAt = now;
@@ -159,7 +159,7 @@ export function createEmailCheck(sender: CodeSender): EmailCheck {
         data: { codeId, codeExpiresAt: new Date(now + CODE_LASTS_MS), ...(stillGood ? {} : { tries: 0 }) },
       });
 
-      const sent = await sender.send(email, codeFor(email, codeId));
+      const sent = await sender.send(email, codeFor(email, codeId), language);
       logger.info("email_code_asked", { emailRef: emailRef(email), result: sent });
       if (sent === "sent" || sent === "unsure") return { kind: "sent" };
       await undo();

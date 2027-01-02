@@ -105,6 +105,17 @@ All of it stays off until the table exists and both settings are on the server.
 
 The key goes from Google's log to Render and nowhere else. If it's ever seen by someone, run `setUp` again and replace it.
 
+## The email in French and Arabic
+
+The app says the picked language when it asks for a code, for French and Arabic alone, and the server passes it to the script,
+which has the words. Until the script in ESSA's Gmail is replaced, every email is in English. The owner's steps, which keep the
+same address and key, so nothing changes on Render:
+
+1. Signed in to ESSA's Gmail, open script.google.com and the project. Replace everything with the new
+   `server/email-script/Code.gs`, and save. Don't run `setUp`: it would make a new key.
+2. Deploy > Manage deployments > the pencil > Version: New version > Deploy.
+3. In ESSA in Arabic, ask for a code with an address of your own.
+
 ## Tests
 
 `server/test/email-code.test.ts` (codes, limits, tickets, off, what's written down), `server/test/email-sender.test.ts` (the

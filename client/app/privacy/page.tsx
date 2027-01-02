@@ -63,8 +63,9 @@ function InEnglish() {
           <p>
             When you sign up, start a backup or ask for it in Profile, ESSA emails you a six-digit code, to check that
             the address is yours. <strong style={{ color: T.text }}>Google sends that email for us</strong>, from a Gmail
-            address kept only for ESSA. It gets your email address and the code, and nothing else about you. A copy of
-            the message stays in that Gmail account until we delete it.
+            address kept only for ESSA. It gets your email address and the code and, if you use ESSA in French or Arabic,
+            which of the two, and nothing else about you. A copy of the message stays in that Gmail account until we
+            delete it.
           </p>
           <p>
             To stop anyone flooding an inbox or guessing a code, our database counts the codes sent and the wrong tries.

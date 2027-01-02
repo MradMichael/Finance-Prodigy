@@ -6,6 +6,7 @@
  */
 import { apiUrl } from "./appTarget";
 import { getSession } from "./auth";
+import { currentLanguage } from "./words";
 
 /** The server can take most of a minute to wake, then the email service answers. */
 const ANSWER_WITHIN_MS = 55_000;
@@ -34,7 +35,8 @@ export async function emailCodesOn(): Promise<boolean | null> {
 export type CodeAsked = { kind: "sent" } | { kind: "off" } | { kind: "wait"; seconds: number } | { kind: "unavailable" } | { kind: "unreachable" };
 
 export async function sendEmailCode(email: string): Promise<CodeAsked> {
-  const r = await call("/api/auth/email-code", { email });
+  const language = currentLanguage();
+  const r = await call("/api/auth/email-code", { email, ...(language === "en" ? {} : { language }) });
   if (r?.json?.ok === true) return { kind: "sent" };
   // A server from before this has no such address.
   if (r?.json?.code === "off" || r?.status === 404) return { kind: "off" };
