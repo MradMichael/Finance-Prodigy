@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 import { reportError } from "../lib/errorReport";
+import { currentLanguage, t } from "../lib/words";
+import { directionOf } from "../lib/language";
 
 // Catches an error in the ROOT layout itself (e.g. ThemeProvider throwing) —
 // rare, but when it happens the layout that would normally provide the
@@ -16,20 +18,20 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
   }, [error]);
 
   return (
-    <html lang="en">
+    <html lang={currentLanguage()} dir={directionOf(currentLanguage())}>
       <body style={{ background: "#0B1F1E", color: "#EAF2EF", fontFamily: "system-ui, sans-serif", margin: 0 }}>
         <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem" }}>
           <div style={{ maxWidth: 380, textAlign: "center" }}>
             <div style={{ fontSize: 40, marginBottom: 16 }}>⚠️</div>
-            <h1 style={{ fontSize: 20, marginBottom: 8 }}>Something went wrong</h1>
+            <h1 style={{ fontSize: 20, marginBottom: 8 }}>{t("Something went wrong")}</h1>
             <p style={{ fontSize: 14, color: "#AAC2BC", marginBottom: 20 }}>
-              Your financial data is safe. It lives in your browser, not on this screen. Try reloading the page.
+              {t("Your financial data is safe. It lives in your browser, not on this screen. Try reloading the page.")}
             </p>
             <button
               onClick={reset}
               style={{ padding: "10px 20px", borderRadius: 12, background: "#4FD1A5", color: "#0B1F1E", fontWeight: 600, border: "none", cursor: "pointer" }}
             >
-              Try again
+              {t("Try again")}
             </button>
           </div>
         </div>

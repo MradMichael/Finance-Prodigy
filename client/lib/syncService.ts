@@ -26,6 +26,7 @@ import { inCurrency, lira } from "./figures";
 import { later, said, t, tn } from "./words";
 import { dayOfMonth, listed, oneOf } from "./phrases";
 import { dayAndTime } from "./figures";
+import { serverSays } from "./serverMessages";
 
 /** Plan H 5b: after a successful push the server holds what this device holds (see saveSeen). */
 async function recordServerCopy(serverCopy: LocalFinancials): Promise<void> {
@@ -308,7 +309,7 @@ async function parseJsonSafe(res: Response): Promise<{ [key: string]: unknown } 
 /** The response's own message when it is one (non-empty text); else the call's approved fallback. */
 function errorText(json: { [key: string]: unknown } | null, fallback: string): string {
   const e = json?.error;
-  return typeof e === "string" && e.trim() !== "" ? e : fallback;
+  return typeof e === "string" && e.trim() !== "" ? serverSays(e) : fallback;
 }
 
 export async function pushToServer(
@@ -723,7 +724,7 @@ export async function pullFromServer(
       return { ok: false, error: NO_COPY_TEXT, notFound: true };
     }
     // SEC-07 (session 25, item 4b; merged in session 28): a locked account's refusal carries the server's sentence and a flag.
-    if (res.status === 429 && json?.accountLocked === true && typeof json.error === "string") return { ok: false, error: json.error, accountLocked: true };
+    if (res.status === 429 && json?.accountLocked === true && typeof json.error === "string") return { ok: false, error: serverSays(json.error), accountLocked: true };
     if (res.status === 401 && json?.code === "credentials_refused") {
       if (passwordChangedSince(token)) return { ok: false, unreachable: true, error: UNREACHABLE };
       return { ok: false, credentialsRefused: true, error: errorText(json, later("Invalid sync credentials for this account.")) };
