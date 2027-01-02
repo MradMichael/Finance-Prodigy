@@ -73,6 +73,6 @@ export const PLACES: readonly (readonly [string, number])[] = [
   ["Creating an account", 12],
   ["Confirming an email address", 24],
   ["What's new", 3],
-  ["Year plan", 66],
+  ["Year plan", 74],
   ["News", 1],
 ];

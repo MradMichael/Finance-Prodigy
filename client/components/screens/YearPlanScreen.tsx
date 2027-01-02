@@ -12,6 +12,7 @@ import { parseAmount } from "../../lib/amount";
 import { calendarDayOf } from "../../lib/calendarDay";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, fmtCur, money } from "./shared";
+import { YearPlanWhatIf } from "./YearPlanWhatIf";
 import { YearPlanEditor, type YearPlanDraft } from "./YearPlanEditor";
 import { t } from "../../lib/words";
 
@@ -82,6 +83,7 @@ export default function YearPlanScreen({ financials, dashData, onChange }: { fin
             <ThisCycle financials={financials} cycle={plan.cycles[0]} />
             <Order financials={financials} plan={plan} />
             <Months financials={financials} plan={plan} />
+            {!draft && <YearPlanWhatIf financials={financials} dashData={dashData} settings={settings} plan={plan} />}
           </>
         )}
 

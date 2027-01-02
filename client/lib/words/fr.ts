@@ -2207,6 +2207,14 @@ export const FR: Words = {
   "{name}: {cycle}, planned for later": "{name} : {cycle}, prévu pour plus tard",
   "Once you save or keep it, Payday plan, Day by day and Can I afford it? follow it.": "Une fois enregistré ou gardé, Plan du jour de paie, Jour par jour et Puis-je me le permettre ? le suivent.",
   "Budget keeps its own savings target, {budget} this cycle. This plan sets aside {plan}.": "Budget garde sa propre cible d’épargne, {budget} ce cycle. Ce plan met {plan} de côté.",
+  "What if": "Et si…",
+  "Try an amount and see what moves. Nothing here is saved.": "Essayez un montant et voyez ce qui bouge. Rien n’est enregistré ici.",
+  "Living money goes over, each cycle, by": "Argent du quotidien dépassé, à chaque cycle, de",
+  "What costs more": "Ce qui coûte plus cher",
+  "More by": "En plus",
+  "The year still adds up.": "L’année reste couverte.",
+  "The year wouldn't add up.": "L’année ne serait pas couverte.",
+  "Nothing moves in the year shown.": "Rien ne bouge dans l’année affichée.",
   // News
   "With a Year plan, Projections shows its dates beside its own.": "Avec un plan de l’année, Projections affiche ses dates à côté des siennes.",
 };
