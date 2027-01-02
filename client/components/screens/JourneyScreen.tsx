@@ -12,11 +12,13 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, NUMS, money, type Screen } from "./shared";
 import Donut from "../charts/Donut";
 import { paydayToday, cycleKeyForISO, cycleLabel, cycleLabelLong, cycleTicks, ymKeyToCycleKey, periodNoun, asCycleKey, asCalendarKey, type CalendarKey } from "../../lib/period";
+import { monthShort } from "../../lib/figures";
+import { onward } from "../../lib/words";
 
 /** A CALENDAR month -- see FinancialDashboard's copy of this. */
 const ymStrLabel = (ym: CalendarKey) => {
   const [y, m] = ym.split("-").map(Number);
-  return `${["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m]} '${String(y).slice(2)}`;
+  return `${monthShort(m)} '${String(y).slice(2)}`;
 };
 
 function Beat({ eyebrow, children, color }: { eyebrow: string; children: React.ReactNode; color?: string }) {
@@ -167,7 +169,7 @@ export default function JourneyScreen({
                 </p>
               )}
               {dashData.netWorthTrend.length >= 2 && (
-                <div className="h-36 mt-4 -ml-2">
+                <div className="h-36 mt-4 -ms-2">
                   <ResponsiveContainer>
                     <LineChart data={dashData.netWorthTrend} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
                       <CartesianGrid stroke={T.line} strokeDasharray="2 6" vertical={false} />
@@ -206,7 +208,7 @@ export default function JourneyScreen({
                   ? "Steady as it goes. Consistency is its own kind of win."
                   : "It slipped a bit, worth a look at what changed, not a reason to give up."}
               </p>
-              <div className="h-36 mt-4 -ml-2">
+              <div className="h-36 mt-4 -ms-2">
                 <ResponsiveContainer>
                   <LineChart data={rateChartData} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
                     <CartesianGrid stroke={T.line} strokeDasharray="2 6" vertical={false} />
@@ -331,7 +333,7 @@ export default function JourneyScreen({
                 className="text-xs font-semibold mt-3 transition-opacity"
                 style={{ color: T.brass }}
               >
-                See the full path to financial stability →
+                See the full path to financial stability {onward()}
               </button>
             </>
           ) : (

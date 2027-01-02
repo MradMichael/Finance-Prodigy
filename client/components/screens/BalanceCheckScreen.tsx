@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { LocalFinancials, TrackedBalance, PaymentMethod, StoredCard, Currency } from "../../lib/localData";
-import { deleteItem, KEPT_30_DAYS } from "../../lib/recentlyDeleted";
+import { deleteItem, kept30Days } from "../../lib/recentlyDeleted";
 import {
   uid, todayISO, fmtDate, fmtLocalDay, withRate, reanchorTrackedBalance, moneyMaxFor, toUSDAtClose,
   paydayOf, unclosedCycles, closableCycleKey, planClose,
@@ -17,7 +17,7 @@ import {
   Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY, CardPicker,
 } from "../form/Primitives";
 import { parseAmount, isMissing, overLimit } from "../../lib/amount";
-import { MISSING_UPDATE } from "../../lib/missing";
+import { missingUpdate } from "../../lib/missing";
 import { debtEntriesLeftOut, safetyNetEntriesLeftOut, fixFirstSentence } from "../../lib/missingEntries";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
 
@@ -248,7 +248,7 @@ export default function BalanceCheckScreen({
   }
 
   function deleteTrackedBalance(id: string) {
-    if (!confirm(`Remove this tracked balance? ${KEPT_30_DAYS}`)) return;
+    if (!confirm(`Remove this tracked balance? ${kept30Days()}`)) return;
     // SYNC-1 step 2: recorded, so the removal reaches the other devices instead of the balance coming back from them.
     update(deleteItem(financials, "trackedBalances", id));
   }
@@ -453,7 +453,7 @@ export default function BalanceCheckScreen({
                         </p>
                       )}
                       {/* TODO 152, PR B (M2): no starting figure, so no expected one; a check-in gives it one. */}
-                      {isMissing(tb.startingBalance) && <MissingRowLine text={MISSING_UPDATE} className="text-[10px]" />}
+                      {isMissing(tb.startingBalance) && <MissingRowLine text={missingUpdate()} className="text-[10px]" />}
                       {check && (
                         <p className="text-[10px]" style={{ color: T.mute }}>
                           {/* DI-06 (session 30): the one current figure, also counted in net worth and holdings. */}

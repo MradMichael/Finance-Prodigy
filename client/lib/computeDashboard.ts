@@ -17,6 +17,9 @@ import { billsThisCycle } from "./billsBeforePayday";
 import { billPayments } from "./billPayments";
 import { debtPaymentsDue } from "./debtPaymentsDue";
 import { entriesLeftOut, entryName, safetyNetName, shareWasSet, goalEntriesLeftOut, cyclesEntriesLeftOut, holdingsEntriesLeftOut, walletEntriesLeftOut } from "./missingEntries";
+import { dollars, fixed, percent, written, monthLong } from "./figures";
+import { bucketName, thePeriod, thisPeriod } from "./phrases";
+import { t, tn } from "./words";
 
 interface Projection {
   pctComplete: number; monthsRemaining: number; requiredMonthly: number;
@@ -298,12 +301,12 @@ export type MonthSummary = ReturnType<typeof monthSummary>;
 
 /** The line under Spent (T3, owner's subline): by how much spending passed the income, or its share of income. */
 export function monthSpentLine(s: MonthSummary, money: (n: number) => string): string {
-  return s.spentPastIncome >= 0.5 ? `${money(s.spentPastIncome)} more than your income` : `${s.spentPctOfIncome}% of income, before saving`;
+  return s.spentPastIncome >= 0.5 ? t("{amount} more than your income", { amount: money(s.spentPastIncome) }) : t("{percent} of income, before saving", { percent: percent(s.spentPctOfIncome) });
 }
 
 /** Income minus Spent and Saved: what's left, or how far spending and saving went past the income. */
 export function monthLeftLine(s: MonthSummary, money: (n: number) => string): string {
-  return s.left <= -0.5 ? `Spending and saving went ${money(-s.left)} past your income` : `Left after spending and saving: ${money(Math.max(0, s.left))}`;
+  return s.left <= -0.5 ? t("Spending and saving went {amount} past your income", { amount: money(-s.left) }) : t("Left after spending and saving: {amount}", { amount: money(Math.max(0, s.left)) });
 }
 
 export function salaryCreditUSD(tb: Pick<TrackedBalance, "id" | "startingDate">, data: LocalFinancials, throughDay: string): number {
@@ -574,11 +577,10 @@ export function comparisonBase(d: Pick<LocalFinancials, "netWorthHistory">, now:
   };
 }
 
-const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 /** N5: a calendar month as a comparison names it: "October", with its year when it isn't this one ("October 2025"). */
 export function monthNamed(ym: CalendarKey, now: Date): string {
   const [y, m] = ym.split("-").map(Number);
-  return y === now.getFullYear() ? MONTH_NAMES[m - 1] : `${MONTH_NAMES[m - 1]} ${y}`;
+  return y === now.getFullYear() ? monthLong(m) : `${monthLong(m)} ${y}`;
 }
 
 export function toDebtInputs(debts: StoredDebt[], lbpRate: number, transactions: StoredTransaction[], data: LocalFinancials): DebtInput[] {
@@ -673,6 +675,7 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   // standing invitation to write "month" in the top two thirds -- which is
   // exactly what happened (2.4.100).
   const noun = periodNoun(paydayToday(startDay));
+  const period = thisPeriod(noun);
 
   // ── Budget rule targets ──────────────────────────────────────────
   const ruleKey: BudgetRuleKey = data.budgetRule ?? "50-30-20";
@@ -893,39 +896,39 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
     savingsScore * W.savings + needsScore * W.needs + efScore * W.ef + debtScore * W.debt + goalScore * W.goals,
   );
   const grade =
-    totalScore >= 80 ? "Thriving"
-    : totalScore >= 60 ? "Building momentum"
-    : totalScore >= 40 ? "Gaining ground"
-    : "Starting strong";
+    totalScore >= 80 ? t("Thriving")
+    : totalScore >= 60 ? t("Building momentum")
+    : totalScore >= 40 ? t("Gaining ground")
+    : t("Starting strong");
 
   // ── Encouragements ───────────────────────────────────────────────
   const enc: string[] = [];
   if (data.income === 0) {
-    enc.push("Set your monthly income in the panel. That one number unlocks everything else.");
+    enc.push(t("Set your monthly income in the panel. That one number unlocks everything else."));
   } else if (netCashFlow < -0.5) {
     // Spending and saving went past the income: no cheer about saving, and no first-entry prompt either.
-    enc.push(`Spending and saving went past your income this ${noun}. What's left after spending is what can be saved.`);
+    enc.push(t("Spending and saving went past your income {period}. What's left after spending is what can be saved.", { period }));
   } else if (targetSavingsPct > 0 && savingsRatePct >= targetSavingsPct) {
-    enc.push(`${savingsRatePct.toFixed(1)}% saved this ${noun}: at or above your ${targetSavingsPct}% target. Every extra dollar is compounding quietly in the background.`);
+    enc.push(t("{percent} saved {period}: at or above your {target} target. Every extra dollar is compounding quietly in the background.", { period, percent: percent(savingsRatePct, 1), target: percent(targetSavingsPct) }));
   } else if (targetSavingsPct > 0 && savingsRatePct >= targetSavingsPct / 2) {
-    enc.push(`Saving ${savingsRatePct.toFixed(1)}% this ${noun}. You're ${(targetSavingsPct - savingsRatePct).toFixed(1)} points from your ${targetSavingsPct}% target, closer than you think.`);
+    enc.push(t("Saving {percent} {period}. You're {points} points from your {target} target, closer than you think.", { period, percent: percent(savingsRatePct, 1), points: fixed(targetSavingsPct - savingsRatePct, 1), target: percent(targetSavingsPct) }));
   } else if (savingsRatePct > 0) {
-    enc.push(`${savingsRatePct.toFixed(1)}% saved this ${noun}. Small, but it's real. The habit matters more than the amount right now.`);
+    enc.push(t("{percent} saved {period}. Small, but it's real. The habit matters more than the amount right now.", { period, percent: percent(savingsRatePct, 1) }));
   }
   if (efPct >= 100) {
-    enc.push("Safety net fully funded. You've built the buffer that lets you take smart risks.");
+    enc.push(t("Safety net fully funded. You've built the buffer that lets you take smart risks."));
   } else if (efPct >= 50) {
-    enc.push(`Safety net is ${Math.round(efPct)}% built and past halfway. The hard part is behind you.`);
+    enc.push(t("Safety net is {percent} built and past halfway. The hard part is behind you.", { percent: percent(Math.round(efPct)) }));
   } else if (efPct > 0) {
-    enc.push(`Safety net at ${Math.round(efPct)}%. Even a partial buffer changes how you handle surprises.`);
+    enc.push(t("Safety net at {percent}. Even a partial buffer changes how you handle surprises.", { percent: percent(Math.round(efPct)) }));
   }
   if (data.debts.length === 0 && data.income > 0) {
-    enc.push("Zero debts. Every dollar you earn goes to your future, not your past.");
+    enc.push(t("Zero debts. Every dollar you earn goes to your future, not your past."));
   } else if (debtPressurePct > 0.25) {
-    enc.push(`Debt payments are ${Math.round(debtPressurePct * 100)}% of income, a priority worth attacking. Add extra payments in the debt section to see the timeline shrink.`);
+    enc.push(t("Debt payments are {percent} of income, a priority worth attacking. Add extra payments in the debt section to see the timeline shrink.", { percent: percent(Math.round(debtPressurePct * 100)) }));
   }
   if (enc.length === 0) {
-    enc.push("Log your first transaction below. The picture sharpens quickly once data starts flowing in.");
+    enc.push(t("Log your first transaction below. The picture sharpens quickly once data starts flowing in."));
   }
 
   // ── Debt plan (real per-debt amortization, not an average-APR estimate) ──
@@ -959,7 +962,7 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
         avalancheSavesVsSnowball: Math.round((snowball.totalInterest - avalanche.totalInterest) * 100) / 100,
       };
     } else {
-      debtPlan = { feasible: false, months: 0, debtFreeDateDisplay: null, totalInterest: 0, monthlyCommitment: 0, warning: "Monthly income is fully consumed by needs and wants. Try trimming wants to free up cash for debt." };
+      debtPlan = { feasible: false, months: 0, debtFreeDateDisplay: null, totalInterest: 0, monthlyCommitment: 0, warning: t("Monthly income is fully consumed by needs and wants. Try trimming wants to free up cash for debt.") };
     }
   }
 
@@ -1166,68 +1169,68 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   // thing at $800 a month and at $3,000. Thresholds approved by the owner.
   const NET_WORTH_TIERS: { max: number; tier: string; tierColor: NWColor; suggestions: string[] }[] = [
     {
-      max: -6, tier: "Heavy debt load", tierColor: "coral",
+      max: -6, tier: t("Heavy debt load"), tierColor: "coral",
       suggestions: [
-        "Target the highest-APR debt first: that's where interest is burning fastest.",
-        "Every dollar above the minimum payment is money that stops compounding against you.",
-        "Even a little extra each month cuts months off your payoff date. Run the numbers in Debts.", // item 4a (approved, session 26)
+        t("Target the highest-APR debt first: that's where interest is burning fastest."),
+        t("Every dollar above the minimum payment is money that stops compounding against you."),
+        t("Even a little extra each month cuts months off your payoff date. Run the numbers in Debts."), // item 4a (approved, session 26)
       ],
     },
     {
-      max: -2, tier: "Rebuilding", tierColor: "coral",
+      max: -2, tier: t("Rebuilding"), tierColor: "coral",
       suggestions: [
-        nwUpOnLastMonth ? `You're climbing: your net worth is higher than ${nwSince ? `in ${nwSince}` : "last month"}.` : "Every month you owe a little less brings zero closer.", // the owner's wording (session 23); N5 (B3a)
-        "A small side income for a few months, even a little each month, speeds this up.", // item 4a: the owner's words (session 26)
-        "Once you clear the debt, redirect that minimum payment into savings automatically.",
+        nwUpOnLastMonth ? (nwSince ? t("You're climbing: your net worth is higher than in {month}.", { month: nwSince }) : t("You're climbing: your net worth is higher than last month.")) : t("Every month you owe a little less brings zero closer."), // the owner's wording (session 23); N5 (B3a)
+        t("A small side income for a few months, even a little each month, speeds this up."), // item 4a: the owner's words (session 26)
+        t("Once you clear the debt, redirect that minimum payment into savings automatically."),
       ],
     },
     {
-      max: -0.5, tier: "Closing the gap", tierColor: "brass",
+      max: -0.5, tier: t("Closing the gap"), tierColor: "brass",
       suggestions: [
-        "You're within reach of zero. A few focused months can get you there.",
-        "Direct any extra income straight at your smallest remaining debt to build momentum.",
-        nwUpOnLastMonth ? `You've cut the deficit since ${nwSince ?? "last month"}. This is the home stretch, not the starting line.` : "This is the home stretch, not the starting line.", // N5 (B3a)
+        t("You're within reach of zero. A few focused months can get you there."),
+        t("Direct any extra income straight at your smallest remaining debt to build momentum."),
+        nwUpOnLastMonth ? (nwSince ? t("You've cut the deficit since {month}. This is the home stretch, not the starting line.", { month: nwSince }) : t("You've cut the deficit since last month. This is the home stretch, not the starting line.")) : t("This is the home stretch, not the starting line."), // N5 (B3a)
       ],
     },
     {
-      max: 0, tier: "Almost positive", tierColor: "brass",
+      max: 0, tier: t("Almost positive"), tierColor: "brass",
       suggestions: [
-        "You're close to zero: that milestone shifts your psychology entirely.",
-        "Focus on one debt at a time to cross into positive territory fast.",
-        "Celebrate each debt closed: that freed cash is your first wealth-building tool.",
+        t("You're close to zero: that milestone shifts your psychology entirely."),
+        t("Focus on one debt at a time to cross into positive territory fast."),
+        t("Celebrate each debt closed: that freed cash is your first wealth-building tool."),
       ],
     },
     {
-      max: 1, tier: "Breaking even", tierColor: "brass",
+      max: 1, tier: t("Breaking even"), tierColor: "brass",
       suggestions: [
-        "Your liabilities are covered. Now every dollar saved is pure net worth growth.",
-        efBalance > 0 ? "Keep growing your safety net: it's your first true asset." : "Start your safety net: it's your first true asset.",
+        t("Your liabilities are covered. Now every dollar saved is pure net worth growth."),
+        efBalance > 0 ? t("Keep growing your safety net: it's your first true asset.") : t("Start your safety net: it's your first true asset."),
         // Item 4a (approved, session 26): one month of income, not a fixed $5,000.
-        hasActiveGoalsForAdvice ? "Keep funding your goals; a month of income in savings changes how you handle surprises." : "Set a goal to save one month of income; that buffer changes how you handle surprises.",
+        hasActiveGoalsForAdvice ? t("Keep funding your goals; a month of income in savings changes how you handle surprises.") : t("Set a goal to save one month of income; that buffer changes how you handle surprises."),
       ],
     },
     {
-      max: 6, tier: "Foundation builder", tierColor: "jade",
+      max: 6, tier: t("Foundation builder"), tierColor: "jade",
       suggestions: [
-        "You're past breaking even. Keep the momentum going.",
-        "Compound growth starts to matter here. Even modest returns make a difference at this size.", // item 4a (approved, session 26)
-        "Consider diversifying: savings, goals, and if applicable, low-risk investments.",
+        t("You're past breaking even. Keep the momentum going."),
+        t("Compound growth starts to matter here. Even modest returns make a difference at this size."), // item 4a (approved, session 26)
+        t("Consider diversifying: savings, goals, and if applicable, low-risk investments."),
       ],
     },
     {
-      max: 24, tier: "Growing wealth", tierColor: "jade",
+      max: 24, tier: t("Growing wealth"), tierColor: "jade",
       suggestions: [
-        "Significant position: you have real financial resilience now.",
-        "At this level, optimizing income is often more powerful than cutting expenses.",
-        "Consider whether your money is working as hard as you are.",
+        t("Significant position: you have real financial resilience now."),
+        t("At this level, optimizing income is often more powerful than cutting expenses."),
+        t("Consider whether your money is working as hard as you are."),
       ],
     },
     {
-      max: Infinity, tier: "Wealth building", tierColor: "jade",
+      max: Infinity, tier: t("Wealth building"), tierColor: "jade",
       suggestions: [
-        "Strong financial foundation. Protect it with diversification.",
-        "Focus shifts from accumulation to optimization and preservation.",
-        "Reinvesting returns rather than spending them is what separates this level from the next.",
+        t("Strong financial foundation. Protect it with diversification."),
+        t("Focus shifts from accumulation to optimization and preservation."),
+        t("Reinvesting returns rather than spending them is what separates this level from the next."),
       ],
     },
   ];
@@ -1359,7 +1362,6 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   // Phase 2 is where they stop being day-of-calendar-month -- routed through
   // the primitive now so that change is a constant, not a rewrite here.
   const { daysInto: daysElapsed, daysInCycle: daysInMonth } = cycleProgress(now, startDay);
-  const BUCKET_LABEL = { NEEDS: "Needs", WANTS: "Wants", SAVINGS: "Savings" } as const;
   const bucketSpend = { NEEDS: needsSpend, WANTS: wantsSpend, SAVINGS: savingsContrib };
   // Floored at 0 — a deficit rolling in from past months (or a 0%-allocated
   // bucket) should never push the *target itself* negative, which would
@@ -1419,11 +1421,11 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
         // Savings is a floor, not a ceiling — clearing it early is good news.
         const status = pctOfBudgetUsed >= 100 ? "ok" : "watch";
         const message = pctOfBudgetUsed >= 100
-          ? `Savings target already met this ${noun}.`
+          ? t("Savings target already met {period}.", { period })
           : Math.round(due) > 0
-          ? `${pctOfBudgetUsed}% of this ${noun}'s savings target met so far, and ${projectedPct}% with the $${Math.round(due)} of savings still due.`
-          : `${pctOfBudgetUsed}% of this ${noun}'s savings target met so far.`;
-        return { bucket: b, label: BUCKET_LABEL[b], pctOfMonthElapsed, pctOfBudgetUsed, projectedPct, status, message };
+          ? t("{percent} of {period}'s savings target met so far, and {projected} with the {amount} of savings still due.", { percent: percent(pctOfBudgetUsed), period, projected: percent(projectedPct), amount: written(`$${Math.round(due)}`) })
+          : t("{percent} of {period}'s savings target met so far.", { percent: percent(pctOfBudgetUsed), period });
+        return { bucket: b, label: bucketName(b), pctOfMonthElapsed, pctOfBudgetUsed, projectedPct, status, message };
       }
 
       let status: "ok" | "watch" | "over" = "ok";
@@ -1432,24 +1434,27 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
       const dueWords = stillDueWords(billsDue[b], debtsDue[b]);
       if (spend >= target) {
         status = "over";
-        message = `${BUCKET_LABEL[b]} budget is already used up, with ${Math.max(0, 100 - pctOfMonthElapsed)}% of the ${noun} left.`;
+        message = t("{bucket} budget is already used up, with {percent} of {period} left.", { bucket: bucketName(b), percent: percent(Math.max(0, 100 - pctOfMonthElapsed)), period: thePeriod(noun) });
       } else if (reliableProjection && overBy >= 1) {
         status = "watch";
         // Was `it's only the ${ordinal(daysElapsed)}` -- an ordinal reads as a
         // calendar date, and under a payday cycle day 10 is the 6th of the
         // following month. The number was true of the cycle and false of the
         // sentence it sat in.
-        message = `${pctOfBudgetUsed}% of ${BUCKET_LABEL[b]} budget spent and you're only ${daysElapsed} days in. At this rate, ${dueWords ? `with ${dueWords}, ` : ""}you'll exceed it by ~$${overBy}.`;
+        const values = { percent: percent(pctOfBudgetUsed), bucket: bucketName(b), amount: written(`$${overBy}`) };
+        message = dueWords
+          ? tn(daysElapsed, "{percent} of {bucket} budget spent and you're only {n} day in. At this rate, with {due}, you'll exceed it by ~{amount}.", "{percent} of {bucket} budget spent and you're only {n} days in. At this rate, with {due}, you'll exceed it by ~{amount}.", { ...values, due: dueWords })
+          : tn(daysElapsed, "{percent} of {bucket} budget spent and you're only {n} day in. At this rate, you'll exceed it by ~{amount}.", "{percent} of {bucket} budget spent and you're only {n} days in. At this rate, you'll exceed it by ~{amount}.", values);
       } else if (!reliableProjection && dueWords && spend + due >= target) {
         status = "watch";
-        message = `${pctOfBudgetUsed}% of ${BUCKET_LABEL[b]} budget spent, and the ${dueWords} would use up the rest.`;
+        message = t("{percent} of {bucket} budget spent, and the {due} would use up the rest.", { percent: percent(pctOfBudgetUsed), bucket: bucketName(b), due: dueWords });
       } else if (!reliableProjection && dayToDay >= target) {
         status = "watch";
-        message = `${pctOfBudgetUsed}% of ${BUCKET_LABEL[b]} budget spent already, this early in the ${noun}. Worth keeping an eye on.`;
+        message = t("{percent} of {bucket} budget spent already, this early in {period}. Worth keeping an eye on.", { percent: percent(pctOfBudgetUsed), bucket: bucketName(b), period: thePeriod(noun) });
       } else {
-        message = `${BUCKET_LABEL[b]} spending is on pace (${pctOfBudgetUsed}% used, ${pctOfMonthElapsed}% of the ${noun} elapsed).`;
+        message = t("{bucket} spending is on pace ({used} used, {elapsed} of {period} elapsed).", { bucket: bucketName(b), used: percent(pctOfBudgetUsed), elapsed: percent(pctOfMonthElapsed), period: thePeriod(noun) });
       }
-      return { bucket: b, label: BUCKET_LABEL[b], pctOfMonthElapsed, pctOfBudgetUsed, projectedPct, status, message };
+      return { bucket: b, label: bucketName(b), pctOfMonthElapsed, pctOfBudgetUsed, projectedPct, status, message };
     });
 
   // ── Streaks ─────────────────────────────────────────────────────────
@@ -1489,8 +1494,10 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   const streaks: DashboardPayload["streaks"] = [];
   if (savingsStreak >= 2) {
     streaks.push({
-      key: "savings-streak", label: "Savings streak", count: savingsStreak,
-      message: `🔥 ${savingsStreak} ${noun}s in a row hitting your savings target.`,
+      key: "savings-streak", label: t("Savings streak"), count: savingsStreak,
+      message: noun === "month"
+        ? tn(savingsStreak, "🔥 {n} month in a row hitting your savings target.", "🔥 {n} months in a row hitting your savings target.")
+        : tn(savingsStreak, "🔥 {n} cycle in a row hitting your savings target.", "🔥 {n} cycles in a row hitting your savings target."),
     });
   }
 
@@ -1544,25 +1551,25 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
     // status that isn't actually urgent the way overspending NEEDS/WANTS is.
     if (bp.bucket === "SAVINGS") continue;
     if (bp.status === "over") {
-      alerts.push({ id: `budget-${bp.bucket}`, severity: "critical", message: `${bp.label} is over budget this ${noun}`, screen: "budget" });
+      alerts.push({ id: `budget-${bp.bucket}`, severity: "critical", message: t("{bucket} is over budget {period}", { bucket: bp.label, period }), screen: "budget" });
     } else if (bp.status === "watch") {
-      alerts.push({ id: `budget-${bp.bucket}`, severity: "warning", message: `${bp.label} is on pace to go over budget`, screen: "budget" });
+      alerts.push({ id: `budget-${bp.bucket}`, severity: "warning", message: t("{bucket} is on pace to go over budget", { bucket: bp.label }), screen: "budget" });
     }
   }
   if (efTarget > 0 && efPct < 50) {
-    alerts.push({ id: "ef-underfunded", severity: efPct < 25 ? "critical" : "warning", message: `Safety net is only ${Math.round(efPct)}% funded`, screen: "setup" });
+    alerts.push({ id: "ef-underfunded", severity: efPct < 25 ? "critical" : "warning", message: t("Safety net is only {percent} funded", { percent: percent(Math.round(efPct)) }), screen: "setup" });
   }
   if (debtPlan?.warning) {
     alerts.push({ id: "debt-infeasible", severity: "critical", message: debtPlan.warning, screen: "debts" });
   }
   for (const r of upcomingRenewals) {
     if (r.overdueCount > 0) {
-      const message = r.overdueCount === 1 ? `${r.name} is overdue` : `${r.name} is ${r.overdueCount} payments overdue`;
+      const message = tn(r.overdueCount, "{name} is overdue", "{name} is {n} payments overdue", { name: r.name });
       alerts.push({ id: `renewal-${r.id}`, severity: "critical", message, screen: "overview" });
     } else if (r.dueInDays === 0) {
-      alerts.push({ id: `renewal-${r.id}`, severity: "critical", message: `${r.name} is due today`, screen: "overview" });
+      alerts.push({ id: `renewal-${r.id}`, severity: "critical", message: t("{name} is due today", { name: r.name }), screen: "overview" });
     } else if (r.dueInDays <= 3) {
-      alerts.push({ id: `renewal-${r.id}`, severity: "warning", message: `${r.name} is due in ${r.dueInDays} day${r.dueInDays === 1 ? "" : "s"}`, screen: "overview" });
+      alerts.push({ id: `renewal-${r.id}`, severity: "warning", message: tn(r.dueInDays, "{name} is due in {n} day", "{name} is due in {n} days", { name: r.name }), screen: "overview" });
     }
   }
   // Rate staleness. Mirrors the indicator on CurrencyScreen exactly -- same
@@ -1575,24 +1582,24 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   // edited is null, so nothing fires).
   const rateAgeNow = rateAge(data.lbpRateUpdatedAt, now);
   if (rateAgeNow?.level === "stale") {
-    alerts.push({ id: "rate-stale", severity: "warning", message: `LBP rate hasn't been updated in ${rateAgeNow.ageDays} days`, screen: "currency" });
+    alerts.push({ id: "rate-stale", severity: "warning", message: staleRate("LBP", rateAgeNow.ageDays), screen: "currency" });
   }
   // Rate reminders (owner, 24 Dec 2026; docs/plans/rate-reminders.md): each added currency gets the lira's warning.
   for (const code of ledgerCodes(data)) {
     if (code === "USD" || code === "LBP") continue;
     const age = rateAge(data.rates?.[code]?.updatedAt, now);
-    if (age?.level === "stale") alerts.push({ id: `rate-stale-${code}`, severity: "warning", message: `${code} rate hasn't been updated in ${age.ageDays} days`, screen: "currency" });
+    if (age?.level === "stale") alerts.push({ id: `rate-stale-${code}`, severity: "warning", message: staleRate(code, age.ageDays), screen: "currency" });
   }
   // Dollar share (owner, 24 Dec 2026; docs/plans/dollar-share.md): less than half of what you own in dollars.
   if (nwBreakdown.assetsUSD > 0 && nwBreakdown.assets.some((i) => i.currency !== "USD" && !i.noRate)) {
     const inDollars = nwBreakdown.assets.filter((i) => i.currency === "USD").reduce((s, i) => s + i.usd, 0);
     const pct = Math.round((inDollars / nwBreakdown.assetsUSD) * 100);
-    if (inDollars / nwBreakdown.assetsUSD < 0.5) alerts.push({ id: "dollar-share", severity: "warning", message: `Only ${pct}% of what you own is in dollars`, screen: "currency" });
+    if (inDollars / nwBreakdown.assetsUSD < 0.5) alerts.push({ id: "dollar-share", severity: "warning", message: t("Only {percent} of what you own is in dollars", { percent: percent(pct) }), screen: "currency" });
   }
   // Cash below zero (docs/plans/cash-recount.md): Net worth asks for a recount, and so does this. One line for a balance.
   const belowZero = new Set(nwBreakdown.recount.map((i) => i.id));
   for (const i of nwBreakdown.recount) {
-    alerts.push({ id: `below-zero-${i.id}`, severity: "warning", message: `${i.name} is below zero, so it's worth a recount`, screen: "balancecheck" });
+    alerts.push({ id: `below-zero-${i.id}`, severity: "warning", message: t("{name} is below zero, so it's worth a recount", { name: i.name }), screen: "balancecheck" });
   }
   for (const bc of balanceChecks) {
     if (belowZero.has(bc.id)) continue;
@@ -1603,7 +1610,7 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
     // interrupting on Overview. Reads the SAME derived value the badge does;
     // neither surface recomputes it.
     if (bc.acknowledged == null && bc.discrepancy != null && Math.abs(bc.discrepancy) >= 5) {
-      alerts.push({ id: `balance-${bc.id}`, severity: "warning", message: `${bc.name} doesn't match what you logged`, screen: "balancecheck" });
+      alerts.push({ id: `balance-${bc.id}`, severity: "warning", message: t("{name} doesn't match what you logged", { name: bc.name }), screen: "balancecheck" });
     }
   }
   // Critical first, otherwise keep each category's own natural order
@@ -1611,8 +1618,13 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   // re-sorting warnings arbitrarily.
   alerts.sort((a, b) => (a.severity === b.severity ? 0 : a.severity === "critical" ? -1 : 1));
 
+  const savedOf = { percent: percent(coveredSavingsPct, 1), target: percent(targetSavingsPct), amount: dollars(Math.round(savingPastIncome)) };
+  const savedDetail = savingPastIncome >= 0.5
+    ? t("{percent} of income saved (target {target} of income); {amount} of saving went past your income", savedOf)
+    : t("{percent} of income saved (target {target} of income)", savedOf);
+
   return {
-    user: { name: data.userName || "You", currency: "USD", payoffStrategy: "AVALANCHE" },
+    user: { name: data.userName || t("You"), currency: "USD", payoffStrategy: "AVALANCHE" },
     period: { year: cycleYear, month },
     periodLabel: cycleLabel(currentCycle, startDay),
     // An entry whose amount is missing is still an entry (the lists show it); measured below counts only what's counted.
@@ -1626,10 +1638,10 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
         // which is rollover-adjusted and floored at 0) -- the two can
         // legitimately disagree (100/100 here, $0 there), and previously said
         // nothing to indicate they're different numbers.
-        { key: "savings", label: "Savings against target", score: Math.round(savingsScore), weight: Math.round(W.savings * 100), detail: `${coveredSavingsPct.toFixed(1)}% of income saved (target ${targetSavingsPct}% of income)${savingPastIncome >= 0.5 ? `; $${Math.round(savingPastIncome).toLocaleString("en-US")} of saving went past your income` : ""}` },
-        { key: "needs",   label: "Needs discipline", score: Math.round(needsScore), weight: Math.round(W.needs * 100), detail: `Essentials take ${Math.round(needsPct * 100)}% of income (target ≤${budgetTargetPct.needs}%)` },
-        { key: "ef",      label: "Safety net", score: Math.round(efScore), weight: Math.round(W.ef * 100), detail: `Safety net ${Math.round(efPct)}% funded` },
-        { key: "debt",    label: "Debt pressure", score: Math.round(debtScore), weight: Math.round(W.debt * 100), detail: `Debt payments are ${Math.round(debtPressurePct * 100)}% of income` },
+        { key: "savings", label: t("Savings against target"), score: Math.round(savingsScore), weight: Math.round(W.savings * 100), detail: savedDetail },
+        { key: "needs",   label: t("Needs discipline"), score: Math.round(needsScore), weight: Math.round(W.needs * 100), detail: t("Essentials take {percent} of income (target ≤{target})", { percent: percent(Math.round(needsPct * 100)), target: percent(budgetTargetPct.needs) }) },
+        { key: "ef",      label: t("Safety net"), score: Math.round(efScore), weight: Math.round(W.ef * 100), detail: t("Safety net {percent} funded", { percent: percent(Math.round(efPct)) }) },
+        { key: "debt",    label: t("Debt pressure"), score: Math.round(debtScore), weight: Math.round(W.debt * 100), detail: t("Debt payments are {percent} of income", { percent: percent(Math.round(debtPressurePct * 100)) }) },
         // 2.4.44: closed. The old copy ("Average pace across N active
         // goals") read as if each goal earned its own credit -- fixed
         // first as a copy change, then (see goalPace/goalRequirement above)
@@ -1642,7 +1654,7 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
         // goals -- score 0 paired with weight 10 would read as "failing,"
         // when the truth is "not measured" (see the totalScore comment
         // above for the full reasoning).
-        { key: "goals",   label: "Goal momentum", score: Math.round(goalScore), weight: Math.round(W.goals * 100), detail: hasActiveGoals ? `Paced against your total Savings, shared across ${goalScores.length} active goal${goalScores.length !== 1 ? "s" : ""}` : "No active goals yet — not counted toward your score" },
+        { key: "goals",   label: t("Goal momentum"), score: Math.round(goalScore), weight: Math.round(W.goals * 100), detail: hasActiveGoals ? tn(goalScores.length, "Paced against your total Savings, shared across {n} active goal", "Paced against your total Savings, shared across {n} active goals") : t("No active goals yet — not counted toward your score") },
       ],
     },
     encouragements: enc,
@@ -1680,12 +1692,14 @@ export function computeDashboard(input: LocalFinancials): DashboardPayload {
   };
 }
 
+const staleRate = (code: string, days: number) => tn(days, "{code} rate hasn't been updated in {n} day", "{code} rate hasn't been updated in {n} days", { code });
+
 /** "$200 of bills and $300 of debt payments still due"; null when there's nothing to name. */
 function stillDueWords(bills: number, debts: number): string | null {
-  const parts: string[] = [];
-  if (Math.round(bills) > 0) parts.push(`$${Math.round(bills)} of bills`);
-  if (Math.round(debts) > 0) parts.push(`$${Math.round(debts)} of debt payments`);
-  return parts.length > 0 ? `${parts.join(" and ")} still due` : null;
+  const values = { bills: written(`$${Math.round(bills)}`), debts: written(`$${Math.round(debts)}`) };
+  if (Math.round(bills) > 0 && Math.round(debts) > 0) return t("{bills} of bills and {debts} of debt payments still due", values);
+  if (Math.round(bills) > 0) return t("{bills} of bills still due", values);
+  return Math.round(debts) > 0 ? t("{debts} of debt payments still due", values) : null;
 }
 
 /**

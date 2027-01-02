@@ -11,6 +11,7 @@ import type { StoredLent } from "./lent";
 import { parseAmount, orZero, isMissing } from "./amount";
 import { defaultCurrencies, withCurrencyBook, currencyMeta, isIsoCode, rateBoundsFor, CURRENCY_FROM_START, type CurrencyEntry, type RateBook } from "./currencyBook";
 import { debtBalanceMissing, goalMissing, goalSavedMissing } from "./missing";
+import { t } from "./words";
 
 // 9-N phase 4a: any ledger currency code; "USD" and "LBP" stay named so a typo in either is still caught.
 export type Currency = "USD" | "LBP" | (string & {});
@@ -777,13 +778,13 @@ export type RecurringFrequency =
   | "yearly";      // ×0.083 /month
 
 export const FREQ_LABELS: Record<RecurringFrequency, string> = {
-  weekly:       "Weekly",
-  biweekly:     "Every 2 weeks",
-  monthly:      "Monthly",
-  every2months: "Every 2 months",
-  quarterly:    "Quarterly",
-  biannually:   "Every 6 months",
-  yearly:       "Yearly",
+  get weekly() { return t("Weekly"); },
+  get biweekly() { return t("Every 2 weeks"); },
+  get monthly() { return t("Monthly"); },
+  get every2months() { return t("Every 2 months"); },
+  get quarterly() { return t("Quarterly"); },
+  get biannually() { return t("Every 6 months"); },
+  get yearly() { return t("Yearly"); },
 };
 
 export const FREQ_MONTHLY: Record<RecurringFrequency, number> = {
@@ -858,37 +859,34 @@ export interface StoredRecurring {
 // reasonably apply under more than one bucket, and a single list is far
 // simpler to pick from and to chart than a bucket-conditional one.
 export const CATEGORIES = [
-  { value: "groceries",    label: "Groceries",         icon: "🛒" },
-  { value: "rent",         label: "Rent / Mortgage",   icon: "🏠" },
-  { value: "utilities",    label: "Utilities",         icon: "💡" },
-  { value: "transport",    label: "Transport",         icon: "🚗" },
-  { value: "dining",       label: "Dining out",        icon: "🍽️" },
-  { value: "entertainment",label: "Entertainment",     icon: "🎬" },
-  { value: "shopping",     label: "Shopping",          icon: "🛍️" },
-  { value: "health",       label: "Health",            icon: "💊" },
-  { value: "insurance",    label: "Insurance",         icon: "🛡️" },
-  { value: "subscriptions",label: "Subscriptions",     icon: "🔁" },
-  { value: "travel",       label: "Travel",            icon: "✈️" },
-  { value: "education",    label: "Education",         icon: "📚" },
-  { value: "gifts",        label: "Gifts & donations", icon: "🎁" },
-  { value: "other",        label: "Other",             icon: "📦" },
+  { value: "groceries",    get label() { return t("Groceries"); },         icon: "🛒" },
+  { value: "rent",         get label() { return t("Rent / Mortgage"); },   icon: "🏠" },
+  { value: "utilities",    get label() { return t("Utilities"); },         icon: "💡" },
+  { value: "transport",    get label() { return t("Transport"); },         icon: "🚗" },
+  { value: "dining",       get label() { return t("Dining out"); },        icon: "🍽️" },
+  { value: "entertainment",get label() { return t("Entertainment"); },     icon: "🎬" },
+  { value: "shopping",     get label() { return t("Shopping"); },          icon: "🛍️" },
+  { value: "health",       get label() { return t("Health"); },            icon: "💊" },
+  { value: "insurance",    get label() { return t("Insurance"); },         icon: "🛡️" },
+  { value: "subscriptions",get label() { return t("Subscriptions"); },     icon: "🔁" },
+  { value: "travel",       get label() { return t("Travel"); },            icon: "✈️" },
+  { value: "education",    get label() { return t("Education"); },         icon: "📚" },
+  { value: "gifts",        get label() { return t("Gifts & donations"); }, icon: "🎁" },
+  { value: "other",        get label() { return t("Other"); },             icon: "📦" },
   // Session 22, item 1a (owner; approved and merged in session 23, 2f5d30c): travel categories, built in (not seeded into anyone's data), shown in
   // every picker grouped as "Travel" (components/form/CategoryOptions). "travel" above stays the exchange row's.
-  { value: "travel-flights",         label: "Flights",           icon: "🛫" },
-  { value: "travel-accommodation",   label: "Accommodation",     icon: "🏨" },
-  { value: "travel-local-transport", label: "Local transport",   icon: "🚕" },
-  { value: "travel-food",            label: "Food & dining",     icon: "🍝" },
-  { value: "travel-activities",      label: "Activities",        icon: "🎟️" },
-  { value: "travel-shopping",        label: "Souvenirs & shopping", icon: "🏪" }, // owner's wording, session 22: not "Shopping", which the ordinary one is
-  { value: "travel-insurance-visas", label: "Insurance & visas", icon: "🛂" },
-  { value: "travel-other",           label: "Other travel",      icon: "🌍" },
+  { value: "travel-flights",         get label() { return t("Flights"); },           icon: "🛫" },
+  { value: "travel-accommodation",   get label() { return t("Accommodation"); },     icon: "🏨" },
+  { value: "travel-local-transport", get label() { return t("Local transport"); },   icon: "🚕" },
+  { value: "travel-food",            get label() { return t("Food & dining"); },     icon: "🍝" },
+  { value: "travel-activities",      get label() { return t("Activities"); },        icon: "🎟️" },
+  { value: "travel-shopping",        get label() { return t("Souvenirs & shopping"); }, icon: "🏪" }, // owner's wording, session 22: not "Shopping", which the ordinary one is
+  { value: "travel-insurance-visas", get label() { return t("Insurance & visas"); }, icon: "🛂" },
+  { value: "travel-other",           get label() { return t("Other travel"); },      icon: "🌍" },
 ] as const;
 /** The travel categories, in picker order (session 22, item 1a). */
 export const TRAVEL_CATEGORY_KEYS = ["travel-flights", "travel-accommodation", "travel-local-transport", "travel-food", "travel-activities", "travel-shopping", "travel-insurance-visas", "travel-other"] as const;
 export type CategoryKey = (typeof CATEGORIES)[number]["value"];
-export const CATEGORY_LABEL: Record<CategoryKey, string> = Object.fromEntries(
-  CATEGORIES.map((c) => [c.value, c.label]),
-) as Record<CategoryKey, string>;
 export const CATEGORY_ICON: Record<CategoryKey, string> = Object.fromEntries(
   CATEGORIES.map((c) => [c.value, c.icon]),
 ) as Record<CategoryKey, string>;
@@ -918,14 +916,14 @@ export function allCategories(customCategories?: CustomCategory[]): readonly { v
 // from before that rule can still carry a built-in's label; its stored data stays as it
 // is, and on screen it reads "Shopping (custom)" (owner's wording). Labels compared
 // ignoring case and surrounding spaces.
-const BUILT_IN_LABELS = new Set(CATEGORIES.map((c) => c.label.trim().toLowerCase()));
+const isBuiltInLabel = (label: string) => CATEGORIES.some((c) => c.label.trim().toLowerCase() === label.trim().toLowerCase());
 export function categoryLabel(key: string | undefined, customCategories?: CustomCategory[]): string {
-  if (!key || key === "uncategorized") return "Uncategorized";
-  const builtIn = (CATEGORY_LABEL as Record<string, string>)[key];
+  if (!key || key === "uncategorized") return t("Uncategorized");
+  const builtIn = CATEGORIES.find((c) => c.value === key)?.label;
   if (builtIn !== undefined) return builtIn;
   const custom = customCategories?.find((c) => c.value === key)?.label;
   if (custom === undefined) return key;
-  return BUILT_IN_LABELS.has(custom.trim().toLowerCase()) ? `${custom.trim()} (custom)` : custom;
+  return isBuiltInLabel(custom) ? t("{name} (custom)", { name: custom.trim() }) : custom;
 }
 export function categoryIcon(key: string | undefined, customCategories?: CustomCategory[]): string {
   if (!key || key === "uncategorized") return "❔";
@@ -965,12 +963,12 @@ export function matchCategoryRule(description: string, rules: CategoryRule[] | u
 export type BudgetRuleKey = "40-30-30" | "50-30-20" | "60-20-20" | "70-20-10" | "80-15-5" | "custom";
 
 export const BUDGET_RULES: Record<BudgetRuleKey, { label: string; desc: string; needs: number; wants: number; savings: number }> = {
-  "40-30-30": { label: "40 / 30 / 30", desc: "Aggressive saver: maximize wealth",        needs: 40, wants: 30, savings: 30 },
-  "50-30-20": { label: "50 / 30 / 20", desc: "Standard, balanced lifestyle",              needs: 50, wants: 30, savings: 20 },
-  "60-20-20": { label: "60 / 20 / 20", desc: "Balanced, higher essential spending",       needs: 60, wants: 20, savings: 20 },
-  "70-20-10": { label: "70 / 20 / 10", desc: "Tight budget, high-cost or lower income",  needs: 70, wants: 20, savings: 10 },
-  "80-15-5":  { label: "80 / 15 / 5",  desc: "Survival: when every dollar counts",       needs: 80, wants: 15, savings: 5  },
-  "custom":   { label: "Custom",       desc: "Set your own percentages",                   needs: 50, wants: 30, savings: 20 },
+  "40-30-30": { label: "40 / 30 / 30", get desc() { return t("Aggressive saver: maximize wealth"); },        needs: 40, wants: 30, savings: 30 },
+  "50-30-20": { label: "50 / 30 / 20", get desc() { return t("Standard, balanced lifestyle"); },              needs: 50, wants: 30, savings: 20 },
+  "60-20-20": { label: "60 / 20 / 20", get desc() { return t("Balanced, higher essential spending"); },       needs: 60, wants: 20, savings: 20 },
+  "70-20-10": { label: "70 / 20 / 10", get desc() { return t("Tight budget, high-cost or lower income"); },  needs: 70, wants: 20, savings: 10 },
+  "80-15-5":  { label: "80 / 15 / 5",  get desc() { return t("Survival: when every dollar counts"); },       needs: 80, wants: 15, savings: 5  },
+  "custom":   { get label() { return t("Custom"); },       get desc() { return t("Set your own percentages"); },                   needs: 50, wants: 30, savings: 20 },
 };
 
 // Below this, a bucket reads as "not really part of the budget" rather than
@@ -4903,8 +4901,8 @@ export function cycleMonthDivergence(tx: StoredTransaction, recurring: StoredRec
   // cycleYm is a cycle key (cycleKeyForISO, above), so it is named as a
   // range rather than by the month the key carries (2.4.120).
   const monthLabel = cycleLabel(cycleYm, startDay);
-  const name = recurring.find((r) => r.id === tx.recurringId)?.name ?? "a deleted recurring item";
-  return `Settles ${monthLabel} — ${name}`;
+  const name = recurring.find((r) => r.id === tx.recurringId)?.name ?? t("a deleted recurring item");
+  return t("Settles {cycle} — {name}", { cycle: monthLabel, name });
 }
 
 /**

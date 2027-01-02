@@ -3,13 +3,14 @@
 // the code that saves reads the value; both forms now ask this for the value they show, describe and save.
 // The sentences are the owner's (S23-S26), and live here because both forms say them.
 import { debtsNotYetReceived, hasLoanReceipt, type StoredDebt, type StoredTransaction } from "./localData";
+import { t } from "./words";
 
 export const BORROWED_TEXT = {
-  received: (debt: string) => `The money for ${debt} is already recorded on another entry. This one won't be linked.`,
-  deleted: "That debt was deleted. This entry won't be linked.",
-  deletedDebt: "A deleted debt",
-  alsoRecorded: (debt: string) => `Another entry is also recorded as the money for ${debt}.`,
-} as const;
+  received: (debt: string) => t("The money for {debt} is already recorded on another entry. This one won't be linked.", { debt }),
+  get deleted() { return t("That debt was deleted. This entry won't be linked."); },
+  get deletedDebt() { return t("A deleted debt"); },
+  alsoRecorded: (debt: string) => t("Another entry is also recorded as the money for {debt}.", { debt }),
+};
 
 /** "A new debt", on the entry form only. */
 export const NEW_DEBT = "new";

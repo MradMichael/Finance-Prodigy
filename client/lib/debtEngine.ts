@@ -15,6 +15,8 @@
  */
 
 import { roundMoney } from "./localData";
+import { dollars } from "./figures";
+import { currentLanguage, t } from "./words";
 
 // This file already had the right instinct -- round settled outputs
 // (monthlyCommitment, totalInterest, the cache fingerprint), never the raw
@@ -93,8 +95,8 @@ function runSimulation(
     // -- there's no interest to outpace, so "balances would grow" is simply
     // false; a $0 commitment just means the balance never moves either way.
     const warning = firstInterest > 0
-      ? "Current payments don't cover monthly interest. Balances would grow."
-      : "Current payments are $0, so balances won't go down on their own (though at 0% interest, they won't grow either).";
+      ? t("Current payments don't cover monthly interest. Balances would grow.")
+      : t("Current payments are {zero}, so balances won't go down on their own (though at 0% interest, they won't grow either).", { zero: dollars(0) });
     return {
       ...base, feasible: false, months: -1, debtFreeDate: null,
       warning,
@@ -175,7 +177,7 @@ function runSimulation(
   if (live.some((d) => d.balance > 0)) {
     return {
       ...base, feasible: false, months: -1, debtFreeDate: null,
-      warning: "This payment amount is too slow to project a payoff date within 50 years. Try increasing the monthly commitment.",
+      warning: t("This payment amount is too slow to project a payoff date within 50 years. Try increasing the monthly commitment."),
     };
   }
 
@@ -206,7 +208,7 @@ function fingerprint(debts: DebtInput[], extraMonthly: number, strategy: string,
   // stale cached plan across a real local-midnight boundary (two calls
   // straddling local midnight can still land on the same UTC calendar day).
   const dayKey = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, "0")}-${String(start.getDate()).padStart(2, "0")}`;
-  return `${strategy}|${dayKey}|${roundMoney(extraMonthly)}|${debtsKey}`;
+  return `${currentLanguage()}|${strategy}|${dayKey}|${roundMoney(extraMonthly)}|${debtsKey}`;
 }
 
 export function simulateDebtPayoff(

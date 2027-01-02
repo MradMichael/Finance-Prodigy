@@ -5,7 +5,7 @@
 // reader available keeps its own message.
 import { it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
-import ImportStatement, { IMPORT_NEEDS_NETWORK } from "./ImportStatement";
+import ImportStatement, { importNeedsNetwork } from "./ImportStatement";
 import { ThemeProvider } from "../contexts/ThemeContext";
 import { DEFAULT_DATA, type LocalFinancials } from "../lib/localData";
 import { extractPositionedText, readerNeedsNetwork } from "../lib/statementImport/pdfText";
@@ -25,13 +25,13 @@ function choose() {
 }
 
 it("the sentence, verbatim", () => {
-  expect(IMPORT_NEEDS_NETWORK).toBe("Reading a statement needs an internet connection right now. Connect, then try again. Nothing was imported.");
+  expect(importNeedsNetwork()).toBe("Reading a statement needs an internet connection right now. Connect, then try again. Nothing was imported.");
 });
 
 it("says it needs a connection before reading, when the reader isn't available offline", async () => {
   vi.mocked(readerNeedsNetwork).mockResolvedValue(true);
   choose();
-  expect(await screen.findByText(IMPORT_NEEDS_NETWORK)).toBeTruthy();
+  expect(await screen.findByText(importNeedsNetwork())).toBeTruthy();
   expect(extractPositionedText).not.toHaveBeenCalled();
   expect(screen.queryByText(FILE_MESSAGE)).toBeNull();
 });
@@ -40,7 +40,7 @@ it("a read that fails because the connection went says so, not that the file is 
   vi.mocked(readerNeedsNetwork).mockResolvedValueOnce(false).mockResolvedValue(true);
   vi.mocked(extractPositionedText).mockRejectedValue(new Error("Setting up fake worker failed"));
   choose();
-  expect(await screen.findByText(IMPORT_NEEDS_NETWORK)).toBeTruthy();
+  expect(await screen.findByText(importNeedsNetwork())).toBeTruthy();
   expect(screen.queryByText(FILE_MESSAGE)).toBeNull();
 });
 
@@ -49,5 +49,5 @@ it("a read that fails with the reader available keeps the file's own message", a
   vi.mocked(extractPositionedText).mockRejectedValue(new Error("Invalid PDF structure"));
   choose();
   expect(await screen.findByText(FILE_MESSAGE)).toBeTruthy();
-  expect(screen.queryByText(IMPORT_NEEDS_NETWORK)).toBeNull();
+  expect(screen.queryByText(importNeedsNetwork())).toBeNull();
 });

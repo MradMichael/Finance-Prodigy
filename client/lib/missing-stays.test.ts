@@ -15,7 +15,7 @@ import { fetchAndMerge, mergeAndPush, mergeCopyIntoLocal, pullFromServer, pushTo
 import { restoreFromExport } from "./syncMerge";
 import { backUpForSignOut } from "./signOutBackup";
 import { downloadDataFile } from "./exportData";
-import { AMOUNT_MISSING } from "./amount";
+import { amountMissing } from "./amount";
 import { buildReportHtml } from "./printReport";
 import { buildMonthlyReport } from "./monthlyReport";
 import { currentCycleKey } from "./period";
@@ -180,7 +180,7 @@ describe("a 0 that was typed is a 0, as before", () => {
 
 describe("shown", () => {
   it.each([["empty", null], ["not a number", NaN], ["infinity", Infinity]])("%s: \"Amount missing\", never $0, $NaN or $∞", (_w, v) => {
-    expect(AMOUNT_MISSING).toBe("Amount missing");
+    expect(amountMissing()).toBe("Amount missing");
     expect([fmtCur(v, "USD"), fmtCur(v, "LBP"), money(v), money(v, 2), overviewMoney(v), fmtForeign(v, "EUR"), noticeMoney(v, "USD"), noticeMoney(v, "LBP")]).toEqual(Array(8).fill("Amount missing"));
   });
 });

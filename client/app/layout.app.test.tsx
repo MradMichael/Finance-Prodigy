@@ -31,4 +31,12 @@ describe("the root layout's head", () => {
     expect(head.startsWith('<meta http-equiv="Content-Security-Policy"')).toBe(true); // Next adds its own tags above it when built
     expect(head).toContain("connect-src &#x27;self&#x27; https://api.example.test");
   });
+
+  it("the language is settled before anything shows, and the screens are behind it", () => {
+    delete process.env.NEXT_PUBLIC_ESSA_TARGET;
+    const html = render();
+    expect(/<head>([\s\S]*?)<\/head>/.exec(html)![1]).toContain("essa_language");
+    expect(html).toContain('<html lang="en">');
+    expect(html).toContain("<p>page</p>");
+  });
 });

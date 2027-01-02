@@ -185,7 +185,7 @@ export default function SignInPage() {
           <Field label="Email" type="email" value={email} onChange={setEmail} placeholder="you@email.com" autoComplete="email" />
           <Field label="Password" type="password" value={password} onChange={setPassword} placeholder="••••••••" autoComplete="current-password" />
 
-          <div className="text-right -mt-2">
+          <div className="text-end -mt-2">
             <Link href="/recover" className="text-xs transition-opacity" style={{ color: T.mute }}>
               Forgot password?
             </Link>

@@ -6,6 +6,7 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { Signet } from "../EssaBrand";
 import { NAV, type Screen, type SyncStatus } from "../screens/shared";
 import { syncStatusColor, syncStatusShortLabel } from "./SyncDot";
+import { t } from "../../lib/words";
 
 const SIDEBAR_PIN_KEY = "essa_sidebar_pinned";
 
@@ -62,7 +63,7 @@ export default function Sidebar({
         width: expanded ? 220 : 60,
         transition: "width 0.18s ease",
         background: T.panel,
-        borderRight: `1px solid ${T.line}`,
+        borderInlineEnd: `1px solid ${T.line}`,
         overflow: "hidden",
       }}
       onMouseEnter={() => setHovered(true)}
@@ -81,8 +82,8 @@ export default function Sidebar({
             </span>
             <button
               onClick={togglePin}
-              title={pinned ? "Unpin sidebar" : "Pin sidebar open"}
-              aria-label={pinned ? "Unpin sidebar" : "Pin sidebar open"}
+              title={pinned ? t("Unpin sidebar") : t("Pin sidebar open")}
+              aria-label={pinned ? t("Unpin sidebar") : t("Pin sidebar open")}
               className="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-lg transition-all"
               style={{
                 color: pinned ? T.brass : T.mute,
@@ -133,7 +134,9 @@ export default function Sidebar({
           // Session 53 (owner): collapsed, the button shows only the initials, so its name starts with them
           // (WCAG 2.5.3). Session 54 (owner): expanded, it shows the initials and the name, and its name holds
           // both, in that order. With no initials, the name form.
-          aria-label={initials ? (expanded ? `${initials}, ${session.name}: account settings` : `${initials}, account settings`) : `${session.name}: account settings`}
+          aria-label={initials
+            ? (expanded ? t("{initials}, {name}: account settings", { initials, name: session.name }) : t("{initials}, account settings", { initials }))
+            : t("{name}: account settings", { name: session.name })}
           data-sync-status={syncStatus}
           className={`w-full flex items-center gap-2.5 px-2.5 rounded-xl transition-all ${expanded ? "pt-2.5 pb-1" : "py-2.5"}`}
           style={{ whiteSpace: "nowrap" }}
@@ -147,7 +150,7 @@ export default function Sidebar({
             </div>
             {syncStatus !== "idle" && (
               <span
-                className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full border"
+                className="absolute -bottom-0.5 -end-0.5 w-2 h-2 rounded-full border"
                 style={{ background: syncStatusColor(syncStatus, T), borderColor: T.panel }}
               />
             )}
@@ -156,7 +159,7 @@ export default function Sidebar({
               and without it "QN" and "Quartz" run together. A space between flex items isn't drawn. */}
           {expanded && " "}
           {expanded && (
-            <div className="text-left overflow-hidden flex-1">
+            <div className="text-start overflow-hidden flex-1">
               <p className="text-xs font-medium truncate" style={{ color: T.text }}>{session.name}</p>
             </div>
           )}
@@ -165,7 +168,7 @@ export default function Sidebar({
             the name, instead of inside it: inside, the name check (WCAG 2.5.3) needs every visible word in the
             button's name. It isn't part of the tap area. */}
         {expanded && (
-          <p className="text-[10px] truncate pl-12 pr-2.5 pb-1.5" style={{ color: T.mute }}>
+          <p className="text-[10px] truncate ps-12 pe-2.5 pb-1.5" style={{ color: T.mute }}>
             {syncStatus !== "idle" ? syncStatusShortLabel(syncStatus) : session.email}
           </p>
         )}

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useTheme } from "../../contexts/ThemeContext";
 import { PRIVACY_UPDATED } from "../../lib/legalDates";
+import { backward } from "../../lib/words";
 
 const SERIF: React.CSSProperties = { fontFamily: "Spectral, Georgia, serif" };
 
@@ -27,7 +28,7 @@ export default function PrivacyPage() {
         style={{ background: T.panel, borderBottom: `1px solid ${T.line}` }}
       >
         <button onClick={() => router.back()} className="text-sm px-3 py-1.5 rounded-lg transition-opacity" style={{ color: T.mute }}>
-          ← Back
+          {backward()} Back
         </button>
         <span className="text-sm font-medium" style={{ color: T.text }}>Privacy Policy</span>
       </header>
@@ -93,7 +94,7 @@ export default function PrivacyPage() {
         </Section>
 
         <Section title="What we don't do">
-          <ul className="list-disc pl-5 space-y-1">
+          <ul className="list-disc ps-5 space-y-1">
             <li>We don&apos;t link to your bank or any third-party financial account.</li>
             <li>We don&apos;t sell your data, or share it beyond the companies that run parts of ESSA for us, such as the ones this page names.</li>
             <li>We don&apos;t run ads or third-party tracking/analytics scripts.</li>

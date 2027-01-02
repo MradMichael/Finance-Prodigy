@@ -11,6 +11,7 @@ import { PAID_WITH, paidWithName, pickedPaidWith, savedPaidWith, withPaidWith } 
 import CategoryOptions from "./form/CategoryOptions";
 import { useTypedField, elsewhere, elsewhereId, describedBy, ElsewhereLine, named } from "./form/typedField";
 import { parseAmount, overLimit } from "../lib/amount";
+import { t } from "../lib/words";
 
 type Bucket = "NEEDS" | "WANTS" | "SAVINGS";
 
@@ -38,9 +39,9 @@ export default function EditRecurringSheet({
   const dismiss = useDismiss(sheetRef, onClose); // TODO 146: a tap outside, and Back
   const update = (patch: Partial<LocalFinancials>) => onChange({ ...financials, ...patch });
   const BUCKETS: { value: Bucket; label: string; icon: string; color: string }[] = [
-    { value: "NEEDS",   label: "Needs",   icon: "🏠", color: T.sky   },
-    { value: "WANTS",   label: "Wants",   icon: "✨", color: T.brass },
-    { value: "SAVINGS", label: "Savings", icon: "💰", color: T.jade  },
+    { value: "NEEDS",   label: t("Needs"),   icon: "🏠", color: T.sky   },
+    { value: "WANTS",   label: t("Wants"),   icon: "✨", color: T.brass },
+    { value: "SAVINGS", label: t("Savings"), icon: "💰", color: T.jade  },
   ];
 
   // TODO 151 (owner-approved 2026-12-07): Edit asset's rule, field by field (components/form/typedField.tsx). An untouched
@@ -99,7 +100,7 @@ export default function EditRecurringSheet({
     money: money.clash(writes.money !== undefined) ? elsewhere.money(recurring.amount, recurring.currency) : null,
     freq: freq.clash(writes.freq !== undefined) ? elsewhere.choice(FREQ_LABELS[recurring.frequency]) : null,
     bucket: bucket.clash(writes.bucket !== undefined) ? elsewhere.choice(bucketLabel(recurring.bucket)) : null,
-    category: category.clash(writes.category !== undefined) ? elsewhere.choice(recurring.category ? categoryLabel(recurring.category, financials.customCategories) : "No category") : null,
+    category: category.clash(writes.category !== undefined) ? elsewhere.choice(recurring.category ? categoryLabel(recurring.category, financials.customCategories) : t("No category")) : null,
     paid: paid.clash(writes.paid !== undefined) && wayNow ? elsewhere.choice(paidWithName(wayNow)) : null,
     start: start.clash(writes.start !== undefined) ? elsewhere.date(recurring.startDate) : null,
     ends: ends.clash(writes.ends !== undefined) ? elsewhere.ends(recurring.endDate, recurring.totalAmount, recurring.currency) : null,
@@ -148,8 +149,8 @@ export default function EditRecurringSheet({
         style={{ background: T.panel, border: `1px solid ${T.line}` }}
       >
         <div className="flex items-center justify-between mb-4">
-          <p id="edit-recurring-title" className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.jade }}>Edit recurring</p>
-          <button onClick={onClose} aria-label="Close" className="text-lg leading-none" style={{ color: T.mute }}>✕</button>
+          <p id="edit-recurring-title" className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.jade }}>{t("Edit recurring")}</p>
+          <button onClick={onClose} aria-label={t("Close")} className="text-lg leading-none" style={{ color: T.mute }}>✕</button>
         </div>
 
         <div className="space-y-2.5">
@@ -157,25 +158,25 @@ export default function EditRecurringSheet({
           <div>
           <div className="flex gap-2">
             <div style={{ width: 68 }}>
-              <Label htmlFor="edit-rec-emoji">Icon</Label>
+              <Label htmlFor="edit-rec-emoji">{t("Icon")}</Label>
               <FocusInput id="edit-rec-emoji" value={emoji.shown} onChange={(e) => emoji.set(e.target.value)} aria-describedby={describedBy(line("emoji", "edit-rec-emoji"))} />
             </div>
             <div className="flex-1">
-              <Label htmlFor="edit-rec-name">Name</Label>
+              <Label htmlFor="edit-rec-name">{t("Name")}</Label>
               <FocusInput id="edit-rec-name" value={name.shown} onChange={(e) => name.set(e.target.value)} aria-describedby={describedBy(line("name", "edit-rec-name"))} />
             </div>
           </div>
-          <ElsewhereLine id={elsewhereId("edit-rec-emoji")} text={named("Icon", lines.emoji)} />
-          <ElsewhereLine id={elsewhereId("edit-rec-name")} text={named("Name", lines.name)} />
+          <ElsewhereLine id={elsewhereId("edit-rec-emoji")} text={named(t("Icon"), lines.emoji)} />
+          <ElsewhereLine id={elsewhereId("edit-rec-name")} text={named(t("Name"), lines.name)} />
           </div>
           <div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <Label htmlFor="edit-rec-amount">Amount</Label>
+              <Label htmlFor="edit-rec-amount">{t("Amount")}</Label>
               <MoneyInput id="edit-rec-amount" value={money.shown.amount} onChange={(v) => money.set({ ...money.shown, amount: v })} placeholder="0" max={max} describedBy={describedBy(line("money", "edit-rec-amount"))} />
             </div>
             <div>
-              <Label htmlFor="edit-rec-freq">Frequency</Label>
+              <Label htmlFor="edit-rec-freq">{t("Frequency")}</Label>
               <select id="edit-rec-freq" value={freq.shown} onChange={(e) => freq.set(e.target.value as RecurringFrequency)}
                 aria-describedby={describedBy(line("freq", "edit-rec-freq"))}
                 className="w-full rounded-xl px-3 py-2.5 text-sm"
@@ -186,17 +187,17 @@ export default function EditRecurringSheet({
               </select>
             </div>
           </div>
-          <ElsewhereLine id={elsewhereId("edit-rec-amount")} text={named("Amount", lines.money)} />
-          <ElsewhereLine id={elsewhereId("edit-rec-freq")} text={named("Frequency", lines.freq)} />
+          <ElsewhereLine id={elsewhereId("edit-rec-amount")} text={named(t("Amount"), lines.money)} />
+          <ElsewhereLine id={elsewhereId("edit-rec-freq")} text={named(t("Frequency"), lines.freq)} />
           </div>
           <div>
-            <Label>Currency</Label>
+            <Label>{t("Currency")}</Label>
             {/* 9-N phase 4b: the account's currencies, and the item's own if it isn't one of them. */}
             <CurrencyToggle value={currency} onChange={(c) => money.set({ ...money.shown, currency: c })}
               codes={ledgerCodes(financials).includes(recurring.currency ?? "USD") ? ledgerCodes(financials) : [...ledgerCodes(financials), recurring.currency ?? "USD"]} />
           </div>
           <div>
-            <Label>Type</Label>
+            <Label>{t("Type")}</Label>
             <div className="grid grid-cols-3 gap-1.5">
               {BUCKETS.map((bkt) => (
                 <button key={bkt.value} onClick={() => bucket.set(bkt.value)}
@@ -212,7 +213,7 @@ export default function EditRecurringSheet({
             <ElsewhereLine id={elsewhereId("edit-rec-type")} text={lines.bucket} />
           </div>
           <div>
-            <Label htmlFor="edit-rec-category">Category</Label>
+            <Label htmlFor="edit-rec-category">{t("Category")}</Label>
             <select
               id="edit-rec-category"
               value={category.shown}
@@ -221,7 +222,7 @@ export default function EditRecurringSheet({
               className="w-full rounded-xl px-3 py-2 text-xs"
               style={{ background: T.ink, border: `1px solid ${T.line}`, color: T.text, outline: "none", colorScheme: "dark" }}
             >
-              <option value="">No category</option>
+              <option value="">{t("No category")}</option>
               <CategoryOptions customCategories={financials.customCategories} />
             </select>
             <ElsewhereLine id={elsewhereId("edit-rec-category")} text={lines.category} />
@@ -233,40 +234,40 @@ export default function EditRecurringSheet({
             <ElsewhereLine id={elsewhereId("edit-rec-paid")} text={lines.paid} />
           </div>
           <div>
-            <Label htmlFor="edit-rec-start">Start date</Label>
+            <Label htmlFor="edit-rec-start">{t("Start date")}</Label>
             <DateFieldDMY id="edit-rec-start" value={start.shown} onChange={start.set} onTyping={start.touch} onUnfinished={setStartUnfinished} describedBy={describedBy(line("start", "edit-rec-start"))} />
             <ElsewhereLine id={elsewhereId("edit-rec-start")} text={lines.start} />
           </div>
           <div>
-            <Label>Ends</Label>
+            <Label>{t("Ends")}</Label>
             <div className="grid grid-cols-3 gap-1.5 mb-2">
-              {(["infinite", "date", "amount"] as const).map((t) => (
-                <button key={t} onClick={() => ends.set({ ...ends.shown, type: t })}
+              {(["infinite", "date", "amount"] as const).map((type) => (
+                <button key={type} onClick={() => ends.set({ ...ends.shown, type })}
                   aria-describedby={describedBy(line("ends", "edit-rec-ends"))}
                   className="py-1.5 rounded-xl text-[10px] font-medium transition-all"
-                  style={{ background: ends.shown.type === t ? T.jade + "22" : T.ink, border: `1px solid ${ends.shown.type === t ? T.jade : T.line}`, color: ends.shown.type === t ? T.jade : T.mute }}>
-                  {t === "infinite" ? "∞ Never" : t === "date" ? "📅 Date" : "💰 Amount"}
+                  style={{ background: ends.shown.type === type ? T.jade + "22" : T.ink, border: `1px solid ${ends.shown.type === type ? T.jade : T.line}`, color: ends.shown.type === type ? T.jade : T.mute }}>
+                  {type === "infinite" ? t("∞ Never") : type === "date" ? t("📅 Date") : t("💰 Amount")}
                 </button>
               ))}
             </div>
             {ends.shown.type === "date" && <DateFieldDMY id="edit-rec-end" value={ends.shown.end} onChange={(v) => ends.set({ ...ends.shown, end: v })} onTyping={ends.touch} onUnfinished={setEndUnfinished} describedBy={describedBy(line("ends", "edit-rec-ends"))} />}
-            {ends.shown.type === "amount" && <MoneyInput id="edit-rec-total" value={ends.shown.total} onChange={(v) => ends.set({ ...ends.shown, total: v })} placeholder="Total amount e.g. 10,000" max={max} describedBy={describedBy(line("ends", "edit-rec-ends"))} />}
+            {ends.shown.type === "amount" && <MoneyInput id="edit-rec-total" value={ends.shown.total} onChange={(v) => ends.set({ ...ends.shown, total: v })} placeholder={t("Total amount e.g. 10,000")} max={max} describedBy={describedBy(line("ends", "edit-rec-ends"))} />}
             <ElsewhereLine id={elsewhereId("edit-rec-ends")} text={lines.ends} />
           </div>
         </div>
 
         <div className="flex gap-2 mt-5">
-          <button onClick={save} disabled={overLimit(money.shown.amount, max) || (ends.shown.type === "amount" && overLimit(ends.shown.total, max)) /* TODO 152, PR C (M9) */ || startUnfinished || endUnfinished} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
-          <button onClick={onClose} className="px-3 py-2 rounded-xl text-sm" style={{ color: T.mute }}>Cancel</button>
+          <button onClick={save} disabled={overLimit(money.shown.amount, max) || (ends.shown.type === "amount" && overLimit(ends.shown.total, max)) /* TODO 152, PR C (M9) */ || startUnfinished || endUnfinished} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>{t("Save")}</button>
+          <button onClick={onClose} className="px-3 py-2 rounded-xl text-sm" style={{ color: T.mute }}>{t("Cancel")}</button>
         </div>
 
         {pendingBackfill.length > 0 && onBackfillRecurring && (
           <div className="mt-4 pt-4 space-y-1.5" style={{ borderTop: `1px solid ${T.line}` }}>
             <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.brass }}>
-              Pre-migration cycles
+              {t("Pre-migration cycles")}
             </p>
             <p className="text-[10px]" style={{ color: T.mute }}>
-              From before this item started requiring confirmation. Not assumed paid -- mark any you actually paid.
+              {t("From before this item started requiring confirmation. Not assumed paid -- mark any you actually paid.")}
             </p>
             {pendingBackfill.map((cycleDate) => {
               const cycleISO = cycleDate.toISOString().slice(0, 10);
@@ -281,7 +282,7 @@ export default function EditRecurringSheet({
                     className="text-[10px] font-semibold px-2 py-1 rounded-lg transition-all disabled:opacity-40 disabled:hover:opacity-40"
                     style={{ background: T.jade + "22", color: T.jade }}
                   >
-                    {inFlight ? "Confirming…" : "Confirm"}
+                    {inFlight ? t("Confirming…") : t("Confirm")}
                   </button>
                 </div>
               );

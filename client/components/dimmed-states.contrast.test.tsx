@@ -20,6 +20,7 @@ import { ThemeProvider } from "../contexts/ThemeContext";
 import { computeDashboard } from "../lib/computeDashboard";
 import { THEMES } from "../lib/theme";
 import { DEFAULT_DATA, type LocalFinancials, type StoredTransaction } from "../lib/localData";
+import { asEnglish } from "../lib/asEnglish.fixture";
 
 const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const channel = (c: number) => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
@@ -31,7 +32,7 @@ const SURFACES = ["ink", "panel", "panelSoft"] as const;
 type Key = "mute" | "jade" | "coral" | "brass" | "text";
 /** The worst ratio over the six themes and three surfaces: `fg` on its own colour `tint` at `alpha` (0 for no tint). */
 const worstOn = (fg: Key, tint: Key, alpha: number) => Math.min(...THEME_LIST.flatMap((t) => SURFACES.map((s) => ratio(hex(t[fg]), over(hex(t[tint]), alpha, hex(t[s]))))));
-const root = (p: string) => fs.readFileSync(path.join(process.cwd(), p), "utf8");
+const root = (p: string) => asEnglish(fs.readFileSync(path.join(process.cwd(), p), "utf8"));
 /** The hover tint's strength, read from globals.css. */
 const TINT = Number(root("app/globals.css").match(/\.glyph-hover:hover\s*\{\s*background-color:\s*color-mix\(in srgb,\s*currentColor\s+(\d+)%,\s*transparent\)/)?.[1] ?? NaN) / 100;
 

@@ -5,8 +5,9 @@ import { useTheme } from "../contexts/ThemeContext";
 import { fmtDate } from "../lib/localData";
 import type { computeDashboard } from "../lib/computeDashboard";
 import { LOGGED_TEXT, type LoggedEntry } from "../lib/alreadyLogged";
-import { paidWithEnding, type PaidWith } from "../lib/paidWith";
+import { paymentLogged, type PaidWith } from "../lib/paidWith";
 import { fmtCur } from "./screens/shared";
+import { t, tn } from "../lib/words";
 
 export type Renewal = ReturnType<typeof computeDashboard>["upcomingRenewals"][number];
 
@@ -53,8 +54,8 @@ export default function DueReminder({
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!logged) return;
-    const t = setTimeout(() => setLogged(null), 4000);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setLogged(null), 4000);
+    return () => clearTimeout(timer);
   }, [logged]);
   useEffect(() => { setLinked(null); }, [resetKey]);
 
@@ -65,16 +66,16 @@ export default function DueReminder({
   const entry = one && onLink ? found?.[one.id] ?? null : null;
   const amount = (r: Renewal) => fmtCur(r.amount, r.currency);
   const question = (r: Renewal) =>
-    r.overdueCount > 1 ? `${r.name} has ${r.overdueCount} payments outstanding, the oldest due on ${fmtDate(r.dueDate)}. Is that one paid?`
-      : r.overdueCount === 1 ? `${r.name} was due on ${fmtDate(r.dueDate)} (${amount(r)}). Is it paid?`
-        : `${r.name} is due today (${amount(r)}). Is it paid?`;
+    r.overdueCount > 1 ? tn(r.overdueCount, "{name} has {n} payment outstanding, due on {date}. Is it paid?", "{name} has {n} payments outstanding, the oldest due on {date}. Is that one paid?", { name: r.name, date: fmtDate(r.dueDate) })
+      : r.overdueCount === 1 ? t("{name} was due on {date} ({amount}). Is it paid?", { name: r.name, date: fmtDate(r.dueDate), amount: amount(r) })
+        : t("{name} is due today ({amount}). Is it paid?", { name: r.name, amount: amount(r) });
 
   async function yes(r: Renewal) {
     setBusy(true);
     setLinked(null);
     try {
       const stored = await onConfirm(r.id);
-      if (stored) setLogged(`Logged ${r.name}, ${amount(r)}${stored === true ? "" : paidWithEnding(stored)}.`);
+      if (stored) setLogged(paymentLogged(r.name, amount(r), stored === true ? null : stored));
     } finally {
       setBusy(false);
     }
@@ -106,13 +107,13 @@ export default function DueReminder({
   const filled = { background: T.jade, color: T.ink };
   const outlined = { border: `1px solid ${T.line}`, color: T.mute };
   return (
-    <section role="region" aria-label="Payment reminder" className="mx-4 mt-4 md:mx-10 rounded-2xl px-4 py-3.5 space-y-2.5"
+    <section role="region" aria-label={t("Payment reminder")} className="mx-4 mt-4 md:mx-10 rounded-2xl px-4 py-3.5 space-y-2.5"
       style={{ background: T.panel, border: `1px solid ${T.brass}60` }}>
       {due.length > 1 && (
         <div className="flex flex-wrap items-center gap-3">
-          <p className="text-sm flex-1 min-w-0" style={{ color: T.text }}>{`${due.length} payments are due or overdue.`}</p>
+          <p className="text-sm flex-1 min-w-0" style={{ color: T.text }}>{tn(due.length, "{n} payment is due or overdue.", "{n} payments are due or overdue.")}</p>
           <button type="button" onClick={onReview} className="text-xs font-semibold px-3 py-1.5 rounded-full"
-            style={{ background: T.jade + "22", color: T.jade }}>Review</button>
+            style={{ background: T.jade + "22", color: T.jade }}>{t("Review")}</button>
         </div>
       )}
       {one && (
@@ -132,9 +133,9 @@ export default function DueReminder({
                 style={filled}>{LOGGED_TEXT.already}</button>
             )}
             <button type="button" disabled={busy} onClick={() => yes(one)} className={`text-xs ${entry ? "" : "font-semibold "}px-3 py-1.5 rounded-full disabled:opacity-50`}
-              style={entry ? outlined : filled}>Yes, it&apos;s paid</button>
+              style={entry ? outlined : filled}>{t("Yes, it's paid")}</button>
             <button type="button" onClick={() => { setLinked(null); setNotYet((s) => new Set(s).add(one.id)); }} className="text-xs px-3 py-1.5 rounded-full"
-              style={outlined}>Not yet</button>
+              style={outlined}>{t("Not yet")}</button>
           </div>
         </div>
       )}

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useTheme } from "../../contexts/ThemeContext";
 import { Signet } from "../../components/EssaBrand";
 import { THEMES } from "../../lib/theme";
+import { backward } from "../../lib/words";
 
 const SERIF = { fontFamily: "Spectral, Georgia, serif" };
 const OWNER_EMAIL = "mmrad1998@gmail.com";
@@ -96,7 +97,7 @@ export default function AboutPage() {
           className="text-sm px-3 py-1.5 rounded-lg transition-opacity"
           style={{ color: T.mute }}
         >
-          ← Back
+          {backward()} Back
         </button>
         <span className="text-sm font-medium" style={{ color: T.text }}>About ESSA</span>
       </header>
@@ -159,7 +160,7 @@ export default function AboutPage() {
                 style={{ background: T.panel, border: `1px solid ${T.line}` }}
               >
                 <button
-                  className="w-full text-left px-5 py-4 flex items-center justify-between gap-3 text-sm font-medium transition-opacity hover:opacity-80"
+                  className="w-full text-start px-5 py-4 flex items-center justify-between gap-3 text-sm font-medium transition-opacity hover:opacity-80"
                   style={{ color: T.text }}
                   onClick={() => setOpenFaq(openFaq === i ? null : i)}
                 >

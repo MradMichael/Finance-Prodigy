@@ -1127,7 +1127,7 @@ export default function Home() {
     return (
       <div className="min-h-screen flex flex-col" style={{ background: T.ink }}>
         <div className="flex flex-1 overflow-hidden">
-          {!loadFailed && <div className="hidden md:block flex-shrink-0 animate-pulse" style={{ width: 220, background: T.panel, borderRight: `1px solid ${T.line}` }} />}
+          {!loadFailed && <div className="hidden md:block flex-shrink-0 animate-pulse" style={{ width: 220, background: T.panel, borderInlineEnd: `1px solid ${T.line}` }} />}
           <div ref={loadingScrollRef} className="flex-1 overflow-y-auto px-4 py-8 md:px-10">
             <div className="max-w-3xl mx-auto space-y-6">
               <div className="flex items-center gap-3">
@@ -1213,7 +1213,7 @@ export default function Home() {
       {saveError && (
         <div
           role="alert"
-          className="mx-4 mt-3 flex-shrink-0 md:mx-0 md:mt-0 md:fixed md:top-4 md:left-auto md:right-4 md:max-w-md md:shadow-2xl md:z-50 rounded-2xl px-4 py-3.5 flex items-start gap-3"
+          className="mx-4 mt-3 flex-shrink-0 md:mx-0 md:mt-0 md:fixed md:top-4 md:start-auto md:end-4 md:max-w-md md:shadow-2xl md:z-50 rounded-2xl px-4 py-3.5 flex items-start gap-3"
           style={{ background: T.panel, border: `1px solid ${T.coral}` }}
         >
           <span className="text-sm flex-1" style={{ color: T.text }}>
@@ -1236,7 +1236,7 @@ export default function Home() {
           (A11Y-03), below the save error when both show.
           Session 52 (owner, R8): the region sits here, under the top bar and the offline strip, so that on a
           phone the two backup notices are in the page's flow (they floated over every screen). */}
-      <div role="status" className={`flex-shrink-0 md:fixed ${saveError ? "md:top-[7.5rem]" : "md:top-4"} md:right-4 md:max-w-md md:z-50 md:flex md:flex-col md:gap-3`}>
+      <div role="status" className={`flex-shrink-0 md:fixed ${saveError ? "md:top-[7.5rem]" : "md:top-4"} md:end-4 md:max-w-md md:z-50 md:flex md:flex-col md:gap-3`}>
         {/* Session 54 (owner): on a phone in the page's flow, under the save error and above a backup notice
             (it floated, and could cover one); from md up fixed at the top right, as before. The backup notices'
             placement: "Backup has stopped on this device" is one of them. */}
@@ -1383,7 +1383,7 @@ export default function Home() {
       <div role="status">
       {mergeNotice && (
         <div
-          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-4 left-4 right-4 md:left-auto md:right-4 md:max-w-md rounded-2xl px-4 py-3.5 shadow-2xl z-50 flex items-start gap-3"
+          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-4 start-4 end-4 md:start-auto md:end-4 md:max-w-md rounded-2xl px-4 py-3.5 shadow-2xl z-50 flex items-start gap-3"
           style={{ background: T.panel, border: `1px solid ${T.line}` }}
         >
           <span className="text-sm flex-1" style={{ color: T.text }}>
@@ -1418,7 +1418,7 @@ export default function Home() {
       <div role="status">
       {closedNotice && !mergeNotice && (
         <div
-          className="fixed bottom-[calc(8rem+env(safe-area-inset-bottom))] md:bottom-16 left-4 right-4 md:left-auto md:right-4 md:max-w-md rounded-2xl px-4 py-3 shadow-2xl z-40 flex items-start gap-3"
+          className="fixed bottom-[calc(8rem+env(safe-area-inset-bottom))] md:bottom-16 start-4 end-4 md:start-auto md:end-4 md:max-w-md rounded-2xl px-4 py-3 shadow-2xl z-40 flex items-start gap-3"
           style={{ background: T.panel, border: `1px solid ${T.brass}` }}
         >
           <span className="text-sm flex-1" style={{ color: T.text }}>{closedNotice}</span>
