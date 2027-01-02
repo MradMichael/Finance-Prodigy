@@ -4,7 +4,7 @@
 // header (title and count) stays in InputPanel; a closed section doesn't build this at all.
 import { useState } from "react";
 import type { LocalFinancials, Currency } from "../../lib/localData";
-import { deleteItem, KEPT_30_DAYS } from "../../lib/recentlyDeleted";
+import { deleteItem, kept30Days } from "../../lib/recentlyDeleted";
 import { uid, withRate, lbpRateOf, edited, moneyMaxFor, ledgerCodes } from "../../lib/localData";
 import { fmtCur } from "../screens/shared";
 import { useTheme } from "../../contexts/ThemeContext";
@@ -12,6 +12,7 @@ import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle } from "../fo
 import { parseAmount, isMissing, overLimit } from "../../lib/amount";
 import { missingEdit } from "../../lib/missing";
 import { MissingRowLine } from "../MissingLines";
+import { t } from "../../lib/words";
 
 /** Other Assets: its form's state. InputPanel calls this, so the state lives there and what is typed survives closing the section, as before the move. */
 export function useAssetsForm() {
@@ -48,14 +49,14 @@ export default function AssetsSection({ financials, update, lbpRate, form, onEdi
   }
 
   function deleteAsset(id: string) {
-    if (!confirm(`Remove this asset? ${KEPT_30_DAYS}`)) return;
+    if (!confirm(`${t("Remove this asset?")} ${kept30Days()}`)) return;
     update(deleteItem(financials, "assets", id));
   }
 
   return (
     <>
       <p className="text-xs" style={{ color: T.mute }}>
-        Anything besides goals and your safety net: a car, a brokerage account, crypto. Counted toward net worth.
+        {t("Anything besides goals and your safety net: a car, a brokerage account, crypto. Counted toward net worth.")}
       </p>
       {(financials.assets ?? []).length > 0 && (
         <div className="space-y-2">
@@ -75,18 +76,18 @@ export default function AssetsSection({ financials, update, lbpRate, form, onEdi
                     at 70% its brass fell to 4.09:1 in Ledger and 3.29:1 in Ivory. */}
                 <button
                   onClick={() => onEdit("asset", a.id)}
-                  aria-label={`Edit ${a.name}`}
+                  aria-label={t("Edit {name}", { name: a.name })}
                   className="text-xs px-2 py-1 rounded-lg"
                   style={{ color: T.brass }}
                 >
-                  Edit
+                  {t("Edit")}
                 </button>
                 <button
                   onClick={() => deleteAsset(a.id)}
                   className="text-xs px-2 py-1 rounded-lg transition-opacity"
                   style={{ color: T.coral }}
                 >
-                  Remove
+                  {t("Remove")}
                 </button>
               </div>
             </div>
@@ -98,23 +99,23 @@ export default function AssetsSection({ financials, update, lbpRate, form, onEdi
         style={{ background: T.ink, border: `1px solid ${T.line}` }}
       >
         <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.jade }}>
-          New asset
+          {t("New asset")}
         </p>
         <div>
-          <Label htmlFor="new-asset-name">Name</Label>
-          <FocusInput id="new-asset-name" value={aName} onChange={(e) => setAName(e.target.value)} placeholder="Car, brokerage account…" />
+          <Label htmlFor="new-asset-name">{t("Name")}</Label>
+          <FocusInput id="new-asset-name" value={aName} onChange={(e) => setAName(e.target.value)} placeholder={t("Car, brokerage account…")} />
         </div>
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <Label htmlFor="new-asset-value">Value</Label>
+            <Label htmlFor="new-asset-value">{t("Value")}</Label>
             <MoneyInput id="new-asset-value" value={aValue} onChange={setAValue} placeholder="0" max={moneyMaxFor(aCurrency, lbpRate, financials.rates)} />
           </div>
           <div>
-            <Label>Currency</Label>
+            <Label>{t("Currency")}</Label>
             <CurrencyToggle value={aCurrency} onChange={setACurrency} codes={ledgerCodes(financials)} />
           </div>
         </div>
-        <PrimaryBtn onClick={addAsset} color={T.jade} disabled={!aName.trim() || value === null || overLimit(aValue, moneyMaxFor(aCurrency, lbpRate, financials.rates))}>+ Add asset</PrimaryBtn>
+        <PrimaryBtn onClick={addAsset} color={T.jade} disabled={!aName.trim() || value === null || overLimit(aValue, moneyMaxFor(aCurrency, lbpRate, financials.rates))}>{t("+ Add asset")}</PrimaryBtn>
       </div>
     </>
   );

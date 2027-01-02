@@ -51,9 +51,9 @@ export function overLimit(text: string, max: number, allowNegative = false): boo
 /** A limit or a cut figure as the line reads it: its thousands, no currency sign (one box doesn't know its own). */
 const figure = (n: number) => number(n, 2);
 /** M8, D-S1: while what's typed is past the limit. */
-export const limitLine = (max: number) => `The most this box takes is ${figure(max)}.`;
+export const limitLine = (max: number) => t("The most this box takes is {amount}.", { amount: figure(max) });
 /** M8, D-S2: once it's cut, until the box changes. */
-export const cutLine = (to: number) => `Cut to ${figure(to)}, the most this box takes.`;
+export const cutLine = (to: number) => t("Cut to {amount}, the most this box takes.", { amount: figure(to) });
 
 /** TODO 152 (owner, 2026-12-01): what a figure stored as not-a-number (null) says, wherever it would be shown. Never $0. */
 export const amountMissing = () => t("Amount missing");

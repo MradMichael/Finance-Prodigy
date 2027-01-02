@@ -11,6 +11,7 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { entryFigure } from "../screens/shared";
 import { isMissing } from "../../lib/amount";
 import { missingEdit } from "../../lib/missing";
+import { t } from "../../lib/words";
 
 export default function EntryRow({ variant, tx, b, divergence, financials, cards, logAgain, onEdit, softDeleteTransaction }: {
   variant: "month" | "history";
@@ -52,12 +53,12 @@ export default function EntryRow({ variant, tx, b, divergence, financials, cards
                   tx.paymentMethod === "card" && tx.cardLabel
                     ? <span className="whitespace-nowrap">{tx.cardLabel}</span>
                     : tx.paymentMethod === "cash"
-                    ? "💵 Cash"
+                    ? t("💵 Cash")
                     : tx.paymentMethod === "card"
-                    ? "💳 Card"
+                    ? t("💳 Card")
                     : tx.paymentNote
                     ? `🤝 ${tx.paymentNote}`
-                    : "🤝 Other"
+                    : t("🤝 Other")
                 )}
                 {tx.paymentMethod && tx.category && " · "}
                 {tx.category && `${categoryIcon(tx.category, financials.customCategories)} ${categoryLabel(tx.category, financials.customCategories)}`}
@@ -77,20 +78,20 @@ export default function EntryRow({ variant, tx, b, divergence, financials, cards
             {logAgainEntry(tx, cards) && (
               <button
                 onClick={() => logAgain(tx)}
-                aria-label={`Log again: ${tx.description}`}
+                aria-label={t("Log again: {name}", { name: tx.description })}
                 className="log-again-tap md:flex md:items-stretch text-[10px] whitespace-nowrap"
-              ><span className="inline-flex items-center h-5 md:h-auto px-1.5 rounded" style={{ color: T.jade, border: `1px solid ${T.jade}40` }}>Log again</span></button>
+              ><span className="inline-flex items-center h-5 md:h-auto px-1.5 rounded" style={{ color: T.jade, border: `1px solid ${T.jade}40` }}>{t("Log again")}</span></button>
             )}
           </div>
           <button
             onClick={() => onEdit("transaction", tx.id)}
-            aria-label="Edit transaction"
+            aria-label={t("Edit transaction")}
             className="text-[10px] px-1.5 py-0.5 rounded glyph-hover"
             style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
           >✎</button>
           <button
-            onClick={() => { if (confirm("Delete this transaction?")) softDeleteTransaction(tx.id); }}
-            aria-label="Delete transaction"
+            onClick={() => { if (confirm(t("Delete this transaction?"))) softDeleteTransaction(tx.id); }}
+            aria-label={t("Delete transaction")}
             className="text-xs px-1 glyph-hover"
             style={{ color: T.mute }}
           >✕</button>
@@ -124,20 +125,20 @@ export default function EntryRow({ variant, tx, b, divergence, financials, cards
             {logAgainEntry(tx, cards) && (
               <button
                 onClick={() => logAgain(tx)}
-                aria-label={`Log again: ${tx.description}`}
+                aria-label={t("Log again: {name}", { name: tx.description })}
                 className="log-again-tap md:flex md:items-stretch text-[10px] whitespace-nowrap"
-              ><span className="inline-flex items-center h-5 md:h-auto px-1.5 rounded" style={{ color: T.jade, border: `1px solid ${T.jade}40` }}>Log again</span></button>
+              ><span className="inline-flex items-center h-5 md:h-auto px-1.5 rounded" style={{ color: T.jade, border: `1px solid ${T.jade}40` }}>{t("Log again")}</span></button>
             )}
           </div>
           <button
             onClick={() => onEdit("transaction", tx.id)}
-            aria-label="Edit transaction"
+            aria-label={t("Edit transaction")}
             className="text-[10px] px-1.5 py-0.5 rounded glyph-hover"
             style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
           >✎</button>
           <button
-            onClick={() => { if (confirm("Delete this transaction?")) softDeleteTransaction(tx.id); }}
-            aria-label="Delete transaction"
+            onClick={() => { if (confirm(t("Delete this transaction?"))) softDeleteTransaction(tx.id); }}
+            aria-label={t("Delete transaction")}
             className="text-[10px] px-1 glyph-hover"
             style={{ color: T.mute }}
           >✕</button>

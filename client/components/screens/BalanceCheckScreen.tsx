@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { LocalFinancials, TrackedBalance, PaymentMethod, StoredCard, Currency } from "../../lib/localData";
-import { deleteItem, KEPT_30_DAYS } from "../../lib/recentlyDeleted";
+import { deleteItem, kept30Days } from "../../lib/recentlyDeleted";
 import {
   uid, todayISO, fmtDate, fmtLocalDay, withRate, reanchorTrackedBalance, moneyMaxFor, toUSDAtClose,
   paydayOf, unclosedCycles, closableCycleKey, planClose,
@@ -248,7 +248,7 @@ export default function BalanceCheckScreen({
   }
 
   function deleteTrackedBalance(id: string) {
-    if (!confirm(`Remove this tracked balance? ${KEPT_30_DAYS}`)) return;
+    if (!confirm(`Remove this tracked balance? ${kept30Days()}`)) return;
     // SYNC-1 step 2: recorded, so the removal reaches the other devices instead of the balance coming back from them.
     update(deleteItem(financials, "trackedBalances", id));
   }

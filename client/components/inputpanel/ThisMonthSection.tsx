@@ -11,6 +11,8 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { fmtCur } from "../screens/shared";
 import type { useScrollFocus } from "../useScrollFocus";
 import EntryRow from "./EntryRow";
+import { thisPeriod } from "../../lib/phrases";
+import { t, tn } from "../../lib/words";
 
 export default function ThisMonthSection({ financials, cards, monthTx, recurRowsThisMonth, noun, startDay, TX_BUCKETS, PHONE_MONTH_ROWS, showAllMonth, setShowAllMonth, monthListScrollRef, totalOut, fmt, logAgain, onEdit, softDeleteTransaction }: {
   financials: LocalFinancials;
@@ -40,7 +42,7 @@ export default function ThisMonthSection({ financials, cards, monthTx, recurRows
           style={{ background: T.panelSoft, border: `1px dashed ${T.line}` }}
         >
           <p className="text-2xl mb-1">📭</p>
-          <p className="text-xs" style={{ color: T.mute }}>No entries yet this {noun}</p>
+          <p className="text-xs" style={{ color: T.mute }}>{t("No entries yet {period}", { period: thisPeriod(noun) })}</p>
         </div>
       ) : (
         <>
@@ -69,7 +71,7 @@ export default function ThisMonthSection({ financials, cards, monthTx, recurRows
                     <span className="text-sm flex-shrink-0" style={{ color: T.mute }}>↻</span>
                     <div className="min-w-0">
                       <span className="text-xs truncate block" style={{ color: T.mute }}>{r.emoji ? `${r.emoji} ` : ""}{r.name}</span>
-                      <span className="text-[9px]" style={{ color: T.mute }}>Recurring · {FREQ_LABELS[r.frequency]}</span>
+                      <span className="text-[9px]" style={{ color: T.mute }}>{t("Recurring · {how}", { how: FREQ_LABELS[r.frequency] })}</span>
                     </div>
                   </div>
                   <span className="text-xs font-semibold tabular-nums flex-shrink-0" style={{ color: T.mute }}>
@@ -85,7 +87,7 @@ export default function ThisMonthSection({ financials, cards, monthTx, recurRows
               className="md:hidden w-full text-xs font-semibold px-3 py-2 rounded-xl hover:opacity-90"
               style={{ background: T.panelSoft, color: T.text, border: `1px solid ${T.line}` }}
             >
-              Show all
+              {t("Show all")}
             </button>
           )}
           <div
@@ -93,10 +95,10 @@ export default function ThisMonthSection({ financials, cards, monthTx, recurRows
             style={{ background: T.ink, color: T.mute }}
           >
             <span>
-              {monthTx.length} {monthTx.length === 1 ? "entry" : "entries"}
-              {recurRowsThisMonth.length > 0 && ` + ${recurRowsThisMonth.length} recurring`}
+              {tn(monthTx.length, "{n} entry", "{n} entries")}
+              {recurRowsThisMonth.length > 0 && ` + ${tn(recurRowsThisMonth.length, "{n} recurring", "{n} recurring")}`}
             </span>
-            <span className="font-semibold tabular-nums" style={{ color: T.text }}>{fmt(totalOut)} logged</span>
+            <span className="font-semibold tabular-nums" style={{ color: T.text }}>{t("{amount} logged", { amount: fmt(totalOut) })}</span>
           </div>
         </>
       )}

@@ -4,7 +4,7 @@ import { FR } from "./words/fr";
 import { DEFAULT_DATA, type LocalFinancials, type StoredTransaction } from "./localData";
 
 /** Words that are the same in every language: names, codes and units. */
-const SAME = /\b(ESSA|USD|LBP|EUR)\b|L£|✓/g;
+const SAME = /\b(ESSA|USD|LBP|EUR|PDF|Netflix|Visa|Mastercard|Amex)\b|L£|✓/g;
 const LATIN = /[A-Za-z]{2,}/;
 /** The ones French spells as English does ("Total", "Projections"), as its own words say. */
 const SAME_IN_FRENCH = Object.keys(FR).filter((w) => FR[w] === w && /^[A-Za-z ]+$/.test(w)).sort((a, b) => b.length - a.length);
@@ -50,6 +50,8 @@ const full = {
     { id: "g4", name: "*4", emoji: "•", targetAmount: null, currentAmount: 10, openingAmount: 10, currency: "USD", targetDate: "2026-12-01", createdAt: "2026-08-01T09:00:00.000Z" },
   ],
   assets: [{ id: "a1", name: "*3", amount: 400, currency: "USD", createdAt: "2026-08-01T09:00:00.000Z" }],
+  cards: [{ id: "c1", type: "Visa", last4: "4821", label: "Visa •••• 4821" }],
+  trips: [{ id: "p1", name: "*1", startDate: "2026-10-01", endDate: "2026-10-09", createdAt: "2026-08-01T09:00:00.000Z" }],
   trackedBalances: [{ id: "b1", name: "*2", paymentMethod: "cash", startingBalance: 100, startingDate: "2026-09-01", currency: "USD", actualBalance: 40, actualBalanceDate: "2026-10-18" }],
 } as unknown as LocalFinancials;
 

@@ -8,6 +8,7 @@ import { it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { THEMES } from "../lib/theme";
+import { asEnglish } from "../lib/asEnglish.fixture";
 
 const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const channel = (c: number) => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
@@ -169,7 +170,7 @@ it("every control that fades on hover at 80% or 90% holds 4.5:1 where it sits, i
 
 it('"Record a payment" holds 4.5:1 at rest and hovered: no fade on it, none on the group around it', () => {
   for (const file of ["components/inputpanel/DebtsSection.tsx", "components/screens/DebtsScreen.tsx"]) {
-    const s = fs.readFileSync(path.join(process.cwd(), file), "utf8");
+    const s = asEnglish(fs.readFileSync(path.join(process.cwd(), file), "utf8"));
     const at = s.indexOf('aria-label="Record a payment"');
     expect(at, file).toBeGreaterThan(0);
     const open = s.lastIndexOf("<button", at), close = s.indexOf(">", at);
