@@ -60,6 +60,7 @@ export const AR: Words = {
   "Offline": "بلا اتصال",
   "Sync conflict — server has newer data. Use Merge in Profile.": "تعارض في المزامنة: لدى الخادم بيانات أحدث. يمكنك استخدام الدمج في الملف الشخصي.",
   "Sync offline — changes saved on this device only": "المزامنة بلا اتصال: التغييرات محفوظة على هذا الجهاز فقط",
+  "Year plan": "خطة السنة",
   // Missing amounts
   "Amount missing": "المبلغ ناقص",
   "Amount missing: edit or remove": "المبلغ ناقص: يمكنك التعديل أو الحذف",
@@ -1889,6 +1890,8 @@ export const AR: Words = {
   "{n} payments totalling {total}": { one: "دفعة قدرها {total}", two: "دفعتين مجموعهما {total}", few: "{n} دفعات مجموعها {total}", many: "{n} دفعة مجموعها {total}", other: "{n} دفعة مجموعها {total}" },
   "{n} deposits totalling {total}": { one: "إيداعًا قدره {total}", two: "إيداعين مجموعهما {total}", few: "{n} إيداعات مجموعها {total}", many: "{n} إيداعًا مجموعها {total}", other: "{n} إيداع مجموعها {total}" },
   "{n} withdrawals totalling {total}": { one: "سحبًا قدره {total}", two: "عمليتي سحب مجموعهما {total}", few: "{n} عمليات سحب مجموعها {total}", many: "{n} عملية سحب مجموعها {total}", other: "{n} عملية سحب مجموعها {total}" },
+  "year plan": "خطة السنة",
+  "your year plan": "خطة السنة",
   // Notices over the screens
   "{amount}, due {day}": "{amount}، تستحق في {day}",
   "Showing {screen}": "عرض: {screen}",

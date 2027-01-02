@@ -782,10 +782,11 @@ const NON_TRANSACTION_ENTITY_FIELDS = [
   ["recurring", later("recurring items"), later("Recurring")],
   ["assets", later("assets"), later("My Finances")],
   ["cards", later("cards"), later("My Finances")],
+  ["yearPlan", later("year plan"), later("Year plan")],
 ] as const satisfies readonly (readonly [keyof LocalFinancials, string, string])[];
 
 /** Settings, as the screens resolve them: an unset budget rule is 50/30/20, and an unset payday is the 1st. */
-const INCOME = later("income"), LBP_RATE = later("LBP rate"), BUDGET_SPLIT = later("budget split"), PAYDAY = later("payday"), EF_TARGET = later("emergency fund target");
+const INCOME = later("income"), LBP_RATE = later("LBP rate"), BUDGET_SPLIT = later("budget split"), PAYDAY = later("payday"), EF_TARGET = later("emergency fund target"), YEAR_PLAN = later("year plan");
 const SETTINGS: readonly (readonly [string, (d: LocalFinancials) => unknown])[] = [
   [INCOME, (d) => d.income],
   [LBP_RATE, (d) => d.lbpRate],
@@ -811,6 +812,7 @@ const SETTINGS: readonly (readonly [string, (d: LocalFinancials) => unknown])[] 
 export function detectNonTransactionDivergence(local: LocalFinancials, server: LocalFinancials): string[] {
   const diverged: string[] = [];
   for (const [field, label] of NON_TRANSACTION_ENTITY_FIELDS) {
+    if (field === "yearPlan" && !(local.yearPlan && server.yearPlan)) continue; // the merge keeps the only one there is
     const localVal = local[field] ?? [];
     const serverVal = server[field] ?? [];
     if (stableStringify(localVal) !== stableStringify(serverVal)) diverged.push(label);
@@ -1232,6 +1234,7 @@ export function buildMergeNoticeText(
 const SETTING_NAMES: Record<SettingKey, string> = {
   income: INCOME, lbpRate: LBP_RATE, budget: BUDGET_SPLIT, payday: PAYDAY, efTarget: EF_TARGET,
   earlySalary: later("early salary"), // review of 12 Dec: drafted for the owner's word
+  yearPlan: YEAR_PLAN,
 };
 const settingName = (key: SettingKey) => said(SETTING_NAMES[key]);
 /** Each setting's value as the sentence shows it (owner-approved, session 6). */
@@ -1254,6 +1257,7 @@ function settingValueText(setting: SettingKey, v: unknown): string {
       const needs = b.needs ?? 0, wants = b.wants ?? 0;
       return `${needs} / ${wants} / ${100 - needs - wants}`;
     }
+    case "yearPlan": return ""; // never shown: a plan has no one figure (clashSentence)
   }
 }
 /** Each kind's noun (owner-approved, session 6). */
@@ -1298,6 +1302,7 @@ export function clashSentence(c: MergeClash): string {
   // The owner's wording (2026-12-07). A setting's merge keeps the later edit only when both carry an edit time, and the record
   // doesn't say which: "Kept <value>." alone.
   if (c.kind === "setting") {
+    if (c.setting === "yearPlan") return t("Both devices changed {what}. Kept the later change.", { what: t("your year plan") });
     return t("Both devices changed your {setting}. Kept {kept}. The other change, {other}, wasn't kept.", { setting: settingName(c.setting), kept: settingValueText(c.setting, c.kept), other: settingValueText(c.setting, c.other) });
   }
   // TODO 145's E3 (owner-decided 2026-12-01; the owner's wording, 2026-12-07): an asset both devices changed says which

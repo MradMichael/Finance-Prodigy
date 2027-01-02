@@ -60,6 +60,7 @@ export const FR: Words = {
   "Offline": "Hors ligne",
   "Sync conflict — server has newer data. Use Merge in Profile.": "Conflit de synchronisation : le serveur a des données plus récentes. Utilisez Fusionner dans Profil.",
   "Sync offline — changes saved on this device only": "Synchronisation hors ligne : changements enregistrés sur cet appareil seulement",
+  "Year plan": "Plan de l’année",
   // Missing amounts
   "Amount missing": "Montant manquant",
   "Amount missing: edit or remove": "Montant manquant : modifiez ou supprimez",
@@ -1889,6 +1890,8 @@ export const FR: Words = {
   "{n} payments totalling {total}": { one: "un paiement de {total}", other: "{n} paiements pour un total de {total}" },
   "{n} deposits totalling {total}": { one: "un dépôt de {total}", other: "{n} dépôts pour un total de {total}" },
   "{n} withdrawals totalling {total}": { one: "un retrait de {total}", other: "{n} retraits pour un total de {total}" },
+  "year plan": "plan de l’année",
+  "your year plan": "votre plan de l’année",
   // Notices over the screens
   "{amount}, due {day}": "{amount}, échéance le {day}",
   "Showing {screen}": "Affichage : {screen}",

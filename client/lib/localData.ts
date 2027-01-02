@@ -8,6 +8,7 @@ import { type CalendarDay, asCalendarDay, storedDay, calendarDayOf, todayCalenda
 export type { CycleKey, CalendarKey, CycleHistory, CalendarHistory, PaydayEntry, Payday } from "./period";
 import type { StoredTrip } from "./trips";
 import type { StoredLent } from "./lent";
+import type { YearPlanSettings } from "./yearPlan";
 import { parseAmount, orZero, isMissing } from "./amount";
 import { defaultCurrencies, withCurrencyBook, currencyMeta, isIsoCode, rateBoundsFor, CURRENCY_FROM_START, type CurrencyEntry, type RateBook } from "./currencyBook";
 import { debtBalanceMissing, goalMissing, goalSavedMissing } from "./missing";
@@ -1089,6 +1090,8 @@ export interface LocalFinancials {
    * credits it, and nothing else. Synced as its own setting, "earlySalary" (SETTING_FIELDS; review of 12 Dec).
    */
   salaryArrivals?: SalaryArrival[];
+  /** The year plan (docs/plans/year-plan.md): absent until the person saves one. Its own setting, "yearPlan", saved whole (yearPlanPatch). */
+  yearPlan?: YearPlanSettings;
   /**
    * Approved in session 34 (owner, session 33, P3-B): where the plan puts money freed when a bounded obligation ends.
    * Absent or "goals": to the goals stage, from the month it frees up; "none": kept out (the plan as before).
@@ -1288,7 +1291,7 @@ export interface DeletedKeys {
 /** The settings the fingerprint rule merges (plan H 5b), each as one key: the budget split is its rule and custom figures together. */
 // Review of 12 Dec: "earlySalary" (A2's salaryArrivals) is its own setting, so recording an early salary on one device
 // and changing the income on another don't overwrite each other.
-export const SETTING_KEYS = ["income", "lbpRate", "budget", "payday", "efTarget", "earlySalary"] as const;
+export const SETTING_KEYS = ["income", "lbpRate", "budget", "payday", "efTarget", "earlySalary", "yearPlan"] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
 /**
@@ -1421,7 +1424,8 @@ export function recordDeletion(
 // v16 (plan D, 2026-12-12): the planned categories (plannedCategories, lib/plannedCategories.ts).
 // v19 (docs/plans/money-lent.md, 2026-12-21): money you lent (moneyLent, lib/lent.ts).
 // v20 (docs/plans/four-from-the-audit.md, 2026-12-27): deleted items kept 30 days (recentlyDeleted, lib/recentlyDeleted.ts).
-export const CURRENT_SCHEMA_VERSION = 20;
+// v21 (docs/plans/year-plan.md, 2027-01-02): the year plan (yearPlan, lib/yearPlan.ts).
+export const CURRENT_SCHEMA_VERSION = 21;
 
 // The reference rate a new account starts with, and the fallback used
 // anywhere financials.lbpRate is momentarily absent. Single source of
@@ -2375,6 +2379,9 @@ export const MIGRATIONS: { fromVersion: number; migrate: (d: LocalFinancials) =>
   // docs/plans/four-from-the-audit.md: nothing to move. A copy can now hold what was deleted lately (`recentlyDeleted`); the
   // version stops an older build from pushing a copy without it over one that has it.
   { fromVersion: 19, migrate: (d) => ({ ...d, schemaVersion: 20 }) },
+  // docs/plans/year-plan.md: nothing to move. A copy can now hold a year plan (`yearPlan`); the version stops an older build
+  // from pushing a copy without it over one that has it.
+  { fromVersion: 20, migrate: (d) => ({ ...d, schemaVersion: 21 }) },
 ];
 
 /** TODO 171, v12 -> v13: the payday log's first entry, from 1970-01 (before any data), with the payday as it is. A copy that has a log keeps it. */
@@ -2545,6 +2552,7 @@ export function isEmptyFinancials(data: LocalFinancials): boolean {
     && (data.customCategories ?? []).length === 0
     && (data.categoryRules ?? []).length === 0
     && (data.periodCloses ?? []).length === 0
+    && data.yearPlan === undefined
     && (data.trips ?? []).length === 0 // travel slice 2: a trip is entered by hand too
     && (data.foreignEntries ?? []).length === 0 // model 2: so is a sheet entry
     && (data.moneyLent ?? []).length === 0; // money you lent: entered by hand too

@@ -1,7 +1,7 @@
 /** Where each line shows, in the order fr.ts and ar.ts keep them, and how many: for the Languages page (docs/plans/arabic.md, part 3b). */
 export const PLACES: readonly (readonly [string, number])[] = [
   ["Phrases inside other sentences", 18],
-  ["The menus", 38],
+  ["The menus", 39],
   ["Missing amounts", 12],
   ["Notes under budgets and targets", 16],
   ["Rates and currencies", 9],
@@ -60,7 +60,7 @@ export const PLACES: readonly (readonly [string, number])[] = [
   ["Saving on this device", 12],
   ["Profile", 24],
   ["Your data and files", 45],
-  ["Two devices: what a merge says", 56],
+  ["Two devices: what a merge says", 58],
   ["Notices over the screens", 12],
   ["What the server answers", 14],
   ["Signing in and recovering", 62],
