@@ -33,41 +33,46 @@ import { fmtCur } from "../components/screens/shared";
 import { isMissing } from "./amount";
 import { goalMissing } from "./missing";
 import { cyclesEntriesLeftOut, goalEntriesLeftOut } from "./missingEntries";
+import { t } from "./words";
+import { percent } from "./figures";
 
 export const CHANGE_MIN_PCT = 25;
 export const CHANGE_MIN_USD = 50;
 const TOP_CATEGORIES = 6;
 
 export const REPORT_TEXT = {
-  title: "Monthly report",
-  picker: "Period",
-  moneyIn: "Money in",
+  get title() { return t("Monthly report"); },
+  get picker() { return t("Period"); },
+  get moneyIn() { return t("Money in"); },
   // Session 69, step D (session 68's plan, S14-S18; approved): money in that isn't income.
-  paidBackAndBorrowed: "Paid back and borrowed",
-  notCounted: "Not counted in Money in.",
-  paidBack: (category: string) => `Paid back: ${category}`,
-  paidBackNone: "Paid back",
-  borrowed: (debt: string) => `Borrowed: ${debt}`,
-  bills: "Bills and debt payments",
-  whereItWent: "Where it went",
-  saved: "Saved",
-  goals: "Goals",
-  compared: (previous: string) => `Compared with ${previous}`,
-  noChanges: (previous: string) => `No large changes from ${previous}.`,
-  first: (noun: string) => `Nothing to compare yet: this is your first ${noun}.`,
-  empty: (noun: string) => `No entries in this ${noun}.`,
-  other: "Other",
-  share: "Share this report",
-  confirm: (noun: string) => `This image shows this ${noun}'s figures. Anyone you send it to will see them.`,
-  confirmShare: "Share",
-  confirmCancel: "Cancel",
-  footer: "From ESSA. US dollars; lira at each day's rate.",
-} as const;
+  get paidBackAndBorrowed() { return t("Paid back and borrowed"); },
+  get notCounted() { return t("Not counted in Money in."); },
+  paidBack: (category: string) => t("Paid back: {category}", { category }),
+  get paidBackNone() { return t("Paid back"); },
+  borrowed: (debt: string) => t("Borrowed: {debt}", { debt }),
+  get bills() { return t("Bills and debt payments"); },
+  get whereItWent() { return t("Where it went"); },
+  get saved() { return t("Saved"); },
+  get goals() { return t("Goals"); },
+  compared: (previous: string) => t("Compared with {previous}", { previous }),
+  noChanges: (previous: string) => t("No large changes from {previous}.", { previous }),
+  first: (noun: string) => (noun === "month" ? t("Nothing to compare yet: this is your first month.") : t("Nothing to compare yet: this is your first cycle.")),
+  empty: (noun: string) => (noun === "month" ? t("No entries in this month.") : t("No entries in this cycle.")),
+  get other() { return t("Other"); },
+  get share() { return t("Share this report"); },
+  confirm: (noun: string) => (noun === "month" ? t("This image shows this month's figures. Anyone you send it to will see them.") : t("This image shows this cycle's figures. Anyone you send it to will see them.")),
+  get confirmShare() { return t("Share"); },
+  get confirmCancel() { return t("Cancel"); },
+  get footer() { return t("From ESSA. US dollars; lira at each day's rate."); },
+};
 
 // Labels the app already uses for these figures (not new words): Statistics' "Income", the type "Savings",
 // Setup's "Safety net", the screen "Goals".
 // "Extra income" (session 69, step D, S13; approved, D1 (a)): the entry form's own words for an Income entry.
-const LINE = { income: "Income", extraIncome: "Extra income", savings: "Savings", safetyNet: "Safety net", goals: "Goals" } as const;
+const LINE = {
+  get income() { return t("Income"); }, get extraIncome() { return t("Extra income"); }, get savings() { return t("Savings"); },
+  get safetyNet() { return t("Safety net"); }, get goals() { return t("Goals"); },
+};
 
 export interface ReportLine { label: string; usd: number }
 export interface ReportSection { total: number; lines: ReportLine[] }
@@ -219,10 +224,12 @@ export function buildMonthlyReport(data: LocalFinancials, key: CycleKey, now: Da
 
 /** "{Category} was {percent}% higher than {previous period} ({amount} more)." and its "lower … less" twin. */
 export function changeSentence(c: ReportChange, previousLabel: string): string {
-  return `${c.name} was ${c.percent}% ${c.up ? "higher" : "lower"} than ${previousLabel} (${fmtCur(c.amount, "USD")} ${c.up ? "more" : "less"}).`;
+  const its = { name: c.name, percent: percent(c.percent), previous: previousLabel, amount: fmtCur(c.amount, "USD") };
+  return c.up ? t("{name} was {percent} higher than {previous} ({amount} more).", its) : t("{name} was {percent} lower than {previous} ({amount} less).", its);
 }
 
 /** "{goal}: {saved} of {target} ({percent}%), {added} added this {period}." */
 export function goalSentence(g: GoalLine, noun: string): string {
-  return `${g.name}: ${fmtCur(g.saved, g.currency)} of ${fmtCur(g.target, g.currency)} (${g.percent}%), ${fmtCur(g.added, g.currency)} added this ${noun}.`;
+  const its = { name: g.name, saved: fmtCur(g.saved, g.currency), target: fmtCur(g.target, g.currency), percent: percent(g.percent), added: fmtCur(g.added, g.currency) };
+  return noun === "month" ? t("{name}: {saved} of {target} ({percent}), {added} added this month.", its) : t("{name}: {saved} of {target} ({percent}), {added} added this cycle.", its);
 }
