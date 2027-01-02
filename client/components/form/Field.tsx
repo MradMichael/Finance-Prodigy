@@ -5,10 +5,12 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { t } from "../../lib/words";
 
 export default function Field({
-  label, type = "text", value, onChange, placeholder, autoComplete,
+  label, type = "text", value, onChange, placeholder, autoComplete, inputMode,
 }: {
   label: string; type?: string; value: string;
   onChange: (v: string) => void; placeholder?: string; autoComplete?: string;
+  /** The keyboard a phone shows, e.g. "numeric" for a code. */
+  inputMode?: "numeric";
 }) {
   const T = useTheme();
   const [focused, setFocused] = useState(false);
@@ -29,6 +31,7 @@ export default function Field({
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
           autoComplete={autoComplete}
+          inputMode={inputMode}
           // type="password" is exempt from mobile autocapitalize/autocorrect
           // by default, but flipping to type="text" for the reveal toggle
           // below loses that exemption — a phone keyboard would then be
