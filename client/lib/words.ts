@@ -40,7 +40,7 @@ const fill = (text: string, values?: Readonly<Record<string, Value>>) =>
 const own = (key: string) => (Object.prototype.hasOwnProperty.call(words, key) ? words[key] : undefined);
 
 /** French puts a space before ; : ! ? and inside « », which must never be left alone at a line's end. */
-const spaced = (text: string) => (language === "fr" ? text.replace(/ ([;:!?»])/g, "\u00a0$1").replace(/« /g, "«\u00a0") : text);
+export const spaced = (text: string) => (language === "fr" ? text.replace(/ ([;:!?»])/g, "\u00a0$1").replace(/« /g, "«\u00a0") : text);
 
 const sentence = (text: string): string => {
   const its = own(text);
