@@ -3,7 +3,7 @@
 import { categoryKey, spentByBucket, spentByCategory, spendingEffect, totalSpent } from "../../lib/spending";
 import { useState } from "react";
 import type { LocalFinancials, StoredRecurring } from "../../lib/localData";
-import { fmtDate, historizedRecurringContribution, categoryLabel as categoryLabelShared, categoryIcon as categoryIconShared, activeTransactions, cycleMonthDivergence, purgeTransaction, undeleteTransaction, paydayOf, todayISO, makeToUSDOn, makeToUSDLive } from "../../lib/localData";
+import { FREQ_LABELS, fmtDate, historizedRecurringContribution, categoryLabel as categoryLabelShared, categoryIcon as categoryIconShared, activeTransactions, cycleMonthDivergence, purgeTransaction, undeleteTransaction, paydayOf, todayISO, makeToUSDOn, makeToUSDLive } from "../../lib/localData";
 import { restorable } from "../../lib/recentlyDeleted";
 import DeletedItems from "../DeletedItems";
 import { useTheme } from "../../contexts/ThemeContext";
@@ -15,11 +15,10 @@ import { MissingRowLine, NotCountedLine } from "../MissingLines";
 import { leftOutAmong } from "../../lib/missingEntries";
 import {currentCycleKey, cycleKeyForISO, cycleLabel, cycleBounds, periodBefore, isInCycle, asCycleKey, type CycleKey } from "../../lib/period";
 import type { Payday } from "../../lib/period";
+import { t } from "../../lib/words";
 
 type TrendPeriod = "monthly" | "quarterly" | "yearly";
 type BucketTotals = { needs: number; wants: number; savings: number };
-
-const FREQ_LABEL = { weekly: "Weekly", biweekly: "Every 2 weeks", monthly: "Monthly", every2months: "Every 2 months", quarterly: "Quarterly", biannually: "Every 6 months", yearly: "Yearly" } as const;
 
 /** YYYY-MM / YYYY-Q# / YYYY grouping key for a transaction date, depending on the selected trend period. */
 function periodKey(dateStr: string, mode: TrendPeriod, startDay: Payday): string {
@@ -40,7 +39,7 @@ function periodKey(dateStr: string, mode: TrendPeriod, startDay: Payday): string
 
 function periodLabel(key: string, mode: TrendPeriod, startDay: Payday): string {
   if (mode === "yearly") return key;
-  if (mode === "quarterly") return key.replace("-", " ");
+  if (mode === "quarterly") { const [year, quarter] = key.split("-Q"); return t("Q{quarter} {year}", { quarter, year }); }
   // Monthly keys are CYCLE keys, so they are named as an explicit range
   // ("27 Sep - 26 Oct") rather than by the month the key carries -- which
   // for a 27th payday would be mostly the wrong month. Collapses to a plain
@@ -203,7 +202,7 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
     return acc;
   }, {});
   const BC = { NEEDS: T.sky, WANTS: T.brass, SAVINGS: T.jade, INCOME: T.jade, TRANSFER: T.mute } as const;
-  const BL = { NEEDS: "Needs", WANTS: "Wants", SAVINGS: "Savings", INCOME: "Income", TRANSFER: "Transfer" } as const;
+  const BL = { NEEDS: t("Needs"), WANTS: t("Wants"), SAVINGS: t("Savings"), INCOME: t("Income"), TRANSFER: t("Transfer") };
 
   // Recurring items already fed the bucket-summary totals and category
   // trends above, but never appeared as rows here -- someone scanning the
@@ -336,20 +335,20 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>ESSA</p>
-            <h1 className="text-3xl mt-1" style={SERIF}>Transactions</h1>
+            <h1 className="text-3xl mt-1" style={SERIF}>{t("Transactions")}</h1>
           </div>
           <div className="flex gap-2 items-center flex-wrap">
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search entries"
+              placeholder={t("Search entries")}
               className="px-3 py-2 rounded-xl text-sm w-48 sm:w-64"
               style={{ background: T.panel, border: `1px solid ${T.line}`, color: T.text, outline: "none" }}
             />
             <select
               value={filter}
-              aria-label="Month" // A11Y-04 (owner-approved name, session 8)
+              aria-label={t("Month")} // A11Y-04 (owner-approved name, session 8)
               // Option values are cycle keys plus the literal "all" -- boundary cast.
                 onChange={(e) => setFilter(e.target.value === "all" ? "all" : asCycleKey(e.target.value))}
               onFocus={() => setMonthPickerFocused(true)}
@@ -358,7 +357,7 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
               // The outline is replaced by the same ring as Overview's picker and MoneyInput, not removed outright.
               style={{ background: T.panel, border: `1px solid ${monthPickerFocused ? T.jade : T.line}`, boxShadow: monthPickerFocused ? `0 0 0 3px ${T.jade}28` : "none", color: T.text, outline: "none" }}
             >
-              <option value="all">All time</option>
+              <option value="all">{t("All time")}</option>
               {months.map((m) => <option key={m} value={m}>{fmtMo(m)}</option>)}
             </select>
             {/* Always visible, even with nothing deleted -- the point is to
@@ -373,7 +372,7 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
                 color: showDeleted ? T.brass : T.mute,
               }}
             >
-              🗑 Recently deleted
+              🗑 {t("Recently deleted")}
               {restorableCount > 0 && (
                 <span
                   className="text-[9px] font-bold px-1.5 py-0.5 rounded-full"
@@ -391,15 +390,15 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
           {(deletedTx.length > 0 || deletedItems.length === 0) && <div className="rounded-2xl overflow-hidden" style={{ border: `1px solid ${T.line}` }}>
             {deletedTx.length === 0 ? (
               <div className="text-center py-20">
-                <p className="text-sm" style={{ color: T.mute }}>Nothing deleted.</p>
+                <p className="text-sm" style={{ color: T.mute }}>{t("Nothing deleted.")}</p>
               </div>
             ) : (
-              deletedTx.map((t, i) => t.purgedAt ? (
+              deletedTx.map((entry, i) => entry.purgedAt ? (
                 // Nothing left to restore -- says so plainly rather than
                 // showing an empty husk (a blank description, a $0 amount)
                 // next to a Restore button that would restore nothing.
                 <div
-                  key={t.id}
+                  key={entry.id}
                   className="flex items-center gap-3 px-4 py-3"
                   style={{ background: T.panel, borderTop: i > 0 ? `1px solid ${T.line}` : undefined }}
                 >
@@ -407,48 +406,48 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
                   <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: T.mute }} />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm flex items-center gap-1.5 min-w-0" style={{ color: T.mute }}>
-                      <span className="italic">Contents permanently removed</span>
-                      <span className="flex-shrink-0 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ background: T.coral + "22", color: T.coral }}>Deleted</span>
+                      <span className="italic">{t("Contents permanently removed")}</span>
+                      <span className="flex-shrink-0 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ background: T.coral + "22", color: T.coral }}>{t("Deleted")}</span>
                     </p>
                     <p className="text-[10px]" style={{ color: T.mute }}>
-                      {fmtDate(t.date)} · deleted {fmtDate(t.deletedAt)} · removed {fmtDate(t.purgedAt)}
+                      {t("{date} · deleted {deleted} · removed {removed}", { date: fmtDate(entry.date), deleted: fmtDate(entry.deletedAt), removed: fmtDate(entry.purgedAt) })}
                     </p>
                   </div>
                 </div>
               ) : (
                 <div
-                  key={t.id}
+                  key={entry.id}
                   className="flex items-center gap-3 px-4 py-3"
                   style={{ background: T.panel, borderTop: i > 0 ? `1px solid ${T.line}` : undefined }}
                 >
                   {/* TODO 162 (owner, 2026-12-07): a "Deleted" chip and muted text, not 75% opacity (under 4.5:1). */}
-                  <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: BC[t.bucket] }} />
+                  <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: BC[entry.bucket] }} />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm flex items-center gap-1.5 min-w-0" style={{ color: T.mute }}>
-                      <span className="truncate">{t.description}</span>
-                      <span className="flex-shrink-0 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ background: T.coral + "22", color: T.coral }}>Deleted</span>
+                      <span className="truncate">{entry.description}</span>
+                      <span className="flex-shrink-0 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ background: T.coral + "22", color: T.coral }}>{t("Deleted")}</span>
                     </p>
                     <p className="text-[10px]" style={{ color: T.mute }}>
-                      {fmtDate(t.date)} · {BL[t.bucket]} · deleted {fmtDate(t.deletedAt)}
+                      {t("{date} · {kind} · deleted {deleted}", { date: fmtDate(entry.date), kind: BL[entry.bucket], deleted: fmtDate(entry.deletedAt) })}
                     </p>
                   </div>
                   <div className="text-end flex-shrink-0">
-                    <p className="text-sm font-medium tabular-nums" style={{ color: T.mute }}>{t.amount === 0 ? entryFigure(t) : money(t.amount === null ? null : toUSDOn(t.amount, t.currency, t.date), 2)}</p>
+                    <p className="text-sm font-medium tabular-nums" style={{ color: T.mute }}>{entry.amount === 0 ? entryFigure(entry) : money(entry.amount === null ? null : toUSDOn(entry.amount, entry.currency, entry.date), 2)}</p>
                   </div>
                   <button
-                    onClick={() => restoreTransaction(t.id)}
+                    onClick={() => restoreTransaction(entry.id)}
                     className="text-xs px-2.5 py-1.5 rounded-lg font-medium transition-all hover:opacity-90 flex-shrink-0"
                     style={{ background: T.jade, color: T.ink }}
                   >
-                    Restore
+                    {t("Restore")}
                   </button>
                   <button
-                    onClick={() => { if (confirm("Permanently delete this transaction? Its details can't be recovered after this.")) purgeTransactionPermanently(t.id); }}
-                    aria-label="Delete permanently"
+                    onClick={() => { if (confirm(t("Permanently delete this transaction? Its details can't be recovered after this."))) purgeTransactionPermanently(entry.id); }}
+                    aria-label={t("Delete permanently")}
                     className="text-xs px-2.5 py-1.5 rounded-lg font-medium transition-all hover:opacity-90 flex-shrink-0"
                     style={{ background: "transparent", border: `1px solid ${T.coral}60`, color: T.coral }}
                   >
-                    Delete permanently
+                    {t("Delete permanently")}
                   </button>
                 </div>
               ))
@@ -464,7 +463,7 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
               <div key={b} className="rounded-2xl px-4 py-4" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
                 <p className="text-[10px] uppercase tracking-widest mb-2" style={{ color: T.mute }}>{BL[b]}</p>
                 <p className="text-xl font-medium tabular-nums" style={{ ...SERIF, color: BC[b] }}>{money(value)}</p>
-                {recurSum > 0 && <p className="text-[10px] mt-0.5" style={{ color: T.mute }}>incl. {money(recurSum)} recurring</p>}
+                {recurSum > 0 && <p className="text-[10px] mt-0.5" style={{ color: T.mute }}>{t("incl. {amount} recurring", { amount: money(recurSum) })}</p>}
               </div>
             );
           })}
@@ -485,7 +484,7 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
                     color: donutView === v ? T.brass : T.mute,
                   }}
                 >
-                  {v === "type" ? "By type" : "By category"}
+                  {v === "type" ? t("By type") : t("By category")}
                 </button>
               ))}
             </div>
@@ -497,10 +496,10 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
                     trackColor={T.line}
                     labelColor={T.text} sublabelColor={T.mute}
                     centerLabel={money(bucketTotal)}
-                    centerSublabel={filter === "all" ? "all time" : fmtMo(filter)}
+                    centerSublabel={filter === "all" ? t("all time") : fmtMo(filter)}
                   />
                   <div className="flex-1 min-w-[160px] space-y-2.5">
-                    <p className="text-xs uppercase tracking-widest mb-1" style={{ color: T.mute }}>Where it went{filter !== "all" ? ` · ${fmtMo(filter)}` : ""}</p>
+                    <p className="text-xs uppercase tracking-widest mb-1" style={{ color: T.mute }}>{t("Where it went")}{filter !== "all" ? ` · ${fmtMo(filter)}` : ""}</p>
                     {bucketBreakdown.map(({ bucket: b, value }) => (
                       <div key={b} className="flex items-center justify-between text-sm">
                         <span className="flex items-center gap-2" style={{ color: T.text }}>
@@ -521,10 +520,10 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
                     trackColor={T.line}
                     labelColor={T.text} sublabelColor={T.mute}
                     centerLabel={money(categoryTotal)}
-                    centerSublabel={filter === "all" ? "all time" : fmtMo(filter)}
+                    centerSublabel={filter === "all" ? t("all time") : fmtMo(filter)}
                   />
                   <div className="flex-1 min-w-[160px] space-y-2.5">
-                    <p className="text-xs uppercase tracking-widest mb-1" style={{ color: T.mute }}>Where it went{filter !== "all" ? ` · ${fmtMo(filter)}` : ""}</p>
+                    <p className="text-xs uppercase tracking-widest mb-1" style={{ color: T.mute }}>{t("Where it went")}{filter !== "all" ? ` · ${fmtMo(filter)}` : ""}</p>
                     {categoryBreakdown.map((c, i) => (
                       <div key={c.key} className="flex items-center justify-between text-sm">
                         <span className="flex items-center gap-2" style={{ color: T.text }}>
@@ -551,7 +550,7 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
         {allTx.length > 0 && (
           <div className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
             <div className="flex items-center flex-wrap justify-between gap-3 mb-4">
-              <p className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>Category trends</p>
+              <p className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>{t("Category trends")}</p>
               <div className="flex gap-1.5 flex-wrap">
                 {(["monthly", "quarterly", "yearly"] as const).map((p) => (
                   <button
@@ -564,7 +563,7 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
                       color: trendPeriod === p ? T.brass : T.mute,
                     }}
                   >
-                    {p}
+                    {FREQ_LABELS[p]}
                   </button>
                 ))}
               </div>
@@ -587,9 +586,9 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
               ))}
             </div>
             <div className="flex gap-4 text-[11px] mt-4" style={{ color: T.mute }}>
-              <span><span style={{ color: T.sky }}>■</span> Needs</span>
-              <span><span style={{ color: T.brass }}>■</span> Wants</span>
-              <span><span style={{ color: T.jade }}>■</span> Savings</span>
+              <span><span style={{ color: T.sky }}>■</span> {t("Needs")}</span>
+              <span><span style={{ color: T.brass }}>■</span> {t("Wants")}</span>
+              <span><span style={{ color: T.jade }}>■</span> {t("Savings")}</span>
             </div>
           </div>
         )}
@@ -612,27 +611,27 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
                 <p className="text-xs tabular-nums" style={{ color: T.mute }}>{money(moTotal)}</p>
               </div>
               <div className="rounded-2xl overflow-hidden" style={{ border: `1px solid ${T.line}` }}>
-                {txs.map((t, i) => (
+                {txs.map((entry, i) => (
                   <div
-                    key={t.id}
+                    key={entry.id}
                     className="flex items-center gap-3 px-4 py-3 group"
                     style={{ background: T.panel, borderTop: i > 0 ? `1px solid ${T.line}` : undefined }}
                   >
-                    <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: BC[t.bucket] }} />
+                    <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: BC[entry.bucket] }} />
                     <div className="flex-1 min-w-0">
                       {(() => {
-                        const divergence = cycleMonthDivergence(t, recurring, startDay);
+                        const divergence = cycleMonthDivergence(entry, recurring, startDay);
                         // Display-only sibling lookup -- linkedPaymentId
                         // (Batch C) exists purely to group two currency legs
                         // of one real payment in the UI; this never feeds a
                         // total, only which caption renders on this row.
-                        const splitSibling = t.linkedPaymentId
-                          ? allTx.find((o) => o.id !== t.id && o.linkedPaymentId === t.linkedPaymentId)
+                        const splitSibling = entry.linkedPaymentId
+                          ? allTx.find((o) => o.id !== entry.id && o.linkedPaymentId === entry.linkedPaymentId)
                           : undefined;
                         return (
                           <>
                             <p className="text-sm truncate" style={{ color: T.text }}>
-                              {t.description}
+                              {entry.description}
                               {divergence && <span title={divergence} style={{ color: T.brass }}> ⚠</span>}
                             </p>
                             {/* Was hover-only (title= alone) -- unreachable on touch. */}
@@ -641,52 +640,52 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
                             )}
                             {/* Sessions 15-17 (owner): an ordinary transfer's rows say "⇄ transfer · also" the other
                                 row's amount, unsigned on both rows (lira in lira); a real split payment keeps its caption. */}
-                            {splitSibling && t.bucket === "TRANSFER" && splitSibling.bucket === "TRANSFER" ? (
+                            {splitSibling && entry.bucket === "TRANSFER" && splitSibling.bucket === "TRANSFER" ? (
                               <p className="text-[10px]" style={{ color: T.jade }}>
-                                ⇄ transfer · also {fmtCur(splitSibling.amount === null ? null : Math.abs(splitSibling.amount), splitSibling.currency)}
+                                {t("⇄ transfer · also {amount}", { amount: fmtCur(splitSibling.amount === null ? null : Math.abs(splitSibling.amount), splitSibling.currency) })}
                               </p>
                             ) : splitSibling && (
                               <p className="text-[10px]" style={{ color: T.jade }}>
-                                ⇄ split payment · also {fmtCur(splitSibling.amount, splitSibling.currency)}
+                                {t("⇄ split payment · also {amount}", { amount: fmtCur(splitSibling.amount, splitSibling.currency) })}
                               </p>
                             )}
                             {/* Foreign cash, model 2: an exchange row (approved caption, session 15) and a
                                 change-back row (approved, session 19) say what they are. */}
-                            {t.fx?.kind === "exchange" && (
-                              <p className="text-[10px]" style={{ color: T.jade }}>{`⇄ exchange · ${fmtForeign(t.fx.amount, t.fx.code)} received`}</p>
+                            {entry.fx?.kind === "exchange" && (
+                              <p className="text-[10px]" style={{ color: T.jade }}>{t("⇄ exchange · {amount} received", { amount: fmtForeign(entry.fx.amount, entry.fx.code) })}</p>
                             )}
-                            {t.fx?.kind === "back" && (
-                              <p className="text-[10px]" style={{ color: T.jade }}>{`⇄ changed back · ${fmtForeign(t.fx.amount, t.fx.code)}`}</p>
+                            {entry.fx?.kind === "back" && (
+                              <p className="text-[10px]" style={{ color: T.jade }}>{t("⇄ changed back · {amount}", { amount: fmtForeign(entry.fx.amount, entry.fx.code) })}</p>
                             )}
                           </>
                         );
                       })()}
                       <p className="text-[10px]" style={{ color: T.mute }}>
-                        {fmtDate(t.date)} · {BL[t.bucket]}
-                        {t.category && ` · ${categoryIcon(t.category)} ${categoryLabel(t.category)}`}
-                        {t.cardLabel
-                          ? <> · <span className="whitespace-nowrap">{t.cardLabel}</span></>
-                          : t.paymentMethod === "cash"
-                          ? " · Cash"
-                          : t.paymentMethod === "other"
-                          ? t.paymentNote ? ` · 🤝 ${t.paymentNote}` : " · Other"
+                        {fmtDate(entry.date)} · {BL[entry.bucket]}
+                        {entry.category && ` · ${categoryIcon(entry.category)} ${categoryLabel(entry.category)}`}
+                        {entry.cardLabel
+                          ? <> · <span className="whitespace-nowrap">{entry.cardLabel}</span></>
+                          : entry.paymentMethod === "cash"
+                          ? ` · ${t("Cash")}`
+                          : entry.paymentMethod === "other"
+                          ? entry.paymentNote ? ` · 🤝 ${entry.paymentNote}` : ` · ${t("Other")}`
                           : ""}
                       </p>
                     </div>
                     <button
-                      onClick={() => onEdit(t.id)}
-                      aria-label="Edit transaction"
+                      onClick={() => onEdit(entry.id)}
+                      aria-label={t("Edit transaction")}
                       className="flex-shrink-0 text-[10px] px-1.5 py-0.5 rounded transition-all glyph-hover"
                       style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
                     >✎</button>
                     <div className="text-end flex-shrink-0">
                       {/* T8 (session 33): the entry's own currency first, as My Finances shows it; a lira entry's dollars beneath. */}
                       {/* TODO 152, PR B (M6): a missing amount says so, in place of the figure. */}
-                      {t.amount === null ? <MissingRowLine text={missingEdit()} /> : (<>
-                      <p className="text-sm font-medium tabular-nums" style={{ color: BC[t.bucket] }}>{entryFigure(t)}</p>
+                      {entry.amount === null ? <MissingRowLine text={missingEdit()} /> : (<>
+                      <p className="text-sm font-medium tabular-nums" style={{ color: BC[entry.bucket] }}>{entryFigure(entry)}</p>
                       {/* 9-N phase 4b: and any other currency's, at its own day's rate. */}
-                      {(t.currency ?? "USD") !== "USD" && t.amount !== 0 && (
-                        <p className="text-[10px]" style={{ color: T.mute }}>{money(toUSDOn(t.amount, t.currency, t.date), 2)}</p>
+                      {(entry.currency ?? "USD") !== "USD" && entry.amount !== 0 && (
+                        <p className="text-[10px]" style={{ color: T.mute }}>{money(toUSDOn(entry.amount, entry.currency, entry.date), 2)}</p>
                       )}
                       </>)}
                     </div>
@@ -702,7 +701,7 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
                     <div className="flex-1 min-w-0">
                       <p className="text-sm truncate" style={{ color: T.text }}>{r.emoji ? `${r.emoji} ` : ""}{r.name}</p>
                       <p className="text-[10px]" style={{ color: T.mute }}>
-                        Recurring · {BL[r.bucket]}{r.category && ` · ${categoryIcon(r.category)} ${categoryLabel(r.category)}`} · {FREQ_LABEL[r.frequency]}
+                        {t("Recurring")} · {BL[r.bucket]}{r.category && ` · ${categoryIcon(r.category)} ${categoryLabel(r.category)}`} · {FREQ_LABELS[r.frequency]}
                       </p>
                     </div>
                     <div className="text-end flex-shrink-0">
@@ -718,7 +717,7 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
         {filtered.length === 0 && (
           <div className="text-center py-20">
             <p className="text-sm" style={{ color: T.mute }}>
-              {allTx.length === 0 ? "No transactions yet. Add them in My Finances." : "No transactions match your search."}
+              {allTx.length === 0 ? t("No transactions yet. Add them in My Finances.") : t("No transactions match your search.")}
             </p>
           </div>
         )}
