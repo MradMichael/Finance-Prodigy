@@ -153,6 +153,10 @@ their own yes.
    `/ar` give them to anyone, from the server's memory. A device in French or Arabic asks at most once an hour, in the background,
    and shows what it got the next time it opens (`client/lib/publishedWords.ts`). A device that can't ask keeps what it had.
 
+3. **The Publish button** (`client/lib/publishWords.ts`), on the Languages page for the owner's account alone: one question, then
+   every change on this device goes to everyone. A published line can be put back to the original the same way. People see a
+   change within an opening or two. Published lines are copied into `fr.ts` and `ar.ts` now and then, so the two don't drift.
+
 To put the full version live, each on its own yes: run the migration `20270102090000_add_changed_words` (one new empty table,
 nothing else changes), set `OWNER_EMAIL` on Render, merge, and move the privacy page's date. Until the table is there the server
 says it has no lines to give, and ESSA shows its own.
