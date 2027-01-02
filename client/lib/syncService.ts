@@ -13,7 +13,7 @@ import { BACKUP_NOT_READ, clearBackupDamaged, isBackupDamaged, markBackupDamaged
 import { newestChangeIn } from "./fileDate";
 import { keysHere, sealAheadForServer, sealedAheadFor } from "./sealedAhead";
 import { getRecoveryTokenForSync, getSession } from "./auth";
-import { emailTicketFor } from "./emailCode";
+import { emailTicketFor, noteEmailConfirmed } from "./emailCode";
 import { EMAIL_CODE } from "./emailCodeMessages";
 import { canSendWhenLeaving } from "./leavingUpload";
 import { loadSeen, saveSeen } from "./syncSeen";
@@ -742,6 +742,7 @@ export async function pullFromServer(
       return { ok: false, unreadable: true, error: BACKUP_NOT_READ };
     }
     if (reader) clearBackupDamaged(reader);
+    if (reader && json.emailConfirmed === true) noteEmailConfirmed(reader, email);
     return { ok: true, data: copy.data, syncedAt: json.syncedAt, hasRecoveryCode: json.hasRecoveryCode === true, ...(copy.opened ? { opened: copy.opened } : {}) };
   } catch {
     return { ok: false, unreachable: true, error: UNREACHABLE };

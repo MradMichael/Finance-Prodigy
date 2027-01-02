@@ -4,7 +4,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 let session: { userId: string; email: string; name: string } | null = null;
 vi.mock("./auth", () => ({ getSession: () => session }));
 
-import { emailCodesOn, sendEmailCode, checkEmailCode, keepEmailTicket, emailTicketFor } from "./emailCode";
+import { emailCodesOn, sendEmailCode, checkEmailCode, keepEmailTicket, emailTicketFor, noteEmailConfirmed, emailConfirmedHere } from "./emailCode";
 import { EMAIL_CODE } from "./emailCodeMessages";
 
 const A = "new-person@example.com";
@@ -84,6 +84,15 @@ describe("the ticket", () => {
     expect(emailTicketFor(A)).toBe(undefined);
     session = null;
     expect(emailTicketFor(A)).toBe(undefined);
+  });
+  it("confirmed on another device: known here, without a ticket, and never over one that's here", () => {
+    noteEmailConfirmed("u1", A);
+    expect(emailConfirmedHere(A)).toBe(true);
+    expect(emailTicketFor(A)).toBe(undefined);
+    keepEmailTicket("u1", A, "v1.1.x");
+    noteEmailConfirmed("u1", A);
+    expect(emailTicketFor(A)).toBe("v1.1.x");
+    expect(emailConfirmedHere("someone-else@example.com")).toBe(false);
   });
   it("a damaged one is no ticket", () => {
     localStorage.setItem("essa_email_ok_u1", "{");

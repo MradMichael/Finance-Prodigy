@@ -228,7 +228,8 @@ router.post("/push", async (req, res, next) => {
     // (a refusal, a failed write, or another request creating the row first).
     const client = clientAddress(req); // SEC-04 / R1: the person's address behind our proxy, else the one that connected
     let reservation = null as number | null; // set inside the transaction below
-    const unconfirmed = !ticketHolds(emailTicket, normalizedEmail) && (await emailCheck(req).on());
+    const confirmed = ticketHolds(emailTicket, normalizedEmail);
+    const unconfirmed = !confirmed && (await emailCheck(req).on());
     try {
       syncedAt = await withTransactionRetry(() => prisma.$transaction(async (tx) => {
         const existing = await tx.userSync.findUnique({ where: { email: normalizedEmail } });
@@ -372,6 +373,7 @@ router.post("/push", async (req, res, next) => {
     }
 
     await accountLimit(req).succeed(normalizedEmail, clientAddress(req));
+    if (confirmed) await emailCheck(req).remember(normalizedEmail);
 
     // 2.4.132 step 1 -- the analytics warehouse is no longer written.
     //
@@ -444,7 +446,8 @@ const pull: RequestHandler = async (req, res, next) => {
     // the fresh one it must still generate locally -- otherwise every new
     // device shows a "save your recovery code" modal forever, not just once.
     await accountLimit(req).succeed(email, clientAddress(req));
-    res.json({ ok: true, data: withoutPrevious(JSON.parse(record.dataJson)), syncedAt: record.syncedAt, hasRecoveryCode: !!record.recoveryTokenHash });
+    const emailConfirmed = await emailCheck(req).remembered(email);
+    res.json({ ok: true, data: withoutPrevious(JSON.parse(record.dataJson)), syncedAt: record.syncedAt, hasRecoveryCode: !!record.recoveryTokenHash, ...(emailConfirmed === null ? {} : { emailConfirmed }) });
   } catch (err) {
     next(err);
   }
@@ -676,6 +679,7 @@ router.delete("/", async (req, res, next) => {
     }
 
     await accountLimit(req).forget(email);
+    await emailCheck(req).forget(email);
     await deleteAllDataForEmail(email);
 
     res.json({ ok: true });

@@ -28,5 +28,9 @@ export const EMAIL_CODE = {
   backupTitle: "Confirm your email to start backup",
   backupWaits: "Backup hasn't started. It starts once you confirm your email. Your data is safe on this device.",
   open: "Confirm email",
+  /** In Profile. */
+  profileTitle: "Confirm your email",
+  confirmed: "Confirmed",
+  notConfirmed: "Not confirmed yet. A code sent there shows that the address is yours. Your sign-in and your backup work either way.",
   notNow: "Not now",
 } as const;

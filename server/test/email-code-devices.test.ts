@@ -6,8 +6,8 @@ import { store } from "./support/fakePrisma";
 import { hash, storedData, api } from "./support/http";
 import { signUp, getSession, changePassword, deleteAccount } from "../../client/lib/auth";
 import { loadData, DEFAULT_DATA } from "../../client/lib/localData";
-import { applyBackupChoice, pushToServer, checkEmailExists } from "../../client/lib/syncService";
-import { emailCodesOn, sendEmailCode, checkEmailCode, keepEmailTicket } from "../../client/lib/emailCode";
+import { applyBackupChoice, pushToServer, pullFromServer, checkEmailExists } from "../../client/lib/syncService";
+import { emailCodesOn, sendEmailCode, checkEmailCode, keepEmailTicket, emailConfirmedHere } from "../../client/lib/emailCode";
 import { OUTDATED_BUILD_SENTENCE } from "../src/lib/clientVersion";
 import { gmailScriptSender } from "../src/lib/emailSender";
 
@@ -160,6 +160,52 @@ describe("someone who had a backup before codes", () => {
     expect(await deleteAccount(getSession()!.userId)).toMatchObject({ serverCleanupOk: true });
     expect(store.userSync.size).toBe(0);
     expect(mails).toEqual([]);
+  });
+
+  it("can confirm the address; the next upload tells the server, and the other devices stop offering it", async () => {
+    const { phone } = await hadBackup();
+    const second = new Phone(OLD);
+    must(await second.signIn(PW));
+    must(await pullFromServer(OLD));
+    expect(emailConfirmedHere(OLD)).toBe(false);
+    await confirms(phone);
+    expect(emailConfirmedHere(OLD)).toBe(true);
+    must(await phone.change(3000));
+    second.use();
+    must(await pullFromServer(OLD));
+    expect(emailConfirmedHere(OLD)).toBe(true);
+    expect(mails).toHaveLength(1);
+  });
+
+  it("a ticket sent with a wrong password says nothing about the account", async () => {
+    await hadBackup();
+    const stranger = new Phone(OLD);
+    off();
+    await signsUp(stranger);
+    vi.spyOn(gmailScriptSender, "ready").mockReturnValue(true);
+    await confirms(stranger);
+    stranger.use();
+    sessionStorage.setItem("essa_st_v1", "not the token");
+    expect((await turnsBackupOn(stranger)).ok).toBe(false);
+    expect([...store.emailCheck.values()].some((r) => r.confirmedAt)).toBe(false);
+  });
+
+  it("deleting the backup removes that too", async () => {
+    const { phone } = await hadBackup();
+    await confirms(phone);
+    must(await phone.change(3000));
+    expect([...store.emailCheck.values()].filter((r) => r.confirmedAt)).toHaveLength(1);
+    phone.use();
+    await deleteAccount(getSession()!.userId);
+    expect([...store.emailCheck.values()].filter((r) => r.confirmedAt)).toHaveLength(0);
+  });
+
+  it("the table failing doesn't fail an upload or a read", async () => {
+    const { phone } = await hadBackup();
+    await confirms(phone);
+    store.emailCheckFails = new Error("database trouble");
+    must(await phone.change(3000));
+    must(await pullFromServer(OLD));
   });
 
   it("and so does an app that hasn't been reloaded", async () => {
