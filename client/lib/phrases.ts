@@ -13,7 +13,8 @@ export const periodBefore = (noun: string) => (noun === "month" ? t("the month b
 /** As `pastPeriods`, opening a sentence. */
 export const PastPeriods = (noun: string) => (noun === "month" ? t("Past months") : t("Past cycles"));
 
-const series = (names: readonly string[]) => names.map(apart).join(currentLanguage() === "ar" ? "، " : ", ");
+/** Names one after another: "A, B, C". */
+export const series = (names: readonly string[]) => names.map(apart).join(currentLanguage() === "ar" ? "، " : ", ");
 
 /** Names as a sentence lists them: "A", "A and B", "A, B and C". */
 export function listed(names: readonly string[]): string {

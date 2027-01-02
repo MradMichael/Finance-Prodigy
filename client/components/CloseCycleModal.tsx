@@ -10,6 +10,8 @@ import { fmtCur, currencySign } from "./screens/shared";
 import { parseAmount, overLimit } from "../lib/amount";
 import { fixFirstSentence } from "../lib/missingEntries";
 import { NotCountedLine } from "./MissingLines";
+import { t, tn } from "../lib/words";
+import { tx } from "./words";
 
 /**
  * Phase 5a: an adjustment-based row -- the emergency fund, or one debt.
@@ -239,21 +241,21 @@ export default function CloseCycleModal({
         className="w-full max-w-md rounded-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
         style={{ background: T.panel, border: `1px solid ${T.line}` }}
       >
-        <p id="close-cycle-title" className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.jade }}>Close this cycle</p>
+        <p id="close-cycle-title" className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.jade }}>{t("Close this cycle")}</p>
         <h2 className="text-lg mt-1 mb-1" style={{ color: T.text, fontFamily: "Spectral, Georgia, serif" }}>{cycleLabel}</h2>
         <p className="text-xs mb-5" style={{ color: T.mute }}>
-          State what each account actually holds. This sets its baseline to that figure, as of the
-          cycle&apos;s last moment, so past drift stops affecting future checks.
+          {t("State what each account actually holds. This sets its baseline to that figure, as of the cycle's last moment, so past drift stops affecting future checks.")}
           {daysLate > 0 && (
             <>
-              {" "}Closing this <strong style={{ color: T.text }}>{daysLate} day{daysLate === 1 ? "" : "s"}</strong>{" "}
-              after it ended &mdash; figures are compared against what the ledger expected on{" "}
-              <strong style={{ color: T.text }}>{rangeEnd}</strong>, not today.
+              {" "}{tx("Closing this {days} after it ended — figures are compared against what the ledger expected on {date}, not today.", {
+                days: <strong style={{ color: T.text }}>{tn(daysLate, "{n} day", "{n} days")}</strong>,
+                date: <strong style={{ color: T.text }}>{rangeEnd}</strong>,
+              })}
             </>
           )}
           {reopenable && (
             <>
-              {" "}{reopenUntil ? <>You can reopen it until {reopenUntil}.</> : "You can reopen it until your next payday."}
+              {" "}{reopenUntil ? t("You can reopen it until {date}.", { date: reopenUntil }) : t("You can reopen it until your next payday.")}
             </>
           )}
         </p>
@@ -266,9 +268,9 @@ export default function CloseCycleModal({
               <div key={r.tb.id} className="rounded-xl p-3.5 space-y-2" style={{ background: T.ink, border: `1px solid ${T.line}` }}>
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="text-sm font-medium" style={{ color: T.text }}>{r.tb.name}</span>
-                  <span className="text-[10px]" style={{ color: T.mute }}>{expectedOwn(r) ? `expected about ${expectedOwn(r)} (${fmtCur(r.expectedAtClose, "USD")})` : `expected ${fmtCur(r.expectedAtClose, "USD")}`}</span>
+                  <span className="text-[10px]" style={{ color: T.mute }}>{expectedOwn(r) ? t("expected about {own} ({dollars})", { own: expectedOwn(r)!, dollars: fmtCur(r.expectedAtClose, "USD") }) : t("expected {amount}", { amount: fmtCur(r.expectedAtClose, "USD") })}</span>
                 </div>
-                <Label htmlFor={`close-amt-${r.tb.id}`}>What {r.tb.name} actually holds ({currencyMeta(r.tb.currency ?? "USD").symbol})</Label>
+                <Label htmlFor={`close-amt-${r.tb.id}`}>{t("What {name} actually holds ({currency})", { name: r.tb.name, currency: currencyMeta(r.tb.currency ?? "USD").symbol })}</Label>
                 <MoneyInput
                   id={`close-amt-${r.tb.id}`}
                   value={amounts[r.tb.id] ?? ""}
@@ -279,7 +281,7 @@ export default function CloseCycleModal({
                     // different number.
                     setAcked((p) => ({ ...p, [r.tb.id]: false }));
                   }}
-                  placeholder="What you actually have"
+                  placeholder={t("What you actually have")}
                   max={moneyMaxFor(r.tb.currency, lbpRateAtClose, rates)}
                 />
                 {takesLira(r.tb) && (
@@ -287,10 +289,10 @@ export default function CloseCycleModal({
                     <MoneyInput
                       value={liraAmounts[r.tb.id] ?? ""}
                       onChange={(v) => { setLiraAmounts((p) => ({ ...p, [r.tb.id]: v })); setAcked((p) => ({ ...p, [r.tb.id]: false })); }}
-                      placeholder="Lira you have now (L£)"
+                      placeholder={t("Lira you have now (L£)")}
                       max={moneyMaxFor("LBP", lbpRateAtClose)}
                     />
-                    <p className="text-[10px] mt-1" style={{ color: T.mute }}>Added to the dollars at the rate for the period being closed.</p>
+                    <p className="text-[10px] mt-1" style={{ color: T.mute }}>{t("Added to the dollars at the rate for the period being closed.")}</p>
                   </div>
                 )}
                 {r.leftOut && r.leftOut.length > 0 && (
@@ -302,20 +304,19 @@ export default function CloseCycleModal({
                 {unpriced(r) && (
                   // 9-N phase 3. Wording drafted for the owner's approval; no screen makes such an account until phase 4.
                   <p className="text-[10px]" style={{ color: T.coral }}>
-                    No {r.tb.currency} rate for the end of this period, so this account can&apos;t be counted yet. Add one on the Currency screen.
+                    {t("No {code} rate for the end of this period, so this account can't be counted yet. Add one on the Currency screen.", { code: r.tb.currency ?? "USD" })}
                   </p>
                 )}
                 {r.recordedOnly && (
                   <p className="text-[10px]" style={{ color: T.brass }}>
-                    Recorded only. Your baseline for this account is already later than this cycle,
-                    so closing will not move it backwards.
+                    {t("Recorded only. Your baseline for this account is already later than this cycle, so closing will not move it backwards.")}
                   </p>
                 )}
                 {gap != null && !r.recordedOnly && (
                   <p className="text-[10px]" style={{ color: flagged ? T.coral : T.jade }}>
                     {flagged
-                      ? `Gap: ${fmtCur(Math.abs(gap), "USD")} unaccounted for.`
-                      : "Matches what you logged."}
+                      ? t("Gap: {amount} unaccounted for.", { amount: fmtCur(Math.abs(gap), "USD") })
+                      : t("Matches what you logged.")}
                   </p>
                 )}
                 {flagged && (
@@ -324,20 +325,20 @@ export default function CloseCycleModal({
                       <input
                         type="checkbox"
                         className="mt-0.5"
-                        aria-label="Mark this gap as accounted for"
+                        aria-label={t("Mark this gap as accounted for")}
                         checked={!!acked[r.tb.id]}
                         onChange={(e) => setAcked((p) => ({ ...p, [r.tb.id]: e.target.checked }))}
                       />
-                      <span className="text-[11px]" style={{ color: T.mute }}>Mark this gap as accounted for</span>
+                      <span className="text-[11px]" style={{ color: T.mute }}>{t("Mark this gap as accounted for")}</span>
                     </label>
                     {acked[r.tb.id] && (
                       <div>
-                        <Label htmlFor={`ack-note-${r.tb.id}`}>What explains it? (required)</Label>
+                        <Label htmlFor={`ack-note-${r.tb.id}`}>{t("What explains it? (required)")}</Label>
                         <FocusInput
                           id={`ack-note-${r.tb.id}`}
                           value={notes[r.tb.id] ?? ""}
                           onChange={(e) => setNotes((p) => ({ ...p, [r.tb.id]: e.target.value }))}
-                          placeholder="e.g. cash withdrawal I never logged"
+                          placeholder={t("e.g. cash withdrawal I never logged")}
                         />
                       </div>
                     )}
@@ -357,7 +358,7 @@ export default function CloseCycleModal({
               <div key={r.key} className="rounded-xl p-3.5 space-y-2" style={{ background: T.ink, border: `1px solid ${T.line}` }}>
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="text-sm font-medium" style={{ color: T.text }}>{r.name}</span>
-                  <span className="text-[10px]" style={{ color: T.mute }}>on record {fmtCur(r.expected, r.currency)}</span>
+                  <span className="text-[10px]" style={{ color: T.mute }}>{t("on record {amount}", { amount: fmtCur(r.expected, r.currency) })}</span>
                 </div>
                 <Label htmlFor={`close-adj-${r.key}`}>
                   {r.hint} ({currencySign(r.currency)})
@@ -377,10 +378,12 @@ export default function CloseCycleModal({
                 )}
                 <p className="text-[10px]" style={{ color: delta ? T.coral : T.mute }}>
                   {delta == null
-                    ? "Enter a figure, or leave the one on record."
+                    ? t("Enter a figure, or leave the one on record.")
                     : delta === 0
-                      ? "Matches what is on record. Nothing will be written."
-                      : `Records an adjustment of ${fmtCur(Math.abs(delta), r.currency)} ${delta > 0 ? "up" : "down"}.`}
+                      ? t("Matches what is on record. Nothing will be written.")
+                      : delta > 0
+                        ? t("Records an adjustment of {amount} up.", { amount: fmtCur(Math.abs(delta), r.currency) })
+                        : t("Records an adjustment of {amount} down.", { amount: fmtCur(Math.abs(delta), r.currency) })}
                 </p>
               </div>
             );
@@ -391,7 +394,7 @@ export default function CloseCycleModal({
             something to enter; with nothing to close at all, there is no balance to name. */}
         {!canClose && (rows.length > 0 || adjustmentRows.length > 0) && (
           <p className="text-[11px] mt-5" style={{ color: T.mute }}>
-            To close, enter what you actually have for each balance, and a note for any gap you&apos;ve ticked.
+            {t("To close, enter what you actually have for each balance, and a note for any gap you've ticked.")}
           </p>
         )}
         <div className={`flex gap-2 ${!canClose && (rows.length > 0 || adjustmentRows.length > 0) ? "mt-2" : "mt-5"}`}>
@@ -401,10 +404,10 @@ export default function CloseCycleModal({
             className="flex-1 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all hover:opacity-90 disabled:opacity-40"
             style={{ background: T.jade, color: T.ink }}
           >
-            Close cycle
+            {t("Close cycle")}
           </button>
           <button onClick={onCancel} className="px-3 py-2.5 rounded-xl text-sm" style={{ color: T.mute }}>
-            Cancel
+            {t("Cancel")}
           </button>
         </div>
       </div>

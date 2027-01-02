@@ -4,10 +4,10 @@ import { FR } from "./words/fr";
 import { DEFAULT_DATA, type LocalFinancials, type StoredTransaction } from "./localData";
 
 /** Words that are the same in every language: names, codes and units. */
-const SAME = /\b(ESSA|USD|LBP|EUR|PDF|Netflix|Visa|Mastercard|Amex|Neo by Bank Audi|NEO USD)\b|L£|✓/g;
+const SAME = /\b(ESSA|USD|LBP|EUR|GBP|XQQ|PDF|WhatsApp|Netflix|Visa|Mastercard|Amex|Neo by Bank Audi|NEO USD)\b|L£|✓/g;
 const LATIN = /[A-Za-z]{2,}/;
 /** The ones French spells as English does ("Total", "Projections"), as its own words say. */
-const SAME_IN_FRENCH = Object.keys(FR).filter((w) => FR[w] === w && /^[A-Za-z ]+$/.test(w)).sort((a, b) => b.length - a.length);
+const SAME_IN_FRENCH = [...Object.keys(FR).filter((w) => FR[w] === w && /^[A-Za-z ]+$/.test(w)), "Euro"].sort((a, b) => b.length - a.length);
 const withoutThem = (s: string) => SAME_IN_FRENCH.reduce((left, w) => left.replace(new RegExp(`\\b${w}\\b`, "g"), ""), s);
 
 /** What's still in English: in Arabic anything with Latin letters, in French anything the English screen says too. */

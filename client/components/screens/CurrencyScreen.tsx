@@ -18,7 +18,9 @@ import { LimitLine, NumberInput } from "../form/Primitives";
 import { holdingsNotCounted } from "../../lib/missing";
 import { holdingsEntriesLeftOut } from "../../lib/missingEntries";
 import { NotCountedLine } from "../MissingLines";
-import { lira } from "../../lib/figures";
+import { gained, lira, percent } from "../../lib/figures";
+import { t, tn } from "../../lib/words";
+import { thisPeriod } from "../../lib/phrases";
 
 /**
  * Moved here from SetupScreen 2026-09-13, behaviour unchanged. The rate is
@@ -58,16 +60,17 @@ function RateStaleness({ updatedAt, rate, onConfirm, justConfirmed }: { updatedA
   if (age.level === "fresh") {
     // Said only on the visit the tap happened, so it reads as the answer to it.
     return justConfirmed ? (
-      <p className="text-[11px] mt-1.5 px-1" style={{ color: T.mute }}>Rate confirmed today.</p>
+      <p className="text-[11px] mt-1.5 px-1" style={{ color: T.mute }}>{t("Rate confirmed today.")}</p>
     ) : null; // recently updated — no need to nag
   }
   const stale = age.level === "stale";
   const color = stale ? T.coral : T.brass;
-  const label = `${days} days ago`; // never 1 (unreachable, gated above at days < 3)
   return (
     <div className="mt-1.5 px-1 space-y-2">
       <p className="text-[11px] font-medium" style={{ color }}>
-        ⚠ Rate last updated {label}{stale ? ". LBP moves fast, double-check it's still accurate" : ""}.
+        ⚠ {stale
+          ? tn(days, "Rate last updated {n} days ago. LBP moves fast, double-check it's still accurate.", "Rate last updated {n} days ago. LBP moves fast, double-check it's still accurate.")
+          : tn(days, "Rate last updated {n} days ago.", "Rate last updated {n} days ago.") /* never 1: silent under 3 days */}
       </p>
       <button
         type="button"
@@ -75,7 +78,7 @@ function RateStaleness({ updatedAt, rate, onConfirm, justConfirmed }: { updatedA
         className="w-full sm:w-auto min-h-[44px] rounded-xl px-4 text-sm font-medium"
         style={{ background: "transparent", border: `1px solid ${color}`, color }}
       >
-        Still {fmtCur(rate, "LBP")} per $1 — confirm
+        {t("Still {rate} per $1 — confirm", { rate: fmtCur(rate, "LBP") })}
       </button>
     </div>
   );
@@ -169,18 +172,18 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
 
         <div>
           <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>ESSA</p>
-          <h1 className="text-3xl mt-1" style={SERIF}>Currency</h1>
+          <h1 className="text-3xl mt-1" style={SERIF}>{t("Currency")}</h1>
           <p className="text-sm mt-2" style={{ color: T.mute }}>
             {/* Currencies phase 7b: drafted wording once a currency beyond USD and LBP is added. */}
             {ledgerCodes(financials).length > 2
-              ? "How much of your money moves in each of your currencies, and what a further devaluation would mean for it."
-              : "How much of your money moves in Lebanese Pounds, and what a further devaluation would mean for it."}
+              ? t("How much of your money moves in each of your currencies, and what a further devaluation would mean for it.")
+              : t("How much of your money moves in Lebanese Pounds, and what a further devaluation would mean for it.")}
           </p>
         </div>
 
         {/* Reference rate — moved from Setup 2026-09-13, behaviour unchanged */}
         <div className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-          <label htmlFor="currency-lbp-rate" className="block text-xs uppercase tracking-widest mb-2" style={{ color: T.mute }}>LBP / USD exchange rate</label>
+          <label htmlFor="currency-lbp-rate" className="block text-xs uppercase tracking-widest mb-2" style={{ color: T.mute }}>{t("LBP / USD exchange rate")}</label>
           <NumberInput
             id="currency-lbp-rate"
             className="w-full rounded-xl px-4 py-2.5 text-sm tabular-nums"
@@ -197,7 +200,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
           />
           <LimitLine id="currency-lbp-rate-limit" text={rateLine} />
           <p className="text-[11px] mt-1.5 px-1" style={{ color: T.mute }}>
-            Used to convert L£ amounts to $ across the app. Every figure on this page depends on it.
+            {t("Used to convert L£ amounts to $ across the app. Every figure on this page depends on it.")}
           </p>
           <RateStaleness updatedAt={financials.lbpRateUpdatedAt} rate={lbpRate} onConfirm={confirmLbpRate} justConfirmed={justConfirmed} />
         </div>
@@ -210,9 +213,9 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
 
         {/* Spend by currency */}
         <div className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-          <p className="text-xs uppercase tracking-widest mb-4" style={{ color: T.mute }}>This {noun}&apos;s spending, by currency</p>
+          <p className="text-xs uppercase tracking-widest mb-4" style={{ color: T.mute }}>{noun === "month" ? t("This month's spending, by currency") : t("This cycle's spending, by currency")}</p>
           {moneyEquals(spendTotalUSD, 0) ? (
-            <p className="text-sm" style={{ color: T.mute }}>No spending logged yet this {noun}.</p>
+            <p className="text-sm" style={{ color: T.mute }}>{t("No spending logged yet {period}.", { period: thisPeriod(noun) })}</p>
           ) : (
             <div className="flex items-center gap-6 flex-wrap">
               <Donut
@@ -222,7 +225,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
                   ...spendOthers.map((o, i) => ({ value: o.usd, color: otherColors[i % otherColors.length], label: o.code })),
                 ]}
                 trackColor={T.line} labelColor={T.text} sublabelColor={T.mute}
-                centerLabel={money(spendTotalUSD)} centerSublabel={`this ${noun}`}
+                centerLabel={money(spendTotalUSD)} centerSublabel={thisPeriod(noun)}
               />
               <div className="flex-1 min-w-[180px] space-y-3">
                 <div className="flex items-center justify-between text-sm">
@@ -231,7 +234,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
                   </span>
                   <span className="text-end">
                     <span style={{ color: T.text }}>{money(spendUSD)}</span>
-                    <span style={{ color: T.mute }}> · {Math.round((toUSD(spendUSD, "USD") / spendTotalUSD) * 100)}%</span>
+                    <span style={{ color: T.mute }}> · {percent(Math.round((toUSD(spendUSD, "USD") / spendTotalUSD) * 100))}</span>
                     <br />
                     <span className="text-[10px]" style={{ color: T.mute }}>≈ {fmtCur(toLBP(spendUSD), "LBP")}</span>
                   </span>
@@ -242,7 +245,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
                   </span>
                   <span className="text-end">
                     <span style={{ color: T.text }}>{fmtCur(spendLBP, "LBP")}</span>
-                    <span style={{ color: T.mute }}> · {Math.round((toUSD(spendLBP, "LBP") / spendTotalUSD) * 100)}%</span>
+                    <span style={{ color: T.mute }}> · {percent(Math.round((toUSD(spendLBP, "LBP") / spendTotalUSD) * 100))}</span>
                     <br />
                     <span className="text-[10px]" style={{ color: T.mute }}>≈ {money(toUSD(spendLBP, "LBP"))}</span>
                   </span>
@@ -254,7 +257,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
                     </span>
                     <span className="text-end">
                       <span style={{ color: T.text }}>{fmtCur(o.native, o.code)}</span>
-                      <span style={{ color: T.mute }}> · {Math.round((o.usd / spendTotalUSD) * 100)}%</span>
+                      <span style={{ color: T.mute }}> · {percent(Math.round((o.usd / spendTotalUSD) * 100))}</span>
                       <br />
                       <span className="text-[10px]" style={{ color: T.mute }}>≈ {money(o.usd)}</span>
                     </span>
@@ -267,13 +270,13 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
 
         {/* Holdings by currency */}
         <div className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-          <p className="text-xs uppercase tracking-widest mb-1" style={{ color: T.mute }}>Cash & assets, by currency</p>
+          <p className="text-xs uppercase tracking-widest mb-1" style={{ color: T.mute }}>{t("Cash & assets, by currency")}</p>
           <p className="text-[11px] mb-4" style={{ color: T.mute }}>
-            Tracked balances, assets, and goals — each counted in whichever currency it&apos;s held in. Your safety net is always USD. Debts aren&apos;t counted here: a liability moves the opposite direction from an asset when LBP devalues, so it isn&apos;t &ldquo;exposure&rdquo; in the same sense.
+            {t("Tracked balances, assets, and goals — each counted in whichever currency it's held in. Your safety net is always USD. Debts aren't counted here: a liability moves the opposite direction from an asset when LBP devalues, so it isn't “exposure” in the same sense.")}
           </p>
           <NotCountedLine names={holdingsLeftOut} className="text-xs mb-3" />
           {moneyEquals(holdingsTotalUSD, 0) && holdingsLeftOut.length > 0 ? null : moneyEquals(holdingsTotalUSD, 0) ? (
-            <p className="text-sm" style={{ color: T.mute }}>No LBP or USD assets/balances tracked yet.</p>
+            <p className="text-sm" style={{ color: T.mute }}>{t("No LBP or USD assets/balances tracked yet.")}</p>
           ) : (
             <div className="flex items-center gap-6 flex-wrap">
               <Donut
@@ -283,7 +286,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
                   ...others.map((o, i) => ({ value: o.usd, color: otherColors[i % otherColors.length], label: o.code })),
                 ]}
                 trackColor={T.line} labelColor={T.text} sublabelColor={T.mute}
-                centerLabel={money(holdingsTotalUSD)} centerSublabel="tracked"
+                centerLabel={money(holdingsTotalUSD)} centerSublabel={t("tracked")}
               />
               <div className="flex-1 min-w-[180px] space-y-3">
                 <div className="flex items-center justify-between text-sm">
@@ -292,7 +295,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
                   </span>
                   <span className="text-end">
                     <span style={{ color: T.text }}>{money(usdAssets)}</span>
-                    <span style={{ color: T.mute }}> · {Math.round((toUSD(usdAssets, "USD") / holdingsTotalUSD) * 100)}%</span>
+                    <span style={{ color: T.mute }}> · {percent(Math.round((toUSD(usdAssets, "USD") / holdingsTotalUSD) * 100))}</span>
                     <br />
                     <span className="text-[10px]" style={{ color: T.mute }}>≈ {fmtCur(toLBP(usdAssets), "LBP")}</span>
                   </span>
@@ -303,7 +306,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
                   </span>
                   <span className="text-end">
                     <span style={{ color: T.text }}>{fmtCur(lbpAssets, "LBP")}</span>
-                    <span style={{ color: T.mute }}> · {Math.round((toUSD(lbpAssets, "LBP") / holdingsTotalUSD) * 100)}%</span>
+                    <span style={{ color: T.mute }}> · {percent(Math.round((toUSD(lbpAssets, "LBP") / holdingsTotalUSD) * 100))}</span>
                     <br />
                     <span className="text-[10px]" style={{ color: T.mute }}>≈ {money(toUSD(lbpAssets, "LBP"))}</span>
                   </span>
@@ -315,7 +318,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
                     </span>
                     <span className="text-end">
                       <span style={{ color: T.text }}>{fmtCur(o.native, o.code)}</span>
-                      <span style={{ color: T.mute }}> · {Math.round((o.usd / holdingsTotalUSD) * 100)}%</span>
+                      <span style={{ color: T.mute }}> · {percent(Math.round((o.usd / holdingsTotalUSD) * 100))}</span>
                       <br />
                       <span className="text-[10px]" style={{ color: T.mute }}>≈ {money(o.usd)}</span>
                     </span>
@@ -329,38 +332,38 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
         {/* Devaluation stress-test */}
         {lbpAssets > 0 && (
           <div className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-            <p className="text-xs uppercase tracking-widest mb-1" style={{ color: T.mute }}>Devaluation stress-test</p>
+            <p className="text-xs uppercase tracking-widest mb-1" style={{ color: T.mute }}>{t("Devaluation stress-test")}</p>
             <p className="text-[11px] mb-4" style={{ color: T.mute }}>
-              What your {fmtCur(lbpAssets, "LBP")} in tracked assets, balances, and goals would be worth in USD at a worse exchange rate.
+              {t("What your {amount} in tracked assets, balances, and goals would be worth in USD at a worse exchange rate.", { amount: fmtCur(lbpAssets, "LBP") })}
             </p>
             <div className="flex items-center justify-between gap-3 mb-2">
-              <span className="text-xs" style={{ color: T.mute }}>Hypothetical rate</span>
-              <span className="text-sm font-semibold tabular-nums" style={{ color: T.brass }}>{fmtCur(stressRate, "LBP")} per $1</span>{/* session 52 (R14): the one rate format */}
+              <span className="text-xs" style={{ color: T.mute }}>{t("Hypothetical rate")}</span>
+              <span className="text-sm font-semibold tabular-nums" style={{ color: T.brass }}>{t("{rate} per $1", { rate: fmtCur(stressRate, "LBP") })}</span>{/* session 52 (R14): the one rate format */}
             </div>
             <input
               type="range" min={lbpRate} max={lbpRate * 3} step={500}
               value={stressRate}
               onChange={(e) => setStressRate(Number(e.target.value))}
               className="w-full" style={{ accentColor: T.brass }}
-              aria-label="Hypothetical LBP exchange rate"
+              aria-label={t("Hypothetical {code} exchange rate", { code: "LBP" })}
             />
             <div className="flex justify-between text-[10px] mt-1 mb-4" style={{ color: T.mute }}>
-              <span>today&apos;s rate</span>
-              <span>3× today&apos;s rate</span>
+              <span>{t("today's rate")}</span>
+              <span>{t("3× today's rate")}</span>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-xl px-4 py-3" style={{ background: T.ink }}>
-                <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>Worth today</p>
+                <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>{t("Worth today")}</p>
                 <p className="text-lg font-medium tabular-nums mt-0.5" style={{ ...SERIF, color: T.text }}>{money(lbpAtCurrent)}</p>
               </div>
               <div className="rounded-xl px-4 py-3" style={{ background: T.ink }}>
-                <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>Worth at this rate</p>
+                <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>{t("Worth at this rate")}</p>
                 <p className="text-lg font-medium tabular-nums mt-0.5" style={{ ...SERIF, color: stressLossUSD > 0 ? T.coral : T.text }}>{money(lbpAtStress)}</p>
               </div>
             </div>
             {stressLossUSD > 0 && (
               <p className="text-xs mt-3" style={{ color: T.coral }}>
-                A loss of {money(stressLossUSD)} in USD terms, with no change in your LBP balance itself.
+                {t("A loss of {amount} in USD terms, with no change in your {code} balance itself.", { amount: money(stressLossUSD), code: "LBP" })}
               </p>
             )}
           </div>
@@ -369,7 +372,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
         {/* Rate history (2.4.45) */}
         {rateHistoryDesc.length > 0 && (
           <div className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-            <p className="text-xs uppercase tracking-widest mb-3" style={{ color: T.mute }}>Rate history</p>
+            <p className="text-xs uppercase tracking-widest mb-3" style={{ color: T.mute }}>{t("Rate history")}</p>
             <div className="space-y-1.5">
               {rateHistoryDesc.slice(0, showAllRateHistory ? rateHistoryDesc.length : 12).map((entry, i, arr) => {
                 const prior = arr[i + 1]; // next-older entry -- this array is newest-first
@@ -385,7 +388,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
                         // (coral for what erodes value, jade for what protects it),
                         // not a generic red/green up-down.
                         <span className="ms-2" style={{ color: pctChange > 0 ? T.coral : T.jade }}>
-                          {pctChange > 0 ? "+" : ""}{pctChange.toFixed(1)}%
+                          {pctChange > 0 ? gained(percent(pctChange, 1)) : percent(pctChange, 1)}
                         </span>
                       )}
                     </span>
@@ -399,7 +402,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
                 className="text-[11px] mt-3 px-2.5 py-1.5 rounded-lg transition-all"
                 style={{ background: T.panelSoft, color: T.brass, border: `1px solid ${T.line}` }}
               >
-                Show more
+                {t("Show more")}
               </button>
             )}
           </div>

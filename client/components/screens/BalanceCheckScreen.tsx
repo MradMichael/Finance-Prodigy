@@ -20,6 +20,9 @@ import { parseAmount, isMissing, overLimit } from "../../lib/amount";
 import { missingUpdate } from "../../lib/missing";
 import { debtEntriesLeftOut, safetyNetEntriesLeftOut, fixFirstSentence } from "../../lib/missingEntries";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
+import { t } from "../../lib/words";
+import { tx } from "../words";
+import { series } from "../../lib/phrases";
 
 /**
  * Balance Check, moved out of InputPanel's Manage tab into its own page
@@ -126,16 +129,17 @@ export default function BalanceCheckScreen({
       .map((id) => tracked.find((t) => t.id === id)?.name)
       .filter((n): n is string => !!n);
     const keptLine = kept.length
-      ? ` ${kept.join(", ")} ${kept.length === 1 ? "has" : "have"} been checked in since, so ${kept.length === 1 ? "it keeps its" : "they keep their"} newer figure${kept.length === 1 ? "" : "s"}.`
+      ? ` ${kept.length === 1
+        ? t("{name} has been checked in since, so it keeps its newer figure.", { name: kept[0] })
+        : t("{names} have been checked in since, so they keep their newer figures.", { names: series(kept) })}`
       : "";
     const keptRows = plan.keptTransactionIds.length
-      ? " A correction you entered afterwards is built on this close's own correction, so that one stays too."
+      ? ` ${t("A correction you entered afterwards is built on this close's own correction, so that one stays too.")}`
       : "";
     if (!confirm(
-      "Reopen this cycle? Accounts go back to the balance and baseline they had before the close." +
-      keptLine + keptRows +
-      " Transactions you have logged since are untouched, and any note you wrote to account for a gap " +
-      "stops applying. It stays visible in the account's Close history."
+      t("Reopen this cycle? Accounts go back to the balance and baseline they had before the close.") +
+      keptLine + keptRows + " " +
+      t("Transactions you have logged since are untouched, and any note you wrote to account for a gap stops applying. It stays visible in the account's Close history.")
     )) return;
     // transactions too: until 2.4.144 this write dropped them, so Phase 5a's
     // undo of EF/debt corrections was computed and never saved.
@@ -159,8 +163,8 @@ export default function BalanceCheckScreen({
     .filter(({ expectedNative }) => expectedNative > 0);
   const adjustmentRows: AdjustmentRow[] = [
     ...(efInUse
-      ? [{ key: "ef", name: "Emergency fund", currency: "USD" as Currency,
-           expected: efExpectedUSD, hint: "What the fund actually holds", leftOut: safetyNetEntriesLeftOut(financials) }]
+      ? [{ key: "ef", name: t("Emergency fund"), currency: "USD" as Currency,
+           expected: efExpectedUSD, hint: t("What the fund actually holds"), leftOut: safetyNetEntriesLeftOut(financials) }]
       : []),
     // "owed", not "held": for a debt the counterparty holds the truth, so
     // the figure comes off a statement rather than off a count. Saying so
@@ -168,7 +172,7 @@ export default function BalanceCheckScreen({
     // guess.
     ...openDebts.map(({ d, expectedNative }) => ({
       key: d.id, name: d.name, currency: d.currency,
-      expected: expectedNative, hint: `What ${d.name} says is owed`, leftOut: debtEntriesLeftOut(d.id, financials),
+      expected: expectedNative, hint: t("What {name} says is owed", { name: d.name }), leftOut: debtEntriesLeftOut(d.id, financials),
     })),
   ];
 
@@ -230,7 +234,7 @@ export default function BalanceCheckScreen({
     const amt = liraRaw === "" ? dollars : Math.round((dollars + lira / lbpRate) * 100) / 100;
     // 2.4.42: replacing a previous check destroys the last real snapshot, so
     // it is worth confirming -- but only when there IS one to lose.
-    if (tb.actualBalance != null && !confirm(`Replace your last check (${fmtCur(tb.actualBalance, tb.currency)} on ${fmtDate(tb.actualBalanceDate ?? "")}) with this new figure? This also resets the tracking baseline to today, so past drift won't keep affecting future checks. The old figure won't be recoverable.`)) {
+    if (tb.actualBalance != null && !confirm(t("Replace your last check ({amount} on {date}) with this new figure? This also resets the tracking baseline to today, so past drift won't keep affecting future checks. The old figure won't be recoverable.", { amount: fmtCur(tb.actualBalance, tb.currency), date: fmtDate(tb.actualBalanceDate ?? "") }))) {
       return;
     }
     // The OLD baseline's prediction, captured before reanchorTrackedBalance
@@ -248,7 +252,7 @@ export default function BalanceCheckScreen({
   }
 
   function deleteTrackedBalance(id: string) {
-    if (!confirm(`Remove this tracked balance? ${kept30Days()}`)) return;
+    if (!confirm(`${t("Remove this tracked balance?")} ${kept30Days()}`)) return;
     // SYNC-1 step 2: recorded, so the removal reaches the other devices instead of the balance coming back from them.
     update(deleteItem(financials, "trackedBalances", id));
   }
@@ -259,22 +263,18 @@ export default function BalanceCheckScreen({
 
         <div>
           <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>ESSA</p>
-          <h1 className="text-3xl mt-1" style={SERIF}>Balance Check</h1>
+          <h1 className="text-3xl mt-1" style={SERIF}>{t("Balance Check")}</h1>
           <p className="text-sm mt-2" style={{ color: T.mute }}>
-            What you should have, against what you actually have.
+            {t("What you should have, against what you actually have.")}
           </p>
         </div>
 
         <div className="rounded-2xl p-5 space-y-2" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
           <p className="text-xs" style={{ color: T.mute }}>
-            Set a starting balance for your cash or a card. ESSA subtracts every transaction logged on that payment
-            method since then to tell you what you <em>should</em> have. Compare it to what you actually see, and a
-            gap usually means a payment never got logged. (A recurring bill that hasn&apos;t been confirmed yet
-            won&apos;t show up here — a known limit, not a bug.)
+            {tx("Set a starting balance for your cash or a card. ESSA subtracts every transaction logged on that payment method since then to tell you what you {should} have. Compare it to what you actually see, and a gap usually means a payment never got logged. (A recurring bill that hasn't been confirmed yet won't show up here — a known limit, not a bug.)", { should: <em>{t("should")}</em> })}
           </p>
           <p className="text-[10px]" style={{ color: T.mute }}>
-            Entering what you actually have resets the baseline to that figure and today — so a gap you&apos;ve
-            already noticed and accounted for won&apos;t keep reappearing in every future check.
+            {t("Entering what you actually have resets the baseline to that figure and today — so a gap you've already noticed and accounted for won't keep reappearing in every future check.")}
           </p>
         </div>
 
@@ -304,7 +304,7 @@ export default function BalanceCheckScreen({
             {activeClose ? (
               <>
                 <span className="text-[10px]" style={{ color: T.mute }}>
-                  Closed on {closedOnLabel}
+                  {t("Closed on {date}", { date: closedOnLabel })}
                 </span>
                 {reopenVerdict?.ok ? (
                   <button
@@ -312,7 +312,7 @@ export default function BalanceCheckScreen({
                     className="text-[10px] font-semibold px-2.5 py-1 rounded-lg transition-all"
                     style={{ color: T.mute, border: `1px solid ${T.mute}40` }}
                   >
-                    Reopen
+                    {t("Reopen")}
                   </button>
                 ) : (
                   // The only refusal reachable here: the record predates
@@ -322,7 +322,7 @@ export default function BalanceCheckScreen({
                   // gap, so the honest answer is to say why, not to offer a
                   // button that half-works.
                   <span className="text-[10px]" style={{ color: T.mute }}>
-                    (closed before reopening was supported)
+                    {t("(closed before reopening was supported)")}
                   </span>
                 )}
               </>
@@ -332,14 +332,14 @@ export default function BalanceCheckScreen({
                 className="text-[10px] font-semibold px-2.5 py-1 rounded-lg transition-all"
                 style={{ color: T.jade, border: `1px solid ${T.jade}40` }}
               >
-                Close {fmtCycle(closableKey, startDay)}
+                {t("Close {cycle}", { cycle: fmtCycle(closableKey, startDay) })}
               </button>
             )}
           </div>
         )}
         {dashData.balanceChecks.some((b) => b.actual != null) && (
           <div className="space-y-3">
-            <p className="text-xs uppercase tracking-widest px-1" style={{ color: T.mute }}>Reconciliation</p>
+            <p className="text-xs uppercase tracking-widest px-1" style={{ color: T.mute }}>{t("Reconciliation")}</p>
             <div className="grid gap-3 md:grid-cols-2">
               {dashData.balanceChecks.filter((b) => b.actual != null).map((b) => {
                 const gap = b.discrepancy ?? 0;
@@ -355,7 +355,7 @@ export default function BalanceCheckScreen({
                 // once in computeDashboard and read here AND by the Overview
                 // alert, so the two surfaces cannot disagree.
                 const ack = b.acknowledged;
-                const verdict = !mismatch ? "Matches" : ack ? "Accounted for" : "Mismatch";
+                const verdict = !mismatch ? t("Matches") : ack ? t("Accounted for") : t("Mismatch");
                 // Brass, deliberately NOT jade. 2.4.64 refused to assert
                 // `Matches` on a balance nobody re-confirmed, and that
                 // objection survives: "Accounted for" means a real gap,
@@ -378,36 +378,36 @@ export default function BalanceCheckScreen({
                       </span>
                     </div>
                     <div className="flex items-baseline justify-between text-xs" style={{ color: T.mute }}>
-                      <span>Expected at check-in</span>
+                      <span>{t("Expected at check-in")}</span>
                       <span style={{ ...NUMS, color: T.text }}>{shown(expectedAsOfCheck)}</span>
                     </div>
                     <div className="flex items-baseline justify-between text-xs mt-1" style={{ color: T.mute }}>
-                      <span>You said you had</span>
+                      <span>{t("You said you had")}</span>
                       <span style={{ ...NUMS, color: T.text }}>{checkRate && saidNative != null ? fmtCur(saidNative, b.currency as Currency) : money(b.actual ?? 0)}</span>
                     </div>
                     {mismatch && (
                       <div className="flex items-baseline justify-between text-xs mt-1" style={{ color: T.mute }}>
-                        <span>Difference</span>
+                        <span>{t("Difference")}</span>
                         <span style={{ ...NUMS, color: accent }}>{shown(gap)}</span>
                       </div>
                     )}
                     {ack && (
                       <p className="text-[10px] mt-2" style={{ color: T.brass }}>
-                        Accounted for on {instantDay(ack.acknowledgedAt)} &mdash; &ldquo;{ack.note}&rdquo;
+                        {t("Accounted for on {date} — “{note}”", { date: instantDay(ack.acknowledgedAt), note: ack.note })}
                       </p>
                     )}
                     {b.actualDate && (
-                      <p className="text-[10px] mt-2" style={{ color: T.mute }}>Checked {fmtDate(b.actualDate)}</p>
+                      <p className="text-[10px] mt-2" style={{ color: T.mute }}>{t("Checked {date}", { date: fmtDate(b.actualDate) })}</p>
                     )}
                     {mismatch && (
                       <p className="text-[11px] mt-3 pt-3" style={{ color: T.mute, borderTop: `1px solid ${T.line}` }}>
                         {!hasActivitySince
-                          ? "Nothing has been logged against this balance since the check, so the gap is still exactly as found — usually a payment that never got entered."
+                          ? t("Nothing has been logged against this balance since the check, so the gap is still exactly as found — usually a payment that never got entered.")
                           : explainedByActivity
-                            ? "Activity logged since the check accounts for this gap — nothing further to chase."
+                            ? t("Activity logged since the check accounts for this gap — nothing further to chase.")
                             : residualStillOpen
-                              ? `Activity since the check explains part of it; about ${shown(Math.abs(residual))} is still unaccounted for.`
-                              : "Activity since the check has closed the gap."}
+                              ? t("Activity since the check explains part of it; about {amount} is still unaccounted for.", { amount: shown(Math.abs(residual)) })
+                              : t("Activity since the check has closed the gap.")}
                       </p>
                     )}
                   </div>
@@ -420,7 +420,7 @@ export default function BalanceCheckScreen({
         {/* ── Tracked balances: check in, or remove ── */}
         {tracked.length > 0 && (
           <div className="rounded-2xl p-5 space-y-3" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-            <p className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>Tracked balances</p>
+            <p className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>{t("Tracked balances")}</p>
             <div className="space-y-2">
               {tracked.map((tb) => {
                 const card = tb.cardId ? cards.find((c) => c.id === tb.cardId) : null;
@@ -433,8 +433,8 @@ export default function BalanceCheckScreen({
                       <div>
                         <p className="text-sm font-medium" style={{ color: T.text }}>{tb.name}</p>
                         <p className="text-[10px]" style={{ color: T.mute }}>
-                          {tb.paymentMethod === "cash" ? "💵 Cash" : tb.paymentMethod === "card" ? `💳 ${card?.label ?? "Card"}` : "🤝 Other"}
-                          {" · since "}{fmtDate(tb.startingDate)}
+                          {tb.paymentMethod === "cash" ? `💵 ${t("Cash")}` : tb.paymentMethod === "card" ? `💳 ${card?.label ?? t("Card")}` : `🤝 ${t("Other")}`}
+                          {" · "}{t("since {date}", { date: fmtDate(tb.startingDate) })}
                         </p>
                       </div>
                       <button
@@ -442,14 +442,15 @@ export default function BalanceCheckScreen({
                         className="text-xs px-2 py-1 rounded-lg transition-opacity flex-shrink-0"
                         style={{ color: T.coral }}
                       >
-                        Remove
+                        {t("Remove")}
                       </button>
                     </div>
                     <div className="pt-2 space-y-1.5" style={{ borderTop: `1px solid ${T.line}` }}>
                       {tb.actualBalance != null && (
                         <p className="text-[10px]" style={{ color: T.mute }}>
-                          Last checked: <span style={{ color: T.text }}>{fmtCur(tb.actualBalance, tb.currency ?? "USD")}</span>
-                          {tb.actualBalanceDate && ` on ${fmtDate(tb.actualBalanceDate)}`}
+                          {tb.actualBalanceDate
+                            ? tx("Last checked: {amount} on {date}", { amount: <span style={{ color: T.text }}>{fmtCur(tb.actualBalance, tb.currency ?? "USD")}</span>, date: fmtDate(tb.actualBalanceDate) })
+                            : tx("Last checked: {amount}", { amount: <span style={{ color: T.text }}>{fmtCur(tb.actualBalance, tb.currency ?? "USD")}</span> })}
                         </p>
                       )}
                       {/* TODO 152, PR B (M2): no starting figure, so no expected one; a check-in gives it one. */}
@@ -457,7 +458,7 @@ export default function BalanceCheckScreen({
                       {check && (
                         <p className="text-[10px]" style={{ color: T.mute }}>
                           {/* DI-06 (session 30): the one current figure, also counted in net worth and holdings. */}
-                          Expected now: <span style={{ color: T.text }}>{fmtCur(check.nowNative, tb.currency ?? "USD")}</span>
+                          {tx("Expected now: {amount}", { amount: <span style={{ color: T.text }}>{fmtCur(check.nowNative, tb.currency ?? "USD")}</span> })}
                         </p>
                       )}
                       {/* TODO 152, PR B3a: what Expected now leaves out, and E3's sentence: a figure typed in Update is checked against it. */}
@@ -473,7 +474,7 @@ export default function BalanceCheckScreen({
                             value={actualInputs[tb.id] ?? ""}
                             onChange={(v) => setActualInputs((prev) => ({ ...prev, [tb.id]: v }))}
                             describedBy={walletLeftOut.length > 0 ? `wallet-left-out-${tb.id}` : undefined}
-                            placeholder="What you have now"
+                            placeholder={t("What you have now")}
                             max={moneyMaxFor(tb.currency, lbpRate, financials.rates)}
                           />
                           {takesLira(tb) && (
@@ -481,10 +482,10 @@ export default function BalanceCheckScreen({
                               <MoneyInput
                                 value={liraInputs[tb.id] ?? ""}
                                 onChange={(v) => setLiraInputs((prev) => ({ ...prev, [tb.id]: v }))}
-                                placeholder="Lira you have now (L£)"
+                                placeholder={t("Lira you have now (L£)")}
                                 max={moneyMaxFor("LBP", lbpRate)}
                               />
-                              <p className="text-[10px] mt-1" style={{ color: T.mute }}>Added to the dollars at today&apos;s rate.</p>
+                              <p className="text-[10px] mt-1" style={{ color: T.mute }}>{t("Added to the dollars at today's rate.")}</p>
                             </div>
                           )}
                         </div>
@@ -495,7 +496,7 @@ export default function BalanceCheckScreen({
                           className="px-3 py-1.5 rounded-xl text-xs font-semibold hover:opacity-90 flex-shrink-0 disabled:opacity-40 disabled:pointer-events-none"
                           style={{ background: T.jade, color: T.ink }}
                         >
-                          Update
+                          {t("Update")}
                         </button>
                       </div>
                     </div>
@@ -510,40 +511,40 @@ export default function BalanceCheckScreen({
                         a change ended early or late shows the days it ran. */}
                     <details className="pt-2" style={{ borderTop: `1px solid ${T.line}` }}>
                       <summary className="text-[10px] cursor-pointer" style={{ color: T.mute }}>
-                        Close history ({history.length})
+                        {t("Close history ({n})", { n: history.length })}
                       </summary>
                       {history.length === 0 ? (
-                        <p className="text-[10px] mt-2" style={{ color: T.mute }}>Not closed yet.</p>
+                        <p className="text-[10px] mt-2" style={{ color: T.mute }}>{t("Not closed yet.")}</p>
                       ) : (
-                        <ol aria-label={`Close history for ${tb.name}`} className="mt-2 space-y-2">
+                        <ol aria-label={t("Close history for {name}", { name: tb.name })} className="mt-2 space-y-2">
                           {history.map(({ close, account, status, statusAt }) => (
                             <li key={`${close.cycleKey}|${close.closedAt}`} className="rounded-lg px-3 py-2 space-y-1" style={{ border: `1px solid ${T.line}` }}>
                               <p className="text-xs font-medium" style={{ color: T.text }} data-cycle>
                                 {closeLabelLong(close)}
                               </p>
                               <p className="text-[10px]" style={{ color: T.mute }}>
-                                Closed on {instantDay(close.closedAt)} &middot;{" "}
+                                {t("Closed on {date}", { date: instantDay(close.closedAt) })} &middot;{" "}
                                 <span style={{ color: status === "in-force" ? T.jade : T.mute }}>
-                                  {status === "in-force" ? "In force"
-                                    : status === "reopened" ? `Reopened on ${instantDay(statusAt!)}`
-                                    : `Undone on ${instantDay(statusAt!)}: another device closed this cycle earlier`}
+                                  {status === "in-force" ? t("In force")
+                                    : status === "reopened" ? t("Reopened on {date}", { date: instantDay(statusAt!) })
+                                    : t("Undone on {date}: another device closed this cycle earlier", { date: instantDay(statusAt!) })}
                                 </span>
                               </p>
                               <div className="flex items-baseline justify-between text-[10px]" style={{ color: T.mute }}>
-                                <span>Expected at close</span>
+                                <span>{t("Expected at close")}</span>
                                 <span style={{ ...NUMS, color: T.text }}>{money(account.expectedAtClose, 2)}</span>
                               </div>
                               <div className="flex items-baseline justify-between text-[10px]" style={{ color: T.mute }}>
-                                <span>You said you had</span>
+                                <span>{t("You said you had")}</span>
                                 <span style={{ ...NUMS, color: T.text }}>{fmtCur(account.actual, account.currency)}</span>
                               </div>
                               <div className="flex items-baseline justify-between text-[10px]" style={{ color: T.mute }}>
-                                <span>Difference</span>
+                                <span>{t("Difference")}</span>
                                 <span style={{ ...NUMS, color: T.text }}>{money(account.discrepancy, 2)}</span>
                               </div>
                               {account.acknowledgement && (
                                 <p className="text-[10px]" style={{ color: T.brass }}>
-                                  Accounted for on {instantDay(account.acknowledgement.acknowledgedAt)} &mdash; &ldquo;{account.acknowledgement.note}&rdquo;
+                                  {t("Accounted for on {date} — “{note}”", { date: instantDay(account.acknowledgement.acknowledgedAt), note: account.acknowledgement.note })}
                                 </p>
                               )}
                             </li>
@@ -561,46 +562,46 @@ export default function BalanceCheckScreen({
         {/* ── Add ── */}
         <div className="rounded-2xl p-5 space-y-3" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
           <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.jade }}>
-            Track a new balance
+            {t("Track a new balance")}
           </p>
           <div>
-            <Label htmlFor="new-tb-name">Name</Label>
-            <FocusInput id="new-tb-name" value={tbName} onChange={(e) => setTbName(e.target.value)} placeholder="Cash, salary card…" />
+            <Label htmlFor="new-tb-name">{t("Name")}</Label>
+            <FocusInput id="new-tb-name" value={tbName} onChange={(e) => setTbName(e.target.value)} placeholder={t("Cash, salary card…")} />
           </div>
           <div>
-            <Label>Payment method</Label>
+            <Label>{t("Payment method")}</Label>
             <div className="grid grid-cols-3 gap-1.5">
               {(["cash", "card", "other"] as PaymentMethod[]).map((m) => (
                 <button key={m} onClick={() => setTbMethod(m)}
                   aria-pressed={tbMethod === m}
                   className="py-1.5 rounded-lg text-[10px] font-medium transition-all"
                   style={{ background: tbMethod === m ? T.jade + "22" : T.panelSoft, border: `1px solid ${tbMethod === m ? T.jade : T.line}`, color: tbMethod === m ? T.jade : T.mute }}>
-                  {m === "cash" ? "💵 Cash" : m === "card" ? "💳 Card" : "🤝 Other"}
+                  {m === "cash" ? `💵 ${t("Cash")}` : m === "card" ? `💳 ${t("Card")}` : `🤝 ${t("Other")}`}
                 </button>
               ))}
             </div>
           </div>
           {tbMethod === "card" && (
             <div>
-              <Label>Which card</Label>
+              <Label>{t("Which card")}</Label>
               <CardPicker cardId={tbCardId || null} onCardIdChange={(id) => setTbCardId(id ?? "")} cards={cards} onSaveCard={saveCard} />
             </div>
           )}
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <Label htmlFor="new-tb-balance">Starting balance</Label>
+              <Label htmlFor="new-tb-balance">{t("Starting balance")}</Label>
               <MoneyInput id="new-tb-balance" value={tbStartBal} onChange={setTbStartBal} placeholder="0" max={moneyMaxFor(tbCurrency, lbpRate, financials.rates)} />
             </div>
             <div>
-              <Label>Currency</Label>
+              <Label>{t("Currency")}</Label>
               <CurrencyToggle value={tbCurrency} onChange={setTbCurrency} codes={ledgerCodes(financials)} />
             </div>
           </div>
           <div>
-            <Label htmlFor="new-tb-date">As of date</Label>
+            <Label htmlFor="new-tb-date">{t("As of date")}</Label>
             <DateFieldDMY id="new-tb-date" value={tbStartDate} onChange={setTbStartDate} />
           </div>
-          <PrimaryBtn onClick={addTrackedBalance} color={T.jade} disabled={!tbName.trim() || startingBalance === null || (tbMethod === "card" && !tbCardId) || overLimit(tbStartBal, moneyMaxFor(tbCurrency, lbpRate, financials.rates))}>+ Track this balance</PrimaryBtn>
+          <PrimaryBtn onClick={addTrackedBalance} color={T.jade} disabled={!tbName.trim() || startingBalance === null || (tbMethod === "card" && !tbCardId) || overLimit(tbStartBal, moneyMaxFor(tbCurrency, lbpRate, financials.rates))}>{t("+ Track this balance")}</PrimaryBtn>
         </div>
 
         {/* Phase 3: the unclosed-cycle list. QUIET BY CONSTRUCTION -- no
@@ -609,7 +610,7 @@ export default function BalanceCheckScreen({
             abandoned, and then the record is worse than none. */}
         {unclosed.rows.length > 0 && (
           <div className="rounded-2xl px-5 py-4 space-y-2" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-            <p className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>Cycles not closed</p>
+            <p className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>{t("Cycles not closed")}</p>
             <div className="space-y-1.5">
               {unclosed.rows.map((r) => (
                 <div key={r.cycleKey} className="flex items-baseline justify-between gap-3">
@@ -617,24 +618,23 @@ export default function BalanceCheckScreen({
                     <span className="text-sm" style={{ color: T.text }}>{fmtCycle(r.cycleKey, startDay)}</span>
                     {r.closedUnderOtherSpan && (
                       <p className="text-[10px] mt-0.5" style={{ color: T.mute }}>
-                        You closed {fmtDate(r.closedUnderOtherSpan.rangeStart)} &ndash; {fmtDate(r.closedUnderOtherSpan.rangeEnd)} under
-                        your previous payday; that was a different period.
+                        {t("You closed {start} – {end} under your previous payday; that was a different period.", { start: fmtDate(r.closedUnderOtherSpan.rangeStart), end: fmtDate(r.closedUnderOtherSpan.rangeEnd) })}
                       </p>
                     )}
                   </div>
                   <button
                     onClick={() => setClosing(r.cycleKey)}
-                    aria-label={`Close the cycle ${fmtCycle(r.cycleKey, startDay)}`}
+                    aria-label={t("Close the cycle {cycle}", { cycle: fmtCycle(r.cycleKey, startDay) })}
                     className="text-[10px] font-semibold px-2.5 py-1 rounded-lg flex-shrink-0 transition-all"
                     style={{ color: T.jade, border: `1px solid ${T.jade}40` }}
                   >
-                    Close
+                    {t("Close")}
                   </button>
                 </div>
               ))}
             </div>
             {unclosed.hiddenEarlier > 0 && (
-              <p className="text-[10px]" style={{ color: T.mute }}>+{unclosed.hiddenEarlier} earlier</p>
+              <p className="text-[10px]" style={{ color: T.mute }}>{t("+{n} earlier", { n: unclosed.hiddenEarlier })}</p>
             )}
           </div>
         )}
