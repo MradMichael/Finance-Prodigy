@@ -80,17 +80,3 @@ it("the phone app, whose pages wait for its own storage, opens in the words too"
   await until(() => document.body.textContent === "Langue");
   expect([opened, new Set(rendered)]).toEqual([1, new Set(["Langue"])]);
 });
-
-it("in another language, asks for the owner's newer lines once the screens are there; in English, never", async () => {
-  const fetched = vi.fn(async () => ({ ok: true, json: async () => ({ lines: { Language: "La langue" } }) }));
-  vi.stubGlobal("fetch", fetched);
-  try {
-    await open(null);
-    expect(fetched).not.toHaveBeenCalled();
-    await act(async () => root?.unmount());
-    const { host } = await open("fr");
-    await until(() => localStorage.getItem("essa_published_words_fr") !== null);
-    expect((fetched.mock.calls as unknown as [string][]).map(([url]) => url)).toEqual(["/api/words/fr"]);
-    expect(host.textContent).toBe("Langue");
-  } finally { vi.unstubAllGlobals(); }
-});
