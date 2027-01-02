@@ -29,7 +29,7 @@ export const PLACES: readonly (readonly [string, number])[] = [
   ["Goals in My Finances", 24],
   ["Recurring payments in My Finances", 42],
   ["Transfers between your own money", 8],
-  ["Categories", 22],
+  ["Categories", 45],
   ["Transactions", 30],
   ["Budget", 36],
   ["Importing a statement", 37],
@@ -50,4 +50,5 @@ export const PLACES: readonly (readonly [string, number])[] = [
   ["Projections", 72],
   ["Monthly report", 23],
   ["Trips", 54],
+  ["Your story", 37],
 ];
