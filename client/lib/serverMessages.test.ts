@@ -11,11 +11,20 @@ const SERVER = path.join(process.cwd(), "../server/src");
 const files = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? files(path.join(dir, f.name)) : [path.join(dir, f.name)]));
 afterEach(() => speak("en", {}));
 
+/** The emailed code's answers, which the app words itself by their `code` (lib/emailCode.ts, lib/syncService.ts). */
+const BY_CODE = [
+  "A code was just sent. Please wait before asking for another.",
+  "The code couldn't be sent.",
+  "This code no longer works. Ask for a new one.",
+  "That isn't the code we sent.",
+  "Backup hasn't started. Confirm your email address first.",
+];
+
 it("every sentence the server refuses with is listed, and no other", () => {
   // routes/words.ts answers the admin's Languages page alone, which is in English.
   const sent = files(SERVER).filter((f) => f.endsWith(".ts") && !f.endsWith(path.join("routes", "words.ts")))
     .flatMap((f) => [...fs.readFileSync(f, "utf8").matchAll(/(?:error: |_SENTENCE = )"([^"]+)"/g)].map((m) => m[1]));
-  expect(new Set(SERVER_MESSAGES)).toEqual(new Set(sent));
+  expect(new Set([...SERVER_MESSAGES, ...BY_CODE])).toEqual(new Set(sent));
 });
 
 it("a locked account's minutes are said in the picked language, and every other answer stays as it came", () => {
