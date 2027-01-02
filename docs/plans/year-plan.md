@@ -117,6 +117,18 @@ nothing is stored until Save.
 Changes in cycles now past that a later one replaced are dropped at the next Save. Someone with no salary in Setup can type the pay
 they expect.
 
+## Part 6: short cycles, and what moved
+
+- **Short cycles** are named on top: "Mar 2027 is $400 short." Up to three each have a line; with more they're counted and the first
+  is named. Goals that won't be ready by their own date are named the same way.
+- **"Keep this plan"** saves the plan (the suggestion becomes the person's own) with the cycle each pot is to be ready in. Later the
+  page says "Nothing has moved.", or "Trip: Jun 2027, planned for May 2027", sooner or later. Pressed again, it keeps the new months.
+- A pot that wasn't to be ready in the year kept hasn't moved when a later month comes into view; it has when it's ready within that
+  year. One that's done, paused or deleted since says nothing.
+- Changing the plan doesn't touch the months kept.
+
+`yearPlan.kept`: the day, the last cycle shown then, and a cycle for each pot.
+
 ## Files and tests
 
 - Part 1: `lib/yearPlanWalk.ts` (the cycles, plain figures), `lib/yearPlan.ts` (reads the account), `lib/yearPlan.test.ts`.
@@ -126,5 +138,6 @@ they expect.
 - Part 4: `components/screens/YearPlanScreen.tsx`, `lib/yearPlanWords.ts`, with a test beside each; `other-screens.languages.test.tsx` reads the
   page in French and Arabic for every account there, each month opened.
 - Part 5: `components/screens/YearPlanEditor.tsx`, `lib/yearPlanEdit.ts` with its test; the page's own test has the editor.
+- Part 6: `lib/yearPlanEdit.ts` (`keepPlan`, `movedSince`), `lib/yearPlanWords.ts`, and their tests.
 
 Made-up figures only, here and in the tests. The wording in all three languages is a draft for the owner's word.
