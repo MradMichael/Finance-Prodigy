@@ -47,6 +47,13 @@ it("the right code is passed on; a pasted one with a space works", async () => {
   expect(did.onConfirmed).toHaveBeenCalledWith("T");
 });
 
+it("a code typed or pasted in Arabic digits works", async () => {
+  await open();
+  await enter("\u0661\u0662\u0663 \u06F4\u06F5\u06F6");
+  expect(box().value).toBe("123456");
+  expect(check).toHaveBeenCalledWith(A, "123456");
+});
+
 it("too few digits aren't sent", async () => {
   await open();
   await enter("1234");
