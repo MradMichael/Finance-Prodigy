@@ -246,8 +246,9 @@ it.each(MORE)("Can I afford it: %s", (_, data) => {
 
 const ENDING = { ...FULL, recurring: [...FULL.recurring, { ...FULL.recurring[0], id: "e1", name: "*e1", endDate: "2026-12-20" }, { ...FULL.recurring[0], id: "e2", name: "*e2", currency: "XQQ" }, { ...FULL.recurring[0], id: "e3", name: "*e3", frequency: "yearly", startDate: "2026-11-05", endDate: "2026-12-01" }] } as unknown as LocalFinancials;
 it.each([...MORE, ["bills that end, and one in a currency with no rate", ENDING] as [string, LocalFinancials]])("Year plan: %s", (_, data) => {
-  const draw = () => <YearPlanScreen financials={data} dashData={computeDashboard(data)} />;
+  const draw = () => <YearPlanScreen financials={data} dashData={computeDashboard(data)} onChange={vi.fn()} />;
   checkEach(draw);
+  checkEach(draw, () => { pressWord("Change the plan"); change("#year-amount", "50"); pressWord("Add the amount"); change("#year-amount", "70"); change("#year-from", asCycleKey("2026-12")); pressWord("That cycle only"); pressWord("Add the amount"); });
   for (let month = 0; month < 12; month++) checkEach(draw, () => { const b = document.querySelectorAll<HTMLElement>("button[aria-expanded='false']")[month]; if (b) fireEvent.click(b); });
 });
 
