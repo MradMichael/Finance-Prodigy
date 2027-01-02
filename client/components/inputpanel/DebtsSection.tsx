@@ -11,8 +11,8 @@ import type { LbpAbout } from "../LbpMistypeDialog";
 import { useTheme } from "../../contexts/ThemeContext";
 import { fmtCur, currencySign } from "../screens/shared";
 import { Label, FocusInput, MoneyInput, NumberInput, PrimaryBtn, CurrencyToggle, DateFieldDMY } from "../form/Primitives";
-import { parseAmount, AMOUNT_MISSING, overLimit } from "../../lib/amount";
-import { MISSING_EDIT, debtBalanceMissing, debtTermsMissing } from "../../lib/missing";
+import { parseAmount, amountMissing, overLimit } from "../../lib/amount";
+import { missingEdit, debtBalanceMissing, debtTermsMissing } from "../../lib/missing";
 import { debtEntriesLeftOut } from "../../lib/missingEntries";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
 
@@ -111,9 +111,9 @@ export default function DebtsSection({ financials, update, lbpRate, onEdit, onPa
                       )}
                     </p>
                     <p className="text-[10px] tabular-nums mt-0.5" style={{ color: T.mute }}>
-                      {fmtCur(balance, d.currency)} · {d.apr === null ? `APR: ${AMOUNT_MISSING}` : `${d.apr}% APR`} · {d.minPayment === null ? `minimum: ${AMOUNT_MISSING}` : `min ${fmtCur(d.minPayment, d.currency)}/mo`}
+                      {fmtCur(balance, d.currency)} · {d.apr === null ? `APR: ${amountMissing()}` : `${d.apr}% APR`} · {d.minPayment === null ? `minimum: ${amountMissing()}` : `min ${fmtCur(d.minPayment, d.currency)}/mo`}
                     </p>
-                    {(balanceMissing || debtTermsMissing(d)) && <MissingRowLine text={MISSING_EDIT} className="text-[10px] mt-0.5" />}
+                    {(balanceMissing || debtTermsMissing(d)) && <MissingRowLine text={missingEdit()} className="text-[10px] mt-0.5" />}
                     {/* PR B2: the payments left out of this debt's balance (none named for a debt whose balance is missing: it's named itself). */}
                     {!balanceMissing && <NotCountedLine names={debtEntriesLeftOut(d.id, financials)} className="text-[10px] mt-0.5" />}
                     {(d.openedDate || d.createdAt || payoff.on) && (

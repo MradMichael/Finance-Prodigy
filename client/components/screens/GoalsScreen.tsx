@@ -13,7 +13,7 @@ import FutureDateNote from "../form/FutureDateNote";
 import { paydayToday, periodNoun } from "../../lib/period";
 import { goalPaymentsThisPeriod, paidTowardGoalsUSD } from "../../lib/goalsPaid";
 import { parseAmount, orZero, overLimit } from "../../lib/amount";
-import { MISSING_EDIT } from "../../lib/missing";
+import { missingEdit } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
 import { goalFixSentence } from "../../lib/missingEntries";
 import { achievedSentence } from "../../lib/goalAchieved";
@@ -224,7 +224,7 @@ export default function GoalsScreen({
                       <p className="text-xl font-medium tabular-nums" style={{ ...SERIF, color: T.text }}>{fmtCur(g.currentAmount, g.currency)}</p>
                     </div>
                   )}
-                  <MissingRowLine text={MISSING_EDIT} className="text-sm" />
+                  <MissingRowLine text={missingEdit()} className="text-sm" />
                 </div>
               );
               const pct      = g.projection.pctComplete;

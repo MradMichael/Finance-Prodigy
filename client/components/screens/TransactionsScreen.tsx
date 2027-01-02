@@ -10,7 +10,7 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, NUMS, money, fmtCur, entryFigure } from "./shared";
 import Donut from "../charts/Donut";
 import { fmtForeign } from "../../lib/foreignCash";
-import { MISSING_EDIT } from "../../lib/missing";
+import { missingEdit } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
 import { leftOutAmong } from "../../lib/missingEntries";
 import {currentCycleKey, cycleKeyForISO, cycleLabel, cycleBounds, periodBefore, isInCycle, asCycleKey, type CycleKey } from "../../lib/period";
@@ -682,7 +682,7 @@ export default function TransactionsScreen({ financials, onChange, onEdit }: { f
                     <div className="text-end flex-shrink-0">
                       {/* T8 (session 33): the entry's own currency first, as My Finances shows it; a lira entry's dollars beneath. */}
                       {/* TODO 152, PR B (M6): a missing amount says so, in place of the figure. */}
-                      {t.amount === null ? <MissingRowLine text={MISSING_EDIT} /> : (<>
+                      {t.amount === null ? <MissingRowLine text={missingEdit()} /> : (<>
                       <p className="text-sm font-medium tabular-nums" style={{ color: BC[t.bucket] }}>{entryFigure(t)}</p>
                       {/* 9-N phase 4b: and any other currency's, at its own day's rate. */}
                       {(t.currency ?? "USD") !== "USD" && t.amount !== 0 && (

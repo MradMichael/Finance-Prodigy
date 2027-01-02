@@ -32,7 +32,8 @@ export function speak(next: Language, its: Words): void {
 
 const SLOT = /\{(\w+)\}/g;
 /** A name or a note in an Arabic sentence keeps to itself, so an English one can't pull the words or marks beside it. */
-const held = (value: Value) => (language === "ar" && typeof value === "string" && !/^[\u2066-\u2068]/.test(value) ? `\u2068${value}\u2069` : String(value));
+export const apart = (text: string) => (language === "ar" && !/^[\u2066-\u2068]/.test(text) ? `\u2068${text}\u2069` : text);
+const held = (value: Value) => (typeof value === "string" ? apart(value) : String(value));
 const fill = (text: string, values?: Readonly<Record<string, Value>>) =>
   values ? text.replace(SLOT, (slot, name: string) => (name in values ? held(values[name]) : slot)) : text;
 const own = (key: string) => (Object.prototype.hasOwnProperty.call(words, key) ? words[key] : undefined);

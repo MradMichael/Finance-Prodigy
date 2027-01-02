@@ -1,5 +1,6 @@
 import { plainNumber } from "./digits";
 import { number } from "./figures";
+import { t } from "./words";
 
 // TODO 150 (AUDIT 2.4.201; owner, 2026-12-01): the one way an amount box is read. A lone "." read as not-a-number, and a
 // figure of 309 digits as infinity; both were saved, and JSON keeps both as nothing.
@@ -55,7 +56,7 @@ export const limitLine = (max: number) => `The most this box takes is ${figure(m
 export const cutLine = (to: number) => `Cut to ${figure(to)}, the most this box takes.`;
 
 /** TODO 152 (owner, 2026-12-01): what a figure stored as not-a-number (null) says, wherever it would be shown. Never $0. */
-export const AMOUNT_MISSING = "Amount missing";
+export const amountMissing = () => t("Amount missing");
 
 /** A missing figure (null) counts as nothing in a sum, as it did before #36 (TODO 152, PR B leaves its row out). Never stored. */
 export const orZero = (n: number | null | undefined): number => (n == null || !Number.isFinite(n) ? 0 : n);

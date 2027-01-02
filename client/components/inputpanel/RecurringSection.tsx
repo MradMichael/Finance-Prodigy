@@ -17,8 +17,8 @@ import CategoryOptions from "../form/CategoryOptions";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY, PaymentMethodPicker } from "../form/Primitives";
 import PaidWithDialog from "../PaidWithDialog";
 import { PAID_WITH, mustAskPaidWith, paidWithName, pickedPaidWith, savedPaidWith, rememberPaidWith, withPaidWith, type PaidWith } from "../../lib/paidWith";
-import { parseAmount, AMOUNT_MISSING, isMissing, overLimit } from "../../lib/amount";
-import { MISSING_EDIT } from "../../lib/missing";
+import { parseAmount, amountMissing, isMissing, overLimit } from "../../lib/amount";
+import { missingEdit } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
 import { dollars, lira, written } from "../../lib/figures";
 import { onward } from "../../lib/words";
@@ -190,11 +190,11 @@ export default function RecurringSection({ financials, update, lbpRate, cards, s
                               <wbr /><span className="ms-1.5 text-[9px] uppercase tracking-wider px-1 rounded" style={{ background: cur === "LBP" ? T.brass + "22" : T.jade + "15", color: cur === "LBP" ? T.brass : T.jade }}>{cur}</span>
                             </p>
                             <p className="text-[10px] mt-0.5 tabular-nums" style={{ color: T.mute }}>
-                              {isMissing(r.amount) ? AMOUNT_MISSING : amt(r.amount)} · {FREQ_LABELS[r.frequency]}
+                              {isMissing(r.amount) ? amountMissing() : amt(r.amount)} · {FREQ_LABELS[r.frequency]}
                               <span style={{ color: ended ? T.mute : b.color }}> · {b.label}</span>
                               {paidWith && ` · ${paidWithName(paidWith)}`}
                             </p>
-                            {isMissing(r.amount) && <MissingRowLine text={MISSING_EDIT} className="text-[10px] mt-0.5" />}
+                            {isMissing(r.amount) && <MissingRowLine text={missingEdit()} className="text-[10px] mt-0.5" />}
                             {r.createdAt && (
                               <p className="text-[9px] mt-0.5" style={{ color: T.mute }}>Added {fmtDate(r.createdAt)}</p>
                             )}

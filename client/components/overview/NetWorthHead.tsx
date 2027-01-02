@@ -12,6 +12,7 @@ import { KEPT_IN } from "../../lib/keptIn";
 import { rateChangeLine } from "../../lib/rateGainLoss";
 import { money } from "./format";
 import { number } from "../../lib/figures";
+import { t } from "../../lib/words";
 
 const SERIF: React.CSSProperties = { fontFamily: "Georgia, 'Times New Roman', serif" };
 const NUMS: React.CSSProperties = { fontVariantNumeric: "tabular-nums" };
@@ -19,31 +20,31 @@ const NUMS: React.CSSProperties = { fontVariantNumeric: "tabular-nums" };
 type Side = "assets" | "liabilities";
 
 function kindLine(i: NetWorthItem, side: Side): string {
-  if (i.kind === "safetyNet") return "Banked";
-  if (i.kind === "goal") return "Goal, saved so far";
-  if (i.kind === "asset") return "Asset";
-  if (i.kind === "debt") return "Debt";
-  return side === "liabilities" ? "Tracked balance, below zero" : "Tracked balance";
+  if (i.kind === "safetyNet") return t("Banked");
+  if (i.kind === "goal") return t("Goal, saved so far");
+  if (i.kind === "asset") return t("Asset");
+  if (i.kind === "debt") return t("Debt");
+  return side === "liabilities" ? t("Tracked balance, below zero") : t("Tracked balance");
 }
 
 /** In its own currency with the rate used, for anything not in dollars; nothing more for dollars. */
 function currencyLine(i: NetWorthItem): string | null {
   if (i.currency === "USD") return null;
   const own = fmtCur(i.native, i.currency as Currency);
-  if (i.noRate || i.rate === null) return `${own}, no rate set yet, so not counted`;
-  return `${own} at ${number(i.rate, 4)} per $1`;
+  if (i.noRate || i.rate === null) return t("{amount}, no rate set yet, so not counted", { amount: own });
+  return t("{amount} at {rate} per $1", { amount: own, rate: number(i.rate, 4) });
 }
 
 function ItemsList({ side, items, total }: { side: Side; items: NetWorthItem[]; total: number }) {
   const T = useTheme();
-  const title = side === "assets" ? "What your assets are" : "What you owe";
+  const title = side === "assets" ? t("What your assets are") : t("What you owe");
   return (
     <div id={`net-worth-${side}`} className="mb-5 rounded-xl p-4" style={{ background: T.panelSoft, border: `1px solid ${T.line}` }}>
       <p className="text-[10px] uppercase tracking-widest mb-3" style={{ color: T.mute }}>{title}</p>
       {items.length === 0 ? (
-        <p className="text-sm" style={{ color: T.mute }}>Nothing here yet.</p>
+        <p className="text-sm" style={{ color: T.mute }}>{t("Nothing here yet.")}</p>
       ) : (
-        <ul aria-label={`Your ${side}`}>
+        <ul aria-label={side === "assets" ? t("Your assets") : t("Your liabilities")}>
           {items.map((i, n) => {
             const cur = currencyLine(i);
             // A faint line between rows: on a wide screen the amount sits far from its name, and the line keeps the two
@@ -71,7 +72,7 @@ function ItemsList({ side, items, total }: { side: Side; items: NetWorthItem[]; 
         </ul>
       )}
       <div className="flex justify-between pt-3 mt-3 text-sm font-medium" style={{ ...NUMS, borderTop: `1px solid ${T.line}`, color: T.text }}>
-        <span>Total</span>
+        <span>{t("Total")}</span>
         <span>{money(total)}</span>
       </div>
     </div>
@@ -88,8 +89,8 @@ export default function NetWorthHead({ netWorth, onNavigate, children }: {
   const { keptUnsaid, keptShort } = netWorth.breakdown;
   /** The screens where each says where it's kept. */
   const places: { screen: Screen; label: string }[] = [
-    ...(keptUnsaid.some((x) => x.kind === "safetyNet") ? [{ screen: "setup" as const, label: "Open Setup" }] : []),
-    ...(keptUnsaid.some((x) => x.kind === "goal") ? [{ screen: "goals" as const, label: "Open Goals" }] : []),
+    ...(keptUnsaid.some((x) => x.kind === "safetyNet") ? [{ screen: "setup" as const, label: t("Open Setup") }] : []),
+    ...(keptUnsaid.some((x) => x.kind === "goal") ? [{ screen: "goals" as const, label: t("Open Goals") }] : []),
   ];
   const toggle = (side: Side) => setOpen((o) => (o === side ? null : side));
   const figure = (side: Side, label: string, value: number, color: string) => (
@@ -111,14 +112,14 @@ export default function NetWorthHead({ netWorth, onNavigate, children }: {
       <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
         {children}
         <div className="flex gap-6 text-end">
-          {figure("assets", "Assets", netWorth.assets, T.jade)}
-          {figure("liabilities", "Liabilities", netWorth.liabilities, netWorth.liabilities > 0 ? T.coral : T.mute)}
+          {figure("assets", t("Assets"), netWorth.assets, T.jade)}
+          {figure("liabilities", t("Liabilities"), netWorth.liabilities, netWorth.liabilities > 0 ? T.coral : T.mute)}
         </div>
       </div>
       {/* Cash below zero (docs/plans/cash-recount.md): a recount, not money owed. A draft for the owner's word. */}
       {netWorth.breakdown.recount.map((i) => (
         <p key={`recount-${i.id}`} className="text-xs mb-3" style={{ color: T.brass }}>
-          {i.name} is below zero ({fmtCur(i.native, i.currency as Currency)}), which cash can&apos;t be, so net worth leaves it out. Worth a recount in Balance Check.
+          {t("{name} is below zero ({amount}), which cash can't be, so net worth leaves it out. Worth a recount in Balance Check.", { name: i.name, amount: fmtCur(i.native, i.currency as Currency) })}
         </p>
       ))}
       {/* Savings kept in a tracked balance (docs/plans/savings-kept-in.md). Drafts for the owner's word. */}

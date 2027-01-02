@@ -10,7 +10,7 @@ import { logAgainEntry } from "../../lib/logAgain";
 import { useTheme } from "../../contexts/ThemeContext";
 import { entryFigure } from "../screens/shared";
 import { isMissing } from "../../lib/amount";
-import { MISSING_EDIT } from "../../lib/missing";
+import { missingEdit } from "../../lib/missing";
 
 export default function EntryRow({ variant, tx, b, divergence, financials, cards, logAgain, onEdit, softDeleteTransaction }: {
   variant: "month" | "history";
@@ -45,7 +45,7 @@ export default function EntryRow({ variant, tx, b, divergence, financials, cards
             {divergence && (
               <span className="text-[9px] block" style={{ color: T.brass }}>{divergence}</span>
             )}
-            {missing && <span className="text-[9px] block" style={{ color: T.coral }}>{MISSING_EDIT}</span>}
+            {missing && <span className="text-[9px] block" style={{ color: T.coral }}>{missingEdit()}</span>}
             {(tx.paymentMethod || tx.category) && (
               <span className="text-[9px]" style={{ color: T.mute }}>
                 {tx.paymentMethod && (
@@ -115,7 +115,7 @@ export default function EntryRow({ variant, tx, b, divergence, financials, cards
           {divergence && (
             <p className="text-[9px]" style={{ color: T.brass }}>{divergence}</p>
           )}
-          {missing && <p className="text-[9px]" style={{ color: T.coral }}>{MISSING_EDIT}</p>}
+          {missing && <p className="text-[9px]" style={{ color: T.coral }}>{missingEdit()}</p>}
         </div>
         <div className="flex items-center gap-1.5 flex-shrink-0">
           {/* Session 54 (owner): as in This month, under the amount below md. */}

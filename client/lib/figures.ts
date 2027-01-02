@@ -38,6 +38,12 @@ function format(n: number, options: Intl.NumberFormatOptions): string {
   return f.format(n);
 }
 
+/** A share: 12%. As it comes, or with exactly `decimals`. */
+export const percent = (n: number, decimals?: number) => written(`${decimals === undefined ? n : n.toFixed(decimals)}%`);
+
+/** A figure that says it's a gain: +$1,500. In Arabic the sign stays inside the piece that holds the figure together. */
+export const gained = (figure: string) => figure.replace(/^[\u2066\u2067]*/, (marks) => `${marks}+`);
+
 /** A number with no currency: 1,500. At most `most` decimals. */
 export const number = (n: number, most = 3) => written(format(n, { maximumFractionDigits: most }));
 

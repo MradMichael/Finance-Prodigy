@@ -37,7 +37,7 @@ import { periodTotals, bucketDisplayState, monthSummary, monthSpentLine, monthLe
 import OnboardingChecklist from "./OnboardingChecklist";
 import { MissingRowLine, NotCountedLine, IncompleteMonthLines } from "./MissingLines";
 import { cyclesEntriesLeftOut, goalFixSentence } from "../lib/missingEntries";
-import { MISSING_EDIT } from "../lib/missing";
+import { missingEdit } from "../lib/missing";
 import { fmtCur, type Screen } from "./screens/shared";
 import { useLoggedLink, LinkedNotice, FoundLine, foundLineId, choiceStyles, type LinkLogged } from "./LoggedLink";
 import { LOGGED_TEXT, type LoggedEntry } from "../lib/alreadyLogged";
@@ -47,7 +47,10 @@ import { askLogCash } from "../lib/cashEntry";
 import { attentionLines } from "../lib/attention";
 import { currenciesLeftOut, leftOutLine } from "../lib/ratesLeftOut";
 import { paydayToday,currentCycleKey, cycleKeyForISO, cycleLabel, cycleBounds, periodNoun, asCycleKey, type CycleKey } from "../lib/period";
-import { onward } from "../lib/words";
+import { onward, t, tn } from "../lib/words";
+import { tx } from "./words";
+import { bucketName, nextPeriod, thisPeriod } from "../lib/phrases";
+import { fixed, gained, percent } from "../lib/figures";
 const SERIF: React.CSSProperties = { fontFamily: "Georgia, 'Times New Roman', serif" };
 const NUMS: React.CSSProperties = { fontVariantNumeric: "tabular-nums" };
 
@@ -89,7 +92,7 @@ function Bar({ pct, color }: { pct: number; color: string }) {
   );
 }
 
-function BucketRow({ label, actual, target, color, bucket, noun }: { label: string; actual: number; target: number; color: string; noun: string; bucket: "NEEDS" | "WANTS" | "SAVINGS" }) {
+function BucketRow({ share, actual, target, color, bucket, noun }: { share: number; actual: number; target: number; color: string; noun: string; bucket: "NEEDS" | "WANTS" | "SAVINGS" }) {
   const T = useTheme();
   const pct = target > 0 ? (actual / target) * 100 : 0;
   // budgetPace's own carve-outs (computeDashboard.ts), applied here too: a
@@ -100,7 +103,7 @@ function BucketRow({ label, actual, target, color, bucket, noun }: { label: stri
   return (
     <div>
       <div className="flex justify-between text-sm mb-1.5">
-        <span style={{ color: T.text }}>{label}</span>
+        <span style={{ color: T.text }}>{t("{bucket} · {percent}", { bucket: bucketName(bucket), percent: percent(share) })}</span>
         <span style={{ ...NUMS, color: T.mute }}>
           {money(actual)} <span style={{ color: T.line }}>/</span> {money(target)}
         </span>
@@ -108,12 +111,12 @@ function BucketRow({ label, actual, target, color, bucket, noun }: { label: stri
       <Bar pct={pct} color={alarmed ? T.coral : color} />
       <p className="text-xs mt-1" style={{ color: alarmed ? T.coral : T.mute }}>
         {state.kind === "zeroed"
-          ? `target rolled to $0 this ${noun}`
+          ? t("target rolled to {zero} {period}", { zero: money(0), period: thisPeriod(noun) })
           : state.kind === "met"
-          ? `target met`
+          ? t("target met")
           : state.kind === "over"
-          ? `${money(state.over)} over — carries into next ${noun}'s target`
-          : `${money(state.headroom)} ${bucket === "SAVINGS" ? "to go" : "of room left"}`}
+          ? t("{amount} over — carries into {period}'s target", { amount: money(state.over), period: nextPeriod(noun) })
+          : bucket === "SAVINGS" ? t("{amount} to go", { amount: money(state.headroom) }) : t("{amount} of room left", { amount: money(state.headroom) })}
       </p>
     </div>
   );
@@ -221,7 +224,7 @@ export default function FinancialDashboard({
   const attention = attentionLines(alerts);
   const comingUp    = upcomingRenewals.filter((r) => r.overdueCount === 0);
   const targets     = data.budgetTargets;
-  const budgetLabel = data.budgetRule === "custom" ? "Custom split" : data.budgetRule.replace(/-/g, " / ");
+  const budgetLabel = data.budgetRule === "custom" ? t("Custom split") : data.budgetRule.replace(/-/g, " / ");
 
   // Every month with a real logged transaction, most recent first, current
   // month excluded (already shown live above). A month whose only activity
@@ -231,6 +234,8 @@ export default function FinancialDashboard({
   const startDay = paydayOf(financials ?? { });
   const currentYm = currentCycleKey(new Date(), startDay);
   const noun = periodNoun(paydayToday(startDay));
+  const period = thisPeriod(noun);
+  const name = user.name.split(" ")[0];
   const carriedNotes = {
     NEEDS: spendingBudgetNote(data.budgetTargets.needs, data.budgetRollover.needs, noun),
     WANTS: spendingBudgetNote(data.budgetTargets.wants, data.budgetRollover.wants, noun),
@@ -274,18 +279,18 @@ export default function FinancialDashboard({
             <p className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>ESSA · {periodLabel}</p>
             <h1 className="text-3xl md:text-4xl mt-1" style={SERIF}>
               {moneyEquals(month.income, 0)
-                ? <>Set your income to see the full picture, {user.name.split(" ")[0]}.</>
+                ? t("Set your income to see the full picture, {name}.", { name })
                 : budgetTargetPct.savings > 0 && month.savingsRatePct >= budgetTargetPct.savings
-                ? <>{user.name.split(" ")[0]}, you saved <span style={{ color: T.jade }}>{money(month.savingsContrib)}</span>, at or above your {budgetTargetPct.savings}% target.</>
+                ? tx("{name}, you saved {amount}, at or above your {percent} target.", { name, amount: <span style={{ color: T.jade }}>{money(month.savingsContrib)}</span>, percent: percent(budgetTargetPct.savings) })
                 : month.netCashFlow > 0
                 // COPY-07 (session 22; approved and merged in session 23, b173718): income minus spending so far, said so; it read "You kept $X this cycle" from the cycle's first minutes.
-                ? <>You&apos;ve kept <span style={{ color: T.brass }}>{money(month.netCashFlow)}</span> so far this {noun}, {user.name.split(" ")[0]}. Every dollar counts.</>
+                ? tx("You've kept {amount} so far {period}, {name}. Every dollar counts.", { amount: <span style={{ color: T.brass }}>{money(month.netCashFlow)}</span>, period, name })
                 // T3 (owner, session 33, DECISIONS_PENDING 15 (a); the owner's sentence): spending is Needs and
                 // Wants. Within income, it was saving that went over, and the headline says so; otherwise the
                 // exceeded figure is spending's alone.
                 : month.needsSpend + month.wantsSpend <= month.income
-                ? <>You spent within your income this {noun}, {user.name.split(" ")[0]}, but saving <span style={{ color: T.jade }}>{money(month.savingsContrib)}</span> took <span style={{ color: T.coral }}>{money(-month.netCashFlow)}</span> more than was left.</>
-                : <>Spending exceeded income by <span style={{ color: T.coral }}>{money(month.needsSpend + month.wantsSpend - month.income)}</span> this {noun}, {user.name.split(" ")[0]}. The plan below shows the path.</>}
+                ? tx("You spent within your income {period}, {name}, but saving {saved} took {over} more than was left.", { period, name, saved: <span style={{ color: T.jade }}>{money(month.savingsContrib)}</span>, over: <span style={{ color: T.coral }}>{money(-month.netCashFlow)}</span> })
+                : tx("Spending exceeded income by {amount} {period}, {name}. The plan below shows the path.", { amount: <span style={{ color: T.coral }}>{money(month.needsSpend + month.wantsSpend - month.income)}</span>, period, name })}
             </h1>
           </div>
           {/* Quick cash logging (owner, 23 Dec 2026; docs/plans/quick-cash.md): one tap to the cash entry. Wording is a draft. */}
@@ -295,7 +300,7 @@ export default function FinancialDashboard({
               className="text-sm font-semibold px-4 rounded-xl hover:opacity-90 transition-opacity"
               style={{ background: T.jade, color: T.ink, minHeight: 44 }}
             >
-              + Log cash
+              {t("+ Log cash")}
             </button>
           )}
         </header>
@@ -325,14 +330,14 @@ export default function FinancialDashboard({
           <div className="rounded-2xl px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2" style={{ background: T.brass + "12", border: `1px solid ${T.brass}30` }}>
             <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: T.brass }} />
             <span className="text-sm flex-1 min-w-[12rem]" style={{ color: T.text }}>
-              {weekRule ? WEEK_RULE.home(weekRule) : "Backup is off, so your data is only on this device. Download a copy every couple of weeks to keep one safe."}
+              {weekRule ? WEEK_RULE.home(weekRule) : t("Backup is off, so your data is only on this device. Download a copy every couple of weeks to keep one safe.")}
             </span>
             <button
               onClick={() => { const s = getSession(); if (s) void downloadDataFile(financials, s.userId); setExportDue(false); setWeekRule(null); }}
               className="text-xs font-semibold px-3 py-1.5 rounded-lg hover:opacity-90 transition-opacity"
               style={{ background: T.brass, color: T.ink }}
             >
-              Download my data
+              {t("Download my data")}
             </button>
             {weekRule && (
               <button
@@ -348,7 +353,7 @@ export default function FinancialDashboard({
               className="text-xs px-2 py-1.5 rounded-lg transition-opacity"
               style={{ color: T.mute }}
             >
-              Not now
+              {t("Not now")}
             </button>
           </div>
         )}
@@ -364,7 +369,7 @@ export default function FinancialDashboard({
             >
               <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: T.brass }} />
               <span className="text-sm flex-1" style={{ color: T.text }}>
-                This data has never been backed up. If this device is lost, it can&apos;t be recovered — go to Profile and push a backup.
+                {t("This data has never been backed up. If this device is lost, it can't be recovered — go to Profile and push a backup.")}
               </span>
               <span className="text-xs flex-shrink-0" style={{ color: T.brass }}>{onward()}</span>
             </div>
@@ -382,14 +387,14 @@ export default function FinancialDashboard({
         {showPaydayBanner && (
           <div className="rounded-2xl p-4 flex items-start gap-3" style={{ background: T.brass + "12", border: `1px solid ${T.brass}30` }}>
             <div className="flex-1">
-              <p className="text-sm font-medium" style={{ color: T.text }}>Your budget {periodNoun(paydayToday(startDay))} now runs {periodLabel}</p>
+              <p className="text-sm font-medium" style={{ color: T.text }}>{t("Your budget cycle now runs {dates}", { dates: periodLabel })}</p>
               <p className="text-xs mt-1" style={{ color: T.mute }}>
-                Your payday moved, so figures for this {noun} are measured over that range. Past {noun}s keep their dates, and their figures stay as they were. Net worth stays dated by the calendar.
+                {t("Your payday moved, so figures for this cycle are measured over that range. Past cycles keep their dates, and their figures stay as they were. Net worth stays dated by the calendar.")}
               </p>
             </div>
             <button
               type="button"
-              aria-label="Dismiss"
+              aria-label={t("Dismiss")}
               className="text-xs px-2 py-1 rounded-lg"
               style={{ color: T.mute }}
               onClick={() => setPaydayBannerDismissed(true)}
@@ -406,7 +411,7 @@ export default function FinancialDashboard({
             so noticing them doesn't require checking every card yourself. */}
         {alerts.length > 0 && (
           <div className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-            <h2 className="text-xs uppercase tracking-widest mb-3" style={{ color: T.mute }}>Needs attention</h2>
+            <h2 className="text-xs uppercase tracking-widest mb-3" style={{ color: T.mute }}>{t("Needs attention")}</h2>
             <div className="space-y-2">
               {[...attention.shown, ...(showAllAttention ? attention.hidden : [])].map((a) => {
                 const color = a.severity === "critical" ? T.coral : T.brass;
@@ -435,7 +440,7 @@ export default function FinancialDashboard({
                   className="w-full text-xs font-semibold px-3 py-2 rounded-xl hover:opacity-90"
                   style={{ background: T.panelSoft, color: T.text, border: `1px solid ${T.line}` }}
                 >
-                  {showAllAttention ? "Show fewer" : `Show ${attention.hidden.length} more`}
+                  {showAllAttention ? t("Show fewer") : tn(attention.hidden.length, "Show {n} more", "Show {n} more")}
                 </button>
               )}
             </div>
@@ -446,11 +451,11 @@ export default function FinancialDashboard({
         {month.income > 0 && (<div>
           <div className="grid grid-cols-3 gap-3">
             {[
-              { label: "Income",  value: money(month.income),        sub: `this ${noun}`,                       color: T.text  },
+              { label: t("Income"),  value: money(month.income),        sub: period, color: T.text  },
               // T3 (owner, session 33; subline approved): Needs and Wants, as the past-month card below counts.
               // Past income, the share would round to 100% and hide the gap, so it says by how much.
-              { label: "Spent",   value: money(glance.spent), sub: monthSpentLine(glance, money), color: spentPastIncome >= 0.5 ? T.coral : T.mute },
-              { label: "Saved",   value: money(glance.saved), sub: `${glance.savedPct.toFixed(1)}% rate`,                       color: T.jade  },
+              { label: t("Spent"),   value: money(glance.spent), sub: monthSpentLine(glance, money), color: spentPastIncome >= 0.5 ? T.coral : T.mute },
+              { label: t("Saved"),   value: money(glance.saved), sub: t("{percent} rate", { percent: percent(glance.savedPct, 1) }), color: T.jade  },
             ].map(({ label, value, sub, color }) => (
               <div key={label} className="rounded-2xl px-4 py-4" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
                 <p className="text-[10px] uppercase tracking-widest mb-2" style={{ color: T.mute }}>{label}</p>
@@ -478,7 +483,7 @@ export default function FinancialDashboard({
           <div className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <label htmlFor="past-month-select" className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>
-                Review a past {noun}
+                {noun === "month" ? t("Review a past month") : t("Review a past cycle")}
               </label>
               <select
                 id="past-month-select"
@@ -492,7 +497,7 @@ export default function FinancialDashboard({
                 // The outline is replaced by the same ring as MoneyInput's, not removed outright.
                 style={{ background: T.panelSoft, border: `1px solid ${pastPickerFocused ? T.jade : T.line}`, boxShadow: pastPickerFocused ? `0 0 0 3px ${T.jade}28` : "none", color: T.text, outline: "none", colorScheme: "dark" }}
               >
-                <option value="">Select a {noun}…</option>
+                <option value="">{noun === "month" ? t("Select a month…") : t("Select a cycle…")}</option>
                 {pastMonths.map((ym) => (
                   <option key={ym} value={ym}>{cycleLabel(ym, startDay)}</option>
                 ))}
@@ -501,9 +506,9 @@ export default function FinancialDashboard({
             {pastMonthReview && (
               <div className="grid grid-cols-3 gap-3 mt-4">
                 {[
-                  { label: "Income", value: money(pastMonthReview.income), color: T.text },
-                  { label: "Spent",  value: money(pastMonthReview.needs + pastMonthReview.wants), color: T.mute },
-                  { label: "Saved",  value: money(pastMonthReview.savings), color: T.jade },
+                  { label: t("Income"), value: money(pastMonthReview.income), color: T.text },
+                  { label: t("Spent"),  value: money(pastMonthReview.needs + pastMonthReview.wants), color: T.mute },
+                  { label: t("Saved"),  value: money(pastMonthReview.savings), color: T.jade },
                 ].map(({ label, value, color }) => (
                   <div key={label} className="rounded-2xl px-4 py-4" style={{ background: T.panelSoft, border: `1px solid ${T.line}` }}>
                     <p className="text-[10px] uppercase tracking-widest mb-2" style={{ color: T.mute }}>{label}</p>
@@ -511,7 +516,7 @@ export default function FinancialDashboard({
                   </div>
                 ))}
                 <p className="col-span-3 text-[10px]" style={{ color: T.mute }}>
-                  Net: {money(pastMonthReview.income - pastMonthReview.needs - pastMonthReview.wants - pastMonthReview.savings)} · {cycleLabel(asCycleKey(selectedPastMonth), startDay)}
+                  {t("Net: {amount} · {period}", { amount: money(pastMonthReview.income - pastMonthReview.needs - pastMonthReview.wants - pastMonthReview.savings), period: cycleLabel(asCycleKey(selectedPastMonth), startDay) })}
                 </p>
                 <NotCountedLine names={financials ? cyclesEntriesLeftOut(financials, [asCycleKey(selectedPastMonth)], startDay) : []} className="col-span-3 text-xs" />
               </div>
@@ -542,7 +547,7 @@ export default function FinancialDashboard({
             it was said here a third time. */}
         {(comingUp.length > 0 || logged.linked) && (
           <div className="rounded-2xl px-5 py-4 flex flex-wrap gap-3" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-            <p className="text-xs uppercase tracking-widest flex-shrink-0 self-center" style={{ color: T.mute }}>Renewing soon</p>
+            <p className="text-xs uppercase tracking-widest flex-shrink-0 self-center" style={{ color: T.mute }}>{t("Renewing soon")}</p>
             {comingUp.map((r) => {
               const overdue = r.overdueCount > 0;
               // TODO 124: an entry logged by hand for this cycle: "Already logged" leads, Confirm is outlined (the reminder's rule).
@@ -560,7 +565,7 @@ export default function FinancialDashboard({
                   <span>{r.name}</span>
                   <span className="whitespace-nowrap" style={{ color: T.mute }}>· {fmtCur(r.amount, r.currency)}</span>
                   <span className="whitespace-nowrap" style={{ color: overdue || r.dueInDays <= 2 ? T.coral : T.brass, fontWeight: overdue ? 600 : undefined }}>
-                    · {overdue ? `${r.overdueCount} overdue` : r.dueInDays === 0 ? "today" : r.dueInDays === 1 ? "tomorrow" : `in ${r.dueInDays}d`}
+                    · {overdue ? tn(r.overdueCount, "{n} overdue", "{n} overdue") : r.dueInDays === 0 ? t("today") : r.dueInDays === 1 ? t("tomorrow") : tn(r.dueInDays, "in {n}d", "in {n}d")}
                   </span>
                   {entry && (
                     <button
@@ -580,9 +585,9 @@ export default function FinancialDashboard({
                       disabled={loggingRecurringIds?.has(r.id)}
                       className={`text-[10px] ${entry ? "" : "font-semibold "}px-2 py-1 rounded-full transition-all disabled:opacity-40 disabled:hover:opacity-40`}
                       style={entry ? outlined : { background: T.jade + "22", color: T.jade }}
-                      title={`Confirm this ${r.name} payment`}
+                      title={t("Confirm this {name} payment", { name: r.name })}
                     >
-                      {loggingRecurringIds?.has(r.id) ? "Confirming…" : justConfirmedIds?.has(r.id) ? "Confirmed ✓" : "Confirm"}
+                      {loggingRecurringIds?.has(r.id) ? t("Confirming…") : justConfirmedIds?.has(r.id) ? t("Confirmed ✓") : t("Confirm")}
                     </button>
                   )}
                 </span>
@@ -612,12 +617,12 @@ export default function FinancialDashboard({
 
         {/* Row 1: health · 50/30/20 · trend */}
         <div className="grid gap-6 md:grid-cols-3">
-          <Panel title="Financial health">
+          <Panel title={t("Financial health")}>
             {/* ERR-06 (session 22; approved and merged in session 23, b173718): no score until there's something to score. */}
             {!health.measured ? (
               <div className="py-6 text-center">
-                <p className="text-2xl" style={{ ...SERIF, color: T.text }}>No score yet</p>
-                <p className="text-xs mt-2" style={{ color: T.mute }}>Your score appears once you&apos;ve set your income and logged your first entry.</p>
+                <p className="text-2xl" style={{ ...SERIF, color: T.text }}>{t("No score yet")}</p>
+                <p className="text-xs mt-2" style={{ color: T.mute }}>{t("Your score appears once you've set your income and logged your first entry.")}</p>
               </div>
             ) : (<>
             <HealthRing score={health.score} grade={health.grade} />
@@ -630,7 +635,7 @@ export default function FinancialDashboard({
                       <span className="text-xs" style={{ color: T.mute }}>{c.label}</span>
                       <div className="flex items-baseline gap-1.5">
                         <span className="text-sm font-semibold tabular-nums" style={{ color: col }}>{c.score}</span>
-                        <span className="text-[9px]" style={{ color: T.mute }}>/ 100</span>
+                        <span className="text-[9px]" style={{ color: T.mute }}>{t("/ {total}", { total: 100 })}</span>
                       </div>
                     </div>
                     <Bar pct={c.score} color={col} />
@@ -645,7 +650,7 @@ export default function FinancialDashboard({
           {/* Session 22, item 5c: with no income the panel holds one sentence, so it takes its own
               height instead of stretching to its row's tallest neighbour (a large empty box at desktop
               width). With income the three panels stay the same height, as before. */}
-          <Panel title={`Budget · ${budgetLabel}`} className={month.income > 0 ? "" : "self-start"}>
+          <Panel title={t("Budget · {rule}", { rule: budgetLabel })} className={month.income > 0 ? "" : "self-start"}>
             {/* ERR-07 (session 21): these targets are income x the rule's
                 percentage, so with no income all three are $0 and each bar read
                 "target rolled to $0" -- rollover wording for an absent income.
@@ -657,13 +662,13 @@ export default function FinancialDashboard({
                   label and the three sum to income. Rollover is not removed --
                   budgetPace and its alerts still judge spend against the
                   rollover-adjusted target. */}
-              <BucketRow noun={noun} label={`Needs · ${budgetPct.needs}%`}   actual={month.needsSpend}    target={data.budgetTargets.needs}   color={T.sky}   bucket="NEEDS" />
-              <BucketRow noun={noun} label={`Wants · ${budgetPct.wants}%`}   actual={month.wantsSpend}    target={data.budgetTargets.wants}   color={T.brass} bucket="WANTS" />
-              <BucketRow noun={noun} label={`Savings · ${budgetPct.savings}%`} actual={month.savingsContrib} target={data.budgetTargets.savings} color={T.jade}  bucket="SAVINGS" />
+              <BucketRow noun={noun} share={budgetPct.needs}   actual={month.needsSpend}    target={data.budgetTargets.needs}   color={T.sky}   bucket="NEEDS" />
+              <BucketRow noun={noun} share={budgetPct.wants}   actual={month.wantsSpend}    target={data.budgetTargets.wants}   color={T.brass} bucket="WANTS" />
+              <BucketRow noun={noun} share={budgetPct.savings} actual={month.savingsContrib} target={data.budgetTargets.savings} color={T.jade}  bucket="SAVINGS" />
             </div>
             ) : (
               <p className="text-sm" style={{ color: T.mute }}>
-                Set your monthly income in <strong style={{ color: T.text }}>Setup</strong> to see how your spending compares to this budget.
+                {tx("Set your monthly income in {setup} to see how your spending compares to this budget.", { setup: <strong style={{ color: T.text }}>{t("Setup")}</strong> })}
               </p>
             )}
 
@@ -687,22 +692,22 @@ export default function FinancialDashboard({
               </div>
             )}
             <p className="text-xs mt-5 pt-4" style={{ color: T.mute, borderTop: `1px solid ${T.line}` }}>
-              Savings rate this {noun}: <span style={{ ...NUMS, color: T.jade }}>{month.savingsRatePct.toFixed(1)}%</span> of income
+              {tx("Savings rate {period}: {percent} of income", { period, percent: <span style={{ ...NUMS, color: T.jade }}>{percent(month.savingsRatePct, 1)}</span> })}
             </p>
             {month.income > 0 && <NotCountedLine names={notCounted.month} />}
           </Panel>
 
-          <Panel title={`Cash flow · last 6 ${noun}s`}>
+          <Panel title={noun === "month" ? t("Cash flow · last 6 months") : t("Cash flow · last 6 cycles")}>
             <div className="h-56">
               <CashFlowChart data={sixMonthTrend} startDay={startDay} />
             </div>
             <NotCountedLine names={notCounted.sixMonths} />
             <p className="text-xs mt-2" style={{ color: T.mute }}>
-              The gap between the lines is your progress so far. {periodLabel} is still in progress, so its spend line will keep rising (and the gap will keep shrinking) as the rest of it gets logged.
+              {t("The gap between the lines is your progress so far. {period} is still in progress, so its spend line will keep rising (and the gap will keep shrinking) as the rest of it gets logged.", { period: periodLabel })}
             </p>
             <div className="mt-4 pt-4" style={{ borderTop: `1px solid ${T.line}` }}>
               <div className="flex items-baseline justify-between">
-                <span className="text-xs" style={{ color: T.mute }}>Left this {noun} · income minus spending so far</span>
+                <span className="text-xs" style={{ color: T.mute }}>{t("Left {period} · income minus spending so far", { period })}</span>
                 <span className="text-lg" style={{ ...SERIF, ...NUMS, color: month.netCashFlow >= 0 ? T.jade : T.coral }}>
                   {money(month.netCashFlow)}
                 </span>
@@ -711,7 +716,7 @@ export default function FinancialDashboard({
                 <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3">
                   {balanceChecks.map((b) => (
                     <span key={b.id} className="text-xs" style={{ color: T.mute }}>
-                      {b.name} (expected): <span style={{ ...NUMS, color: T.text }}>{money(trackedShown(netWorth.breakdown, b.id))}</span>
+                      {tx("{name} (expected): {amount}", { name: b.name, amount: <span style={{ ...NUMS, color: T.text }}>{money(trackedShown(netWorth.breakdown, b.id))}</span> })}
                     </span>
                   ))}
                 </div>
@@ -722,51 +727,51 @@ export default function FinancialDashboard({
 
         {/* Row 2: debt countdown · emergency fund */}
         <div className="grid gap-6 md:grid-cols-2">
-          <Panel title={`Debt freedom · ${user.payoffStrategy.toLowerCase()} strategy`}>
+          <Panel title={user.payoffStrategy === "AVALANCHE" ? t("Debt freedom · avalanche strategy") : t("Debt freedom · snowball strategy")}>
             {debt.plan?.feasible && debt.plan.debtFreeDateDisplay ? (
               <>
-                <p className="text-sm" style={{ color: T.mute }}>At {money(debt.plan.monthlyCommitment)}/month, your last payment lands</p>
+                <p className="text-sm" style={{ color: T.mute }}>{t("At {amount}/month, your last payment lands", { amount: money(debt.plan.monthlyCommitment) })}</p>
                 <p className="text-4xl md:text-5xl my-2" style={{ ...SERIF, ...NUMS, color: T.brass }}>
                   {debt.plan.debtFreeDateDisplay}
                 </p>
                 <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm mt-3" style={{ color: T.mute }}>
-                  <span><span style={{ ...NUMS, color: T.text }}>{money(debt.totalBalance)}</span> remaining across {debt.count} debts</span>
-                  <span><span style={{ ...NUMS, color: T.text }}>{debt.plan.months}</span> months to go</span>
-                  <span>lifetime interest <span style={{ ...NUMS, color: T.text }}>{money(debt.plan.totalInterest)}</span></span>
+                  <span><span style={{ ...NUMS, color: T.text }}>{money(debt.totalBalance)}</span> {tn(debt.count, "remaining across {n} debt", "remaining across {n} debts")}</span>
+                  <span>{tx("{months} to go", { months: <span style={{ ...NUMS, color: T.text }}>{tn(debt.plan.months, "{n} month", "{n} months")}</span> })}</span>
+                  <span>{tx("lifetime interest {amount}", { amount: <span style={{ ...NUMS, color: T.text }}>{money(debt.plan.totalInterest)}</span> })}</span>
                 </div>
               </>
             ) : moneyEquals(debt.totalBalance, 0) && notCounted.debtPlan.length === 0 ? (
               // totalBalance, not count — paid-off debts are kept in the
               // array for history (see computeDashboard.ts), so count alone
               // stays nonzero even once every debt is actually cleared.
-              <p className="text-2xl" style={SERIF}>No debts. Every dollar you earn already belongs to you. 🏁</p>
+              <p className="text-2xl" style={SERIF}>{t("No debts. Every dollar you earn already belongs to you. 🏁")}</p>
             ) : (
-              <p className="text-sm" style={{ color: T.coral }}>{debt.plan?.warning ?? "Add balances and rates to project your debt-free date."}</p>
+              <p className="text-sm" style={{ color: T.coral }}>{debt.plan?.warning ?? t("Add balances and rates to project your debt-free date.")}</p>
             )}
             <NotCountedLine names={notCounted.debtPlan} />
           </Panel>
 
-          <Panel title={`Safety net · ${ef.targetMonths} months of essentials`}>
+          <Panel title={tn(ef.targetMonths, "Safety net · {n} month of essentials", "Safety net · {n} months of essentials")}>
             <div className="flex items-baseline justify-between">
               <p className="text-4xl" style={{ ...SERIF, ...NUMS }}>
-                {ef.coverageMonths.toFixed(1)}<span className="text-lg" style={{ color: T.mute }}> / {ef.targetMonths} months</span>
+                {fixed(ef.coverageMonths, 1)}<span className="text-lg" style={{ color: T.mute }}> {tn(ef.targetMonths, "/ {n} month", "/ {n} months")}</span>
               </p>
-              <span className="text-sm" style={{ ...NUMS, color: T.jade }}>{ef.pctFunded.toFixed(0)}%</span>
+              <span className="text-sm" style={{ ...NUMS, color: T.jade }}>{percent(ef.pctFunded, 0)}</span>
             </div>
             <div className="mt-3"><Bar pct={ef.pctFunded} color={T.jade} /></div>
             <p className="text-xs mt-3" style={{ color: T.mute }}>
-              {money(ef.balance)} banked
+              {t("{amount} banked", { amount: money(ef.balance) })}
               {/* PR B2: never "fully funded" while an entry is left out of the safety net (it may have been a draw). */}
               {ef.targetAmount > 0 && ef.remaining <= 0 && notCounted.safetyNet.length > 0 ? null : <> ·{" "}
               {ef.targetAmount <= 0
                 ? (month.income <= 0
-                    ? "set your income to calculate a real target"
+                    ? t("set your income to calculate a real target")
                     // Needs% itself can no longer collapse this to $0 (custom
                     // splits are floored at MIN_SPLIT_PCT in localData.ts), so
                     // with real income the only other way targetAmount hits 0
                     // is an unset months-of-coverage target.
-                    : "set a target number of months in Setup to calculate a real target")
-                : ef.remaining > 0 ? `${money(ef.remaining)} to a fully funded net` : "fully funded, exhale"}</>}
+                    : t("set a target number of months in Setup to calculate a real target"))
+                : ef.remaining > 0 ? t("{amount} to a fully funded net", { amount: money(ef.remaining) }) : t("fully funded, exhale")}</>}
             </p>
             <NotCountedLine names={notCounted.safetyNet} />
           </Panel>
@@ -776,11 +781,11 @@ export default function FinancialDashboard({
         {(() => {
           const nwColor = netWorth.tierColor === "jade" ? T.jade : netWorth.tierColor === "brass" ? T.brass : netWorth.tierColor === "coral" ? T.coral : T.mute;
           return (
-            <Panel title="Net worth">
+            <Panel title={t("Net worth")}>
               <NetWorthHead netWorth={netWorth} onNavigate={onNavigate}>
                 <div>
                   <p className="text-5xl font-medium" style={{ ...SERIF, ...NUMS, color: netWorth.total >= 0 ? T.jade : T.coral }}>
-                    {netWorth.total >= 0 ? "+" : ""}{money(netWorth.total)}
+                    {netWorth.total >= 0 ? gained(money(netWorth.total)) : money(netWorth.total)}
                   </p>
                   <NotCountedLine names={[...notCounted.netWorth, ...notCounted.netWorthEntries]} />
                   {netWorth.tier && (
@@ -796,7 +801,7 @@ export default function FinancialDashboard({
 
               {netWorthTrend.length >= 2 && paydayToday(startDay) > 1 && (
                 <p className="text-[10px] mb-1" style={{ color: T.mute }}>
-                  Calendar month-ends &mdash; net worth is a snapshot of a moment, so it is dated by the calendar, not by your {periodNoun(paydayToday(startDay))}.
+                  {t("Calendar month-ends — net worth is a snapshot of a moment, so it is dated by the calendar, not by your cycle.")}
                 </p>
               )}
               {netWorthTrend.length >= 2 && (
@@ -808,9 +813,9 @@ export default function FinancialDashboard({
               {netWorthTrend.length >= 2 && <div className="mb-2"><IncompleteMonthLines points={netWorthTrend} /></div>}
 
               <div className="space-y-2 pt-4" style={{ borderTop: `1px solid ${T.line}` }}>
-                <p className="text-[10px] uppercase tracking-widest mb-2" style={{ color: T.mute }}>To grow your net worth</p>
+                <p className="text-[10px] uppercase tracking-widest mb-2" style={{ color: T.mute }}>{t("To grow your net worth")}</p>
                 {/* Item 4a (owner's sentence, session 25): with no income set there's no tier to advise on. */}
-                {!netWorth.tier && <p className="text-sm" style={{ color: T.mute }}>Set your monthly income to see where your net worth stands.</p>}
+                {!netWorth.tier && <p className="text-sm" style={{ color: T.mute }}>{t("Set your monthly income to see where your net worth stands.")}</p>}
                 {netWorth.suggestions.map((s, i) => (
                   <p key={i} className="text-sm flex gap-2" style={{ color: i === 0 ? T.text : T.mute }}>
                     <span style={{ color: nwColor, flexShrink: 0 }}>{onward()}</span>
@@ -823,7 +828,7 @@ export default function FinancialDashboard({
         })()}
 
         {/* Row 4: goals */}
-        <Panel title="Goals & milestones">
+        <Panel title={t("Goals & milestones")}>
           <div className="grid gap-4 sm:grid-cols-2">
             {goals.map((g) => {
               // T5 (session 32 review): paused and achieved first, as the Goals screen's badge reads them
@@ -834,8 +839,8 @@ export default function FinancialDashboard({
               if (g.missing) return (
               <div key={g.id} className="rounded-xl p-4" style={{ background: T.panelSoft, border: `1px solid ${T.line}` }}>
                 <p className="font-medium">{g.emoji} {g.name}</p>
-                {g.currentAmount !== null && <p className="text-xs mt-2" style={{ ...NUMS, color: T.mute }}>{fmtCur(g.currentAmount, g.currency)} saved</p>}
-                <MissingRowLine text={MISSING_EDIT} className="text-xs mt-2" />
+                {g.currentAmount !== null && <p className="text-xs mt-2" style={{ ...NUMS, color: T.mute }}>{t("{amount} saved", { amount: fmtCur(g.currentAmount, g.currency) })}</p>}
+                <MissingRowLine text={missingEdit()} className="text-xs mt-2" />
               </div>
               );
               return (
@@ -846,13 +851,13 @@ export default function FinancialDashboard({
                     className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full whitespace-nowrap"
                     style={{ border: `1px solid ${color}`, color }}
                   >
-                    {g.paused ? "paused" : achieved ? "achieved!" : g.projection.onTrack ? "on pace" : "behind pace"}
+                    {g.paused ? t("paused") : achieved ? t("achieved!") : g.projection.onTrack ? t("on pace") : t("behind pace")}
                   </span>
                 </div>
                 <div className="mt-3"><Bar pct={g.projection.pctComplete} color={T.brass} /></div>
                 <div className="flex justify-between text-xs mt-2" style={{ color: T.mute }}>
-                  <span style={NUMS}>{fmtCur(g.currentAmount, g.currency)} of {fmtCur(g.targetAmount, g.currency)}</span>
-                  <span style={NUMS}>{g.projection.pctComplete.toFixed(0)}%</span>
+                  <span style={NUMS}>{t("{amount} of {target}", { amount: fmtCur(g.currentAmount, g.currency), target: fmtCur(g.targetAmount, g.currency) })}</span>
+                  <span style={NUMS}>{percent(g.projection.pctComplete, 0)}</span>
                 </div>
                 <NotCountedLine names={g.leftOut} />
                 {/* TODO 152 (owner, 2026-12-03): at its target with an entry left out, what to fix, not "$0.00/mo". */}
@@ -860,14 +865,14 @@ export default function FinancialDashboard({
                   <p className="text-xs mt-2" style={{ color: T.text }}>{goalFixSentence(g.leftOut)}</p>
                 ) : !g.paused && !achieved && (
                   <p className="text-xs mt-2" style={{ color: T.text }}>
-                    <span style={{ ...NUMS, color: T.brass }}>{fmtCur(g.projection.requiredMonthly, g.currency)}/mo</span> keeps this on schedule for {g.projection.targetDateDisplay}
+                    {tx("{rate} keeps this on schedule for {date}", { rate: <span style={{ ...NUMS, color: T.brass }}>{t("{amount}/mo", { amount: fmtCur(g.projection.requiredMonthly, g.currency) })}</span>, date: g.projection.targetDateDisplay })}
                   </p>
                 )}
               </div>
               );
             })}
             {goals.length === 0 && (
-              <p className="text-sm" style={{ color: T.mute }}>An empty canvas. Add your first milestone and the math starts working for you.</p>
+              <p className="text-sm" style={{ color: T.mute }}>{t("An empty canvas. Add your first milestone and the math starts working for you.")}</p>
             )}
           </div>
         </Panel>

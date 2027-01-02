@@ -9,7 +9,7 @@ import { KEPT_30_DAYS } from "../../lib/recentlyDeleted";
 import { lbpRateOf, makeToUSDLive, moneyMaxFor, isoLocalDay, ledgerCodes } from "../../lib/localData";
 import { buildLent, addLent, lentOwed, lentRepaid, lentStatus, addRepayment, closeLent, reopenLent, deleteLent, lentTotals, type StoredLent } from "../../lib/lent";
 import { parseAmount, overLimit } from "../../lib/amount";
-import { MISSING_READD } from "../../lib/missing";
+import { missingReadd } from "../../lib/missing";
 import { lentReminderText, whatsappLink } from "../../lib/lentReminder";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money, fmtCur } from "./shared";
@@ -67,7 +67,7 @@ function LoanRow({ l, today, max, onPay, onClose, onReopen, onDelete }: {
           </p>
           <p className="text-xs mt-1" style={{ color: T.mute }}>Lent on {dmy(l.date)}, {days(daysSince(l.date, today))}{l.note ? ` · ${l.note}` : ""}</p>
         </div>
-        {owed === null ? <MissingRowLine text={MISSING_READD} className="text-xs" /> : (
+        {owed === null ? <MissingRowLine text={missingReadd()} className="text-xs" /> : (
           <p className="text-sm tabular-nums text-end" style={{ color: T.text }}>
             {fmtCur(owed, l.currency)}
             <span className="block text-xs" style={{ color: T.mute }}>owed of {fmtCur(l.amount, l.currency)}</span>

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "../../contexts/ThemeContext";
 import { NAV, type Screen } from "../screens/shared";
+import { t } from "../../lib/words";
 
 // U1 (owner, session 33, DECISIONS_PENDING 16 (a); "More" approved): the bar holds four screens and More,
 // which opens every screen in a panel above it. It held all sixteen in a sideways-scrolling strip, seven
@@ -21,8 +22,8 @@ export default function BottomNav({ screen, setScreen }: { screen: Screen; setSc
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); moreRef.current?.focus(); } };
     const onDown = (e: PointerEvent) => {
-      const t = e.target as Node;
-      if (!panelRef.current?.contains(t) && !moreRef.current?.contains(t)) setOpen(false);
+      const at = e.target as Node;
+      if (!panelRef.current?.contains(at) && !moreRef.current?.contains(at)) setOpen(false);
     };
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onDown);
@@ -78,7 +79,7 @@ export default function BottomNav({ screen, setScreen }: { screen: Screen; setSc
           style={{ color: inMore || open ? T.brass : T.mute }}
         >
           <span className="text-base leading-none">⋯</span>
-          <span className="text-[11px] font-medium whitespace-nowrap">More</span>
+          <span className="text-[11px] font-medium whitespace-nowrap">{t("More")}</span>
         </button>
       </nav>
     </div>

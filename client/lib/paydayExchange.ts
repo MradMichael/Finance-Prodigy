@@ -2,6 +2,7 @@
 // docs/plans/payday-exchange.md). Dollars to change into lira for the lira bills before the next payday, less the lira
 // cash already held, at the typed rate. Reads only; nothing is fetched.
 import { dollars, signed } from "./figures";
+import { t } from "./words";
 
 export interface ExchangePlan { liraNeeded: number; liraOnHand: number; dollars: number }
 
@@ -18,6 +19,8 @@ export function exchangePlan({ liraBills, liraOnHand, rate }: { liraBills: reado
 
 /** The Payday plan's line (a draft for the owner's word). */
 export function exchangeLine(p: ExchangePlan, rate: number): string {
-  const held = p.liraOnHand > 0 ? `With ${LBP(p.liraOnHand)} on hand, change` : "Change";
-  return `Lira bills before payday come to ${LBP(p.liraNeeded)}. ${held} about ${dollars(p.dollars)} at ${LBP(rate)}.`;
+  const values = { needed: LBP(p.liraNeeded), held: LBP(p.liraOnHand), dollars: dollars(p.dollars), rate: LBP(rate) };
+  return p.liraOnHand > 0
+    ? t("Lira bills before payday come to {needed}. With {held} on hand, change about {dollars} at {rate}.", values)
+    : t("Lira bills before payday come to {needed}. Change about {dollars} at {rate}.", values);
 }
