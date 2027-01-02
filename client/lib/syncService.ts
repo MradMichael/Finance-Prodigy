@@ -23,6 +23,10 @@ import { RESET_ELSEWHERE_SENTENCE, type ResetElsewhere } from "./resetNotice";
 import { noticeMoney } from "./noticeMoney";
 import { correctionSentence } from "./correctionNotice";
 import { inCurrency, lira } from "./figures";
+import { later, said, t, tn } from "./words";
+import { dayOfMonth, listed, oneOf } from "./phrases";
+import { dayAndTime } from "./figures";
+import { serverSays } from "./serverMessages";
 
 /** Plan H 5b: after a successful push the server holds what this device holds (see saveSeen). */
 async function recordServerCopy(serverCopy: LocalFinancials): Promise<void> {
@@ -140,10 +144,10 @@ export interface SyncResult {
 // ── Encrypted server backup (owner, 23 Dec 2026: "Build it"; docs/plans/encrypted-backup.md) ──────────────────
 export { SEALED_ELSEWHERE_MESSAGE, sealAheadForServer };
 /** A sign-in that reached the copy but couldn't open it (a draft). */
-export const CANNOT_OPEN_COPY = "Your backup is encrypted, and this password or recovery code doesn't open it.";
+export const CANNOT_OPEN_COPY = later("Your backup is encrypted, and this password or recovery code doesn't open it.");
 export { BACKUP_NOT_READ };
 /** This device couldn't encrypt the copy (storage or the browser's encryption refused); nothing was sent (a draft). */
-export const SEAL_FAILED = "This device couldn't encrypt your backup, so nothing was sent. Try again in a minute.";
+export const SEAL_FAILED = later("This device couldn't encrypt your backup, so nothing was sent. Try again in a minute.");
 
 /**
  * The body's `data`: the copy sealed when this device has a backup key, else as before. `sendCode` is false for a sealed
@@ -174,20 +178,20 @@ async function openDownloaded(
 }
 
 /** COPY-11, owner-approved wording (session 3): the ask before an empty account replaces a backup that has data. */
-export const EMPTY_OVERWRITE_ASK = "Your backup on our server has data, but this device has none. Replace the backup with this empty copy? Cancel keeps the backup as it is.";
+export const EMPTY_OVERWRITE_ASK = later("Your backup on our server has data, but this device has none. Replace the backup with this empty copy? Cancel keeps the backup as it is.");
 /** COPY-11, owner-approved wording (session 3): what Profile says when that ask was declined. */
 /** Travel slice 0 (owner-approved, session 15): this device met a backup, or holds a copy, written by newer code, and has stopped syncing. */
-export const NEWER_BACKUP_MESSAGE = "Your backup was saved by a newer version of ESSA, so this device has stopped syncing. Reload ESSA to update it. Until then, changes stay on this device.";
+export const NEWER_BACKUP_MESSAGE = later("Your backup was saved by a newer version of ESSA, so this device has stopped syncing. Reload ESSA to update it. Until then, changes stay on this device.");
 /** TODO 154 (owner-approved, 2026-12-07, Q2): the server's build floor refused this app; it stops syncing until reloaded. */
-export const OUTDATED_BUILD_MESSAGE = "This version of ESSA is out of date, so this device has stopped syncing. Reload ESSA to update it. Until then, changes stay on this device.";
+export const OUTDATED_BUILD_MESSAGE = later("This version of ESSA is out of date, so this device has stopped syncing. Reload ESSA to update it. Until then, changes stay on this device.");
 
 /** ERR-05 (session 22; approved and merged in session 23, b173718): a request that never reached the server, or got no answer in time. It
  * said "Could not reach server. Is it running?". The server can take a while to start after a quiet spell. */
-export const UNREACHABLE = "Couldn't reach the server. If you're online, it may be starting up: try again in a minute.";
+export const UNREACHABLE = later("Couldn't reach the server. If you're online, it may be starting up: try again in a minute.");
 /** ERR-05 (session 22; approved and merged in session 23, b173718): an answer without the API's own error (a proxy or platform page). It said "Sync failed (HTTP 504)." */
-export const serverTrouble = (status: number) => `The server had a problem (error ${status}). Try again in a minute.`;
+export const serverTrouble = (status: number) => t("The server had a problem (error {status}). Try again in a minute.", { status });
 /** ERR-03 (session 22; approved and merged in session 23, b173718): past the server's 2 MB cap, every backup fails. It said only "Validation failed". */
-export const BACKUP_TOO_LARGE = "This backup wasn't saved: your data is larger than the 2 MB the server can hold. Export a copy to keep one safe.";
+export const BACKUP_TOO_LARGE = later("This backup wasn't saved: your data is larger than the 2 MB the server can hold. Export a copy to keep one safe.");
 /** ERR-03: the server's own reason for that refusal (server/src/routes/sync.ts, pushSchema). */
 const isSizeRefusal = (status: number, json: { [key: string]: unknown } | null) =>
   status === 422 && Array.isArray(json?.issues) && json.issues.some((i) => typeof (i as { message?: unknown })?.message === "string" && /byte limit/.test((i as { message: string }).message));
@@ -195,9 +199,9 @@ const isSizeRefusal = (status: number, json: { [key: string]: unknown } | null) 
 /** TODO 153 (owner, 2026-12-09, F1): the stale refusal, pointing to Merge. It said the server's words, which told people to
  * pull, and Pull replaces this device's copy. The app's own words whatever the server sends; the server sends the
  * same (server/src/routes/sync.ts, STALE_PUSH_SENTENCE) for older apps. */
-export const STALE_PUSH_MESSAGE = "Your backup has changed since this device last synced. Use Merge to combine the two.";
+export const STALE_PUSH_MESSAGE = later("Your backup has changed since this device last synced. Use Merge to combine the two.");
 
-export const EMPTY_PUSH_DECLINED = "Not uploaded: your backup on the server has data and this device has none, so the backup was kept.";
+export const EMPTY_PUSH_DECLINED = later("Not uploaded: your backup on the server has data and this device has none, so the backup was kept.");
 
 /**
  * COPY-11's backstop (owner, 2026-10-07): may an EMPTY account replace the
@@ -221,7 +225,7 @@ async function emptyOverwriteAllowed(email: string): Promise<boolean> {
   // Travel slice 0: a backup from newer code is never written over by this code.
   if (pulled.ok && isFromNewerVersion(pulled.data)) return false;
   if (!pulled.ok || isEmptyFinancials(pulled.data)) return true;
-  return confirm(EMPTY_OVERWRITE_ASK);
+  return confirm(said(EMPTY_OVERWRITE_ASK));
 }
 
 /**
@@ -278,12 +282,14 @@ export async function hasRealLocalData(userId: string): Promise<boolean> {
 /** A draft (docs/plans/import-file-date.md): this device's last sync says nothing about a file, so it isn't given. */
 function fileWarningMessage(sourceLabel: string, file: unknown): string {
   const newest = newestChangeIn(file);
-  return `This will replace your data on this device with ${sourceLabel}.\n\n${newest ? `The newest change in the file is from ${new Date(newest).toLocaleString("en-GB")}. ` : ""}Anything changed on this device after the file was saved will be lost. Continue?`;
+  return `${t("This will replace your data on this device with {source}.", { source: sourceLabel })}\n\n${newest ? `${t("The newest change in the file is from {when}.", { when: dayAndTime(newest) })} ` : ""}${t("Anything changed on this device after the file was saved will be lost. Continue?")}`;
 }
 
 function overwriteWarningMessage(sourceLabel: string): string {
   const last = getLastSyncTime();
-  return `This will replace your local data with ${sourceLabel}${last ? ` (last synced ${new Date(last).toLocaleString("en-GB")})` : ""}. Anything changed on this device since then will be lost. Continue?`;
+  return last
+    ? t("This will replace your local data with {source} (last synced {when}). Anything changed on this device since then will be lost. Continue?", { source: sourceLabel, when: dayAndTime(last) })
+    : t("This will replace your local data with {source}. Anything changed on this device since then will be lost. Continue?", { source: sourceLabel });
 }
 
 // A non-2xx response isn't guaranteed to have a JSON body — a proxy/platform
@@ -303,7 +309,7 @@ async function parseJsonSafe(res: Response): Promise<{ [key: string]: unknown } 
 /** The response's own message when it is one (non-empty text); else the call's approved fallback. */
 function errorText(json: { [key: string]: unknown } | null, fallback: string): string {
   const e = json?.error;
-  return typeof e === "string" && e.trim() !== "" ? e : fallback;
+  return typeof e === "string" && e.trim() !== "" ? serverSays(e) : fallback;
 }
 
 export async function pushToServer(
@@ -318,7 +324,7 @@ export async function pushToServer(
   { allowEmptyOverwrite = false, record = true, baseSyncedAt: base, leaving = false }: { allowEmptyOverwrite?: boolean; record?: boolean; baseSyncedAt?: string; leaving?: boolean } = {},
 ): Promise<SyncResult> {
   const token = getSyncToken();
-  if (!token) return { ok: false, error: "Not signed in. Sign in again to sync." };
+  if (!token) return { ok: false, error: later("Not signed in. Sign in again to sync.") };
   // Travel slice 0: a copy this device read from newer code isn't this code's to upload.
   if (isFromNewerVersion(data)) return { ok: false, newerVersion: true };
   // Only the person replaces a copy that can't be read: by deleting it, or with "Reset all data" (allowEmptyOverwrite).
@@ -385,7 +391,7 @@ export async function pushToServer(
     if (isSizeRefusal(res.status, json)) return { ok: false, tooLarge: true, error: BACKUP_TOO_LARGE };
     if (res.status === 401 && json?.code === "credentials_refused") {
       if (passwordChangedSince(token)) return { ok: false, unreachable: true, error: UNREACHABLE };
-      return { ok: false, credentialsRefused: true, error: errorText(json, "Invalid sync credentials for this account.") };
+      return { ok: false, credentialsRefused: true, error: errorText(json, later("Invalid sync credentials for this account.")) };
     }
     // Encrypted server backup: the copy there is sealed and this device sent it plain (it has no backup key yet). The
     // same stop as refused credentials, with its own sentence, until a sign-in here.
@@ -576,7 +582,7 @@ async function sendRelink(
     });
     const json = await parseJsonSafe(res);
     if (res.status === 409 && json?.code === "rewrap_needed" && isSealedCopy(json.data) && typeof json.syncedAt === "string") {
-      return { ok: false, copy: { data: json.data, syncedAt: json.syncedAt }, error: "Your backup is being updated by another device. Try again in a minute." };
+      return { ok: false, copy: { data: json.data, syncedAt: json.syncedAt }, error: later("Your backup is being updated by another device. Try again in a minute.") };
     }
     // DD-14: the server holds no copy for this address, so there was nothing to relink.
     if (res.status === 404 && json?.code === "no_copy") return { ok: false, noCopy: true, error: errorText(json, serverTrouble(res.status)) };
@@ -651,7 +657,7 @@ export async function changePasswordOnServer(
     }
     return { kind: "refused", error: errorText(json, serverTrouble(res.status)) };
   }
-  return { kind: "refused", error: "Your backup is being updated by another device. Try again in a minute." };
+  return { kind: "refused", error: later("Your backup is being updated by another device. Try again in a minute.") };
 }
 
 /** Tells the server the person has saved their new recovery code, so the one before it ends. Best effort: this device's next upload does the same. */
@@ -677,7 +683,7 @@ export async function endOldRecoveryCode(email: string, recoveryToken: string): 
  * TODO 153 (owner, 2026-12-09, D2): the pull's "no copy" text. It ended by telling people to push, and Push is gone. Shown by no screen as it is (Restore and Merge say their own sentences); sign-in on a device with no local
  * account recognises "no copy" by its start (auth.ts, signInFromSync), so that start stays.
  */
-const NO_COPY_TEXT = "No data on server yet.";
+const NO_COPY_TEXT = later("No data on server yet.");
 
 export async function pullFromServer(
   email: string,
@@ -686,7 +692,7 @@ export async function pullFromServer(
   { timeoutMs = SYNC_TIMEOUT_MS, unlock }: { timeoutMs?: number; unlock?: BackupUnlock } = {},
 ): Promise<{ ok: true; data: LocalFinancials; syncedAt: string; hasRecoveryCode: boolean; opened?: { bk: Uint8Array; wraps: BackupWraps } } | { ok: false; error: string; notFound?: true; unreachable?: true; accountLocked?: true; credentialsRefused?: true; cannotOpen?: true; unreadable?: true }> {
   const token = getSyncToken();
-  if (!token) return { ok: false, error: "Not signed in. Sign in again to sync." };
+  if (!token) return { ok: false, error: later("Not signed in. Sign in again to sync.") };
   try {
     // Token travels as a header, not a query param — push/relink/delete
     // already send it in the POST body; a bearer secret in a URL is prone
@@ -718,10 +724,10 @@ export async function pullFromServer(
       return { ok: false, error: NO_COPY_TEXT, notFound: true };
     }
     // SEC-07 (session 25, item 4b; merged in session 28): a locked account's refusal carries the server's sentence and a flag.
-    if (res.status === 429 && json?.accountLocked === true && typeof json.error === "string") return { ok: false, error: json.error, accountLocked: true };
+    if (res.status === 429 && json?.accountLocked === true && typeof json.error === "string") return { ok: false, error: serverSays(json.error), accountLocked: true };
     if (res.status === 401 && json?.code === "credentials_refused") {
       if (passwordChangedSince(token)) return { ok: false, unreachable: true, error: UNREACHABLE };
-      return { ok: false, credentialsRefused: true, error: errorText(json, "Invalid sync credentials for this account.") };
+      return { ok: false, credentialsRefused: true, error: errorText(json, later("Invalid sync credentials for this account.")) };
     }
     if (!res.ok) return { ok: false, error: errorText(json, serverTrouble(res.status)) };
     if (json === null || typeof json.syncedAt !== "string" || !("data" in json)) {
@@ -771,23 +777,24 @@ export async function pullFromServer(
 // Assets and cards are both on My Finances (Other Assets; the card picker
 // under Log an entry).
 const NON_TRANSACTION_ENTITY_FIELDS = [
-  ["goals", "goals", "Goals"],
-  ["debts", "debts", "Debts"],
-  ["recurring", "recurring items", "Recurring"],
-  ["assets", "assets", "My Finances"],
-  ["cards", "cards", "My Finances"],
+  ["goals", later("goals"), later("Goals")],
+  ["debts", later("debts"), later("Debts")],
+  ["recurring", later("recurring items"), later("Recurring")],
+  ["assets", later("assets"), later("My Finances")],
+  ["cards", later("cards"), later("My Finances")],
 ] as const satisfies readonly (readonly [keyof LocalFinancials, string, string])[];
 
 /** Settings, as the screens resolve them: an unset budget rule is 50/30/20, and an unset payday is the 1st. */
+const INCOME = later("income"), LBP_RATE = later("LBP rate"), BUDGET_SPLIT = later("budget split"), PAYDAY = later("payday"), EF_TARGET = later("emergency fund target");
 const SETTINGS: readonly (readonly [string, (d: LocalFinancials) => unknown])[] = [
-  ["income", (d) => d.income],
-  ["LBP rate", (d) => d.lbpRate],
-  ["budget split", (d) => {
+  [INCOME, (d) => d.income],
+  [LBP_RATE, (d) => d.lbpRate],
+  [BUDGET_SPLIT, (d) => {
     const rule = d.budgetRule ?? "50-30-20";
     return rule === "custom" ? { rule, needs: d.budgetCustomNeeds, wants: d.budgetCustomWants } : { rule };
   }],
-  ["payday", (d) => d.cycleStartDay ?? 1],
-  ["emergency fund target", (d) => d.emergencyFundTargetMonths],
+  [PAYDAY, (d) => d.cycleStartDay ?? 1],
+  [EF_TARGET, (d) => d.emergencyFundTargetMonths],
 ];
 
 /**
@@ -889,7 +896,7 @@ export async function mergeAndPush(email: string, local: LocalFinancials): Promi
   // TODO 154: the merged push met a floor; said as the push itself would be.
   if (pushed.newerVersion) return { ok: false, newerVersion: true };
   if (pushed.outdatedBuild) return { ok: false, outdatedBuild: true };
-  if (!pushed.ok) return { ok: false, error: pushed.error ?? "Merge succeeded locally, but push failed.", conflict: pushed.conflict, ...(pushed.tooLarge ? { tooLarge: true } : {}), ...(pushed.credentialsRefused ? { credentialsRefused: true } : {}) };
+  if (!pushed.ok) return { ok: false, error: pushed.error ?? later("Merge succeeded locally, but push failed."), conflict: pushed.conflict, ...(pushed.tooLarge ? { tooLarge: true } : {}), ...(pushed.credentialsRefused ? { credentialsRefused: true } : {}) };
 
   return {
     ok: true,
@@ -1128,7 +1135,7 @@ export function buildMergeNoticeText(
 ): { text: string; showReviewLink: boolean } {
   const parts: string[] = [];
   if (addedFromServer > 0) {
-    parts.push(`${addedFromServer} new transaction${addedFromServer === 1 ? "" : "s"} added`);
+    parts.push(tn(addedFromServer, "Merged with your other device — {n} new transaction added.", "Merged with your other device — {n} new transactions added."));
   }
   // "Kept the newer edit" only when one copy is newer (owner, 2026-10-07):
   // both carry an edit time and the kept one's is later, or only the kept one
@@ -1171,11 +1178,11 @@ export function buildMergeNoticeText(
   // The review link opens the Transactions screen's conflict view, so only when a transaction is among them.
   const showReviewLink = collapsed && described.length > 0;
   // The owner's wording (2026-12-07): each later edit its own sentence, after the additions line.
-  const mainText = parts.length > 0 ? `Merged with your other device — ${parts.join(", ")}.` : "";
+  const mainText = parts.join(" ");
   const collapseLine = collapsed
     ? collapsedConflictLine([
         ...named.map((n) => ({ kind: "transaction", name: n.name })),
-        ...otherClashes.map((c) => ({ kind: c.kind, name: c.kind === "setting" ? SETTING_NAMES[c.setting] : c.name })),
+        ...otherClashes.map((c) => ({ kind: c.kind, name: c.kind === "setting" ? settingName(c.setting) : c.name })),
       ])
     : "";
 
@@ -1191,8 +1198,8 @@ export function buildMergeNoticeText(
   //             the budget split on Budget, the LBP rate on Currency.
   const differs = (label: string) => nonTransactionDivergence.includes(label);
   const lists = NON_TRANSACTION_ENTITY_FIELDS.filter(([, label]) => differs(label));
-  const settings = SETTINGS.map(([label]) => label).filter(differs);
-  const listScreens = [...new Set(lists.map(([, , screen]) => screen))];
+  const settings = SETTINGS.map(([label]) => label).filter(differs).map(said);
+  const listScreens = [...new Set(lists.map(([, , screen]) => said(screen)))];
   const sentences = [
     resetElsewhere ? RESET_ELSEWHERE_SENTENCE(resetElsewhere) : "",
     mainText,
@@ -1203,17 +1210,17 @@ export function buildMergeNoticeText(
     // Item 7 (owner-approved, session 9): the other device's edits inside a closed cycle.
     ...closedEdits.map(CLOSED_EDIT_SENTENCE),
     lists.length
-      ? `Your ${joinNames(lists.map(([, label]) => label), "or")} may differ from your other device — this device's copy was kept. Check ${joinNames(listScreens, "and")} if something looks off.`
+      ? t("Your {names} may differ from your other device — this device's copy was kept. Check {screens} if something looks off.", { names: oneOf(lists.map(([, label]) => said(label))), screens: listed(listScreens) })
       : "",
     settings.length
-      ? `Your ${joinNames(settings, "and")} may differ from your other device — this device's copy was kept. Check Setup, Budget and Currency if something looks off.`
+      ? t("Your {names} may differ from your other device — this device's copy was kept. Check Setup, Budget and Currency if something looks off.", { names: listed(settings) })
       : "",
     // DI-11 (owner's wording, 2026-10-07): the undone close's note is shown in
     // the account's Close history on Balance Check, so the notice says where.
     ...replacedCloses.map((r) => r.undoneClosedAt
       // Session 38 (approved as drafted, session 39): this device's close stood.
-      ? `Two devices closed ${r.cycleLabel}. The earlier close, made on ${closeMomentLabel(r.standingClosedAt)}, stands; the later one, made on ${closeMomentLabel(r.undoneClosedAt)}, was undone, and any note written on it stays visible under Close history on Balance Check.`
-      : `Two devices closed ${r.cycleLabel}. The earlier close, made on another device on ${closeMomentLabel(r.standingClosedAt)}, stands; this device's close was undone, and any note you wrote on it stays visible under Close history on Balance Check.`),
+      ? t("Two devices closed {cycle}. The earlier close, made on {first}, stands; the later one, made on {second}, was undone, and any note written on it stays visible under Close history on Balance Check.", { cycle: r.cycleLabel, first: closeMomentLabel(r.standingClosedAt), second: closeMomentLabel(r.undoneClosedAt) })
+      : t("Two devices closed {cycle}. The earlier close, made on another device on {first}, stands; this device's close was undone, and any note you wrote on it stays visible under Close history on Balance Check.", { cycle: r.cycleLabel, first: closeMomentLabel(r.standingClosedAt) })),
   ].filter(Boolean);
   return sentences.length ? { text: sentences.join(" "), showReviewLink } : { text: "", showReviewLink: false };
 }
@@ -1223,23 +1230,23 @@ export function buildMergeNoticeText(
  * "may differ" sentence (2026-10-06, -07).
  */
 const SETTING_NAMES: Record<SettingKey, string> = {
-  income: "income", lbpRate: "LBP rate", budget: "budget split", payday: "payday", efTarget: "emergency fund target",
-  earlySalary: "early salary", // review of 12 Dec: drafted for the owner's word
+  income: INCOME, lbpRate: LBP_RATE, budget: BUDGET_SPLIT, payday: PAYDAY, efTarget: EF_TARGET,
+  earlySalary: later("early salary"), // review of 12 Dec: drafted for the owner's word
 };
+const settingName = (key: SettingKey) => said(SETTING_NAMES[key]);
 /** Each setting's value as the sentence shows it (owner-approved, session 6). */
 function settingValueText(setting: SettingKey, v: unknown): string {
   switch (setting) {
     case "income": return inCurrency(Number(v), "USD", 2, 0);
-    case "lbpRate": return `${lira(Number(v))} per $1`; // session 52 (owner, R14): the one rate format
+    case "lbpRate": return t("{rate} per $1", { rate: lira(Number(v)) }); // session 52 (owner, R14): the one rate format
     case "payday": {
       const n = Number(v);
-      const suffix = n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th";
-      return `the ${n}${suffix}`;
+      return t("the {day}", { day: dayOfMonth(n) });
     }
-    case "efTarget": return `${Number(v)} month${Number(v) === 1 ? "" : "s"}`;
+    case "efTarget": return tn(Number(v), "{n} month", "{n} months");
     case "earlySalary": { // review of 12 Dec: drafted for the owner's word. The days it came, or none.
       const days = Array.isArray(v) ? (v as string[]) : [];
-      return days.length ? days.map((d) => fmtDate(d)).join(" and ") : "no early salary";
+      return days.length ? days.map((d) => fmtDate(d)).reduce((list, last) => t("{names} and {last}", { names: list, last })) : t("no early salary");
     }
     case "budget": {
       const b = v as { rule: string; needs?: number; wants?: number };
@@ -1251,12 +1258,14 @@ function settingValueText(setting: SettingKey, v: unknown): string {
 }
 /** Each kind's noun (owner-approved, session 6). */
 const CLASH_NOUNS = {
-  goal: "the goal", debt: "the debt", recurring: "the recurring payment", asset: "the asset",
-  wishlist: "the wishlist item", category: "the category", rule: "the category rule",
-  trip: "the trip", // travel slice 2 (merged in session 19, 15d791f): approved in session 17
-  foreignEntry: "the foreign cash entry", // foreign cash, model 2: approved in session 19
-  lent: "the loan to", // docs/plans/money-lent.md: drafted, waiting for the owner
-  trackedBalance: "the tracked balance", // session 38: drafted; approved as drafted, session 39
+  goal: (name: string) => t('the goal "{name}"', { name }), debt: (name: string) => t('the debt "{name}"', { name }),
+  recurring: (name: string) => t('the recurring payment "{name}"', { name }), asset: (name: string) => t('the asset "{name}"', { name }),
+  wishlist: (name: string) => t('the wishlist item "{name}"', { name }), category: (name: string) => t('the category "{name}"', { name }),
+  rule: (name: string) => t('the category rule "{name}"', { name }),
+  trip: (name: string) => t('the trip "{name}"', { name }), // travel slice 2 (merged in session 19, 15d791f): approved in session 17
+  foreignEntry: (name: string) => t('the foreign cash entry "{name}"', { name }), // foreign cash, model 2: approved in session 19
+  lent: (name: string) => t('the loan to "{name}"', { name }), // docs/plans/money-lent.md: drafted, waiting for the owner
+  trackedBalance: (name: string) => t('the tracked balance "{name}"', { name }), // session 38: drafted; approved as drafted, session 39
 } as const;
 
 /**
@@ -1272,10 +1281,14 @@ const CLASH_NOUNS = {
  * later change" only when the kept edit is the later one; at the same moment, or with no edit time on either, "Kept <kept>."
  */
 function droppedValueSentence(name: string, kept: string, other: string, how: "newer" | "tie" | "versions"): string {
-  if (how === "newer") return `Both devices changed "${name}". Kept the later change, ${kept}. The other change, ${other}, wasn't kept.`;
-  if (how === "tie") return `Both devices changed "${name}" at the same moment. Kept ${kept}. The other change, ${other}, wasn't kept.`;
-  return `Your devices had different versions of "${name}". Kept ${kept}. The other version, ${other}, wasn't kept.`;
+  const what = t('"{text}"', { text: name });
+  if (how === "newer") return keptLater(what, kept, other);
+  if (how === "tie") return t("Both devices changed {what} at the same moment. Kept {kept}. The other change, {other}, wasn't kept.", { what, kept, other });
+  return t("Your devices had different versions of {what}. Kept {kept}. The other version, {other}, wasn't kept.", { what, kept, other });
 }
+
+const keptLater = (what: string, kept: string, other: string) =>
+  t("Both devices changed {what}. Kept the later change, {kept}. The other change, {other}, wasn't kept.", { what, kept, other });
 
 export function clashSentence(c: MergeClash): string {
   // Phase 2.8.5d: two devices' corrections to one account. DRAFT wording (lib/correctionNotice.ts).
@@ -1285,25 +1298,16 @@ export function clashSentence(c: MergeClash): string {
   // The owner's wording (2026-12-07). A setting's merge keeps the later edit only when both carry an edit time, and the record
   // doesn't say which: "Kept <value>." alone.
   if (c.kind === "setting") {
-    return `Both devices changed your ${SETTING_NAMES[c.setting]}. Kept ${settingValueText(c.setting, c.kept)}. The other change, ${settingValueText(c.setting, c.other)}, wasn't kept.`;
+    return t("Both devices changed your {setting}. Kept {kept}. The other change, {other}, wasn't kept.", { setting: settingName(c.setting), kept: settingValueText(c.setting, c.kept), other: settingValueText(c.setting, c.other) });
   }
   // TODO 145's E3 (owner-decided 2026-12-01; the owner's wording, 2026-12-07): an asset both devices changed says which
   // figure was kept and which wasn't, when the record has them; without figures (names only, a missing value, a record from
   // before), the same sentence's first part. The other kinds keep the approved sentence below.
-  if (c.kind === "asset" && c.later) {
-    const changed = `Both devices changed ${CLASH_NOUNS.asset} "${c.name}".`;
-    return c.kept !== undefined && c.other !== undefined
-      ? `${changed} Kept the later change, ${noticeMoney(c.kept, c.currency)}. The other change, ${noticeMoney(c.other, c.currency)}, wasn't kept.`
-      : `${changed} Kept the later change.`;
-  }
+  const what = CLASH_NOUNS[c.kind](c.name);
+  if (c.kind === "asset" && c.later && c.kept !== undefined && c.other !== undefined) return keptLater(what, noticeMoney(c.kept, c.currency), noticeMoney(c.other, c.currency));
   return c.later
-    ? `Both devices changed ${CLASH_NOUNS[c.kind]} "${c.name}". Kept the later change.`
-    : `Your devices had different versions of ${CLASH_NOUNS[c.kind]} "${c.name}" — ESSA kept one of them.`;
-}
-
-/** "a", "a and b", "a, b and c": the owner's style, no comma before the last word. */
-function joinNames(names: readonly string[], word: "and" | "or"): string {
-  return names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} ${word} ${names[names.length - 1]}`;
+    ? t("Both devices changed {what}. Kept the later change.", { what })
+    : t("Your devices had different versions of {what} — ESSA kept one of them.", { what });
 }
 
 /**
@@ -1313,9 +1317,10 @@ function joinNames(names: readonly string[], word: "and" | "or"): string {
  * only transactions reach the notice; SYNC-1 step 4 adds other kinds.
  */
 export function collapsedConflictLine(conflicts: readonly { kind: string; name: string }[]): string {
-  const noun = conflicts.every((c) => c.kind === "transaction") ? "transactions" : "items";
-  const names = [...new Set(conflicts.map((c) => c.name))].slice(0, 2).map((n) => `"${n}"`);
-  return `Your devices had different versions of ${conflicts.length} ${noun}, including ${joinNames(names, "and")} — ESSA kept one of each.`;
+  const names = listed([...new Set(conflicts.map((c) => c.name))].slice(0, 2).map((text) => t('"{text}"', { text })));
+  return conflicts.every((c) => c.kind === "transaction")
+    ? tn(conflicts.length, "Your devices had different versions of {n} transaction, including {names} — ESSA kept one of each.", "Your devices had different versions of {n} transactions, including {names} — ESSA kept one of each.", { names })
+    : tn(conflicts.length, "Your devices had different versions of {n} item, including {names} — ESSA kept one of each.", "Your devices had different versions of {n} items, including {names} — ESSA kept one of each.", { names });
 }
 
 /**

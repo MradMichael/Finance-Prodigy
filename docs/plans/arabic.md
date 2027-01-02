@@ -13,9 +13,9 @@ them both live together", and "Start now" for the rest. Each part going live is 
 | 3 | Home, entries, Transactions, Budget, Setup, My Finances | in draft pull requests, one for each of four batches |
 | 3b | A Languages page in the admin, where the owner reads every line and changes one himself | in draft pull requests: the small version, then the full one in three |
 | 4 | The other screens | in draft pull requests, one for each of six batches: Goals, Debts, Recurring and Money you lent, Balance Check and Currency, Statistics, Day by day, Yearly costs, Can I afford it and Wishlist, Projections and the Monthly report, Trips, then Categories and Your story |
-| 5 | Sign-in, Profile, backup, errors, About | approved, not started; after the emailed code |
-| 6 | Reminders, the monthly report's picture, the printed report, the loan message | approved, not started |
-| 7 | Privacy, Terms, Security, account deletion | approved, not started |
+| 5 | Sign-in, Profile, backup, errors, About | in draft pull requests: backup, the password and this device; Profile; Home's notices; sign-in, recovery, the error page and About. Sign-up after the emailed code |
+| 6 | Reminders, the monthly report's picture, the printed report, the loan message | in a draft pull request |
+| 7 | Privacy, Terms, Security, account deletion | in a draft pull request: translations that say the English page decides, kept out of the Languages page |
 | 8 | The language choice shows in Profile | approved, not started |
 
 Until part 8 nobody sees a half-translated app: the choice is out of sight, and everyone is in English.

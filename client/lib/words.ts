@@ -40,7 +40,7 @@ const fill = (text: string, values?: Readonly<Record<string, Value>>) =>
 const own = (key: string) => (Object.prototype.hasOwnProperty.call(words, key) ? words[key] : undefined);
 
 /** French puts a space before ; : ! ? and inside « », which must never be left alone at a line's end. */
-const spaced = (text: string) => (language === "fr" ? text.replace(/ ([;:!?»])/g, "\u00a0$1").replace(/« /g, "«\u00a0") : text);
+export const spaced = (text: string) => (language === "fr" ? text.replace(/ ([;:!?»])/g, "\u00a0$1").replace(/« /g, "«\u00a0") : text);
 
 const sentence = (text: string): string => {
   const its = own(text);
@@ -50,6 +50,14 @@ const sentence = (text: string): string => {
 export function t(text: string, values?: Readonly<Record<string, Value>>): string {
   return fill(sentence(text), values);
 }
+
+/**
+ * A sentence kept in English until it's shown: `later("Checking…")` as a file loads, or in what a function answers, then
+ * `said(message)` where the screen shows it. Code can still tell one message from another by its English.
+ */
+export const later = (text: string): string => text;
+/** A message in the picked language. One that isn't `later`'s (already worded, or from the server) is shown as it came. */
+export const said = (message: string): string => sentence(message);
 
 /** A sentence with a count, `{n}`. Kept under its plural. */
 export function tn(n: number, one: string, other: string, values?: Readonly<Record<string, Value>>): string {

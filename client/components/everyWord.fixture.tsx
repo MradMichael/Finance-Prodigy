@@ -53,3 +53,8 @@ export const pressWord = (english: string, nth = 0) => {
   if (!found[nth]) throw new Error(`no button ${english}`);
   fireEvent.click(found[nth]);
 };
+/** What a place outside the screens says (a list of messages, say), read in each language. */
+export function checkWords(say: () => string[]) {
+  const shown = (language: keyof Shown) => { speak(language, language === "fr" ? FR : language === "ar" ? AR : {}); return say(); };
+  compare({ en: shown("en"), fr: shown("fr"), ar: shown("ar") });
+}

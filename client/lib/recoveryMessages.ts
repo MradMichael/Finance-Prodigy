@@ -1,3 +1,4 @@
+import { said, t } from "./words";
 /**
  * What regenerating a recovery code tells the owner (FB-1b2, SEC-09). Kept
  * in one place because each sentence is a claim about which code works, and
@@ -19,13 +20,10 @@
  * `noCopyYet`, `acceptedNotStored`, `notStored`.
  */
 export const REGENERATE = {
-  confirm: "Generate a new recovery code? Once the new code is accepted, your old one stops working.",
+  get confirm() { return t("Generate a new recovery code? Once the new code is accepted, your old one stops working."); },
 
   /** The server holds a code; this device has no copy of it to prove with. */
-  notOnThisDevice:
-    "Your recovery code wasn't changed. This device doesn't have the recovery code your backup currently uses, so it can't replace it. " +
-    "Generate the new code on the device where you got your current one. " +
-    "Nothing changed: the code that worked before still works.",
+  get notOnThisDevice() { return t("Your recovery code wasn't changed. This device doesn't have the recovery code your backup currently uses, so it can't replace it. Generate the new code on the device where you got your current one. Nothing changed: the code that worked before still works."); },
 
   /**
    * This device's code was refused, so the server holds a different one.
@@ -36,44 +34,29 @@ export const REGENERATE = {
    * worked before" isn't used here: a SEC-09 owner would read it as the
    * newest code, which is the one that doesn't work.
    */
-  notTheBackupsCode:
-    "Your recovery code wasn't changed. This device doesn't have the recovery code your backup currently uses, so it can't replace it. " +
-    "If the last code you got on this device came from \"Generate new recovery code\", your backup may never have received it, and may still use the code you had before. " +
-    "Otherwise, generate the new code on the device where you got your current one. " +
-    "Nothing on your backup or this device has changed.",
+  get notTheBackupsCode() { return t("Your recovery code wasn't changed. This device doesn't have the recovery code your backup currently uses, so it can't replace it. If the last code you got on this device came from \"Generate new recovery code\", your backup may never have received it, and may still use the code you had before. Otherwise, generate the new code on the device where you got your current one. Nothing on your backup or this device has changed."); },
 
-  newerPassword:
-    "Your recovery code wasn't changed. Your backup has a newer password than this device. Sign out and back in with your current password, then try again. " +
-    "Nothing on your backup or this device has changed.",
+  get newerPassword() { return t("Your recovery code wasn't changed. Your backup has a newer password than this device. Sign out and back in with your current password, then try again. Nothing on your backup or this device has changed."); },
 
-  unreachable:
-    "Your recovery code wasn't changed, because the server couldn't be reached. Nothing on your backup or this device has changed. " +
-    "Try again when you're online.",
+  get unreachable() { return t("Your recovery code wasn't changed, because the server couldn't be reached. Nothing on your backup or this device has changed. Try again when you're online."); },
 
   /** The backup is encrypted and this device keeps no key for it (a draft; docs/plans/sealed-backup-keys.md). */
-  cannotOpen:
-    "Your recovery code wasn't changed. Your backup is encrypted, and this device needs your password once to open it. Sign out and sign in again here, then try again. " +
-    "Nothing on your backup or this device has changed.",
+  get cannotOpen() { return t("Your recovery code wasn't changed. Your backup is encrypted, and this device needs your password once to open it. Sign out and sign in again here, then try again. Nothing on your backup or this device has changed."); },
 
   /** The backup itself is damaged, so its key can't be locked again under a new code (a draft; docs/plans/damaged-backup-words.md). */
-  damaged:
-    "Your recovery code wasn't changed. ESSA couldn't read your backup on the server, so it can't give it a new code. " +
-    "Nothing on your backup or this device has changed.",
+  get damaged() { return t("Your recovery code wasn't changed. ESSA couldn't read your backup on the server, so it can't give it a new code. Nothing on your backup or this device has changed."); },
 
   /** The change was sent and no answer came: the server may have it, and the code before it still works (a draft). */
-  noAnswer:
-    "The server didn't answer, so you didn't get a new recovery code. The code you have still works. Try again when you're online.",
+  get noAnswer() { return t("The server didn't answer, so you didn't get a new recovery code. The code you have still works. Try again when you're online."); },
 
   /** The server holds a copy with no recovery code registered: /relink refuses such a row whatever it's sent. */
-  noCodeRegistered:
-    "Your recovery code wasn't changed. Your backup has no recovery code registered, and this device can't register one. " +
-    "Nothing on your backup or this device has changed.",
+  get noCodeRegistered() { return t("Your recovery code wasn't changed. Your backup has no recovery code registered, and this device can't register one. Nothing on your backup or this device has changed."); },
 
   /** Shown with the code: the server says there's no copy, and backup isn't on. */
-  noServerCopy: "This code works on this device. If you turn backup on, it becomes your backup's code too.",
+  get noServerCopy() { return t("This code works on this device. If you turn backup on, it becomes your backup's code too."); },
 
   /** Shown with the code: backup is on, but nothing has reached the server yet. The first upload registers this code. */
-  noCopyYet: "This code works on this device. Your backup has no copy yet; when it next uploads, this becomes its code too.",
+  get noCopyYet() { return t("This code works on this device. Your backup has no copy yet; when it next uploads, this becomes its code too."); },
 
   /**
    * Shown with the code: the server took it, then this device failed to
@@ -81,10 +64,9 @@ export const REGENERATE = {
    * back to the server when its own envelope doesn't open (auth.ts) -- and
    * the old code is already dead on the server.
    */
-  acceptedNotStored:
-    "Your backup accepted this code, but this device couldn't store it. The code still works: resetting your password with it goes through your backup.",
+  get acceptedNotStored() { return t("Your backup accepted this code, but this device couldn't store it. The code still works: resetting your password with it goes through your backup."); },
 
   /** The server says there's no copy, and this device couldn't store the new code, so nothing changed anywhere. */
   notStored: (reason: string) =>
-    `Your recovery code wasn't changed, because this device couldn't store the new one. ${reason} Nothing changed: the code that worked before still works.`,
-} as const;
+    t("Your recovery code wasn't changed, because this device couldn't store the new one. {reason} Nothing changed: the code that worked before still works.", { reason: said(reason) }),
+};

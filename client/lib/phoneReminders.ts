@@ -15,6 +15,7 @@ import { nextConfirmTarget, type LocalFinancials } from "./localData";
 import { cycleBounds, currentCycleKey } from "./period";
 import { EXPORT_REMINDER_DAYS } from "./exportReminder";
 import { askLogCash } from "./cashEntry";
+import { t } from "./words";
 
 export const HORIZON_DAYS = 35;
 export const CASH_NUDGE_DAYS = 7;
@@ -26,15 +27,15 @@ const HOUR = 9;
 const DAY_MS = 86_400_000;
 
 export const REMINDER_TEXT = {
-  billTitle: (name: string) => `${name} is due today`,
-  billBody: "Open ESSA to mark it paid.",
-  paydayTitle: "Payday",
-  paydayBody: "A new period starts in ESSA today.",
-  exportTitle: "Download a copy of your ESSA data",
-  exportBody: "Backup is off, so this phone holds the only copy. Profile has Download my data.",
-  cashTitle: "Spent any cash today?",
-  cashBody: "Tap to log it in ESSA.",
-} as const;
+  billTitle: (name: string) => t("{name} is due today", { name }),
+  get billBody() { return t("Open ESSA to mark it paid."); },
+  get paydayTitle() { return t("Payday"); },
+  get paydayBody() { return t("A new period starts in ESSA today."); },
+  get exportTitle() { return t("Download a copy of your ESSA data"); },
+  get exportBody() { return t("Backup is off, so this phone holds the only copy. Profile has Download my data."); },
+  get cashTitle() { return t("Spent any cash today?"); },
+  get cashBody() { return t("Tap to log it in ESSA."); },
+};
 
 export interface PhoneReminder { id: number; at: Date; title: string; body: string; extra?: { open: string } }
 

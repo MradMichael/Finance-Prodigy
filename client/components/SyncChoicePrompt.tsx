@@ -5,6 +5,7 @@ import { useTheme } from "../contexts/ThemeContext";
 import type { BackupChoice } from "../lib/syncService";
 import { backupPrivacy, EARLIER_COPY } from "../lib/backupWords";
 import { useDialogFocus } from "./useDialogFocus";
+import { t } from "../lib/words";
 
 /**
  * The load-time backup choice for an account that has not made one (audit
@@ -32,8 +33,8 @@ import { useDialogFocus } from "./useDialogFocus";
 
 // Owner-approved (2026-10-07, session 3; drafted as session 2 item F): what "on" also does since
 // SYNC-1 step 3, in the privacy page's approved sentence, verbatim.
-const FETCH_ON_OPEN =
-  "With backup on, each of your devices also fetches the copy when you open or return to ESSA, and combines it with what it already has.";
+const fetchOnOpen = () =>
+  t("With backup on, each of your devices also fetches the copy when you open or return to ESSA, and combines it with what it already has.");
 
 export default function SyncChoicePrompt({ hasServerCopy, encrypts, busy, onChoose }: {
   hasServerCopy: boolean;
@@ -71,39 +72,34 @@ export default function SyncChoicePrompt({ hasServerCopy, encrypts, busy, onChoo
         style={{ background: T.panel, border: `1px solid ${T.line}` }}
       >
         <h2 id="sync-choice-title" className="text-lg" style={{ color: T.text, fontFamily: "Spectral, Georgia, serif" }}>
-          {hasServerCopy ? "Keep backing up to ESSA's server?" : "Back up to ESSA's server?"}
+          {hasServerCopy ? t("Keep backing up to ESSA's server?") : t("Back up to ESSA's server?")}
         </h2>
 
         {hasServerCopy ? (
           <p className="text-sm leading-relaxed" style={{ color: T.mute }}>
-            ESSA&apos;s server has a copy of your data, but this device has no record of you choosing backup, so
-            backup is paused until you choose. The server copy lets you
-            sign in and restore on another device. {backupPrivacy(encrypts)} If the copy there now {EARLIER_COPY}{" "}
-            {FETCH_ON_OPEN}
+            {t("ESSA's server has a copy of your data, but this device has no record of you choosing backup, so backup is paused until you choose. The server copy lets you sign in and restore on another device.")} {backupPrivacy(encrypts)} {EARLIER_COPY.there} {fetchOnOpen()}
           </p>
         ) : (
           <p className="text-sm leading-relaxed" style={{ color: T.mute }}>
-            ESSA can keep a copy of your data on its server so you can sign in and restore it on another device.
-            It is off unless you turn it on. {backupPrivacy(encrypts)} {FETCH_ON_OPEN}
+            {t("ESSA can keep a copy of your data on its server so you can sign in and restore it on another device. It is off unless you turn it on.")} {backupPrivacy(encrypts)} {fetchOnOpen()}
           </p>
         )}
 
         <p className="text-xs leading-relaxed" style={{ color: T.mute }}>
-          With backup off and no copy left on the server, your data stays in this browser only: you can&apos;t sign in
-          on another device, and your recovery code only works on this device. You can change this later in Profile.
+          {t("With backup off and no copy left on the server, your data stays in this browser only: you can't sign in on another device, and your recovery code only works on this device. You can change this later in Profile.")}
         </p>
 
         <div className="space-y-2">
           {hasServerCopy ? (
             <>
-              {btn("Keep backing up", "on", true)}
-              {btn("Stop, and delete the copy on the server", "off-delete", false, true)}
-              {btn("Stop, but keep the existing copy (it will stop updating)", "off-keep")}
+              {btn(t("Keep backing up"), "on", true)}
+              {btn(t("Stop, and delete the copy on the server"), "off-delete", false, true)}
+              {btn(t("Stop, but keep the existing copy (it will stop updating)"), "off-keep")}
             </>
           ) : (
             <>
-              {btn("Turn backup on", "on", true)}
-              {btn("Keep it off", "off-keep")}
+              {btn(t("Turn backup on"), "on", true)}
+              {btn(t("Keep it off"), "off-keep")}
             </>
           )}
         </div>

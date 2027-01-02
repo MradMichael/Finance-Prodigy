@@ -9,6 +9,7 @@ import { FIRST_PUSH_BASE } from "./syncBase";
 import { restoreOverBackup } from "./syncMerge";
 import { saveSeen } from "./syncSeen";
 import { syncStopText } from "./appUpdate";
+import { said, t, tn } from "./words";
 
 export type RestoreResult =
   | { kind: "cancelled" }
@@ -32,16 +33,18 @@ function leftOutOf(file: LocalFinancials, held: (LocalFinancials | null)[], dele
   return out;
 }
 
-const count = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
 /** The question (a draft). */
 export function restoreQuestion({ entries, others }: LeftOut): string {
-  const parts = [...(entries ? [count(entries, "entry", "entries")] : []), ...(others ? [count(others, "other item", "other items")] : [])];
-  const goes = parts.length
-    ? `${parts.join(" and ")} that ${entries + others === 1 ? "isn't" : "aren't"} in the file will be removed.`
-    : "Everything you have now is also in the file.";
-  return "Restore this file? It replaces your data on this device, in your backup and on your other devices.\n\n"
-    + `${goes} Anything changed since the file was saved goes back to how it was.\n\n`
-    + "To keep a copy of what you have now, press Cancel and use Download my data first.";
+  const goes = entries && others
+    ? t("{entries} and {others} that aren't in the file will be removed.", { entries: tn(entries, "{n} entry", "{n} entries"), others: tn(others, "{n} other item", "{n} other items") })
+    : entries ? tn(entries, "{n} entry that isn't in the file will be removed.", "{n} entries that aren't in the file will be removed.")
+    : others ? tn(others, "{n} other item that isn't in the file will be removed.", "{n} other items that aren't in the file will be removed.")
+    : t("Everything you have now is also in the file.");
+  return [
+    t("Restore this file? It replaces your data on this device, in your backup and on your other devices."),
+    `${goes} ${t("Anything changed since the file was saved goes back to how it was.")}`,
+    t("To keep a copy of what you have now, press Cancel and use Download my data first."),
+  ].join("\n\n");
 }
 
 /**
@@ -52,11 +55,11 @@ export async function restoreFileEverywhere({ userId, email, current, choice, fi
   userId: string; email: string; current: LocalFinancials | null; choice: Pick<LocalFinancials, "syncChoice">;
   file: LocalFinancials; ask: (question: string) => boolean;
 }): Promise<RestoreResult> {
-  if (isFromNewerVersion(raw)) return { kind: "refused", text: "That file was saved by a newer version of ESSA, so nothing was changed. Reload ESSA to update it, then try again." };
+  if (isFromNewerVersion(raw)) return { kind: "refused", text: t("That file was saved by a newer version of ESSA, so nothing was changed. Reload ESSA to update it, then try again.") };
   if (!canReadCopy(raw)) throw new Error(DATA_UNREADABLE);
   const there = await pullFromServer(email, { timeoutMs: 45_000 }); // the server may be waking up
   if (!there.ok && !there.notFound) {
-    return { kind: "refused", text: `${there.error} Nothing was changed. With backup on, a restored file replaces your backup too. To restore it on this device only, turn backup off first.` };
+    return { kind: "refused", text: `${said(there.error)} ${t("Nothing was changed. With backup on, a restored file replaces your backup too. To restore it on this device only, turn backup off first.")}` };
   }
   if (there.ok && isFromNewerVersion(there.data)) return { kind: "refused", text: syncStopText("newer", NEWER_BACKUP_MESSAGE) };
   const server = there.ok ? migrateIfOlder(there.data) : null;
@@ -71,6 +74,6 @@ export async function restoreFileEverywhere({ userId, email, current, choice, fi
   if (there.ok && server) { await saveSeen(userId, server); recordRestoreStored(userId, there.syncedAt); }
   const sent = await pushToServer(email, restored, { allowEmptyOverwrite: true, baseSyncedAt: there.ok ? there.syncedAt : FIRST_PUSH_BASE });
   if (sent.ok) return { kind: "restored", syncedAt: sent.syncedAt };
-  const why = sent.newerVersion ? syncStopText("newer", NEWER_BACKUP_MESSAGE) : sent.outdatedBuild ? syncStopText("outdated", OUTDATED_BUILD_MESSAGE) : sent.error ?? "";
+  const why = sent.newerVersion ? syncStopText("newer", NEWER_BACKUP_MESSAGE) : sent.outdatedBuild ? syncStopText("outdated", OUTDATED_BUILD_MESSAGE) : said(sent.error ?? "");
   return { kind: "restored", notYet: why };
 }

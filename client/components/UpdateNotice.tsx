@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import { setUpdateWaiting } from "../lib/updateWaiting";
+import { t } from "../lib/words";
 
 /**
  * Owner, session 34 (decision 26; the sentence and "Reload" approved). The service worker keeps the installed
@@ -54,13 +55,13 @@ export default function UpdateNotice() {
       className="fixed left-1/2 -translate-x-1/2 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-4 z-50 w-[calc(100%-2rem)] max-w-md rounded-2xl px-4 py-3 flex items-center gap-3 shadow-lg"
       style={{ background: T.panel, border: `1px solid ${T.brass}60` }}
     >
-      <p className="text-sm flex-1" style={{ color: T.text }}>A new version of ESSA is ready. Reload to use it.</p>
+      <p className="text-sm flex-1" style={{ color: T.text }}>{t("A new version of ESSA is ready. Reload to use it.")}</p>
       <button
         onClick={() => { reloadAsked.current = true; waiting.postMessage({ type: "SKIP_WAITING" }); }}
         className="text-xs font-semibold px-3 py-1.5 rounded-full flex-shrink-0 hover:opacity-90"
         style={{ background: T.jade, color: T.ink }}
       >
-        Reload
+        {t("Reload")}
       </button>
     </div>
   );
