@@ -59,7 +59,7 @@ Finance-Prodigy/
 │   ├── src/
 │   │   ├── index.ts                   # Bootstrap, CORS, helmet, rate limiting, error handling
 │   │   ├── routes/sync.ts             # push / pull / relink / delete
-│   │   ├── routes/auth.ts             # check-email (interim cross-device duplicate-email warning)
+│   │   ├── routes/auth.ts             # check-email (interim cross-device duplicate-email warning), email-code and email-confirm
 │   │   ├── routes/events.ts           # Analytics event sink — allow-listed event names only
 │   │   └── lib/{normalizeSync,logger}.ts  # Account deletion's purge of old warehouse rows (the decomposition is no longer called) + structured JSON logging
 │   └── .env.example
@@ -116,7 +116,9 @@ Then in the app: Profile → Push (uploads your local data) or Pull (restores fr
 | `PORT` | `server/.env` | `4000` | Express listen port |
 | `CLIENT_ORIGIN` | `server/.env` | `http://localhost:3000` | CORS allow-origin |
 | `APP_ORIGINS` | `server/.env` | unset (or `https://localhost,capacitor://localhost`) | Extra origins allowed to call the API, comma-separated: the phone app's own (Android serves its pages from `https://localhost`, iPhone from `capacitor://localhost`). Only bare `https://` or `capacitor://` origins count; anything else is ignored. Unset, only `CLIENT_ORIGIN` is allowed, as before |
-| `LOG_EMAIL_KEY` | `server/.env` | 32 random bytes as hex (64 characters) | Key for the HMAC references that stand in for email addresses in log lines. Unset or shorter than 32 characters: accounts are logged as `unkeyed` and the server warns at startup. It also keys the `sign_in_guard` table (`docs/plans/lock-kept.md`): unusable, the wrong-password limit lives in memory; changed, it starts again |
+| `LOG_EMAIL_KEY` | `server/.env` | 32 random bytes as hex (64 characters) | Key for the HMAC references that stand in for email addresses in log lines. Unset or shorter than 32 characters: accounts are logged as `unkeyed` and the server warns at startup. It also keys the `sign_in_guard` table (`docs/plans/lock-kept.md`): unusable, the wrong-password limit lives in memory; changed, it starts again. The emailed code uses it too (`docs/plans/email-code.md`) |
+| `EMAIL_CODE_URL` | `server/.env` | `https://script.google.com/macros/s/…/exec` | The Google script that emails the code confirming an address (`server/email-script/Code.gs`; setup in `docs/plans/email-code.md`). Unset, or without `EMAIL_CODE_KEY` or the `email_check` table, ESSA asks nobody for a code |
+| `EMAIL_CODE_KEY` | `server/.env` | shown by the script's `setUp` | The key that script answers to. At least 32 characters |
 | `ESSA_PROXY_KEY` | `server/.env` and `client/.env` (the same value in both) | 32 random bytes as hex (64 characters) | Shared secret between the site's `/api` route and the server, so the rate limits count each person rather than the site's proxy. The route sends the caller's address with it, and the server believes that address only when the secret matches. Unset or shorter than 32 characters: nothing is sent and the limits count by the address that connected, as before. Never give it a `NEXT_PUBLIC_` name |
 | `API_URL` | `client/.env` | `http://localhost:4000` | Where the site's `/api` route (`app/api/[...path]/route.ts`) forwards `/api/*` to — the website only ever calls relative `/api/*` paths, so this is the one place that needs to change for a deployed setup (e.g. your Render API URL). The phone app build calls the server directly instead (`NEXT_PUBLIC_ESSA_API_BASE`) |
 | `NEXT_PUBLIC_ESSA_API_BASE` | `client/.env` (read only by `npm run build:app`, the phone app build) | `https://your-api.onrender.com` | The server's bare https origin, which the phone app's pages call directly (they have no `/api` route of their own). Required by the app build, which refuses to start without it; the website build ignores it. Plan: `docs/plans/phone-app.md` |

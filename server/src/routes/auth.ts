@@ -1,7 +1,9 @@
-import { Router, type RequestHandler } from "express";
+import { Router, type Request, type RequestHandler } from "express";
 import { z } from "zod";
 import { prisma } from "../lib/prisma";
 import { emailSchema } from "../lib/validation";
+import { clientAddress } from "../lib/clientKey";
+import type { EmailCheck } from "../lib/emailCheck";
 
 const router = Router();
 
@@ -39,5 +41,53 @@ const checkEmail: RequestHandler = async (req, res, next) => {
   }
 };
 router.post("/check-email", checkEmail);
+
+// docs/plans/email-code.md: a code emailed to an address, and the right code answered with a ticket. An answer here says
+// nothing of whether the address has an account.
+const emailCheck = (req: Request): EmailCheck => req.app.locals.emailCheck as EmailCheck;
+
+/** GET /api/auth/email-code: { on }, whether this server can send codes. */
+router.get("/email-code", async (req, res, next) => {
+  try {
+    res.setHeader("Cache-Control", "no-store");
+    res.json({ on: await emailCheck(req).on() });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/** POST /api/auth/email-code, body { email }: sends a code. */
+router.post("/email-code", async (req, res, next) => {
+  try {
+    const { email } = checkEmailSchema.parse(req.body);
+    const r = await emailCheck(req).ask(email, clientAddress(req));
+    if (r.kind === "sent") return res.json({ ok: true });
+    if (r.kind === "off") return res.json({ ok: false, code: "off" });
+    if (r.kind === "wait") {
+      const retryAfterSeconds = Math.max(1, Math.ceil(r.ms / 1000));
+      res.setHeader("Retry-After", String(retryAfterSeconds));
+      return res.status(429).json({ code: "wait", retryAfterSeconds, error: "A code was just sent. Please wait before asking for another." });
+    }
+    return res.status(503).json({ code: r.kind, error: "The code couldn't be sent." });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const confirmSchema = z.object({ email: emailSchema, code: z.string().regex(/^\d{6}$/) });
+
+/** POST /api/auth/email-confirm, body { email, code }: { ok, ticket } for the right code. */
+router.post("/email-confirm", async (req, res, next) => {
+  try {
+    const { email, code } = confirmSchema.parse(req.body);
+    const r = await emailCheck(req).confirm(email, code);
+    if (r.kind === "right") return res.json({ ok: true, ticket: r.ticket });
+    if (r.kind === "off") return res.json({ ok: false, code: "off" });
+    if (r.kind === "expired") return res.status(400).json({ code: "expired", error: "This code no longer works. Ask for a new one." });
+    return res.status(400).json({ code: "wrong_code", triesLeft: r.triesLeft, error: "That isn't the code we sent." });
+  } catch (err) {
+    next(err);
+  }
+});
 
 export default router;
