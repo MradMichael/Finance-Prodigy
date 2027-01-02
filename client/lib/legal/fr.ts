@@ -47,9 +47,6 @@ export const LEGAL_FR: LegalWords = {
         { title: "Rapports d’erreur", body: [
           "Si un problème survient dans ESSA sur votre appareil, votre navigateur peut envoyer un court rapport à notre propre serveur pour que nous puissions le corriger. Il ne contient rien qui vous identifie, et jamais vos données financières ni votre adresse e-mail : nous notons seulement quelle page d’ESSA c’était, le type d’erreur et l’endroit du code d’ESSA où elle s’est produite, les nombres et les adresses étant retirés de son message. ESSA n’enregistre pas votre adresse IP avec.",
         ] },
-        { title: "Textes en français et en arabe", body: [
-          "Quand vous utilisez ESSA en français ou en arabe, il demande de temps en temps à notre propre serveur s’il y a des corrections de ses textes. La demande dit quelle langue, et rien sur vous ni vos données. En anglais, rien n’est demandé.",
-        ] },
         { title: "Les journaux de notre serveur, et leur durée", body: [
           "Notre serveur écrit une courte ligne quand, par exemple, il refuse une connexion ou une sauvegarde, ou quand un code de récupération est remplacé : l’heure, ce qui s’est passé, et ce que votre navigateur ou votre téléphone dit être. Il n’y écrit pas votre adresse e-mail ; il y écrit tout au plus un code qui la remplace. Quand quelque chose échoue sur le serveur lui-même, il note l’erreur technique.",
           "Ces lignes, les rapports de sécurité et d’erreur ci-dessus et les comptes anonymes vont tous dans un seul journal. **Render, l’entreprise qui fait fonctionner notre serveur, garde ce journal 7 jours.**",
