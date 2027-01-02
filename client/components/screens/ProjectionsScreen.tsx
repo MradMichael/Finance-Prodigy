@@ -17,6 +17,9 @@ import { LimitLine, NumberInput } from "../form/Primitives";
 import { gained, monthYear as monthYearNamed, percent } from "../../lib/figures";
 import { t, tn } from "../../lib/words";
 import { listed, thisPeriod } from "../../lib/phrases";
+import { readyTogether, yearPlan } from "../../lib/yearPlan";
+import { goalPot } from "../../lib/yearPlanWalk";
+import { cycleName } from "../../lib/yearPlanWords";
 
 type PriorityKey = "ef" | "debt" | "goals";
 const PRIORITY_META: Record<PriorityKey, { label: string; color: (T: ReturnType<typeof useTheme>) => string }> = {
@@ -76,6 +79,16 @@ function PaceRow({ label, months, dateDisplay, color, T }: { label: string; mont
   );
 }
 
+/** The year plan's own date beside the two for the amount being tried (docs/plans/year-plan.md, part 8). */
+function YearRow({ cycle, months, T }: { cycle: string | null; months: number | null; T: ReturnType<typeof useTheme> }) {
+  return cycle !== null ? <PaceRow label={t("Year plan")} months={months} dateDisplay={cycle} color={T.brass} T={T} /> : (
+    <div>
+      <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>{t("Year plan")}</p>
+      <p className="text-sm mt-0.5" style={{ color: T.mute }}>{t("After the year shown")}</p>
+    </div>
+  );
+}
+
 export default function ProjectionsScreen({
   financials, dashData, onChange,
 }: {
@@ -102,6 +115,15 @@ export default function ProjectionsScreen({
   const lbpRate = lbpRateOf(financials);
   const toUSDLive = makeToUSDLive(financials); // 9-N phase 2: any currency at today's rate (LBP exactly as before)
   const liveDebts: DebtInput[] = toDebtInputs(financials.debts, lbpRate, financials.transactions, financials);
+
+  const year = financials.yearPlan ? yearPlan(financials, dashData, financials.yearPlan) : null;
+  const yearDate = (of: Parameters<typeof readyTogether>[1]) => {
+    const ready = year && readyTogether(year, of);
+    return ready ? { months: ready.months, cycle: ready.cycle && cycleName(financials, ready.cycle) } : null;
+  };
+  const yearNet = yearDate((p) => p.kind === "safetyNet"), yearDebt = yearDate((p) => p.kind === "debt");
+  // With a year plan, its order says where freed money goes; here it goes to the goals, as it does by default.
+  const freedToGoalsChosen = year !== null || financials.freedMoneyTo !== "none";
 
   // ── Looking ahead: bounded obligations that free capacity later ──
   //
@@ -310,7 +332,7 @@ export default function ProjectionsScreen({
       // -- the same assumption the old single-pool call already made.
       // Approved in session 34 (owner, session 33, P3-B): by default, from each month an obligation frees up, its amount
       // joins the goals' monthly amount (the safety net and debt keep the amount set: "keep").
-      const freedToGoals = financials.freedMoneyTo !== "none" && boundedObligations.length > 0;
+      const freedToGoals = freedToGoalsChosen && boundedObligations.length > 0;
       const report = freedToGoals
         ? allocateGoalCapacityScheduled(goalCapacityInputs, (m) => testAmount + boundedObligations.filter((o) => o.freed <= addMonths(startDate, m)).reduce((s, o) => s + o.monthlyAmountUSD, 0), startDate)
         : allocateGoalCapacity(goalCapacityInputs, testAmount, startDate);
@@ -567,7 +589,7 @@ export default function ProjectionsScreen({
             {capacitySteps.length > 0 && (
               <>
               {/* P3-B (owner, session 33; wording approved in session 34). Shown only when something finishes (P3-A's rule). */}
-              <div className="mt-3 pt-3" style={{ borderTop: `1px solid ${T.line}` }}>
+              {year ? null : <div className="mt-3 pt-3" style={{ borderTop: `1px solid ${T.line}` }}>
                 <label htmlFor="freed-money-to" className="block text-[11px] mb-1" style={{ color: T.mute }}>{t("Freed money goes to")}</label>
                 <select
                   id="freed-money-to"
@@ -579,9 +601,11 @@ export default function ProjectionsScreen({
                   <option value="goals">{t("Goals")}</option>
                   <option value="none">{t("Keep it out of the plan")}</option>
                 </select>
-              </div>
+              </div>}
               <p className="text-[11px] mt-3" style={{ color: T.mute }}>
-                {financials.freedMoneyTo === "none"
+                {year
+                  ? t("In your year plan, freed money follows its own order. In the plan below, it goes to your goals.")
+                  : financials.freedMoneyTo === "none"
                   ? t("This is what changes in your commitments, not in the plan below — that uses the single monthly amount you set above for every month, including these. Nothing below has been brought forward to account for it.")
                   : t("From each month above, what frees up goes to your goals in the plan below.")}
               </p>
@@ -649,6 +673,7 @@ export default function ProjectionsScreen({
             <div className="grid grid-cols-2 gap-4 mt-4">
               <PaceRow label={t("At recommended pace")} months={efRecommendedPace.months} dateDisplay={efRecommendedPace.dateDisplay} color={T.text} T={T} />
               <PaceRow label={t("In your plan")} months={monthsFromToday(stages.ef)} dateDisplay={stages.ef.dateDisplay} color={T.jade} T={T} />
+              {yearNet && <YearRow {...yearNet} T={T} />}
             </div>
           )}
         </div>
@@ -672,6 +697,7 @@ export default function ProjectionsScreen({
                 color={T.text} T={T}
               />
               <PaceRow label={t("In your plan")} months={monthsFromToday(stages.debt)} dateDisplay={stages.debt.dateDisplay} color={T.jade} T={T} />
+              {yearDebt && <YearRow {...yearDebt} T={T} />}
             </div>
           )}
           {stages.debt.warning && (
@@ -744,6 +770,7 @@ export default function ProjectionsScreen({
                 {goalAllocationReport.goals.map((result) => {
                   const dash = openGoalsWithId.find((x) => x.stored.id === result.id)!.dash;
                   const meta = GOAL_STATUS_META[result.status];
+                  const inYear = yearDate((p) => p.key === goalPot(result.id));
                   const fastest = fastestReport?.goals.find((f) => f.id === result.id) ?? null;
                   // TODO 152, PR B3a: at 0 months with an entry feeding it left out, the goal isn't "already there" (the step
                   // list's rule, #38): its saved figure is short by an amount nobody knows.
@@ -773,6 +800,12 @@ export default function ProjectionsScreen({
                             <span style={{ color: T.mute }}>{t("Fastest")} · </span>
                             {fastest.monthsToComplete === null ? t("Not reachable") : fastest.monthsToComplete === 0 ? there : `${fastest.dateDisplay} (${monthsShort(stages.goals.startMonths + fastest.monthsToComplete)})`}
                           </span>
+                        </div>
+                      )}
+                      {inYear && (
+                        <div className="flex items-center justify-between gap-3 mt-1 pt-1" style={{ borderTop: `1px dashed ${T.line}` }}>
+                          <span className="text-[11px]" style={{ color: T.mute }}>{t("Year plan")}</span>
+                          <span className="text-xs tabular-nums" style={{ color: inYear.cycle ? T.brass : T.mute }}>{inYear.cycle ? `${inYear.cycle} (${monthsShort(inYear.months!)})` : t("After the year shown")}</span>
                         </div>
                       )}
                       {/* Session 35 (owner): not for a goal whose target has passed -- the line above says no monthly amount meets it. */}

@@ -47,7 +47,7 @@ export const PLACES: readonly (readonly [string, number])[] = [
   ["Yearly costs", 12],
   ["Can I afford it?", 33],
   ["Wishlist", 25],
-  ["Projections", 72],
+  ["Projections", 73],
   ["Monthly report", 23],
   ["Trips", 54],
   ["Your story", 37],
@@ -74,4 +74,5 @@ export const PLACES: readonly (readonly [string, number])[] = [
   ["Confirming an email address", 24],
   ["What's new", 3],
   ["Year plan", 66],
+  ["News", 1],
 ];
