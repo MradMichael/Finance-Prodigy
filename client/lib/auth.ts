@@ -245,6 +245,11 @@ function noAccountText(error: string): string {
   return error.startsWith("No account found with this email") && accountsUnread() ? ACCOUNTS_UNREAD : error;
 }
 
+/** Whether this device already has an account under this address, which signUp refuses. */
+export function accountHere(email: string): boolean {
+  return getUsers().some((u) => u.email.toLowerCase() === email.toLowerCase().trim());
+}
+
 export async function signUp(
   email: string, name: string, password: string,
 ): Promise<{ ok: true; recoveryCode: string } | { ok: false; error: string }> {
@@ -257,7 +262,7 @@ export async function signUp(
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return { ok: false, error: "Enter a valid email address." };
   if (password.length < 10) return { ok: false, error: "Password must be at least 10 characters." };
   const users = getUsers();
-  if (users.some((u) => u.email.toLowerCase() === email.toLowerCase().trim()))
+  if (accountHere(email))
     return { ok: false, error: "An account with this email already exists." };
   if (accountsUnread() && !confirm(ACCOUNTS_UNREAD_SIGN_UP)) return { ok: false, error: CANCELLED };
 
@@ -1344,6 +1349,7 @@ async function deleteAccountLocallyThenServer(userId: string): Promise<{ serverC
   localStorage.removeItem(`essa_backup_sealed_${userId}`);
   localStorage.removeItem(`essa_backup_damaged_${userId}`);
   localStorage.removeItem(`essa_device_unlock_declined_${userId}`);
+  localStorage.removeItem(`essa_email_ok_${userId}`); // lib/emailCode.ts
   // Encrypted server backup: and the backup keys this device kept (lib/backupKey.ts).
   forgetBackupKeys(userId);
   // App plan item 5: and the copy in the app's own storage, before this resolves (lib/appStorage.ts).

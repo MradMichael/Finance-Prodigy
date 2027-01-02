@@ -297,6 +297,26 @@ model SignInGuard {
   @@map("sign_in_guard")
 }
 
+/// The emailed code that confirms an address (docs/plans/email-code.md):
+/// one row per address and per client that asked, and one for the day.
+/// Keys are keyed hashes (LOG_EMAIL_KEY), never an email or an address, and
+/// the code itself isn't here. Rows go two days after their last use, unless
+/// confirmed_at is set: an account with a backup whose address was confirmed.
+model EmailCheck {
+  key           String    @id
+  sent          Int       @default(0)
+  sentSince     DateTime? @map("sent_since")
+  lastSentAt    DateTime? @map("last_sent_at")
+  codeId        String?   @map("code_id")
+  codeExpiresAt DateTime? @map("code_expires_at")
+  tries         Int       @default(0)
+  confirmedAt   DateTime? @map("confirmed_at")
+  updatedAt     DateTime  @default(now()) @map("updated_at")
+
+  @@index([updatedAt])
+  @@map("email_check")
+}
+
 model Goal {
   id             Int      @id @default(autoincrement())
   userId         Int      @map("user_id")
