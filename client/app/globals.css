@@ -47,7 +47,7 @@
   .menu-row { padding-block: 6px; }
 }
 @media (max-height: 884px) {
-  .menu-row { padding-block: 4px; }
+  .menu-row { padding-block: 3px; }
 }
 
 /*

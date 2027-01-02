@@ -10,7 +10,7 @@ export type Release = { id: string; lines: readonly string[] };
 export const RELEASES: readonly Release[] = [
   {
     id: "2027-04-20",
-    get lines() { return [t("Projections now counts the minimum payments on your debts while your safety net fills.")]; },
+    get lines() { return [t("New in the menu: Year plan. Your next 12 pay cycles, and when each goal and debt is done."), t("Projections now counts the minimum payments on your debts while your safety net fills.")]; },
   },
   {
     id: "2027-04-06",

@@ -45,6 +45,8 @@ export interface YearPlanPot {
   balance: number;
   /** In dollars; null for a debt. */
   target: number | null;
+  /** The same two in the pot's own currency. */
+  own: { balance: number; target: number | null };
   /** A goal's own date. */
   dueDate: string | null;
   /** The cycle it's ready in, or paid off in; null when it isn't by the last one shown. */
@@ -158,7 +160,7 @@ export function yearPlan(data: LocalFinancials, dash: DashboardPayload, settings
   const saving: WalkPot[] = [];
   const net = dash.emergencyFund;
   if (net.targetAmount > 0 && net.remaining > 0) {
-    pots.set(SAFETY_NET, { key: SAFETY_NET, kind: "safetyNet", name: "", currency: "USD", balance: net.balance, target: net.targetAmount, dueDate: null });
+    pots.set(SAFETY_NET, { key: SAFETY_NET, kind: "safetyNet", name: "", currency: "USD", balance: net.balance, target: net.targetAmount, own: { balance: net.balance, target: net.targetAmount }, dueDate: null });
     saving.push({ key: SAFETY_NET, held: net.balance, need: net.remaining });
   }
 
@@ -175,7 +177,7 @@ export function yearPlan(data: LocalFinancials, dash: DashboardPayload, settings
     const key = debtPot(d.id);
     // Its minimum still counts when its rate is missing; it can't be a pot without one.
     if (debtTermsMissing(d)) leftOut.push({ name: d.name, why: "missing" });
-    else pots.set(key, { key, kind: "debt", name: d.name, currency: d.currency, balance: toUSD(balance, d.currency), target: null, dueDate: null });
+    else pots.set(key, { key, kind: "debt", name: d.name, currency: d.currency, balance: toUSD(balance, d.currency), target: null, own: { balance, target: null }, dueDate: null });
     debtOfName.set(nameKey(d.name), key);
     owed.push({
       key, balance: toUSD(balance, d.currency), aprPct: orZero(d.apr), minimum: toUSD(orZero(d.minPayment), d.currency),
@@ -192,7 +194,7 @@ export function yearPlan(data: LocalFinancials, dash: DashboardPayload, settings
     if (why) { leftOut.push({ name: g.name, why }); continue; }
     const key = goalPot(g.id);
     const held = toUSD(goalProgress(g, data), g.currency), target = toUSD(orZero(g.targetAmount), g.currency);
-    pots.set(key, { key, kind: "goal", name: g.name, currency: g.currency, balance: held, target, dueDate: g.targetDate.slice(0, 10) });
+    pots.set(key, { key, kind: "goal", name: g.name, currency: g.currency, balance: held, target, own: { balance: goalProgress(g, data), target: orZero(g.targetAmount) }, dueDate: g.targetDate.slice(0, 10) });
     saving.push({ key, held, need: Math.max(0, target - held) });
   }
   for (const d of data.recentlyDeleted ?? []) {
