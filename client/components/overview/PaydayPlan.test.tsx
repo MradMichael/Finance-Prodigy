@@ -192,3 +192,17 @@ describe("the Payday plan card", () => {
     expect(card()!.textContent).toContain("Lira bills before payday come to L£4,500,000. Change about $51 at L£89,500.");
   });
 });
+
+// docs/plans/year-plan.md, part 7
+it("with a year plan, still to save is the plan's own amount, and names where it goes", () => {
+  at("2026-12-01T10:00:00");
+  const goal = (id: string) => ({ id, name: id, emoji: "•", targetAmount: 300, currentAmount: 0, openingAmount: 0, currency: "USD", targetDate: "2027-12-01", createdAt: "2026-11-01T00:00:00.000Z" });
+  const goals = ["Trip", "Bike", "Gift", "Desk"].map(goal) as LocalFinancials["goals"];
+  const d = { recurring: [{ ...rent, startDate: "2026-12-05" }], emergencyFundTargetMonths: 0, goals };
+  show({ ...d, yearPlan: { living: 300, order: ["goal:Gift"] } });
+  expect(card()!.textContent).toContain("Still to saveGift, Trip, Bike and 1 more-$1,100");
+  expect(card()!.textContent).toContain("Left to spend$300");
+  cleanup();
+  show(d);
+  expect(card()!.textContent).toContain("Still to save-$400");
+});

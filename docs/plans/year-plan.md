@@ -129,6 +129,20 @@ they expect.
 
 `yearPlan.kept`: the day, the last cycle shown then, and a cycle for each pot.
 
+## Part 7: the other screens follow it
+
+Only once the person has saved or kept a plan. `followedPlan` (`lib/yearPlanFollowed.ts`) gives each screen the plan's figures:
+
+- **Payday plan card:** the plan's pay for the cycle, and "Still to save" is what the plan still puts away, with the names of where
+  it goes. Left to spend is then the living money left, plus what's over, less what's short.
+- **Day by day:** this cycle's budget is the pay less what's saved and still to be. So Left per day is the card's amount a day, and the
+  calendar's darker days go by the same budget. Earlier cycles keep the Budget's percentage.
+- **Can I afford it?**, and the same question on a wish: one payment goes by what the plan leaves free this cycle. Every month goes by
+  the average of the next 11 cycles, so yearly bills count for their share.
+- **Budget, and Home's Budget card**, keep their percentages. The Year plan page says how far its savings are from the Budget's.
+
+The safety net's target, the health score and the savings target shown while logging an entry stay as they are.
+
 ## Files and tests
 
 - Part 1: `lib/yearPlanWalk.ts` (the cycles, plain figures), `lib/yearPlan.ts` (reads the account), `lib/yearPlan.test.ts`.
@@ -139,5 +153,7 @@ they expect.
   page in French and Arabic for every account there, each month opened.
 - Part 5: `components/screens/YearPlanEditor.tsx`, `lib/yearPlanEdit.ts` with its test; the page's own test has the editor.
 - Part 6: `lib/yearPlanEdit.ts` (`keepPlan`, `movedSince`), `lib/yearPlanWords.ts`, and their tests.
+- Part 7: `lib/yearPlanFollowed.ts`; `lib/yearPlanFollowed.test.ts` holds the three screens to one figure on five accounts, and to the old ones
+  without a plan; each screen's own test has a case with a plan.
 
 Made-up figures only, here and in the tests. The wording in all three languages is a draft for the owner's word.

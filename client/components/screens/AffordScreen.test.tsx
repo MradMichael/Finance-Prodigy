@@ -124,3 +124,26 @@ describe("Can I afford it?", () => {
     expect(JSON.stringify(d)).toBe(before);
   });
 });
+
+// docs/plans/year-plan.md, part 7
+describe("with a year plan", () => {
+  // $2,000 a month, $300 spent, $900 of living money, and $1,100 a month for a goal it doesn't fill within the year.
+  const plan = { emergencyFundTargetMonths: 0, yearPlan: { living: 900, order: [] }, goals: [{ id: "g", name: "House", emoji: "•", targetAmount: 90_000, currentAmount: 0, openingAmount: 0, currency: "USD", targetDate: "2040-01-01", createdAt: "2026-01-01T00:00:00.000Z" }] } as Partial<LocalFinancials>;
+
+  it("one payment goes by what the plan leaves free this cycle", () => {
+    show(plan);
+    typePrice("100");
+    expect(answer()!.textContent).toContain("Free this cycle, after what's still due and your year plan's savings$600");
+    expect(answer()!.textContent).toContain("Yes. It fits in what's left this cycle.");
+    typePrice("700");
+    expect(answer()!.textContent).toContain("Not from this cycle. You'd need to save for it first.");
+  });
+
+  it("every month goes by the plan's average cycle", () => {
+    show(plan);
+    typePrice("100");
+    fireEvent.click(screen.getByRole("button", { name: "Every month" }));
+    expect(answer()!.textContent).toContain("Left over in an average cycle of your year plan$0");
+    expect(answer()!.textContent).toContain("Only if you save less: $1,100 a month would become $1,000.");
+  });
+});
