@@ -8,6 +8,9 @@ import { SERIF, NUMS, money, fmtCur } from "./shared";
 import { amountMissing, orZero } from "../../lib/amount";
 import { missingEdit, debtBalanceMissing, debtTermsMissing } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
+import { t, tn } from "../../lib/words";
+import { tx } from "../words";
+import { percent } from "../../lib/figures";
 
 export default function DebtsScreen({ financials, dashData, onEdit, onPay }: { financials: LocalFinancials; dashData: ReturnType<typeof computeDashboard>; onEdit: (id: string) => void; onPay: (id: string) => void }) {
   const T = useTheme();
@@ -41,7 +44,7 @@ export default function DebtsScreen({ financials, dashData, onEdit, onPay }: { f
       <div className="max-w-3xl mx-auto space-y-6">
         <div>
           <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>ESSA</p>
-          <h1 className="text-3xl mt-1" style={SERIF}>Debts</h1>
+          <h1 className="text-3xl mt-1" style={SERIF}>{t("Debts")}</h1>
         </div>
 
         {activeDebts.length === 0 && notInTotal.length > 0 && <NotCountedLine names={notInTotal} className="text-sm" />}
@@ -51,13 +54,13 @@ export default function DebtsScreen({ financials, dashData, onEdit, onPay }: { f
               // Genuinely earned -- every debt below was paid down to $0,
               // not just never entered (see the "never had any" branch).
               <>
-                <p className="text-3xl mb-3" style={SERIF}>Debt-free. 🏁</p>
-                <p className="text-sm" style={{ color: T.mute }}>Every dollar you earn works for your future.</p>
+                <p className="text-3xl mb-3" style={SERIF}>{t("Debt-free. 🏁")}</p>
+                <p className="text-sm" style={{ color: T.mute }}>{t("Every dollar you earn works for your future.")}</p>
               </>
             ) : (
               <>
-                <p className="text-3xl mb-3" style={SERIF}>No debts on record.</p>
-                <p className="text-sm" style={{ color: T.mute }}>Add one in My Finances if you&apos;re tracking a loan, credit card, or anything else you owe.</p>
+                <p className="text-3xl mb-3" style={SERIF}>{t("No debts on record.")}</p>
+                <p className="text-sm" style={{ color: T.mute }}>{t("Add one in My Finances if you're tracking a loan, credit card, or anything else you owe.")}</p>
               </>
             )}
           </div>
@@ -67,11 +70,11 @@ export default function DebtsScreen({ financials, dashData, onEdit, onPay }: { f
             {/* Summary cards */}
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-2xl px-4 py-4" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-                <p className="text-[10px] uppercase tracking-widest mb-2" style={{ color: T.mute }}>Total balance</p>
+                <p className="text-[10px] uppercase tracking-widest mb-2" style={{ color: T.mute }}>{t("Total balance")}</p>
                 <p className="text-2xl font-medium tabular-nums" style={{ ...SERIF, color: T.coral }}>{money(totalBal)}</p>
               </div>
               <div className="rounded-2xl px-4 py-4" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-                <p className="text-[10px] uppercase tracking-widest mb-2" style={{ color: T.mute }}>Min. payments / mo</p>
+                <p className="text-[10px] uppercase tracking-widest mb-2" style={{ color: T.mute }}>{t("Min. payments / mo")}</p>
                 <p className="text-2xl font-medium tabular-nums" style={{ ...SERIF, color: T.text }}>{money(totalMin)}</p>
               </div>
             </div>
@@ -80,12 +83,12 @@ export default function DebtsScreen({ financials, dashData, onEdit, onPay }: { f
             {/* Debt-free date banner */}
             {plan?.feasible && plan.debtFreeDateDisplay && (
               <div className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-                <p className="text-xs uppercase tracking-widest mb-2" style={{ color: T.mute }}>Debt-free date</p>
+                <p className="text-xs uppercase tracking-widest mb-2" style={{ color: T.mute }}>{t("Debt-free date")}</p>
                 <p className="text-5xl" style={{ ...SERIF, ...NUMS, color: T.brass }}>{plan.debtFreeDateDisplay}</p>
                 <div className="flex flex-wrap gap-x-5 text-xs mt-3" style={{ color: T.mute }}>
-                  <span>{plan.months} months to go</span>
-                  <span>at <span style={{ color: T.text }}>{money(plan.monthlyCommitment)}/mo</span></span>
-                  <span>lifetime interest <span style={{ color: T.coral }}>{money(plan.totalInterest)}</span></span>
+                  <span>{tn(plan.months, "{n} months to go", "{n} months to go")}</span>
+                  <span>{tx("at {amount}", { amount: <span style={{ color: T.text }}>{t("{amount}/mo", { amount: money(plan.monthlyCommitment) })}</span> })}</span>
+                  <span>{tx("lifetime interest {amount}", { amount: <span style={{ color: T.coral }}>{money(plan.totalInterest)}</span> })}</span>
                 </div>
                 <NotCountedLine names={planOnly} />
               </div>
@@ -94,24 +97,24 @@ export default function DebtsScreen({ financials, dashData, onEdit, onPay }: { f
             {/* Snowball vs Avalanche comparison */}
             {dashData.debt.comparison && (
               <div className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-                <p className="text-xs uppercase tracking-widest mb-4" style={{ color: T.mute }}>Snowball vs. Avalanche</p>
+                <p className="text-xs uppercase tracking-widest mb-4" style={{ color: T.mute }}>{t("Snowball vs. Avalanche")}</p>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="rounded-xl p-4" style={{ background: T.panelSoft, border: `1px solid ${T.line}` }}>
-                    <p className="text-[10px] uppercase tracking-widest mb-1" style={{ color: T.mute }}>Snowball</p>
-                    <p className="text-[10px] mb-3" style={{ color: T.mute }}>Smallest balance first</p>
-                    <p className="text-lg font-semibold tabular-nums" style={{ ...SERIF, color: T.text }}>{dashData.debt.comparison.snowball.months} mo</p>
-                    <p className="text-xs mt-1" style={{ color: T.coral }}>{money(dashData.debt.comparison.snowball.totalInterest)} interest</p>
+                    <p className="text-[10px] uppercase tracking-widest mb-1" style={{ color: T.mute }}>{t("Snowball")}</p>
+                    <p className="text-[10px] mb-3" style={{ color: T.mute }}>{t("Smallest balance first")}</p>
+                    <p className="text-lg font-semibold tabular-nums" style={{ ...SERIF, color: T.text }}>{tn(dashData.debt.comparison.snowball.months, "{n} mo", "{n} mo")}</p>
+                    <p className="text-xs mt-1" style={{ color: T.coral }}>{t("{amount} interest", { amount: money(dashData.debt.comparison.snowball.totalInterest) })}</p>
                   </div>
                   <div className="rounded-xl p-4" style={{ background: T.panelSoft, border: `1px solid ${T.jade}50` }}>
-                    <p className="text-[10px] uppercase tracking-widest mb-1" style={{ color: T.jade }}>Avalanche</p>
-                    <p className="text-[10px] mb-3" style={{ color: T.mute }}>Highest APR first</p>
-                    <p className="text-lg font-semibold tabular-nums" style={{ ...SERIF, color: T.text }}>{dashData.debt.comparison.avalanche.months} mo</p>
-                    <p className="text-xs mt-1" style={{ color: T.coral }}>{money(dashData.debt.comparison.avalanche.totalInterest)} interest</p>
+                    <p className="text-[10px] uppercase tracking-widest mb-1" style={{ color: T.jade }}>{t("Avalanche")}</p>
+                    <p className="text-[10px] mb-3" style={{ color: T.mute }}>{t("Highest APR first")}</p>
+                    <p className="text-lg font-semibold tabular-nums" style={{ ...SERIF, color: T.text }}>{tn(dashData.debt.comparison.avalanche.months, "{n} mo", "{n} mo")}</p>
+                    <p className="text-xs mt-1" style={{ color: T.coral }}>{t("{amount} interest", { amount: money(dashData.debt.comparison.avalanche.totalInterest) })}</p>
                   </div>
                 </div>
                 {dashData.debt.comparison.avalancheSavesVsSnowball > 0 && (
                   <p className="text-xs mt-4" style={{ color: T.jade }}>
-                    Avalanche saves {money(dashData.debt.comparison.avalancheSavesVsSnowball)} in interest over Snowball on this debt load. The tradeoff is fewer quick wins along the way.
+                    {t("Avalanche saves {amount} in interest over Snowball on this debt load. The tradeoff is fewer quick wins along the way.", { amount: money(dashData.debt.comparison.avalancheSavesVsSnowball) })}
                   </p>
                 )}
               </div>
@@ -137,30 +140,30 @@ export default function DebtsScreen({ financials, dashData, onEdit, onPay }: { f
                       <p className="font-medium flex items-center gap-1.5 min-w-0" style={{ color: payoff.paidOff ? T.mute : T.text }}>
                         <span className="truncate">{d.name}</span>
                         {payoff.paidOff && (
-                          <span className="flex-shrink-0 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ background: T.jade + "22", color: T.jade }}>Paid off</span>
+                          <span className="flex-shrink-0 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ background: T.jade + "22", color: T.jade }}>{t("Paid off")}</span>
                         )}
                         <button
                           onClick={() => onEdit(d.id)}
-                          aria-label="Edit debt"
+                          aria-label={t("Edit debt")}
                           className="flex-shrink-0 text-[10px] px-1.5 py-0.5 rounded transition-all glyph-hover"
                           style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
                         >✎</button>
                         {!payoff.paidOff && !balanceMissing && (
                           <button
                             onClick={() => onPay(d.id)}
-                            aria-label="Record a payment"
+                            aria-label={t("Record a payment")}
                             className="flex-shrink-0 text-[10px] px-1.5 py-0.5 rounded transition-all"
                             style={{ color: T.jade, border: `1px solid ${T.jade}40` }}
-                          >pay</button>
+                          >{t("pay")}</button>
                         )}
                       </p>
                       <p className="text-xl font-semibold tabular-nums flex-shrink-0" style={{ ...SERIF, color: payoff.paidOff ? T.jade : T.coral }}>{fmtCur(balance, d.currency)}</p>
                     </div>
                     <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs" style={{ color: T.mute }}>
-                      <span>APR <span style={{ color: payoff.paidOff ? T.mute : T.text }}>{d.apr === null ? amountMissing() : `${d.apr}%`}</span></span>
-                      <span>Min payment <span style={{ color: payoff.paidOff ? T.mute : T.text }}>{fmtCur(d.minPayment, d.currency)}/mo</span></span>
-                      <span>Monthly interest <span style={{ color: payoff.paidOff ? T.mute : T.coral }}>{fmtCur(monthlyInt, d.currency)}</span></span>
-                      {payoff.on && <span style={{ color: T.jade }}>Paid {fmtDate(payoff.on)}</span>}
+                      <span>{tx("APR {rate}", { rate: <span style={{ color: payoff.paidOff ? T.mute : T.text }}>{d.apr === null ? amountMissing() : percent(d.apr)}</span> })}</span>
+                      <span>{tx("Min payment {amount}", { amount: <span style={{ color: payoff.paidOff ? T.mute : T.text }}>{t("{amount}/mo", { amount: fmtCur(d.minPayment, d.currency) })}</span> })}</span>
+                      <span>{tx("Monthly interest {amount}", { amount: <span style={{ color: payoff.paidOff ? T.mute : T.coral }}>{fmtCur(monthlyInt, d.currency)}</span> })}</span>
+                      {payoff.on && <span style={{ color: T.jade }}>{t("Paid {date}", { date: fmtDate(payoff.on) })}</span>}
                     </div>
                     {(balanceMissing || debtTermsMissing(d)) && <MissingRowLine text={missingEdit()} className="text-xs mt-2" />}
                     {/* PR B2: the payments left out of this debt's balance. */}

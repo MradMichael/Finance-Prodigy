@@ -16,6 +16,8 @@ import { orZero, isMissing } from "../../lib/amount";
 import { missingEdit } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
 import { monthYear } from "../../lib/figures";
+import { t, tn } from "../../lib/words";
+import { bucketName } from "../../lib/phrases";
 
 type Renewal = ReturnType<typeof computeDashboard>["upcomingRenewals"][number];
 
@@ -41,7 +43,6 @@ export default function RecurringScreen({ financials, onEdit, renewals, onConfir
   const today = calendarDayOf(now);
   const toUSD   = makeToUSDLive(financials);
   const BC   = { NEEDS: T.sky, WANTS: T.brass, SAVINGS: T.jade } as const;
-  const BL   = { NEEDS: "Needs", WANTS: "Wants", SAVINGS: "Savings" } as const;
 
   // Session 62: "Bills you log by hand". A hint acted on stays in its place ("... is now recurring", "... won't be
   // suggested again" with Undo) until the screen is left; the live hints no longer include it.
@@ -102,7 +103,7 @@ export default function RecurringScreen({ financials, onEdit, renewals, onConfir
       <div className="max-w-3xl mx-auto space-y-6">
         <div>
           <p className="text-[10px] uppercase tracking-widest" style={{ color: T.mute }}>ESSA</p>
-          <h1 className="text-3xl mt-1" style={SERIF}>Recurring</h1>
+          <h1 className="text-3xl mt-1" style={SERIF}>{t("Recurring")}</h1>
         </div>
 
         {/* Session 62 ("Bills you log by hand", lib/billHints.ts; all wording approved): bills logged by hand every
@@ -142,13 +143,13 @@ export default function RecurringScreen({ financials, onEdit, renewals, onConfir
 
         {financials.recurring.length === 0 ? (
           <div className="text-center py-20">
-            <p className="text-sm" style={{ color: T.mute }}>No recurring items yet. Add them in My Finances.</p>
+            <p className="text-sm" style={{ color: T.mute }}>{t("No recurring items yet. Add them in My Finances.")}</p>
           </div>
         ) : (
           <>
             {/* Total */}
             <div className="rounded-2xl px-5 py-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-              <p className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>Total committed monthly</p>
+              <p className="text-xs uppercase tracking-widest" style={{ color: T.mute }}>{t("Total committed monthly")}</p>
               <p className="text-4xl font-medium tabular-nums mt-1" style={{ ...SERIF, color: T.text }}>{money(totalMonthly)}</p>
               <NotCountedLine names={(financials.recurring ?? []).filter((r) => isMissing(r.amount)).map((r) => r.name)} />
             </div>
@@ -157,8 +158,8 @@ export default function RecurringScreen({ financials, onEdit, renewals, onConfir
             {buckets.map(({ bucket, items, total }) => items.length > 0 && (
               <div key={bucket}>
                 <div className="flex justify-between items-baseline mb-2 px-1">
-                  <p className="text-xs uppercase tracking-widest" style={{ color: BC[bucket] }}>{BL[bucket]}</p>
-                  <p className="text-xs tabular-nums" style={{ color: T.mute }}>{money(total)}/mo</p>
+                  <p className="text-xs uppercase tracking-widest" style={{ color: BC[bucket] }}>{bucketName(bucket)}</p>
+                  <p className="text-xs tabular-nums" style={{ color: T.mute }}>{t("{amount}/mo", { amount: money(total) })}</p>
                 </div>
                 <div className="rounded-2xl overflow-hidden" style={{ border: `1px solid ${T.line}` }}>
                   {items.map((r, i) => {
@@ -185,14 +186,14 @@ export default function RecurringScreen({ financials, onEdit, renewals, onConfir
                           <p className="text-sm flex items-center gap-1.5" style={{ color: T.text }}>
                             {r.name}
                             {overdue && !due && (
-                              <span className="text-[9px] uppercase tracking-wider" style={{ color: T.coral }}>overdue{target!.overdueCount > 1 ? ` ×${target!.overdueCount}` : ""}</span>
+                              <span className="text-[9px] uppercase tracking-wider" style={{ color: T.coral }}>{t("overdue")}{target!.overdueCount > 1 ? ` ×${target!.overdueCount}` : ""}</span>
                             )}
                             {!overdue && paidThisCycle && (
-                              <span className="text-[9px] uppercase tracking-wider" style={{ color: T.jade }}>✓ paid</span>
+                              <span className="text-[9px] uppercase tracking-wider" style={{ color: T.jade }}>✓ {t("paid")}</span>
                             )}
                             <button
                               onClick={() => onEdit(r.id)}
-                              aria-label="Edit recurring payment"
+                              aria-label={t("Edit recurring payment")}
                               className="text-[10px] px-1.5 py-0.5 rounded transition-all glyph-hover"
                               style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
                             >✎</button>
@@ -201,18 +202,18 @@ export default function RecurringScreen({ financials, onEdit, renewals, onConfir
                             {fmtCur(r.amount, r.currency)} · {FREQ_LABELS[r.frequency]}
                             {paidWith && ` · ${paidWithName(paidWith)}`}
                             {r.category && ` · ${categoryIcon(r.category, financials.customCategories)} ${categoryLabel(r.category, financials.customCategories)}`}
-                            {remaining && ` · ${remaining.count} left, ends ${fmtDate(remaining.endsOn.toISOString().slice(0, 10))}`}
+                            {remaining && ` · ${tn(remaining.count, "{n} left, ends {date}", "{n} left, ends {date}", { date: fmtDate(remaining.endsOn.toISOString().slice(0, 10)) })}`}
                           </p>
                           {isMissing(r.amount) && <MissingRowLine text={missingEdit()} className="text-[11px] mt-1" />}
                           {rise && (
                             <p className="text-[11px] mt-1 tabular-nums" style={{ color: T.brass }}>
-                              {`Went up: ${fmtCur(rise.last, r.currency)} last time, ${fmtCur(rise.before, r.currency)} the time before.`}
+                              {t("Went up: {last} last time, {before} the time before.", { last: fmtCur(rise.last, r.currency), before: fmtCur(rise.before, r.currency) })}
                             </p>
                           )}
                           {due && (
                             <p className="text-[11px] flex flex-wrap items-center gap-2 mt-1">
                               <span className="whitespace-nowrap" style={{ color: due.overdueCount > 0 || due.dueInDays <= 2 ? T.coral : T.brass, fontWeight: due.overdueCount > 0 ? 600 : undefined }}>
-                                {due.overdueCount > 0 ? `${due.overdueCount} overdue` : due.dueInDays === 0 ? "today" : due.dueInDays === 1 ? "tomorrow" : `in ${due.dueInDays}d`}
+                                {due.overdueCount > 0 ? tn(due.overdueCount, "{n} overdue", "{n} overdue") : due.dueInDays === 0 ? t("today") : due.dueInDays === 1 ? t("tomorrow") : tn(due.dueInDays, "in {n}d", "in {n}d")}
                               </span>
                               {entry && due && (
                                 <button
@@ -232,9 +233,9 @@ export default function RecurringScreen({ financials, onEdit, renewals, onConfir
                                   disabled={loggingIds?.has(r.id)}
                                   className={`text-[10px] ${entry ? "" : "font-semibold "}px-2 py-1 rounded-full transition-all disabled:opacity-40 disabled:hover:opacity-40`}
                                   style={entry ? outlined : { background: T.jade + "22", color: T.jade }}
-                                  title={`Confirm this ${r.name} payment`}
+                                  title={t("Confirm this {name} payment", { name: r.name })}
                                 >
-                                  {loggingIds?.has(r.id) ? "Confirming…" : justConfirmedIds?.has(r.id) ? "Confirmed ✓" : "Confirm"}
+                                  {loggingIds?.has(r.id) ? t("Confirming…") : justConfirmedIds?.has(r.id) ? t("Confirmed ✓") : t("Confirm")}
                                 </button>
                               )}
                             </p>
@@ -246,7 +247,7 @@ export default function RecurringScreen({ financials, onEdit, renewals, onConfir
                         </div>
                         {/* TODO 152, PR B: no monthly figure from a missing amount (it would read $0/mo). */}
                         {!isMissing(r.amount) && <p className="text-sm font-medium tabular-nums" style={{ color: BC[bucket] }}>
-                          {money(monthly)}/mo
+                          {t("{amount}/mo", { amount: money(monthly) })}
                         </p>}
                       </div>
                     );
@@ -257,12 +258,12 @@ export default function RecurringScreen({ financials, onEdit, renewals, onConfir
 
             {/* Approved in session 34 (owner, session 33, P3-C) */}
             <div className="rounded-2xl px-5 py-4" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-              <h2 className="text-xs uppercase tracking-widest mb-3" style={{ color: T.mute }}>The next 12 months</h2>
+              <h2 className="text-xs uppercase tracking-widest mb-3" style={{ color: T.mute }}>{t("The next 12 months")}</h2>
               <ul className="space-y-1.5">
                 {forward.map((m) => (
                   <li key={m.label} className="text-sm">
-                    <span className="tabular-nums" style={{ color: T.text }}>{`${m.label}: ${money(m.committedUSD)} committed`}</span>
-                    {[...m.starts.map((n) => `${n} starts`), ...m.ends.map((n) => `${n} ends`)].map((c) => (
+                    <span className="tabular-nums" style={{ color: T.text }}>{t("{month}: {amount} committed", { month: m.label, amount: money(m.committedUSD) })}</span>
+                    {[...m.starts.map((name) => t("{name} starts", { name })), ...m.ends.map((name) => t("{name} ends", { name }))].map((c) => (
                       <span key={c} className="block text-[11px]" style={{ color: T.brass }}>{c}</span>
                     ))}
                   </li>

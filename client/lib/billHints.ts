@@ -17,6 +17,7 @@
 // `linkedPaymentId` is not read: its contract says no derivation may (a split monthly bill is one hint per leg).
 import { paydayOf, buildQuickRecurring, quickRecurringStart, edited, todayISO, isCounted, type CountedTransaction, type Currency, type LocalFinancials, type StoredRecurring, type StoredTransaction } from "./localData";
 import { cycleBounds, cycleKeyForISO, periodBefore } from "./period";
+import { t } from "./words";
 
 export const BILL_GAP_MIN_DAYS = 20;
 export const BILL_GAP_MAX_DAYS = 40;
@@ -28,15 +29,15 @@ const WINDOW_PERIODS = 4;
 
 /** Every sentence the card shows (approved by the owner as drafted, session 62). */
 export const BILL_TEXT = {
-  heading: "Bills you log by hand",
-  lead: "These came up about once a month for the last few months. Add one as recurring and ESSA will remind you when it's due.",
-  about: (amount: string, date: string) => `About ${amount} a month, last on ${date}.`,
-  add: "Add as recurring",
-  notABill: "Not a bill",
-  added: (name: string, date: string) => `${name} is now recurring. First due ${date}.`,
-  setAside: (name: string) => `${name} won't be suggested again.`,
-  undo: "Undo",
-} as const;
+  get heading() { return t("Bills you log by hand"); },
+  get lead() { return t("These came up about once a month for the last few months. Add one as recurring and ESSA will remind you when it's due."); },
+  about: (amount: string, date: string) => t("About {amount} a month, last on {date}.", { amount, date }),
+  get add() { return t("Add as recurring"); },
+  get notABill() { return t("Not a bill"); },
+  added: (name: string, date: string) => t("{name} is now recurring. First due {date}.", { name, date }),
+  setAside: (name: string) => t("{name} won't be suggested again.", { name }),
+  get undo() { return t("Undo"); },
+};
 
 export interface BillHint {
   key: string;
