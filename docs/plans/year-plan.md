@@ -89,11 +89,27 @@ once another device has saved at 21 it stops syncing and says "Reload ESSA to up
 the reload. A file saved by the new ESSA can't be imported into the old one. Going back to the ESSA before isn't possible once a copy
 is at 21: to undo, the page is hidden and the version stays.
 
+## Part 4: the page
+
+"Year plan", in the menu after Yearly costs. It saves nothing: until the person has a plan of their own it shows the suggested one.
+
+- **On top:** whether the year adds up; if not, how many cycles are short and how many goals are late.
+- **This cycle:** its pay split into fixed payments, savings and debts, and living money. The parts come to the pay.
+- **Where it goes, in order:** each pot with what goes in this cycle, what it holds of its target (or what's owed) in its own
+  currency, and the cycle it's ready in.
+- **Month by month:** the 12 cycles, each opening to its figures, with the payments that end and what they free.
+- **Below:** where the living money comes from, and what's left out, by name and reason.
+
+A cycle has its name from `cycleLabel`: "May 2027", or its days when payday is in the month. The wide menu's rows close up by 2 px
+on a short window, so 22 screens still fit at 800 px.
+
 ## Files and tests
 
 - Part 1: `lib/yearPlanWalk.ts` (the cycles, plain figures), `lib/yearPlan.ts` (reads the account), `lib/yearPlan.test.ts`.
 - Part 2: `lib/debtEngine.ts`, `ProjectionsScreen.tsx`; `lib/debtEngine.test.ts` and the screen's own tests, whose dates change on purpose.
 - Part 3: `lib/localData.ts`, `syncSeen.ts`, `syncMerge.ts`, `syncService.ts`; `lib/year-plan-saved.test.ts` (older copies, two devices, reset, a
   saved file, encrypted and readable backups).
+- Part 4: `components/screens/YearPlanScreen.tsx`, `lib/yearPlanWords.ts`, with a test beside each; `other-screens.languages.test.tsx` reads the
+  page in French and Arabic for every account there, each month opened.
 
 Made-up figures only, here and in the tests. The wording in all three languages is a draft for the owner's word.

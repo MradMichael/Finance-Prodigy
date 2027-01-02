@@ -23,6 +23,7 @@ export { default as DailySpendScreen } from "../components/screens/DailySpendScr
 export { default as AffordScreen } from "../components/screens/AffordScreen";
 export { default as YearlyCostsScreen } from "../components/screens/YearlyCostsScreen";
 export { default as LentScreen } from "../components/screens/LentScreen";
+export { default as YearPlanScreen } from "../components/screens/YearPlanScreen";
 
 export function preloadScreens(): Promise<void> {
   return Promise.resolve();

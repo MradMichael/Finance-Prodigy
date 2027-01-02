@@ -15,7 +15,7 @@ import { t } from "../../lib/words";
 // believes it's online -- is "unreachable", "Couldn't reach backup".
 export type SyncStatus = "idle" | "syncing" | "synced" | "offline" | "unreachable" | "conflict";
 
-export type Screen = "overview" | "budget" | "setup" | "finances" | "transactions" | "categories" | "goals" | "debts" | "recurring" | "projections" | "journey" | "currency" | "trips" | "balancecheck" | "wishlist" | "statistics" | "report" | "daily" | "afford" | "yearly" | "lent";
+export type Screen = "overview" | "budget" | "setup" | "finances" | "transactions" | "categories" | "goals" | "debts" | "recurring" | "projections" | "journey" | "currency" | "trips" | "balancecheck" | "wishlist" | "statistics" | "report" | "daily" | "afford" | "yearly" | "lent" | "yearplan";
 
 export const NAV: { key: Screen; label: string; icon: string }[] = [
   { key: "overview",     get label() { return t("Overview"); }, icon: "◉" },
@@ -30,6 +30,7 @@ export const NAV: { key: Screen; label: string; icon: string }[] = [
   { key: "lent",         get label() { return t("Money you lent"); }, icon: "⇠" }, // docs/plans/money-lent.md (owner, 2026-12-21): label drafted, waiting for the owner
   { key: "recurring",    get label() { return t("Recurring"); }, icon: "↻" },
   { key: "yearly",       get label() { return t("Yearly costs"); }, icon: "▣" }, // docs/plans/yearly-set-aside.md (owner, 2026-12-21): label drafted, waiting for the owner
+  { key: "yearplan",     get label() { return t("Year plan"); }, icon: "▭" }, // docs/plans/year-plan.md (owner, 2027-01-02): label drafted, waiting for the owner
   { key: "projections",  get label() { return t("Projections"); }, icon: "↗" },
   { key: "afford",       get label() { return t("Can I afford it?"); }, icon: "?" }, // docs/plans/can-i-afford-it.md (owner, 2026-12-21): label drafted, waiting for the owner
   { key: "daily",        get label() { return t("Day by day"); }, icon: "▮" }, // plan D (approved 2026-12-11): label drafted, waiting for the owner
