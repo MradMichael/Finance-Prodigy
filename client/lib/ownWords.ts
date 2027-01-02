@@ -11,8 +11,7 @@ const KEY = "essa_own_words_v1";
 
 const isLine = (x: unknown): x is Line =>
   typeof x === "string" || (typeof x === "object" && x !== null && !Array.isArray(x) && Object.values(x).every((v) => typeof v === "string"));
-/** What of this can be a line: anything else a device or a server holds is dropped. */
-export const linesOf = (x: unknown): Record<string, Line> =>
+const linesOf = (x: unknown): Record<string, Line> =>
   typeof x === "object" && x !== null ? Object.fromEntries(Object.entries(x).filter((e): e is [string, Line] => isLine(e[1]))) : {};
 
 export function readOwnWords(): OwnWords {
@@ -60,14 +59,11 @@ export function usable(english: string, original: Line | undefined, line: Line):
   return its.size === formsOf(original).length && formsOf(original).every(([form, text]) => its.has(form) && wrongIn(english, form, text, its.get(form)!).length === 0);
 }
 
-/** Lines that can't stand in for ESSA's own are left out: one with a figure missing, or whose English has changed since. */
-export function laidOver(words: Words, lines: Record<string, Line>): Words {
-  const right = Object.entries(lines).filter(([english, line]) => Object.prototype.hasOwnProperty.call(words, english) && usable(english, words[english], line));
-  return right.length === 0 ? words : { ...words, ...Object.fromEntries(right) };
-}
-
 /** A language's words with this device's changes in them. */
-export const withOwnWords = (language: Spoken, words: Words): Words => laidOver(words, readOwnWords()[language]);
+export function withOwnWords(language: Spoken, words: Words): Words {
+  const own = Object.entries(readOwnWords()[language]).filter(([english, line]) => Object.prototype.hasOwnProperty.call(words, english) && usable(english, words[english], line));
+  return own.length === 0 ? words : { ...words, ...Object.fromEntries(own) };
+}
 
 export const sameLine = (a: Line, b: Line): boolean => JSON.stringify(formsOf(a)) === JSON.stringify(formsOf(b));
 
