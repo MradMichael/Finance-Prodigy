@@ -61,6 +61,21 @@ export function addMonths(date: Date, months: number): Date {
   return candidate;
 }
 
+/** One month's interest on a debt, added to what's owed. Shared with the year plan (lib/yearPlan.ts). */
+export function addMonthInterest(d: { balance: number; aprPct: number }): number {
+  if (d.balance <= 0) return 0;
+  const interest = (d.balance * d.aprPct) / 1200;
+  d.balance += interest;
+  return interest;
+}
+
+/** Pays up to `amount` on a debt, never more than what's owed, and says how much it took. Shared with the year plan. */
+export function payOn(d: { balance: number }, amount: number): number {
+  const pay = Math.max(0, Math.min(amount, d.balance));
+  d.balance -= pay;
+  return pay;
+}
+
 /**
  * Simulates monthly amortization. The monthly commitment stays CONSTANT
  * (sum of original minimums + extra): when a debt closes, its freed
@@ -123,17 +138,8 @@ function runSimulation(
     let budget = monthlyCommitment;
 
     for (const d of live) {
-      if (d.balance <= 0) continue;
-      const interest = (d.balance * d.aprPct) / 1200;
-      d.balance += interest;
-      totalInterest += interest;
-    }
-
-    for (const d of live) {
-      if (d.balance <= 0) continue;
-      const pay = Math.min(d.minimumPayment, d.balance);
-      d.balance -= pay;
-      budget -= pay;
+      totalInterest += addMonthInterest(d);
+      budget -= payOn(d, d.minimumPayment);
     }
 
     // AVALANCHE: `live` is already APR-sorted and filter() preserves order,
@@ -144,9 +150,7 @@ function runSimulation(
       : live.filter((d) => d.balance > 0).sort(sorter);
     for (const d of targets) {
       if (budget <= 0) break;
-      const pay = Math.min(budget, d.balance);
-      d.balance -= pay;
-      budget -= pay;
+      budget -= payOn(d, budget);
     }
 
     for (const d of live) {
