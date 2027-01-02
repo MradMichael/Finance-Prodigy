@@ -23,6 +23,7 @@ import auth from "./routes/auth";
 import events from "./routes/events";
 import cspReport from "./routes/cspReport";
 import clientErrors from "./routes/clientErrors";
+import words from "./routes/words";
 import { logger } from "./lib/logger";
 import { limiterKey } from "./lib/clientKey";
 import { allowedOrigins } from "./lib/allowedOrigins";
@@ -136,6 +137,17 @@ export function createApp(): express.Express {
     message: { error: "Too many requests. Please wait a few minutes and try again." },
   });
   app.use("/api/events", eventsLimiter, events);
+
+  // The owner's changes to the French and Arabic lines (docs/plans/arabic.md, part 3b).
+  const wordsLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 60,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: limiterKey,
+    message: { error: "Too many requests. Please wait a few minutes and try again." },
+  });
+  app.use("/api/words", wordsLimiter, words);
 
   // Central error handler — Zod issues come back as 422 with details.
   app.use((err: unknown, req: express.Request, res: express.Response, _next: express.NextFunction) => {

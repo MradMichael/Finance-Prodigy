@@ -6,7 +6,7 @@ import { emailRef } from "../lib/emailRef";
 import { logger } from "../lib/logger";
 import { prisma } from "../lib/prisma";
 import { emailSchema, tokenSchema } from "../lib/validation";
-import { lockedSentence, type AccountLimit } from "../lib/accountLimit";
+import { accountLimit, refuseIfLocked } from "../lib/accountGate";
 import { COPY_LIMIT_SENTENCE, type CopyCreationLimit } from "../lib/copyCreationLimit";
 import { clientAddress } from "../lib/clientKey";
 import { ticketHolds, type EmailCheck } from "../lib/emailCheck";
@@ -18,17 +18,7 @@ import { buildSchema, belowBuildFloor, minClientBuiltAt, pushedSchemaVersion, st
 // signed in to the account lately gets through the account's lock. A client
 // refused for its credentials (code "credentials_refused") stops its automatic
 // requests until a sign-in, so a stale device fails once (client lib/syncRefused.ts).
-const accountLimit = (req: Request): AccountLimit => req.app.locals.accountLimit as AccountLimit;
-/** A locked account is refused here, before any lookup or comparison. True when refused. */
-async function refuseIfLocked(req: Request, res: Response, email: string): Promise<boolean> {
-  const ms = await accountLimit(req).lockedFor(email, clientAddress(req));
-  if (!ms) return false;
-  const seconds = Math.ceil(ms / 1000);
-  logger.warn("sync_denied_account_locked", { emailRef: emailRef(email), userAgent: req.header("user-agent") ?? null, retryAfterSeconds: seconds });
-  res.setHeader("Retry-After", String(seconds));
-  res.status(429).json({ error: lockedSentence(ms), accountLocked: true, retryAfterSeconds: seconds });
-  return true;
-}
+// The lock itself is lib/accountGate.ts, shared with the other routes that take a password proof.
 
 // SEC-05 (owner, session 30, DECISIONS_PENDING entry 10 (a)): creating a new server copy is limited per
 // client address (lib/copyCreationLimit.ts); pushes to a copy that exists aren't counted.
