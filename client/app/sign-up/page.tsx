@@ -12,6 +12,8 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { Sovereign } from "../../components/EssaBrand";
 import RecoveryCodeModal from "../../components/RecoveryCodeModal";
 import Field from "../../components/form/Field";
+import { tx } from "../../components/words";
+import { said, t } from "../../lib/words";
 
 export default function SignUpPage() {
   const router  = useRouter();
@@ -44,10 +46,10 @@ export default function SignUpPage() {
   // Debounced so it doesn't fire on every keystroke; never blocks signing up.
   useEffect(() => {
     if (!email.includes("@")) { setEmailSyncedElsewhere(false); return; }
-    const t = setTimeout(async () => {
+    const soon = setTimeout(async () => {
       setEmailSyncedElsewhere(await checkEmailExists(email));
     }, 600);
-    return () => clearTimeout(t);
+    return () => clearTimeout(soon);
   }, [email]);
 
   // Typing clears the last message: the browser stops a form with a bad email itself, before handleSubmit can.
@@ -56,7 +58,7 @@ export default function SignUpPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-    if (password !== confirm) { setError("Passwords do not match."); return; }
+    if (password !== confirm) { setError(t("Passwords do not match.")); return; }
     // Only for a form signUp would take, so a code is never typed for one it refuses.
     const complete = name.trim() !== "" && password.length >= 10 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) && !accountHere(email);
     if (complete && codes.current !== "no" && navigator.onLine !== false) { setConfirming(true); return; }
@@ -90,7 +92,7 @@ export default function SignUpPage() {
     // Dismiss the modal and fall back to the normal form (with its existing
     // error banner) instead of leaving the user stuck on it silently.
     setRecoveryCode(null);
-    setError(`Account created, but automatic sign-in failed: ${login.error} Please sign in below.`);
+    setError(t("Account created, but automatic sign-in failed: {reason} Please sign in below.", { reason: said(login.error) }));
   }
 
   return (
@@ -103,7 +105,7 @@ export default function SignUpPage() {
           ESSA
         </h1>
         <p className="text-xs mt-1 tracking-widest uppercase" style={{ color: T.mute }}>
-          Earn · Spend · Save · Achieve
+          {t("Earn · Spend · Save · Achieve")}
         </p>
       </div>
 
@@ -113,15 +115,15 @@ export default function SignUpPage() {
         style={{ background: T.panel, border: `1px solid ${T.line}` }}
       >
         <h2 className="text-lg font-medium mb-1" style={{ color: T.text, fontFamily: "Spectral, Georgia, serif" }}>
-          {confirming ? EMAIL_CODE.title : "Create your account"}
+          {confirming ? EMAIL_CODE.title : t("Create your account")}
         </h2>
-        {!confirming && <p className="text-xs mb-7" style={{ color: T.mute }}>Start tracking your financial journey</p>}
+        {!confirming && <p className="text-xs mb-7" style={{ color: T.mute }}>{t("Start tracking your financial journey")}</p>}
 
         {confirming ? (
           <div className="mt-5">
             <EmailCodeForm
               email={email.trim()}
-              onConfirmed={(t) => void createAccount(t)}
+              onConfirmed={(given) => void createAccount(given)}
               onOff={() => void createAccount(null)}
               onSkip={() => void createAccount(null)}
               onChangeEmail={() => setConfirming(false)}
@@ -129,27 +131,27 @@ export default function SignUpPage() {
           </div>
         ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
-          <Field label="Full name" value={name} onChange={typing(setName)} placeholder="Your name" autoComplete="name" />
-          <Field label="Email" type="email" value={email} onChange={typing(setEmail)} placeholder="you@email.com" autoComplete="email" />
+          <Field label={t("Full name")} value={name} onChange={typing(setName)} placeholder={t("Your name")} autoComplete="name" />
+          <Field label={t("Email")} type="email" value={email} onChange={typing(setEmail)} placeholder={t("you@email.com")} autoComplete="email" />
           {emailSyncedElsewhere && (
             <div
               className="rounded-xl px-4 py-3 text-xs leading-relaxed"
               style={{ background: T.brass + "18", border: `1px solid ${T.brass}40`, color: T.brass }}
             >
-              This email already has synced data from another device. If that&apos;s you,{" "}
-              <Link href="/sign-in" className="underline font-medium">sign in</Link> instead. A new account
-              here won&apos;t be able to sync until that&apos;s resolved.
+              {tx("This email already has synced data from another device. If that's you, {signIn} instead. A new account here won't be able to sync until that's resolved.", {
+                signIn: <Link href="/sign-in" className="underline font-medium">{t("sign in")}</Link>,
+              })}
             </div>
           )}
-          <Field label="Password" type="password" value={password} onChange={typing(setPassword)} placeholder="Min. 10 characters" autoComplete="new-password" />
-          <Field label="Confirm password" type="password" value={confirm} onChange={typing(setConfirm)} placeholder="••••••••" autoComplete="new-password" />
+          <Field label={t("Password")} type="password" value={password} onChange={typing(setPassword)} placeholder={t("Min. 10 characters")} autoComplete="new-password" />
+          <Field label={t("Confirm password")} type="password" value={confirm} onChange={typing(setConfirm)} placeholder="••••••••" autoComplete="new-password" />
 
           {error && (
             <div
               className="rounded-xl px-4 py-3 text-sm"
               style={{ background: T.coral + "18", border: `1px solid ${T.coral}40`, color: T.coral }}
             >
-              {error}
+              {said(error)}
             </div>
           )}
 
@@ -159,31 +161,30 @@ export default function SignUpPage() {
             className="w-full py-3 rounded-xl text-sm font-semibold tracking-wide transition-all duration-150 mt-2 hover:opacity-90 active:scale-95 disabled:opacity-60"
             style={{ background: T.jade, color: T.ink }}
           >
-            {loading ? "Creating account…" : "Create account"}
+            {loading ? t("Creating account…") : t("Create account")}
           </button>
         </form>
         )}
 
         <p className="text-xs text-center mt-6" style={{ color: T.mute }}>
-          Already have an account?{" "}
+          {t("Already have an account?")}{" "}
           <Link href="/sign-in" className="font-medium transition-opacity" style={{ color: T.brass }}>
-            Sign in
+            {t("Sign in")}
           </Link>
         </p>
       </div>
 
       <p className="text-[10px] mt-6 text-center max-w-xs" style={{ color: T.mute }}>
-        By creating an account you agree to the{" "}
-        <Link href="/terms" className="underline" style={{ color: T.mute }}>Terms of Service</Link>
-        {" "}and{" "}
-        <Link href="/privacy" className="underline" style={{ color: T.mute }}>Privacy Policy</Link>.
+        {tx("By creating an account you agree to the {terms} and {privacy}.", {
+          terms: <Link href="/terms" className="underline" style={{ color: T.mute }}>{t("Terms of Service")}</Link>,
+          privacy: <Link href="/privacy" className="underline" style={{ color: T.mute }}>{t("Privacy Policy")}</Link>,
+        })}
       </p>
 
       {/* Session 42 (item E): body-text size and colour, was text-[10px] in T.mute (small print). */}
       <p className="text-xs leading-relaxed mt-2 text-center max-w-xs" style={{ color: T.text }}>
         {/* Session 41 (item C): was "Your records are private to you.", true of this browser's copy only. */}
-        Each account&apos;s data is stored separately, encrypted in this browser. If you turn on backup, a new
-        account&apos;s copy on our server is encrypted on this device first, so our server can&apos;t read it.
+        {t("Each account's data is stored separately, encrypted in this browser. If you turn on backup, a new account's copy on our server is encrypted on this device first, so our server can't read it.")}
       </p>
 
       {recoveryCode && <RecoveryCodeModal code={recoveryCode} onContinue={finishSignUp} />}

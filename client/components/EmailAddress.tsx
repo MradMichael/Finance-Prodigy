@@ -7,6 +7,7 @@ import { useTheme } from "../contexts/ThemeContext";
 import ConfirmEmailDialog from "./ConfirmEmailDialog";
 import { emailCodesOn, emailConfirmedHere } from "../lib/emailCode";
 import { EMAIL_CODE } from "../lib/emailCodeMessages";
+import { t } from "../lib/words";
 
 export default function EmailAddress({ session, waiting = false, onConfirmed }: {
   session: { userId: string; email: string };
@@ -27,7 +28,7 @@ export default function EmailAddress({ session, waiting = false, onConfirmed }: 
   if (state === "unknown") return null;
   return (
     <div className="space-y-2">
-      <p className="text-[11px] uppercase tracking-widest font-medium" style={{ color: T.mute }}>Email</p>
+      <p className="text-[11px] uppercase tracking-widest font-medium" style={{ color: T.mute }}>{t("Email")}</p>
       <p className="text-sm break-all" style={{ color: T.text }}>
         {email}{state === "confirmed" && <span className="text-xs ms-2" style={{ color: T.jade }}>✓ {EMAIL_CODE.confirmed}</span>}
       </p>
