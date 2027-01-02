@@ -34,6 +34,7 @@ import { isAnalyticsOptedIn, setAnalyticsOptIn } from "../../lib/analytics";
 import { useTheme, useThemeControl } from "../../contexts/ThemeContext";
 import DeviceUnlockSetting from "../../components/DeviceUnlockSetting";
 import PhoneRemindersSetting from "../../components/PhoneRemindersSetting";
+import LanguageChoice from "../../components/LanguageChoice";
 import StorageKeep from "../../components/StorageKeep";
 import VersionCheck from "../../components/VersionCheck";
 import { THEMES, type ThemeKey } from "../../lib/theme";
@@ -42,6 +43,7 @@ import { DateFieldDMY } from "../../components/form/Primitives";
 import { downloadDataFile, downloadOriginal } from "../../lib/exportData";
 import { isAppBuild } from "../../lib/appTarget";
 import { syncStopText } from "../../lib/appUpdate";
+import { backward, onward } from "../../lib/words";
 
 // Each theme's own accent and panel, from lib/theme.ts (they were copied here by hand, and drift when
 // a theme changes: A11Y-01, session 22).
@@ -583,7 +585,7 @@ export default function ProfilePage() {
           className="text-sm px-3 py-1.5 rounded-lg transition-opacity"
           style={{ color: T.mute }}
         >
-          ← Back
+          {backward()} Back
         </button>
         <span className="text-sm font-medium" style={{ color: T.text }}>Account settings</span>
       </header>
@@ -641,7 +643,7 @@ export default function ProfilePage() {
                 <button
                   key={key}
                   onClick={() => setTheme(key)}
-                  className="rounded-2xl p-4 text-left transition-all hover:opacity-90 active:scale-95"
+                  className="rounded-2xl p-4 text-start transition-all hover:opacity-90 active:scale-95"
                   style={{
                     background: bg,
                     border: `2px solid ${active ? accent : "transparent"}`,
@@ -660,6 +662,8 @@ export default function ProfilePage() {
             })}
           </div>
         </div>
+
+        <LanguageChoice />
 
         {/* Edit name */}
         <div
@@ -680,7 +684,7 @@ export default function ProfilePage() {
               Save changes
             </button>
             <span role="status">{saveMsg && (
-              <span className="text-xs ml-3" style={{ color: T.jade }}>{saveMsg}</span>
+              <span className="text-xs ms-3" style={{ color: T.jade }}>{saveMsg}</span>
             )}</span>
           </form>
           {/* With backup off nothing depends on it, and Profile asks the server nothing. A backup that was waiting starts now. */}
@@ -768,7 +772,7 @@ export default function ProfilePage() {
             onClick={() => setAdvancedOpen((v) => !v)}
             aria-expanded={advancedOpen}
             aria-controls="advanced-sync"
-            className="w-full flex items-center justify-between gap-2 text-left text-xs font-semibold py-1"
+            className="w-full flex items-center justify-between gap-2 text-start text-xs font-semibold py-1"
             style={{ color: T.mute }}
           >
             <span>Advanced: replace one copy with the other</span>
@@ -838,7 +842,7 @@ export default function ProfilePage() {
             style={{ background: T.panelSoft, color: T.text }}
           >
             <span>About ESSA · FAQ · Contact</span>
-            <span style={{ color: T.mute }}>→</span>
+            <span style={{ color: T.mute }}>{onward()}</span>
           </Link>
           <Link
             href="/security"
@@ -846,7 +850,7 @@ export default function ProfilePage() {
             style={{ background: T.panelSoft, color: T.text }}
           >
             <span>Trust &amp; Security</span>
-            <span style={{ color: T.mute }}>→</span>
+            <span style={{ color: T.mute }}>{onward()}</span>
           </Link>
           {/* PWA P5 (owner-approved, 2026-11-05): which version this device runs, and a check for a newer one. */}
           <VersionCheck />
@@ -978,7 +982,7 @@ export default function ProfilePage() {
             >
               <span
                 className="absolute top-0.5 w-5 h-5 rounded-full transition-all"
-                style={{ background: T.ink, left: analyticsOn ? "22px" : "2px" }}
+                style={{ background: T.ink, insetInlineStart: analyticsOn ? "22px" : "2px" }}
               />
             </button>
           </div>

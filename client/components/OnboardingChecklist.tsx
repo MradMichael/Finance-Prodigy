@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import type { Screen } from "./screens/shared";
 import { trackEvent } from "../lib/analytics";
+import { onward, t } from "../lib/words";
 
 const SERIF = { fontFamily: "Spectral, Georgia, serif" };
 const DISMISS_KEY = "essa_onboarding_dismissed";
@@ -37,23 +38,23 @@ export default function OnboardingChecklist({
   if (dismissed) return null;
 
   const steps = [
-    { done: hasIncome, label: "Set your monthly income", detail: "Unlocks your health score, budget targets, and every projection.", action: () => { trackEvent("onboarding_step_income"); onNavigate("setup"); } },
-    { done: hasTransactions, label: "Log your first transaction", detail: "Real spending, not a demo. Takes about 10 seconds.", action: () => { trackEvent("onboarding_step_transaction"); onNavigate("finances"); } },
-    { done: false, label: "Come back to Overview", detail: "See your health score and where you actually stand.", action: () => { trackEvent("onboarding_step_overview"); onNavigate("overview"); } },
+    { done: hasIncome, label: t("Set your monthly income"), detail: t("Unlocks your health score, budget targets, and every projection."), action: () => { trackEvent("onboarding_step_income"); onNavigate("setup"); } },
+    { done: hasTransactions, label: t("Log your first transaction"), detail: t("Real spending, not a demo. Takes about 10 seconds."), action: () => { trackEvent("onboarding_step_transaction"); onNavigate("finances"); } },
+    { done: false, label: t("Come back to Overview"), detail: t("See your health score and where you actually stand."), action: () => { trackEvent("onboarding_step_overview"); onNavigate("overview"); } },
   ];
 
   return (
     <div className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.jade}40` }}>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-[10px] uppercase tracking-widest" style={{ color: T.jade }}>Get started</p>
-          <h2 className="text-lg mt-0.5" style={{ ...SERIF, color: T.text }}>Three steps to your first real picture</h2>
+          <p className="text-[10px] uppercase tracking-widest" style={{ color: T.jade }}>{t("Get started")}</p>
+          <h2 className="text-lg mt-0.5" style={{ ...SERIF, color: T.text }}>{t("Three steps to your first real picture")}</h2>
         </div>
         <button
           onClick={dismiss}
           className="text-xs px-2 py-1 rounded-lg transition-opacity flex-shrink-0"
           style={{ color: T.mute }}
-          aria-label="Dismiss"
+          aria-label={t("Dismiss")}
         >
           ✕
         </button>
@@ -63,7 +64,7 @@ export default function OnboardingChecklist({
           <button
             key={s.label}
             onClick={s.action}
-            className="w-full flex items-center gap-3 text-left rounded-xl px-3 py-2.5 transition-all hover:opacity-90"
+            className="w-full flex items-center gap-3 text-start rounded-xl px-3 py-2.5 transition-all hover:opacity-90"
             style={{ background: T.panelSoft }}
           >
             <span
@@ -82,7 +83,7 @@ export default function OnboardingChecklist({
               </p>
               <p className="text-[11px] mt-0.5" style={{ color: T.mute }}>{s.detail}</p>
             </span>
-            <span style={{ color: T.mute }}>→</span>
+            <span style={{ color: T.mute }}>{onward()}</span>
           </button>
         ))}
       </div>

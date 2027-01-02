@@ -141,10 +141,10 @@ export default function StatisticsScreen({
                     <span>{money(t.income)} in · {money(t.spend)} out</span>
                   </div>
                   <div className="relative h-2 rounded-full overflow-hidden" style={{ background: T.line }}>
-                    <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${(t.income / trendMax) * 100}%`, background: T.jade }} />
+                    <div className="absolute inset-y-0 start-0 rounded-full" style={{ width: `${(t.income / trendMax) * 100}%`, background: T.jade }} />
                   </div>
                   <div className="relative h-2 rounded-full overflow-hidden mt-1" style={{ background: T.line }}>
-                    <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${(t.spend / trendMax) * 100}%`, background: T.coral }} />
+                    <div className="absolute inset-y-0 start-0 rounded-full" style={{ width: `${(t.spend / trendMax) * 100}%`, background: T.coral }} />
                   </div>
                 </div>
               ))}
@@ -216,16 +216,16 @@ export default function StatisticsScreen({
                 <thead>
                   <tr>
                     <td />
-                    <th scope="col" className="text-right font-normal text-xs pb-1" style={{ color: T.mute }}>{USUAL_TEXT.soFar}</th>
-                    <th scope="col" className="text-right font-normal text-xs pb-1 pl-3" style={{ color: T.mute }}>{USUAL_TEXT.usual}</th>
+                    <th scope="col" className="text-end font-normal text-xs pb-1" style={{ color: T.mute }}>{USUAL_TEXT.soFar}</th>
+                    <th scope="col" className="text-end font-normal text-xs pb-1 ps-3" style={{ color: T.mute }}>{USUAL_TEXT.usual}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {usual.rows.map((r) => (
                     <tr key={r.key}>
-                      <th scope="row" className="text-left font-normal py-0.5" style={{ color: T.text }}>{r.label}</th>
-                      <td className="text-right py-0.5" style={{ color: T.text }}>{money(r.soFar)}</td>
-                      <td className="text-right py-0.5 pl-3" style={{ color: T.mute }}>{money(r.usual)}</td>
+                      <th scope="row" className="text-start font-normal py-0.5" style={{ color: T.text }}>{r.label}</th>
+                      <td className="text-end py-0.5" style={{ color: T.text }}>{money(r.soFar)}</td>
+                      <td className="text-end py-0.5 ps-3" style={{ color: T.mute }}>{money(r.usual)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -254,7 +254,7 @@ export default function StatisticsScreen({
                     return (
                       <li key={r.key} className="text-sm" style={{ ...NUMS, color: T.text }}>
                         <p>{priceSentence(r, prices.noun)}</p>
-                        <div aria-hidden="true" className="flex items-end gap-0.5 h-5 mt-1">
+                        <div aria-hidden="true" dir="ltr" className="flex items-end gap-0.5 h-5 mt-1">
                           {r.values.map((v, i) => (
                             <span key={i} className="flex-1 rounded-sm" style={{ height: `${Math.max(8, (v / top) * 100)}%`, background: i >= r.values.length - 3 ? T.brass : T.line }} />
                           ))}
@@ -325,11 +325,11 @@ export default function StatisticsScreen({
               <table className="w-full text-xs" style={{ borderCollapse: "collapse" }}>
                 <thead>
                   <tr style={{ borderBottom: `1px solid ${T.line}` }}>
-                    <th className="text-left py-2 pr-3 font-normal uppercase tracking-wider" style={{ color: T.mute }}>Month</th>
-                    <th className="text-right py-2 px-3 font-normal uppercase tracking-wider" style={{ color: T.mute }}>Income</th>
-                    <th className="text-right py-2 px-3 font-normal uppercase tracking-wider" style={{ color: T.mute }}>Spent</th>
-                    <th className="text-right py-2 px-3 font-normal uppercase tracking-wider" style={{ color: T.mute }}>Saved</th>
-                    <th className="text-right py-2 pl-3 font-normal uppercase tracking-wider" style={{ color: T.mute }}>Net</th>
+                    <th className="text-start py-2 pe-3 font-normal uppercase tracking-wider" style={{ color: T.mute }}>Month</th>
+                    <th className="text-end py-2 px-3 font-normal uppercase tracking-wider" style={{ color: T.mute }}>Income</th>
+                    <th className="text-end py-2 px-3 font-normal uppercase tracking-wider" style={{ color: T.mute }}>Spent</th>
+                    <th className="text-end py-2 px-3 font-normal uppercase tracking-wider" style={{ color: T.mute }}>Saved</th>
+                    <th className="text-end py-2 ps-3 font-normal uppercase tracking-wider" style={{ color: T.mute }}>Net</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -337,11 +337,11 @@ export default function StatisticsScreen({
                     const net = t.income - t.spend;
                     return (
                       <tr key={t.ymKey} style={{ borderBottom: `1px solid ${T.line}` }}>
-                        <td className="py-2 pr-3" style={{ color: T.text }}>{fmtYmKey(t.ymKey, startDay)}</td>
-                        <td className="text-right py-2 px-3 tabular-nums" style={{ color: T.jade }}>{money(t.income)}</td>
-                        <td className="text-right py-2 px-3 tabular-nums" style={{ color: T.coral }}>{money(t.spend)}</td>
-                        <td className="text-right py-2 px-3 tabular-nums" style={{ color: T.text }}>{money(t.savingsContrib)}</td>
-                        <td className="text-right py-2 pl-3 tabular-nums font-medium" style={{ color: net >= 0 ? T.jade : T.coral }}>{net >= 0 ? "+" : ""}{money(net)}</td>
+                        <td className="py-2 pe-3" style={{ color: T.text }}>{fmtYmKey(t.ymKey, startDay)}</td>
+                        <td className="text-end py-2 px-3 tabular-nums" style={{ color: T.jade }}>{money(t.income)}</td>
+                        <td className="text-end py-2 px-3 tabular-nums" style={{ color: T.coral }}>{money(t.spend)}</td>
+                        <td className="text-end py-2 px-3 tabular-nums" style={{ color: T.text }}>{money(t.savingsContrib)}</td>
+                        <td className="text-end py-2 ps-3 tabular-nums font-medium" style={{ color: net >= 0 ? T.jade : T.coral }}>{net >= 0 ? "+" : ""}{money(net)}</td>
                       </tr>
                     );
                   })}

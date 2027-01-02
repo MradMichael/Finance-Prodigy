@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useTheme } from "../../contexts/ThemeContext";
+import { backward } from "../../lib/words";
 
 const SERIF: React.CSSProperties = { fontFamily: "Spectral, Georgia, serif" };
 
@@ -27,7 +28,7 @@ export default function SecurityPage() {
         style={{ background: T.panel, borderBottom: `1px solid ${T.line}` }}
       >
         <button onClick={() => router.back()} className="text-sm px-3 py-1.5 rounded-lg transition-opacity" style={{ color: T.mute }}>
-          ← Back
+          {backward()} Back
         </button>
         <span className="text-sm font-medium" style={{ color: T.text }}>Trust &amp; Security</span>
       </header>
@@ -93,7 +94,7 @@ export default function SecurityPage() {
         </Section>
 
         <Section title="What we don't do">
-          <ul className="list-disc pl-5 space-y-1">
+          <ul className="list-disc ps-5 space-y-1">
             <li>No linking to your bank or any third-party financial account: nothing to be breached on that front, because it doesn&apos;t exist.</li>
             <li>No ads, no third-party analytics or tracking scripts.</li>
             <li>No selling or sharing your data with anyone.</li>

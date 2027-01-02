@@ -14,10 +14,11 @@ import OtherCurrenciesPanel from "../OtherCurrenciesPanel";
 import CurrencyTrendsPanel from "../CurrencyTrendsPanel";
 import { paydayToday,currentCycleKey, periodNoun, cycleLabel, type CycleKey } from "../../lib/period";
 import { parseAmount, limitLine, cutLine } from "../../lib/amount";
-import { LimitLine } from "../form/Primitives";
+import { LimitLine, NumberInput } from "../form/Primitives";
 import { holdingsNotCounted } from "../../lib/missing";
 import { holdingsEntriesLeftOut } from "../../lib/missingEntries";
 import { NotCountedLine } from "../MissingLines";
+import { lira } from "../../lib/figures";
 
 /**
  * Moved here from SetupScreen 2026-09-13, behaviour unchanged. The rate is
@@ -180,18 +181,17 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
         {/* Reference rate — moved from Setup 2026-09-13, behaviour unchanged */}
         <div className="rounded-2xl p-5" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
           <label htmlFor="currency-lbp-rate" className="block text-xs uppercase tracking-widest mb-2" style={{ color: T.mute }}>LBP / USD exchange rate</label>
-          <input
+          <NumberInput
             id="currency-lbp-rate"
             className="w-full rounded-xl px-4 py-2.5 text-sm tabular-nums"
             style={{ background: T.ink, border: `1px solid ${T.line}`, color: T.text, outline: "none" }}
-            // Doubly enforced, as far as the element type allows: the HTML
-            // min/max constrain the stepper and mark the field invalid, and
-            // commitLbpRate clamps the finished value on blur for anything
-            // typed, pasted, or autofilled past them.
-            type="number" inputMode="decimal" min={LBP_RATE_MIN} max={LBP_RATE_MAX} step="500"
+            // min/max bound the up and down keys; commitLbpRate clamps the
+            // finished value on blur for anything typed, pasted, or
+            // autofilled past them.
+            inputMode="decimal" min={LBP_RATE_MIN} max={LBP_RATE_MAX} step={500}
             value={lbpRateInput ?? lbpRateOf(financials)}
-            onChange={(e) => { setRateCut(false); setLbpRateInput(e.target.value); }}
-            onBlur={(e) => commitLbpRate(e.target.value)}
+            onChange={(raw) => { setRateCut(false); setLbpRateInput(raw); }}
+            onLeave={commitLbpRate}
             placeholder="89500"
             aria-describedby={rateLine ? "currency-lbp-rate-limit" : undefined}
           />
@@ -229,7 +229,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
                   <span className="flex items-center gap-2" style={{ color: T.text }}>
                     <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: colors.usd }} /> USD
                   </span>
-                  <span className="text-right">
+                  <span className="text-end">
                     <span style={{ color: T.text }}>{money(spendUSD)}</span>
                     <span style={{ color: T.mute }}> · {Math.round((toUSD(spendUSD, "USD") / spendTotalUSD) * 100)}%</span>
                     <br />
@@ -240,7 +240,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
                   <span className="flex items-center gap-2" style={{ color: T.text }}>
                     <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: colors.lbp }} /> LBP
                   </span>
-                  <span className="text-right">
+                  <span className="text-end">
                     <span style={{ color: T.text }}>{fmtCur(spendLBP, "LBP")}</span>
                     <span style={{ color: T.mute }}> · {Math.round((toUSD(spendLBP, "LBP") / spendTotalUSD) * 100)}%</span>
                     <br />
@@ -252,7 +252,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
                     <span className="flex items-center gap-2" style={{ color: T.text }}>
                       <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: otherColors[i % otherColors.length] }} /> {o.code}
                     </span>
-                    <span className="text-right">
+                    <span className="text-end">
                       <span style={{ color: T.text }}>{fmtCur(o.native, o.code)}</span>
                       <span style={{ color: T.mute }}> · {Math.round((o.usd / spendTotalUSD) * 100)}%</span>
                       <br />
@@ -290,7 +290,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
                   <span className="flex items-center gap-2" style={{ color: T.text }}>
                     <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: colors.usd }} /> USD
                   </span>
-                  <span className="text-right">
+                  <span className="text-end">
                     <span style={{ color: T.text }}>{money(usdAssets)}</span>
                     <span style={{ color: T.mute }}> · {Math.round((toUSD(usdAssets, "USD") / holdingsTotalUSD) * 100)}%</span>
                     <br />
@@ -301,7 +301,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
                   <span className="flex items-center gap-2" style={{ color: T.text }}>
                     <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: colors.lbp }} /> LBP
                   </span>
-                  <span className="text-right">
+                  <span className="text-end">
                     <span style={{ color: T.text }}>{fmtCur(lbpAssets, "LBP")}</span>
                     <span style={{ color: T.mute }}> · {Math.round((toUSD(lbpAssets, "LBP") / holdingsTotalUSD) * 100)}%</span>
                     <br />
@@ -313,7 +313,7 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
                     <span className="flex items-center gap-2" style={{ color: T.text }}>
                       <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: otherColors[i % otherColors.length] }} /> {o.code}
                     </span>
-                    <span className="text-right">
+                    <span className="text-end">
                       <span style={{ color: T.text }}>{fmtCur(o.native, o.code)}</span>
                       <span style={{ color: T.mute }}> · {Math.round((o.usd / holdingsTotalUSD) * 100)}%</span>
                       <br />
@@ -378,13 +378,13 @@ export default function CurrencyScreen({ financials, onChange }: { financials: L
                   <div key={entry.ym} className="flex items-center justify-between text-xs">
                     <span style={{ color: T.mute }}>{monthLabel(entry.ym)}</span>
                     <span className="tabular-nums">
-                      <span style={{ color: T.text }}>L£ {entry.value.toLocaleString("en-US")}</span>
+                      <span style={{ color: T.text }}>{lira(entry.value)}</span>
                       {pctChange != null && Math.abs(pctChange) >= 0.05 && (
                         // Coral = the LBP weakened (more L£ per $1, a rate increase);
                         // jade = it strengthened -- matches this app's own convention
                         // (coral for what erodes value, jade for what protects it),
                         // not a generic red/green up-down.
-                        <span className="ml-2" style={{ color: pctChange > 0 ? T.coral : T.jade }}>
+                        <span className="ms-2" style={{ color: pctChange > 0 ? T.coral : T.jade }}>
                           {pctChange > 0 ? "+" : ""}{pctChange.toFixed(1)}%
                         </span>
                       )}

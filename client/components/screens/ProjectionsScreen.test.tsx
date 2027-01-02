@@ -78,7 +78,7 @@ describe("ProjectionsScreen — recommended savings comes from income, not rollo
     renderProjections();
     // If :99 stayed on the adjusted value it would load at 400 while the
     // headline read $200 -- the contradiction this change exists to avoid.
-    expect(screen.getByLabelText("Monthly amount to plan with")).toHaveValue(200);
+    expect(screen.getByLabelText("Monthly amount to plan with")).toHaveValue("200");
   });
 
   it("the \"Recommended savings\" preset offers the same figure as the headline", () => {
@@ -86,7 +86,7 @@ describe("ProjectionsScreen — recommended savings comes from income, not rollo
     // The preset is labelled with the same word as the headline, so it must
     // carry the same number; the surplus preset beside it is unaffected.
     expect(screen.getByRole("button", { name: "Recommended savings" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Monthly amount to plan with")).toHaveValue(200);
+    expect(screen.getByLabelText("Monthly amount to plan with")).toHaveValue("200");
   });
 
   it("rollover is still computed and still available -- only the display basis moved", () => {
@@ -132,7 +132,7 @@ describe("ProjectionsScreen — both inputs respect the cap, and the track no lo
   it("the number input clamps a value above the cap", () => {
     const { number } = renderAtRealIncome();
     fireEvent.change(number, { target: { value: "99999" } });
-    expect(number).toHaveValue(CAP);
+    expect(number).toHaveValue(String(CAP));
   });
 
   it("the slider cannot drive the value above the cap", () => {
@@ -142,7 +142,7 @@ describe("ProjectionsScreen — both inputs respect the cap, and the track no lo
     // (and jsdom) pin it to the track first -- so this lands on the track
     // edge, not on 99999. What matters is that the track edge is itself
     // within the cap, which is what fixing sliderMax guarantees.
-    expect(number).toHaveValue(TRACK);
+    expect(number).toHaveValue(String(TRACK));
     expect(Number((number as HTMLInputElement).value)).toBeLessThanOrEqual(CAP);
   });
 

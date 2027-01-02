@@ -5,7 +5,7 @@
 import type { Payday } from "../../lib/period";
 import { useMemo, useState } from "react";
 import type { LocalFinancials, Currency, PaymentMethod, StoredCard, StoredRecurring, RecurringFrequency, makeToUSDLive } from "../../lib/localData";
-import { deleteItem, KEPT_30_DAYS } from "../../lib/recentlyDeleted";
+import { deleteItem, kept30Days } from "../../lib/recentlyDeleted";
 import { uid, todayISO, fmtDate, lbpRateOf, edited, moneyMaxFor, FREQ_LABELS, FREQ_MONTHLY, nominalMonthlyEquivalent, isRecurringActive, nextConfirmTarget, isCycleConfirmed, recurringPaidSoFar, remainingInstallments, buildExtraPaymentTx, ledgerCodes, cardUnpicked } from "../../lib/localData";
 import { cycleKeyForISO, cycleLabel, type periodNoun } from "../../lib/period";
 import type { calendarDayOf } from "../../lib/calendarDay";
@@ -17,9 +17,12 @@ import CategoryOptions from "../form/CategoryOptions";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle, DateFieldDMY, PaymentMethodPicker } from "../form/Primitives";
 import PaidWithDialog from "../PaidWithDialog";
 import { PAID_WITH, mustAskPaidWith, paidWithName, pickedPaidWith, savedPaidWith, rememberPaidWith, withPaidWith, type PaidWith } from "../../lib/paidWith";
-import { parseAmount, AMOUNT_MISSING, isMissing, overLimit } from "../../lib/amount";
-import { MISSING_EDIT } from "../../lib/missing";
+import { parseAmount, amountMissing, isMissing, overLimit } from "../../lib/amount";
+import { missingEdit } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
+import { dollars, fixed, lira, written } from "../../lib/figures";
+import { onward, t, tn } from "../../lib/words";
+import { thisPeriod } from "../../lib/phrases";
 
 /** Recurring Payments: its form's state. InputPanel calls this, so the state lives there and what is typed survives closing the section, as before the move. */
 export function useRecurringForm() {
@@ -140,7 +143,7 @@ export default function RecurringSection({ financials, update, lbpRate, cards, s
                   const b      = BUCKETS.find((b) => b.value === r.bucket)!;
                   const cur    = r.currency ?? "USD";
                   // 9-N phase 4b: dollars and lira as before ("$" for every other currency, until now); another currency as fmtCur shows it.
-                  const amt    = (n: number) => cur === "LBP" || cur === "USD" ? `${cur === "LBP" ? "L£" : "$"}${n.toLocaleString("en-US")}` : fmtCur(n, cur);
+                  const amt    = (n: number) => cur === "LBP" ? lira(n) : cur === "USD" ? dollars(n) : fmtCur(n, cur);
                   const target = nextConfirmTarget(r, financials.transactions, financials, today);
                   const paidWith = savedPaidWith(r, cards);
                   // 2.4.112: "ended" is now asked of BOTH bounds, because
@@ -171,7 +174,7 @@ export default function RecurringSection({ financials, update, lbpRate, cards, s
                         className="rounded-xl px-3 py-2.5"
                         style={{
                           background: T.panelSoft,
-                          borderLeft: `3px solid ${ended ? T.mute : b.color}`,
+                          borderInlineStart: `3px solid ${ended ? T.mute : b.color}`,
                           // TODO 162 (owner, 2026-12-07): an "Ended" chip and muted text, not 50% opacity (under 4.5:1).
                         }}
                       >
@@ -182,46 +185,46 @@ export default function RecurringSection({ financials, update, lbpRate, cards, s
                                 name's column and over the edit button); break-words for a single over-long name. */}
                             <p className="text-sm break-words" style={{ color: ended ? T.mute : T.text }}>
                               {r.emoji} {r.name}
-                              {ended && <><wbr /><span className="flex-shrink-0 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full ml-1.5" style={{ background: T.mute + "18", color: T.mute }}>Ended</span></>}
-                              {!ended && overdue && <><wbr /><span className="ml-1.5 text-[9px] uppercase tracking-wider" style={{ color: T.coral }}>overdue{target!.overdueCount > 1 ? ` ×${target!.overdueCount}` : ""}</span></>}
-                              {!ended && !overdue && paidThisCycle && <><wbr /><span className="ml-1.5 text-[9px] uppercase tracking-wider" style={{ color: T.jade }}>✓ paid</span></>}
-                              <wbr /><span className="ml-1.5 text-[9px] uppercase tracking-wider px-1 rounded" style={{ background: cur === "LBP" ? T.brass + "22" : T.jade + "15", color: cur === "LBP" ? T.brass : T.jade }}>{cur}</span>
+                              {ended && <><wbr /><span className="flex-shrink-0 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full ms-1.5" style={{ background: T.mute + "18", color: T.mute }}>{t("Ended")}</span></>}
+                              {!ended && overdue && <><wbr /><span className="ms-1.5 text-[9px] uppercase tracking-wider" style={{ color: T.coral }}>{t("overdue")}{target!.overdueCount > 1 ? ` ×${target!.overdueCount}` : ""}</span></>}
+                              {!ended && !overdue && paidThisCycle && <><wbr /><span className="ms-1.5 text-[9px] uppercase tracking-wider" style={{ color: T.jade }}>{t("✓ paid")}</span></>}
+                              <wbr /><span className="ms-1.5 text-[9px] uppercase tracking-wider px-1 rounded" style={{ background: cur === "LBP" ? T.brass + "22" : T.jade + "15", color: cur === "LBP" ? T.brass : T.jade }}>{cur}</span>
                             </p>
                             <p className="text-[10px] mt-0.5 tabular-nums" style={{ color: T.mute }}>
-                              {isMissing(r.amount) ? AMOUNT_MISSING : amt(r.amount)} · {FREQ_LABELS[r.frequency]}
+                              {isMissing(r.amount) ? amountMissing() : amt(r.amount)} · {FREQ_LABELS[r.frequency]}
                               <span style={{ color: ended ? T.mute : b.color }}> · {b.label}</span>
                               {paidWith && ` · ${paidWithName(paidWith)}`}
                             </p>
-                            {isMissing(r.amount) && <MissingRowLine text={MISSING_EDIT} className="text-[10px] mt-0.5" />}
+                            {isMissing(r.amount) && <MissingRowLine text={missingEdit()} className="text-[10px] mt-0.5" />}
                             {r.createdAt && (
-                              <p className="text-[9px] mt-0.5" style={{ color: T.mute }}>Added {fmtDate(r.createdAt)}</p>
+                              <p className="text-[9px] mt-0.5" style={{ color: T.mute }}>{t("Added {date}", { date: fmtDate(r.createdAt) })}</p>
                             )}
                             {r.totalAmount ? (
                               <div className="mt-1.5">
                                 <div className="flex justify-between text-[9px] mb-0.5" style={{ color: T.mute }}>
-                                  <span>{amt(paid ?? 0)} paid</span>
-                                  <span>{amt(r.totalAmount)} total</span>
+                                  <span>{t("{amount} paid", { amount: amt(paid ?? 0) })}</span>
+                                  <span>{t("{amount} total", { amount: amt(r.totalAmount) })}</span>
                                 </div>
                                 <div className="h-1 rounded-full overflow-hidden" style={{ background: T.line }}>
                                   <div className="h-full rounded-full transition-all" style={{ width: `${pct ?? 0}%`, background: ended ? T.mute : b.color }} />
                                 </div>
                                 {remaining && (
                                   <p className="text-[9px] mt-1" style={{ color: T.mute }}>
-                                    {remaining.count} payment{remaining.count === 1 ? "" : "s"} left · ends {fmtDate(remaining.endsOn.toISOString().slice(0, 10))}
+                                    {tn(remaining.count, "{n} payment left · ends {date}", "{n} payments left · ends {date}", { date: fmtDate(remaining.endsOn.toISOString().slice(0, 10)) })}
                                   </p>
                                 )}
                               </div>
                             ) : (
                               <p className="text-[10px] mt-0.5" style={{ color: T.mute }}>
-                                {fmtDate(r.startDate)} → {r.endDate ? fmtDate(r.endDate) : <span style={{ color: T.jade }}>∞ ongoing</span>}
-                                {remaining && ` · ${remaining.count} left`}
+                                {fmtDate(r.startDate)} {onward()} {r.endDate ? fmtDate(r.endDate) : <span style={{ color: T.jade }}>{t("∞ ongoing")}</span>}
+                                {remaining && ` · ${tn(remaining.count, "{n} left", "{n} left")}`}
                               </p>
                             )}
                           </div>
                           <div className="flex flex-col items-end gap-1 flex-shrink-0">
                             {!isMissing(r.amount) && ( // TODO 152: no monthly figure from a missing amount
                             <span className="text-xs font-semibold tabular-nums" style={{ color: ended ? T.mute : b.color }}>
-                              {amt(Math.round(mo))}<span className="font-normal" style={{ color: T.mute }}>/mo</span>
+                              {amt(Math.round(mo))}<span className="font-normal" style={{ color: T.mute }}>{t("/mo")}</span>
                             </span>
                             )}
                             {/* AUDIT 2.4.175 (owner, session 65; session 58's form): the 70% fading moved from this group
@@ -232,7 +235,7 @@ export default function RecurringSection({ financials, update, lbpRate, cards, s
                             <div className="flex gap-1.5">
                               <button
                                 onClick={() => onEdit("recurring", r.id)}
-                                aria-label="Edit recurring payment"
+                                aria-label={t("Edit recurring payment")}
                                 className="text-[10px] px-1.5 py-0.5 rounded transition-all glyph-hover"
                                 style={{ color: T.mute, border: `1px solid ${T.brass}40` }}
                               >✎</button>
@@ -240,29 +243,29 @@ export default function RecurringSection({ financials, update, lbpRate, cards, s
                                 <button
                                   onClick={() => { setConfirmingRecId(isConfirming ? null : r.id); setConfirmDate(target.dueDate.toISOString().slice(0, 10)); }}
                                   disabled={loggingRecurringIds?.has(r.id)}
-                                  aria-label={`Confirm this ${r.name} payment`}
+                                  aria-label={t("Confirm this {name} payment", { name: r.name })}
                                   className="text-[10px] px-1.5 py-0.5 rounded transition-all disabled:opacity-40"
                                   style={{ color: justConfirmed ? T.jade : overdue ? T.coral : T.jade, border: `1px solid ${(justConfirmed ? T.jade : overdue ? T.coral : T.jade)}40` }}
                                 >
-                                  {loggingRecurringIds?.has(r.id) ? "Confirming…" : justConfirmed ? "Confirmed ✓" : "Confirm"}
+                                  {loggingRecurringIds?.has(r.id) ? t("Confirming…") : justConfirmed ? t("Confirmed ✓") : t("Confirm")}
                                 </button>
                               )}
                               {!ended && !isMissing(r.amount) && ( // TODO 152: no extra payment logged against a missing amount
                                 <button
                                   onClick={() => { setExtraRecId(isAddingExtra ? null : r.id); setExtraRecAmt(""); }}
-                                  aria-label="Log an extra payment"
+                                  aria-label={t("Log an extra payment")}
                                   className="text-[10px] px-1.5 py-0.5 rounded transition-all"
                                   style={{ color: T.jade, border: `1px solid ${T.jade}40` }}
                                 >
-                                  +extra
+                                  {t("+extra")}
                                 </button>
                               )}
                               <button
                                 onClick={() => {
                                   // The entries that paid it stay, detached from it (deleteItem).
-                                  if (confirm(`Delete this recurring payment? ${KEPT_30_DAYS}`)) update(deleteItem(financials, "recurring", r.id));
+                                  if (confirm(`${t("Delete this recurring payment?")} ${kept30Days()}`)) update(deleteItem(financials, "recurring", r.id));
                                 }}
-                                aria-label="Delete recurring payment"
+                                aria-label={t("Delete recurring payment")}
                                 className="text-xs glyph-hover"
                                 style={{ color: T.mute }}
                               >✕</button>
@@ -273,14 +276,14 @@ export default function RecurringSection({ financials, update, lbpRate, cards, s
                         {isAddingExtra && (
                           <div className="mt-2 pt-2 space-y-2" style={{ borderTop: `1px solid ${T.line}` }}>
                             <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.jade }}>
-                              Log extra payment this {noun}
+                              {t("Log extra payment {period}", { period: thisPeriod(noun) })}
                             </p>
                             <div className="flex gap-2">
                               <div className="flex-1">
                                 <MoneyInput
                                   value={extraRecAmt}
                                   onChange={setExtraRecAmt}
-                                  placeholder="Extra amount"
+                                  placeholder={t("Extra amount")}
                                   max={moneyMaxFor(r.currency, lbpRate, financials.rates)}
                                 />
                               </div>
@@ -290,17 +293,17 @@ export default function RecurringSection({ financials, update, lbpRate, cards, s
                                 className="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none"
                                 style={{ background: T.jade, color: T.ink }}
                               >
-                                Log
+                                {t("Log")}
                               </button>
                               <button
                                 onClick={() => setExtraRecId(null)}
-                                aria-label="Cancel extra payment"
+                                aria-label={t("Cancel extra payment")}
                                 className="px-2 py-1.5 rounded-xl text-xs transition-all"
                                 style={{ color: T.mute }}
                               >✕</button>
                             </div>
                             <p className="text-[10px]" style={{ color: T.mute }}>
-                              Logged as a transaction in {b.label} · {cur} this {noun}.
+                              {t("Logged as a transaction in {bucket} · {currency} {period}.", { bucket: b.label, currency: cur, period: thisPeriod(noun) })}
                             </p>
                           </div>
                         )}
@@ -308,7 +311,7 @@ export default function RecurringSection({ financials, update, lbpRate, cards, s
                         {isConfirming && target && (
                           <div className="mt-2 pt-2 space-y-2" style={{ borderTop: `1px solid ${T.line}` }}>
                             <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.jade }}>
-                              Confirm payment
+                              {t("Confirm payment")}
                             </p>
                             {formEntry && <FoundLine id={foundLineId("finances", r.id)} entry={formEntry.entry} />}
                             {/* With an entry found, three buttons beside the date: they wrap below it on a phone.
@@ -317,7 +320,7 @@ export default function RecurringSection({ financials, update, lbpRate, cards, s
                                 date field takes the row and the buttons wrap below it. */}
                             <div className="flex flex-wrap gap-2 items-end">
                               <div className={formEntry ? "flex-1 min-w-[9rem]" : "basis-full sm:flex-1"}>
-                                <Label htmlFor={`confirm-date-${r.id}`}>Date actually paid</Label>
+                                <Label htmlFor={`confirm-date-${r.id}`}>{t("Date actually paid")}</Label>
                                 <DateFieldDMY id={`confirm-date-${r.id}`} value={confirmDate} onChange={setConfirmDate} />
                               </div>
                               {formEntry && (
@@ -344,11 +347,11 @@ export default function RecurringSection({ financials, update, lbpRate, cards, s
                                 className={`shrink-0 px-3 py-1.5 rounded-xl text-xs ${formEntry ? "" : "font-semibold "}transition-all hover:opacity-90`}
                                 style={formEntry ? outlined : { background: T.jade, color: T.ink }}
                               >
-                                Confirm
+                                {t("Confirm")}
                               </button>
                               <button
                                 onClick={() => setConfirmingRecId(null)}
-                                aria-label="Cancel confirm"
+                                aria-label={t("Cancel confirm")}
                                 className="px-2 py-1.5 rounded-xl text-xs transition-all"
                                 style={{ color: T.mute }}
                               >✕</button>
@@ -367,8 +370,8 @@ export default function RecurringSection({ financials, update, lbpRate, cards, s
                               return (
                                 <p className="text-[10px]" style={{ color: diverges ? T.brass : T.mute }}>
                                   {diverges
-                                    ? `⚠ This settles the ${dueMonthLabel} cycle, but you're dating it a different month.`
-                                    : `Due ${fmtDate(target.dueDate.toISOString().slice(0, 10))} · defaults to the due date if left as-is.`}
+                                    ? t("⚠ This settles the {cycle} cycle, but you're dating it a different month.", { cycle: dueMonthLabel })
+                                    : t("Due {date} · defaults to the due date if left as-is.", { date: fmtDate(target.dueDate.toISOString().slice(0, 10)) })}
                                 </p>
                               );
                             })()}
@@ -385,9 +388,9 @@ export default function RecurringSection({ financials, update, lbpRate, cards, s
                   className="flex justify-between items-center text-xs px-3 py-2 rounded-xl"
                   style={{ background: T.ink, color: T.mute }}
                 >
-                  <span>{recs.length} recurring</span>
+                  <span>{tn(recs.length, "{n} recurring", "{n} recurring")}</span>
                   <span className="font-semibold tabular-nums" style={{ color: T.text }}>
-                    ${Math.round(totalMonthly).toLocaleString("en-US")}<span style={{ color: T.mute }}>/mo total</span>
+                    {dollars(Math.round(totalMonthly))}<span style={{ color: T.mute }}>{t("/mo total")}</span>
                   </span>
                 </div>
                 <NotCountedLine names={recs.filter((r) => isMissing(r.amount)).map((r) => r.name)} className="text-[10px] px-3" />
@@ -400,32 +403,32 @@ export default function RecurringSection({ financials, update, lbpRate, cards, s
                 style={{ background: T.panelSoft, border: `1px dashed ${T.line}` }}
               >
                 <p className="text-2xl mb-1">🔁</p>
-                <p className="text-xs" style={{ color: T.mute }}>Rent, subscriptions, loan payments…</p>
+                <p className="text-xs" style={{ color: T.mute }}>{t("Rent, subscriptions, loan payments…")}</p>
               </div>
             )}
 
             {/* Add form */}
             <div className="rounded-xl p-4 space-y-3" style={{ background: T.ink, border: `1px solid ${T.line}` }}>
-              <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.jade }}>New recurring payment</p>
+              <p className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.jade }}>{t("New recurring payment")}</p>
 
               <div className="flex gap-2">
                 <div style={{ width: 68 }}>
-                  <Label htmlFor="new-rec-emoji">Icon</Label>
+                  <Label htmlFor="new-rec-emoji">{t("Icon")}</Label>
                   <FocusInput id="new-rec-emoji" value={rEmoji} onChange={(e) => setREmoji(e.target.value)} placeholder="🔁" />
                 </div>
                 <div className="flex-1">
-                  <Label htmlFor="new-rec-name">Name</Label>
-                  <FocusInput id="new-rec-name" value={rName} onChange={(e) => setRName(e.target.value)} placeholder="Rent, Netflix, gym…" />
+                  <Label htmlFor="new-rec-name">{t("Name")}</Label>
+                  <FocusInput id="new-rec-name" value={rName} onChange={(e) => setRName(e.target.value)} placeholder={t("Rent, Netflix, gym…")} />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <Label htmlFor="new-rec-amount">Amount</Label>
+                  <Label htmlFor="new-rec-amount">{t("Amount")}</Label>
                   <MoneyInput id="new-rec-amount" value={rAmount} onChange={setRAmount} placeholder="0" max={moneyMaxFor(rCurrency, lbpRate, financials.rates)} />
                 </div>
                 <div>
-                  <Label htmlFor="new-rec-freq">Frequency</Label>
+                  <Label htmlFor="new-rec-freq">{t("Frequency")}</Label>
                   <select
                     id="new-rec-freq"
                     value={rFreq}
@@ -441,12 +444,12 @@ export default function RecurringSection({ financials, update, lbpRate, cards, s
               </div>
 
               <div>
-                <Label>Currency</Label>
+                <Label>{t("Currency")}</Label>
                 <CurrencyToggle value={rCurrency} onChange={setRCurrency} codes={ledgerCodes(financials)} />
               </div>
 
               <div>
-                <Label>Type</Label>
+                <Label>{t("Type")}</Label>
                 <div className="grid grid-cols-3 gap-2">
                   {BUCKETS.map((b) => (
                     <button
@@ -467,7 +470,7 @@ export default function RecurringSection({ financials, update, lbpRate, cards, s
               </div>
 
               <div>
-                <Label htmlFor="new-rec-category">Category</Label>
+                <Label htmlFor="new-rec-category">{t("Category")}</Label>
                 <select
                   id="new-rec-category"
                   value={rCategory}
@@ -475,7 +478,7 @@ export default function RecurringSection({ financials, update, lbpRate, cards, s
                   className="w-full rounded-xl px-3 py-2.5 text-sm"
                   style={{ background: T.panelSoft, border: `1px solid ${T.line}`, color: T.text, outline: "none", colorScheme: "dark" }}
                 >
-                  <option value="">No category</option>
+                  <option value="">{t("No category")}</option>
                   <CategoryOptions customCategories={financials.customCategories} />
                 </select>
               </div>
@@ -486,25 +489,25 @@ export default function RecurringSection({ financials, update, lbpRate, cards, s
               </div>
 
               <div>
-                <Label htmlFor="new-rec-start">Start date</Label>
+                <Label htmlFor="new-rec-start">{t("Start date")}</Label>
                 <DateFieldDMY id="new-rec-start" value={rStart} onChange={setRStart} />
               </div>
 
               <div>
-                <Label>Ends</Label>
+                <Label>{t("Ends")}</Label>
                 <div className="grid grid-cols-3 gap-1.5 mb-2">
-                  {(["infinite", "date", "amount"] as const).map((t) => (
+                  {(["infinite", "date", "amount"] as const).map((type) => (
                     <button
-                      key={t}
-                      onClick={() => setREndType(t)}
+                      key={type}
+                      onClick={() => setREndType(type)}
                       className="py-2 rounded-xl text-xs font-medium transition-all"
                       style={{
-                        background: rEndType === t ? T.jade + "22" : T.panelSoft,
-                        border: `1px solid ${rEndType === t ? T.jade : T.line}`,
-                        color: rEndType === t ? T.jade : T.mute,
+                        background: rEndType === type ? T.jade + "22" : T.panelSoft,
+                        border: `1px solid ${rEndType === type ? T.jade : T.line}`,
+                        color: rEndType === type ? T.jade : T.mute,
                       }}
                     >
-                      {t === "infinite" ? "∞ Never" : t === "date" ? "📅 By date" : "💰 By amount"}
+                      {type === "infinite" ? t("∞ Never") : type === "date" ? t("📅 By date") : t("💰 By amount")}
                     </button>
                   ))}
                 </div>
@@ -516,14 +519,13 @@ export default function RecurringSection({ financials, update, lbpRate, cards, s
                     <MoneyInput
                       value={rTotalAmount}
                       onChange={setRTotalAmount}
-                      placeholder="Total amount e.g. 10,000"
+                      placeholder={t("Total amount e.g. 10,000")}
                       max={moneyMaxFor(rCurrency, lbpRate, financials.rates)}
                     />
                     {amount !== null && total !== null && (
                       <p className="text-[10px] mt-1 px-1 tabular-nums" style={{ color: T.mute }}>
                         ≈ <span style={{ color: T.jade }}>
-                          {Math.ceil(total / amount)} payments
-                          · {(Math.ceil(total / amount) / FREQ_MONTHLY[rFreq]).toFixed(1)} months
+                          {tn(Math.ceil(total / amount), "{n} payment · {months} months", "{n} payments · {months} months", { months: fixed(Math.ceil(total / amount) / FREQ_MONTHLY[rFreq], 1) })}
                         </span>
                       </p>
                     )}
@@ -533,17 +535,17 @@ export default function RecurringSection({ financials, update, lbpRate, cards, s
 
               {amount !== null && (
                 <p className="text-[10px] tabular-nums px-1" style={{ color: T.mute }}>
-                  ≈ <span style={{ color: T.jade }}>{rCurrency === "LBP" || rCurrency === "USD" ? `${rCurrency === "LBP" ? "L£" : "$"}${(amount * FREQ_MONTHLY[rFreq]).toFixed(2)}` : fmtCur(amount * FREQ_MONTHLY[rFreq], rCurrency)}/month</span>
+                  ≈ <span style={{ color: T.jade }}>{rCurrency === "LBP" || rCurrency === "USD" ? written(`${rCurrency === "LBP" ? "L£" : "$"}${(amount * FREQ_MONTHLY[rFreq]).toFixed(2)}`) : fmtCur(amount * FREQ_MONTHLY[rFreq], rCurrency)}{t("/month")}</span>
                 </p>
               )}
 
-              <PrimaryBtn onClick={addRecurring} color={T.jade} disabled={!rName.trim() || amount === null || !rStart || overLimit(rAmount, moneyMaxFor(rCurrency, lbpRate, financials.rates)) || (rEndType === "amount" && overLimit(rTotalAmount, moneyMaxFor(rCurrency, lbpRate, financials.rates)))}>+ Add recurring</PrimaryBtn>
+              <PrimaryBtn onClick={addRecurring} color={T.jade} disabled={!rName.trim() || amount === null || !rStart || overLimit(rAmount, moneyMaxFor(rCurrency, lbpRate, financials.rates)) || (rEndType === "amount" && overLimit(rTotalAmount, moneyMaxFor(rCurrency, lbpRate, financials.rates)))}>{t("+ Add recurring")}</PrimaryBtn>
             </div>
           </>
         );
       })()}
       {askExtra && extraBill && (
-        <PaidWithDialog bill={extraBill.name} about={`${fmtCur(askExtra.amount, extraBill.currency)} extra`} cards={cards} onPick={logAskedExtra} onClose={() => setAskExtra(null)} />
+        <PaidWithDialog bill={extraBill.name} about={t("{amount} extra", { amount: fmtCur(askExtra.amount, extraBill.currency) })} cards={cards} onPick={logAskedExtra} onClose={() => setAskExtra(null)} />
       )}
     </>
   );

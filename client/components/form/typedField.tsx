@@ -6,6 +6,8 @@ import { fmtDate, type Currency } from "../../lib/localData";
 import { isMissing } from "../../lib/amount";
 import { fmtForeign } from "../../lib/foreignCash";
 import { fmtCur } from "../screens/shared";
+import { percent } from "../../lib/figures";
+import { t } from "../../lib/words";
 
 /**
  * TODO 151 (owner-approved 2026-12-07): one field of an editor, by Edit asset's rule (TODO 145).
@@ -51,32 +53,32 @@ export function sameValue(a: unknown, b: unknown): boolean {
  * Q1's line (owner, 2026-12-07), by field type: the new value as the app shows it, or "Cleared" when it's gone. Each ends
  * with what Save does about it (owner's wording, 2026-12-09).
  */
-const KEEPS = "Saving keeps yours.";
-export const ELSEWHERE_CLEARED = `Cleared on another device while you were editing. ${KEEPS}`;
+export const elsewhereCleared = () => t("Cleared on another device while you were editing. Saving keeps yours.");
 /** For a list or long text (a trip's category budgets, places and notes): said without the value. */
-export const ELSEWHERE_CHANGED = `Changed on another device while you were editing. ${KEEPS}`;
-const to = (shown: string) => `Changed on another device to ${shown} while you were editing. ${KEEPS}`;
+export const elsewhereChanged = () => t("Changed on another device while you were editing. Saving keeps yours.");
+const to = (shown: string) => t("Changed on another device to {value} while you were editing. Saving keeps yours.", { value: shown });
+const quoted = (text: string) => t("\"{text}\"", { text });
 export const elsewhere = {
-  money: (n: number | null | undefined, currency: Currency) => (isMissing(n ?? null) ? ELSEWHERE_CLEARED : to(fmtCur(n ?? null, currency))),
+  money: (n: number | null | undefined, currency: Currency) => (isMissing(n ?? null) ? elsewhereCleared() : to(fmtCur(n ?? null, currency))),
   /** A foreign amount (Edit entry's euros received or changed back), in its own currency. */
-  foreign: (n: number | null | undefined, code: string) => (isMissing(n ?? null) ? ELSEWHERE_CLEARED : to(fmtForeign(n ?? null, code))),
-  text: (s: string | null | undefined) => (s?.trim() ? to(`"${s}"`) : ELSEWHERE_CLEARED),
-  emoji: (s: string | null | undefined) => (s?.trim() ? to(s) : ELSEWHERE_CLEARED),
-  date: (iso: string | null | undefined) => (iso ? to(fmtDate(iso)) : ELSEWHERE_CLEARED),
-  percent: (n: number | null | undefined) => (isMissing(n ?? null) ? ELSEWHERE_CLEARED : to(`${n}%`)),
+  foreign: (n: number | null | undefined, code: string) => (isMissing(n ?? null) ? elsewhereCleared() : to(fmtForeign(n ?? null, code))),
+  text: (s: string | null | undefined) => (s?.trim() ? to(quoted(s)) : elsewhereCleared()),
+  emoji: (s: string | null | undefined) => (s?.trim() ? to(s) : elsewhereCleared()),
+  date: (iso: string | null | undefined) => (iso ? to(fmtDate(iso)) : elsewhereCleared()),
+  percent: (n: number | null | undefined) => (isMissing(n ?? null) ? elsewhereCleared() : to(percent(n!))),
   /** A choice by the label its control shows. */
-  choice: (label: string) => to(`"${label}"`),
+  choice: (label: string) => to(quoted(label)),
   /** A recurring payment's end: never, a date, or a total. */
   ends: (endDate: string | null | undefined, total: number | null | undefined, currency: Currency) =>
-    to(endDate ? `end on ${fmtDate(endDate)}` : total ? `end after ${fmtCur(total, currency)} in total` : "never end"),
-  changed: () => ELSEWHERE_CHANGED,
+    to(endDate ? t("end on {date}", { date: fmtDate(endDate) }) : total ? t("end after {amount} in total", { amount: fmtCur(total, currency) }) : t("never end")),
+  changed: elsewhereChanged,
 };
 
 /**
  * Owner, 2026-12-09: under a row of narrow boxes, the lines sit full width under the row, each naming its field: "Min/mo:
  * changed on another device to $220.00 while you were editing. Saving keeps yours."
  */
-export const named = (field: string, text: string | null) => (text ? `${field}: ${text.charAt(0).toLowerCase()}${text.slice(1)}` : null);
+export const named = (field: string, text: string | null) => (text ? t("{field}: {note}", { field, note: text.charAt(0).toLowerCase() + text.slice(1) }) : null);
 
 /** The line's id, from its field's. */
 export const elsewhereId = (fieldId: string) => `${fieldId}-elsewhere`;

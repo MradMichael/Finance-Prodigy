@@ -12,6 +12,7 @@ import { useTypedField, elsewhere, elsewhereId, describedBy, ElsewhereLine, name
 import { parseAmount, overLimit } from "../lib/amount";
 import KeptInSelect from "./form/KeptInSelect";
 import { KEPT_IN, keptInSaid } from "../lib/keptIn";
+import { t } from "../lib/words";
 
 /**
  * Shared edit surface for a goal -- opened from InputPanel's Manage tab and
@@ -143,8 +144,8 @@ export default function EditGoalSheet({
         style={{ background: T.panel, border: `1px solid ${T.line}` }}
       >
         <div className="flex items-center justify-between mb-4">
-          <p id="edit-goal-title" className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.jade }}>Edit goal</p>
-          <button onClick={onClose} aria-label="Close" className="text-lg leading-none" style={{ color: T.mute }}>✕</button>
+          <p id="edit-goal-title" className="text-[10px] uppercase tracking-widest font-semibold" style={{ color: T.jade }}>{t("Edit goal")}</p>
+          <button onClick={onClose} aria-label={t("Close")} className="text-lg leading-none" style={{ color: T.mute }}>✕</button>
         </div>
 
         <div className="space-y-2.5">
@@ -152,33 +153,33 @@ export default function EditGoalSheet({
           <div>
           <div className="flex gap-2">
             <div style={{ width: 68 }}>
-              <Label htmlFor="edit-goal-emoji">Emoji</Label>
+              <Label htmlFor="edit-goal-emoji">{t("Emoji")}</Label>
               <FocusInput id="edit-goal-emoji" value={emoji.shown} onChange={(e) => emoji.set(e.target.value)} aria-describedby={describedBy(lines.emoji && elsewhereId("edit-goal-emoji"))} />
             </div>
             <div className="flex-1">
-              <Label htmlFor="edit-goal-name">Name</Label>
+              <Label htmlFor="edit-goal-name">{t("Name")}</Label>
               <FocusInput id="edit-goal-name" value={name.shown} onChange={(e) => name.set(e.target.value)} aria-describedby={describedBy(lines.name && elsewhereId("edit-goal-name"))} />
             </div>
           </div>
-          <ElsewhereLine id={elsewhereId("edit-goal-emoji")} text={named("Emoji", lines.emoji)} />
-          <ElsewhereLine id={elsewhereId("edit-goal-name")} text={named("Name", lines.name)} />
+          <ElsewhereLine id={elsewhereId("edit-goal-emoji")} text={named(t("Emoji"), lines.emoji)} />
+          <ElsewhereLine id={elsewhereId("edit-goal-name")} text={named(t("Name"), lines.name)} />
           </div>
           <div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <Label htmlFor="edit-goal-target">Target ({sign})</Label>
+              <Label htmlFor="edit-goal-target">{t("Target ({currency})", { currency: sign })}</Label>
               <MoneyInput id="edit-goal-target" value={target.shown} onChange={target.set} placeholder="0" max={max} describedBy={describedBy(lines.target && elsewhereId("edit-goal-target"))} />
             </div>
             <div>
-              <Label htmlFor="edit-goal-saved">Saved ({sign})</Label>
+              <Label htmlFor="edit-goal-saved">{t("Saved ({currency})", { currency: sign })}</Label>
               <MoneyInput id="edit-goal-saved" value={saved.shown} onChange={saved.set} placeholder="0" max={max} describedBy={describedBy(lines.saved && elsewhereId("edit-goal-saved"))} />
             </div>
           </div>
-          <ElsewhereLine id={elsewhereId("edit-goal-target")} text={named("Target", lines.target)} />
-          <ElsewhereLine id={elsewhereId("edit-goal-saved")} text={named("Saved", lines.saved)} />
+          <ElsewhereLine id={elsewhereId("edit-goal-target")} text={named(t("Target"), lines.target)} />
+          <ElsewhereLine id={elsewhereId("edit-goal-saved")} text={named(t("Saved"), lines.saved)} />
           </div>
           <div>
-            <Label htmlFor="edit-goal-date">Target date</Label>
+            <Label htmlFor="edit-goal-date">{t("Target date")}</Label>
             <DateFieldDMY id="edit-goal-date" value={date.shown} onChange={date.set} onTyping={date.touch} onUnfinished={setDateUnfinished} describedBy={describedBy(lines.date && elsewhereId("edit-goal-date"))} />
             <ElsewhereLine id={elsewhereId("edit-goal-date")} text={lines.date} />
           </div>
@@ -189,8 +190,8 @@ export default function EditGoalSheet({
         </div>
 
         <div className="flex gap-2 mt-5">
-          <button onClick={save} disabled={overLimit(target.shown, max) || overLimit(saved.shown, max) /* TODO 152, PR C (M9) */ || dateUnfinished} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>Save</button>
-          <button onClick={onClose} className="px-3 py-2 rounded-xl text-sm" style={{ color: T.mute }}>Cancel</button>
+          <button onClick={save} disabled={overLimit(target.shown, max) || overLimit(saved.shown, max) /* TODO 152, PR C (M9) */ || dateUnfinished} className="flex-1 px-3 py-2 rounded-xl text-sm font-semibold hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none" style={{ background: T.jade, color: T.ink }}>{t("Save")}</button>
+          <button onClick={onClose} className="px-3 py-2 rounded-xl text-sm" style={{ color: T.mute }}>{t("Cancel")}</button>
         </div>
       </div>
     </div>

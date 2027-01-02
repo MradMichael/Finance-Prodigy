@@ -8,7 +8,7 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money, fmtCur } from "./shared";
 import { Label, FocusInput, MoneyInput, PrimaryBtn, CurrencyToggle } from "../form/Primitives";
 import { parseAmount, isMissing, overLimit } from "../../lib/amount";
-import { MISSING_READD } from "../../lib/missing";
+import { missingReadd } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
 import type { DashboardPayload } from "../../lib/computeDashboard";
 import { affordInputsFor, checkAffordability } from "../../lib/affordability";
@@ -221,7 +221,7 @@ export default function WishlistScreen({
                           <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ border: `1px solid ${priorityColor}`, color: priorityColor }}>{w.priority}</span>
                         )}
                       </p>
-                      {isMissing(w.price) ? <MissingRowLine text={MISSING_READD} className="text-xs mt-1" /> : (
+                      {isMissing(w.price) ? <MissingRowLine text={missingReadd()} className="text-xs mt-1" /> : (
                       <p className="text-xs mt-1 tabular-nums" style={{ color: T.mute }}>
                         {fmtCur(w.price, w.currency)}
                         {w.currency && w.currency !== "USD" && hasRate(w.currency) && ` · ${money(toUSD(w.price, w.currency))}`}

@@ -13,7 +13,7 @@ import FutureDateNote from "../form/FutureDateNote";
 import { paydayToday, periodNoun } from "../../lib/period";
 import { goalPaymentsThisPeriod, paidTowardGoalsUSD } from "../../lib/goalsPaid";
 import { parseAmount, orZero, overLimit } from "../../lib/amount";
-import { MISSING_EDIT } from "../../lib/missing";
+import { missingEdit } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
 import { goalFixSentence } from "../../lib/missingEntries";
 import { achievedSentence } from "../../lib/goalAchieved";
@@ -172,7 +172,7 @@ export default function GoalsScreen({
               <p className="text-sm mt-1" style={{ color: T.mute }}>{healthGoalComponent.detail}</p>
             </div>
             {healthGoalComponent.weight > 0 && (
-              <div className="text-right flex-shrink-0">
+              <div className="text-end flex-shrink-0">
                 <p className="text-2xl font-bold tabular-nums" style={{ color: healthGoalComponent.score >= 70 ? T.jade : healthGoalComponent.score >= 40 ? T.brass : T.coral }}>
                   {healthGoalComponent.score}
                 </p>
@@ -224,7 +224,7 @@ export default function GoalsScreen({
                       <p className="text-xl font-medium tabular-nums" style={{ ...SERIF, color: T.text }}>{fmtCur(g.currentAmount, g.currency)}</p>
                     </div>
                   )}
-                  <MissingRowLine text={MISSING_EDIT} className="text-sm" />
+                  <MissingRowLine text={missingEdit()} className="text-sm" />
                 </div>
               );
               const pct      = g.projection.pctComplete;
@@ -258,7 +258,7 @@ export default function GoalsScreen({
                     <div className="flex items-start justify-between gap-2 mb-5">
                       <p className="text-base font-medium leading-snug" style={{ color: T.text }}>
                         {g.emoji} {g.name}
-                        {g.achieved && <span className="ml-2 text-sm">✓</span>}
+                        {g.achieved && <span className="ms-2 text-sm">✓</span>}
                       </p>
                       <div className="flex items-center gap-1.5 flex-shrink-0">
                         <button
@@ -351,7 +351,7 @@ export default function GoalsScreen({
                       ) : !isPaying ? (
                         <button
                           onClick={() => { setPayGoalId(g.id); setPayAmt(""); setPayDate(todayISO()); }}
-                          className="w-full px-5 py-3 text-xs font-semibold text-left flex items-center gap-2 transition-all"
+                          className="w-full px-5 py-3 text-xs font-semibold text-start flex items-center gap-2 transition-all"
                           style={{ color: T.jade }}
                         >
                           <span className="text-base">＋</span> Add payment

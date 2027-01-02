@@ -59,3 +59,12 @@ it("typing a card already held uses it: nothing added, the entry on that card", 
   expect(latest.cards).toEqual([held]);
   expect(latest.transactions[0].cardId).toBe("c-held");
 });
+
+it("a card's last 4 digits typed in Arabic digits are the same card (docs/plans/arabic.md, part 1)", () => {
+  render(<Harness initial={start()} />);
+  typeNewCard("٤٢٤٢");
+  expect((document.getElementById("new-card-last4") as HTMLInputElement).value).toBe("4242");
+  fireEvent.change(document.getElementById("tx-amount")!, { target: { value: "46.8" } });
+  fireEvent.click(screen.getByRole("button", { name: /\+ Add entry/ }));
+  expect(latest.cards.map((c) => c.last4)).toEqual(["4242"]);
+});

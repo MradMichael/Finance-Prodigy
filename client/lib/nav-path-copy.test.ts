@@ -48,7 +48,7 @@ describe("copy that names a navigation path", () => {
   });
 
   it("places monthly income in Setup, where it is actually edited", () => {
-    const wrong = /monthly income in (?!<strong[^>]*>Setup|Setup)/i;
+    const wrong = /monthly income in (?!<strong[^>]*>Setup|Setup|\{setup\})/i;
     const hits = FILES.filter((f) => wrong.test(readFileSync(f, "utf-8")));
     expect(hits).toEqual([]);
   });

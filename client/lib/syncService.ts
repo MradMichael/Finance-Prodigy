@@ -22,6 +22,7 @@ import { CLOSED_EDIT_SENTENCE, type ClosedEdit } from "./closedEditNotice";
 import { RESET_ELSEWHERE_SENTENCE, type ResetElsewhere } from "./resetNotice";
 import { noticeMoney } from "./noticeMoney";
 import { correctionSentence } from "./correctionNotice";
+import { inCurrency, lira } from "./figures";
 
 /** Plan H 5b: after a successful push the server holds what this device holds (see saveSeen). */
 async function recordServerCopy(serverCopy: LocalFinancials): Promise<void> {
@@ -1228,8 +1229,8 @@ const SETTING_NAMES: Record<SettingKey, string> = {
 /** Each setting's value as the sentence shows it (owner-approved, session 6). */
 function settingValueText(setting: SettingKey, v: unknown): string {
   switch (setting) {
-    case "income": return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(Number(v));
-    case "lbpRate": return `L£${Number(v).toLocaleString("en-US")} per $1`; // session 52 (owner, R14): the one rate format
+    case "income": return inCurrency(Number(v), "USD", 2, 0);
+    case "lbpRate": return `${lira(Number(v))} per $1`; // session 52 (owner, R14): the one rate format
     case "payday": {
       const n = Number(v);
       const suffix = n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th";

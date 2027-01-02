@@ -5,8 +5,8 @@ import { fmtDate, makeToUSDLive, derivedDebtBalance, debtPayoff } from "../../li
 import type { computeDashboard } from "../../lib/computeDashboard";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, NUMS, money, fmtCur } from "./shared";
-import { AMOUNT_MISSING, orZero } from "../../lib/amount";
-import { MISSING_EDIT, debtBalanceMissing, debtTermsMissing } from "../../lib/missing";
+import { amountMissing, orZero } from "../../lib/amount";
+import { missingEdit, debtBalanceMissing, debtTermsMissing } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
 
 export default function DebtsScreen({ financials, dashData, onEdit, onPay }: { financials: LocalFinancials; dashData: ReturnType<typeof computeDashboard>; onEdit: (id: string) => void; onPay: (id: string) => void }) {
@@ -157,12 +157,12 @@ export default function DebtsScreen({ financials, dashData, onEdit, onPay }: { f
                       <p className="text-xl font-semibold tabular-nums flex-shrink-0" style={{ ...SERIF, color: payoff.paidOff ? T.jade : T.coral }}>{fmtCur(balance, d.currency)}</p>
                     </div>
                     <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs" style={{ color: T.mute }}>
-                      <span>APR <span style={{ color: payoff.paidOff ? T.mute : T.text }}>{d.apr === null ? AMOUNT_MISSING : `${d.apr}%`}</span></span>
+                      <span>APR <span style={{ color: payoff.paidOff ? T.mute : T.text }}>{d.apr === null ? amountMissing() : `${d.apr}%`}</span></span>
                       <span>Min payment <span style={{ color: payoff.paidOff ? T.mute : T.text }}>{fmtCur(d.minPayment, d.currency)}/mo</span></span>
                       <span>Monthly interest <span style={{ color: payoff.paidOff ? T.mute : T.coral }}>{fmtCur(monthlyInt, d.currency)}</span></span>
                       {payoff.on && <span style={{ color: T.jade }}>Paid {fmtDate(payoff.on)}</span>}
                     </div>
-                    {(balanceMissing || debtTermsMissing(d)) && <MissingRowLine text={MISSING_EDIT} className="text-xs mt-2" />}
+                    {(balanceMissing || debtTermsMissing(d)) && <MissingRowLine text={missingEdit()} className="text-xs mt-2" />}
                     {/* PR B2: the payments left out of this debt's balance. */}
                     <NotCountedLine names={dashData.notCounted.debtEntries[d.id] ?? []} className="text-xs mt-2" />
                   </div>

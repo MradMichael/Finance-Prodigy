@@ -1,6 +1,8 @@
 import { countedTransactions, historizedRecurringContribution, liveRateFor, paydayOf, rateOnFor, type LocalFinancials } from "./localData";
 import { currentCycleKey, transactionsInCycle } from "./period";
 import { spendingEffect } from "./spending";
+import { listed } from "./phrases";
+import { t } from "./words";
 
 const hasOwnRule = (code: string | undefined) => !code || code === "USD" || code === "LBP";
 
@@ -27,11 +29,9 @@ export function currenciesLeftOut(data: LocalFinancials, now: Date): string[] {
   return out;
 }
 
-const listOf = (codes: readonly string[]) =>
-  codes.length <= 1 ? codes.join("") : `${codes.slice(0, -1).join(", ")} and ${codes[codes.length - 1]}`;
-
 /** The line under this period's totals naming those currencies. */
 export function leftOutLine(codes: readonly string[]): string {
-  const which = codes.length === 1 ? codes[0] : "those currencies";
-  return `Some ${listOf(codes)} amounts aren't counted this period, because ${which} had no rate on their day. You can set one on the Currency screen.`;
+  return codes.length === 1
+    ? t("Some {code} amounts aren't counted this period, because {code} had no rate on their day. You can set one on the Currency screen.", { code: codes[0] })
+    : t("Some {codes} amounts aren't counted this period, because those currencies had no rate on their day. You can set one on the Currency screen.", { codes: listed(codes) });
 }

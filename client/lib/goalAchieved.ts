@@ -5,6 +5,7 @@
 //   S3 "Achieved": otherwise (a goal from before openings, with no date).
 // The date is goalAchievement's (lib/localData.ts), unchanged: its crossing entry, else the stored date.
 import { goalAchievement, fmtDate, type LocalFinancials, type StoredGoal } from "./localData";
+import { t } from "./words";
 
 export type GoalAchievedWhen = { kind: "on"; day: string } | { kind: "fromStart" } | { kind: "undated" };
 
@@ -24,10 +25,9 @@ export function achievedWhenFrom(g: StoredGoal, a: { achieved: boolean; on: stri
   return { kind: "undated" };
 }
 
-export const ACHIEVED_FROM_START = "Achieved from the start";
-export const ACHIEVED = "Achieved";
+export const achievedFromStart = () => t("Achieved from the start");
 
 /** S1, S2 or S3, word for word (the owner's, 2026-12-04 and 2026-12-10). */
 export function achievedSentence(w: GoalAchievedWhen): string {
-  return w.kind === "on" ? `Achieved on ${fmtDate(w.day)}` : w.kind === "fromStart" ? ACHIEVED_FROM_START : ACHIEVED;
+  return w.kind === "on" ? t("Achieved on {date}", { date: fmtDate(w.day) }) : w.kind === "fromStart" ? achievedFromStart() : t("Achieved");
 }

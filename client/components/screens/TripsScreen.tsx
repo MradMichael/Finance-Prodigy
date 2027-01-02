@@ -13,7 +13,7 @@
 // forms, its trip preset (session 20, item 1; approved labels only).
 import { Fragment, useCallback, useEffect, useState, type ComponentType } from "react";
 import type { LocalFinancials } from "../../lib/localData";
-import { KEPT_30_DAYS } from "../../lib/recentlyDeleted";
+import { kept30Days } from "../../lib/recentlyDeleted";
 import { categoryLabel, fmtDate, moneyEquals, MONEY_MAX_USD } from "../../lib/localData";
 import { dayLabel } from "../../lib/period";
 import { useTheme } from "../../contexts/ThemeContext";
@@ -26,11 +26,12 @@ import CategoryOptions from "../form/CategoryOptions";
 import StopFields, { placesOf, stopsOf, type CitiesState, type PlaceDraft } from "../travel/StopFields";
 import { countryName, loadCities, type CityRow } from "../../lib/places";
 import { todayCalendarDay } from "../../lib/calendarDay";
-import { parseAmount, AMOUNT_MISSING, isMissing, overLimit } from "../../lib/amount";
-import { MISSING_EDIT } from "../../lib/missing";
+import { parseAmount, amountMissing, isMissing, overLimit } from "../../lib/amount";
+import { missingEdit } from "../../lib/missing";
 import { MissingRowLine, NotCountedLine } from "../MissingLines";
 import { tripEntriesLeftOut, foreignEntriesLeftOut } from "../../lib/missingEntries";
 import { useTypedField, sameValue, elsewhere, elsewhereId, describedBy, ElsewhereLine } from "../form/typedField";
+import { inCurrency, lira } from "../../lib/figures";
 
 /**
  * Travel map plan, Phase 1c: the Map view's panel (components/travel/MapPanel.tsx), loaded only by the dynamic
@@ -39,7 +40,7 @@ import { useTypedField, sameValue, elsewhere, elsewhereId, describedBy, Elsewher
  */
 type MapPanelProps = { trips: StoredTrip[]; today: string; onAddTrip: () => void; onShowTrip: (tripId: string) => void };
 
-const usd = (n: number | null) => isMissing(n) ? AMOUNT_MISSING : new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+const usd = (n: number | null) => isMissing(n) ? amountMissing() : inCurrency(n, "USD", 2, 2);
 // Session 22, item 1d (approved and merged in session 23, 2f5d30c): a category's line. With no cash it keeps the approved form ("Dining out: $0.00
 // of $400.00"); with cash, the euros sit beside the dollars, never added, and the budget compares against both.
 function categoryLine(label: string, r: TripCategoryRow): string {
@@ -316,7 +317,7 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
   }
 
   function remove(trip: StoredTrip) {
-    if (!confirm(`Delete this trip? Its entries stay as they are, but won't count toward any trip. ${KEPT_30_DAYS}`)) return;
+    if (!confirm(`Delete this trip? Its entries stay as they are, but won't count toward any trip. ${kept30Days()}`)) return;
     onChange(deleteTrip(financials, trip.id));
   }
 
@@ -389,7 +390,7 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
                   text, never "over" in coral; with none, no line. A budget above 0 keeps its line. */}
               {budget === null ? (<>
                 {!moneyEquals(actual.totalUSD, 0) && <p className="text-sm tabular-nums" style={{ color: T.text }}>{`Spent ${usd(actual.totalUSD)}`}</p>}
-                <MissingRowLine text={MISSING_EDIT} className="text-sm" />
+                <MissingRowLine text={missingEdit()} className="text-sm" />
               </>) : budget > 0 ? (
                 <p className="text-sm tabular-nums" style={{ color: left < 0 ? T.coral : T.text }}>
                   {`Budget ${usd(budget)} · spent ${usd(actual.totalUSD)} · ${left < 0 ? `${usd(-left)} over` : `${usd(left)} left`}`}
@@ -443,7 +444,7 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
                   {[...actual.rows].sort((a, b) => a.date.localeCompare(b.date)).map((t) => (
                     <li key={t.id} className="text-[11px] tabular-nums flex justify-between gap-2" style={{ color: T.text }}>
                       <span>{`${fmtDate(t.date)} · ${t.description}`}</span>
-                      {isMissing(t.amount) ? <span style={{ color: T.coral }}>{MISSING_EDIT}</span> : <span>{`${t.bucket === "INCOME" || t.bucket === "TRANSFER" ? "−" : ""}${t.currency === "LBP" ? `L£${t.amount.toLocaleString("en-US")}` : (t.currency ?? "USD") === "USD" ? usd(t.amount) : fmtCur(t.amount, t.currency)}${t.fx ? ` (${fmtForeign(t.fx.amount, t.fx.code)})` : ""}`}</span>}
+                      {isMissing(t.amount) ? <span style={{ color: T.coral }}>{missingEdit()}</span> : <span>{`${t.bucket === "INCOME" || t.bucket === "TRANSFER" ? "−" : ""}${t.currency === "LBP" ? lira(t.amount) : (t.currency ?? "USD") === "USD" ? usd(t.amount) : fmtCur(t.amount, t.currency)}${t.fx ? ` (${fmtForeign(t.fx.amount, t.fx.code)})` : ""}`}</span>}
                     </li>
                   ))}
                 </ul>
@@ -456,7 +457,7 @@ export default function TripsScreen({ financials, onChange }: { financials: Loca
                   <ul aria-labelledby={`untagged-${trip.id}`} className="space-y-1">
                     {untagged.map((t) => (
                       <li key={t.id} className="text-[11px] tabular-nums flex justify-between items-center gap-2" style={{ color: T.text }}>
-                        <span>{`${fmtDate(t.date)} · ${t.description} · ${t.currency === "LBP" ? (isMissing(t.amount) ? AMOUNT_MISSING : `L£${t.amount.toLocaleString("en-US")}`) : (t.currency ?? "USD") !== "USD" && !isMissing(t.amount) ? fmtCur(t.amount, t.currency) : usd(t.amount)}`}</span>
+                        <span>{`${fmtDate(t.date)} · ${t.description} · ${t.currency === "LBP" ? (isMissing(t.amount) ? amountMissing() : lira(t.amount)) : (t.currency ?? "USD") !== "USD" && !isMissing(t.amount) ? fmtCur(t.amount, t.currency) : usd(t.amount)}`}</span>
                         <button type="button" onClick={() => onChange(tagToTrip(financials, t.id, trip.id))} aria-label={`Add ${t.description} to this trip`}
                           className="px-2 py-1 rounded-md text-[10px] font-semibold flex-shrink-0" style={{ ...fxBtn(false), minHeight: 24 }}>Add to this trip</button>
                       </li>

@@ -114,6 +114,24 @@
 }
 
 /*
+ * Arabic reads from right to left (docs/plans/arabic.md, part 2). The screens use the side a line starts or ends on (ms-,
+ * ps-, start-, text-start), never left and right, so they turn around by themselves; lib/right-to-left.test.ts
+ * checks that. What's here is what shouldn't turn: figures, addresses and passwords being typed,
+ * a date's day, month and year, and a chart, whose time runs left to right.
+ */
+html[dir="rtl"] :is(input[inputmode], input[type="email"], input[type="password"], input[dir="ltr"]) { direction: ltr; text-align: right; }
+html[dir="rtl"] :is(input:not([type], [inputmode]), input[type="text"]:not([inputmode], [dir]), textarea) { unicode-bidi: plaintext; }
+html[dir="rtl"] :is(.dmy-field, .recharts-responsive-container) { direction: ltr; }
+/* Arabic letters join: spacing them out pulls a word apart. And the headings' font has none, so the phone's own is used. */
+html:lang(ar) body, html:lang(ar) body :not(.font-mono) {
+  letter-spacing: normal !important;
+  font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans Arabic", sans-serif !important;
+}
+
+/* The words of another language are on their way (lib/language.ts, components/LanguageGate.tsx). */
+html[data-language-wait] body { visibility: hidden; }
+
+/*
  * Spectral, served from ESSA's own site (PRIV-01, FB-1c). It used to load from
  * Google's CDN on every page, telling Google each visitor's IP, browser and
  * page. These are the same latin files Google served (v15), so rendering is

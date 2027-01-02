@@ -5,11 +5,11 @@
 // cards, income and spending don't change. Every sentence here is a draft for the owner's word.
 import { useEffect, useState } from "react";
 import type { LocalFinancials, Currency } from "../../lib/localData";
-import { KEPT_30_DAYS } from "../../lib/recentlyDeleted";
+import { kept30Days } from "../../lib/recentlyDeleted";
 import { lbpRateOf, makeToUSDLive, moneyMaxFor, isoLocalDay, ledgerCodes } from "../../lib/localData";
 import { buildLent, addLent, lentOwed, lentRepaid, lentStatus, addRepayment, closeLent, reopenLent, deleteLent, lentTotals, type StoredLent } from "../../lib/lent";
 import { parseAmount, overLimit } from "../../lib/amount";
-import { MISSING_READD } from "../../lib/missing";
+import { missingReadd } from "../../lib/missing";
 import { lentReminderText, whatsappLink } from "../../lib/lentReminder";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, money, fmtCur } from "./shared";
@@ -62,13 +62,13 @@ function LoanRow({ l, today, max, onPay, onClose, onReopen, onDelete }: {
         <div className="min-w-0">
           <p className="text-sm" style={{ color: status === "open" ? T.text : T.mute }}>
             {l.person}
-            {status === "paid_back" && <span className="ml-1.5 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ background: T.jade + "22", color: T.jade }}>Paid back</span>}
-            {status === "closed" && <span className="ml-1.5 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ border: `1px solid ${T.mute}`, color: T.mute }}>Closed</span>}
+            {status === "paid_back" && <span className="ms-1.5 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ background: T.jade + "22", color: T.jade }}>Paid back</span>}
+            {status === "closed" && <span className="ms-1.5 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full" style={{ border: `1px solid ${T.mute}`, color: T.mute }}>Closed</span>}
           </p>
           <p className="text-xs mt-1" style={{ color: T.mute }}>Lent on {dmy(l.date)}, {days(daysSince(l.date, today))}{l.note ? ` · ${l.note}` : ""}</p>
         </div>
-        {owed === null ? <MissingRowLine text={MISSING_READD} className="text-xs" /> : (
-          <p className="text-sm tabular-nums text-right" style={{ color: T.text }}>
+        {owed === null ? <MissingRowLine text={missingReadd()} className="text-xs" /> : (
+          <p className="text-sm tabular-nums text-end" style={{ color: T.text }}>
             {fmtCur(owed, l.currency)}
             <span className="block text-xs" style={{ color: T.mute }}>owed of {fmtCur(l.amount, l.currency)}</span>
           </p>
@@ -146,7 +146,7 @@ function LoanRow({ l, today, max, onPay, onClose, onReopen, onDelete }: {
         {status === "closed" && (
           <button onClick={onReopen} className="text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.line}`, color: T.mute }}>Reopen</button>
         )}
-        <button onClick={() => { if (confirm(`Delete the loan to ${l.person}? ${KEPT_30_DAYS}`)) onDelete(); }} className="text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.line}`, color: T.coral }}>Delete</button>
+        <button onClick={() => { if (confirm(`Delete the loan to ${l.person}? ${kept30Days()}`)) onDelete(); }} className="text-xs px-3 py-1.5 rounded-lg" style={{ border: `1px solid ${T.line}`, color: T.coral }}>Delete</button>
       </div>
     </li>
   );

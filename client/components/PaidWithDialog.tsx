@@ -54,7 +54,7 @@ export default function PaidWithDialog({ bill, about, cards, onPick, onClose }: 
               key={way.cardId ?? way.paymentMethod}
               type="button"
               onClick={() => onPick(way)}
-              className="w-full px-3 py-2.5 rounded-xl text-sm text-left hover:opacity-90"
+              className="w-full px-3 py-2.5 rounded-xl text-sm text-start hover:opacity-90"
               style={{ background: T.panelSoft, color: T.text, border: `1px solid ${T.line}` }}
             >
               <span aria-hidden="true">{icon(way.paymentMethod)} </span>{paidWithName(way)}

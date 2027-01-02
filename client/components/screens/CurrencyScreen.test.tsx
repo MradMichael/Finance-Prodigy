@@ -126,7 +126,7 @@ describe("the rate field now lives on the Currency screen — bounds", () => {
     await user.clear(rateField());
     await user.type(rateField(), "89500"); // passes through "8", "89", "895" -- all below the floor
     expect(onChange).not.toHaveBeenCalled();
-    expect(rateField()).toHaveValue(89500);
+    expect(rateField()).toHaveValue("89500");
     await user.tab();
     expect(committedRate(onChange)).toBe(89_500);
   });
