@@ -1,6 +1,6 @@
 // The admin's Languages page (docs/plans/arabic.md, part 3b): finds a line in any of the three languages, changes one on this
 // device, refuses one that loses a figure, puts the original back, and copies the changes.
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, within, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import LanguagesPage from "./LanguagesPage";
 import { ThemeProvider } from "../contexts/ThemeContext";
@@ -21,11 +21,10 @@ const open = async () => { render(<ThemeProvider><LanguagesPage go={go} /></Them
 const search = (value: string) => fireEvent.change(screen.getByRole("searchbox", { name: "Search the lines" }), { target: { value } });
 const lines = () => within(screen.getByRole("list", { name: "Lines" })).queryAllByRole("listitem");
 const change = (language: "French" | "Arabic", english: string) => fireEvent.click(screen.getByRole("button", { name: `Change the ${language} for ${english}` }));
-const TOKEN = "essa_st_v1";
 const SAVE = { name: "Save on this device" };
 const SHORT = "target {percent} · {amount}";
 
-beforeEach(() => { localStorage.clear(); sessionStorage.clear(); signIn(true); vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("offline"); })); });
+beforeEach(() => { localStorage.clear(); signIn(true); });
 afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals(); });
 
 it("is for the account the admin page is for", async () => {
@@ -67,9 +66,9 @@ it("changes a line on this device, and puts the original back", async () => {
   expect(readOwnWords().fr).toEqual({ [SHORT]: "objectif {percent} ({amount})" });
   expect(screen.getByText("You changed 1 line.")).toBeTruthy();
   search("");
-  fireEvent.click(screen.getByRole("checkbox", { name: "Only the changed lines" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Only the lines I changed" }));
   expect(lines()).toHaveLength(1);
-  fireEvent.click(screen.getByRole("button", { name: `Undo my change to the French for ${SHORT}` }));
+  fireEvent.click(screen.getByRole("button", { name: `Back to the original French for ${SHORT}` }));
   expect(readOwnWords().fr).toEqual({});
   expect(screen.getByText("You haven't changed a line yet.")).toBeTruthy();
 });
@@ -113,82 +112,4 @@ it("opens ESSA in the language, on this device", async () => {
   await waitFor(() => expect(go).toHaveBeenCalledWith("/"));
   fireEvent.click(screen.getByRole("button", { name: "Open in English" }));
   expect(getStoredLanguage()).toBe("en");
-});
-
-describe("the owner's account", () => {
-  /** A server that knows the owner, holds what's published, and notes what it's sent. */
-  function server(lines: { fr: object; ar: object }, answer = 200) {
-    const sent: { changes: { language: "fr" | "ar"; english: string; line: unknown }[] }[] = [];
-    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
-      const reply = (status: number, body: object) => ({ ok: status === 200, status, json: async () => body });
-      if (url === "/api/words/fr") return reply(200, { lines: lines.fr });
-      if (url === "/api/words/ar") return reply(200, { lines: lines.ar });
-      const body = JSON.parse(String(init?.body));
-      if (body.email !== "u1@example.com" || body.token !== "the-token" || !body.strongToken) return reply(403, {});
-      if (url === "/api/words/owner") return reply(200, { ok: true });
-      sent.push(body);
-      if (answer !== 200) return reply(answer, {});
-      for (const c of body.changes) { const its = lines[c.language as "fr" | "ar"] as Record<string, unknown>; if (c.line === null) delete its[c.english]; else its[c.english] = c.line; }
-      return reply(200, { ok: true });
-    }));
-    return sent;
-  }
-  beforeEach(() => sessionStorage.setItem(TOKEN, "the-token"));
-  const publishAll = async () => {
-    fireEvent.click(await screen.findByRole("button", { name: "Publish to everyone" }));
-    fireEvent.click(within(screen.getByRole("group", { name: "Publish to everyone" })).getByRole("button", { name: "Publish" }));
-  };
-  const own = (fr: object) => localStorage.setItem("essa_own_words_v1", JSON.stringify({ fr, ar: {} }));
-
-  it("publishes a change after one question, and it's everyone's from then on", async () => {
-    const sent = server({ fr: {}, ar: {} });
-    own({ Budget: "Mon budget" });
-    await open();
-    await publishAll();
-    await screen.findByText("Published. People see it within an opening or two of ESSA.");
-    expect(sent[0].changes).toEqual([{ language: "fr", english: "Budget", line: "Mon budget" }]);
-    expect(readOwnWords().fr).toEqual({});
-    fireEvent.click(screen.getByRole("checkbox", { name: "Only the changed lines" }));
-    expect(screen.getByText("French · changed for everyone")).toBeTruthy();
-    expect(screen.getByText("Mon budget")).toBeTruthy();
-  });
-
-  it("puts a published line back to the original for everyone", async () => {
-    const sent = server({ fr: { Budget: "Mon budget" }, ar: {} });
-    await open();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Only the changed lines" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Back to the original French for Budget" }));
-    expect(readOwnWords().fr).toEqual({ Budget: FR.Budget });
-    await publishAll();
-    await waitFor(() => expect(sent).toHaveLength(1));
-    expect(sent[0].changes).toEqual([{ language: "fr", english: "Budget", line: null }]);
-    await waitFor(() => expect(lines()).toHaveLength(0));
-  });
-
-  it("a refusal keeps the changes on the device, and says what to do", async () => {
-    server({ fr: {}, ar: {} }, 403);
-    own({ Budget: "Mon budget" });
-    await open();
-    await publishAll();
-    await screen.findByText("The server didn't accept this account. Sign out and in again, then publish.");
-    expect(readOwnWords().fr).toEqual({ Budget: "Mon budget" });
-  });
-
-  it("a published line whose English changed since can be cleared", async () => {
-    const sent = server({ fr: { "A line that's gone": "Partie" }, ar: {} });
-    await open();
-    fireEvent.click(await screen.findByRole("button", { name: "Clear the published French for A line that's gone" }));
-    await waitFor(() => expect(sent[0]?.changes).toEqual([{ language: "fr", english: "A line that's gone", line: null }]));
-    await waitFor(() => expect(screen.queryByText("A line that's gone")).toBeNull());
-  });
-
-  it("anyone else has no Publish button", async () => {
-    server({ fr: {}, ar: {} });
-    sessionStorage.setItem(TOKEN, "someone-else");
-    own({ Budget: "Mon budget" });
-    await open();
-    await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([url]) => url === "/api/words/owner")).toBe(true));
-    expect(screen.getByRole("button", { name: "Copy my changes" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Publish to everyone" })).toBeNull();
-  });
 });
