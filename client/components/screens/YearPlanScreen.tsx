@@ -5,18 +5,22 @@
 import { useMemo, useState } from "react";
 import type { LocalFinancials } from "../../lib/localData";
 import type { DashboardPayload } from "../../lib/computeDashboard";
-import { suggestedLiving, yearPlan, type YearPlan, type YearPlanCycle, type YearPlanPot } from "../../lib/yearPlan";
+import { suggestedLiving, yearPlan, yearPlanPatch, type YearPlan, type YearPlanCycle, type YearPlanPot } from "../../lib/yearPlan";
 import { cycleName, endingLine, leftOutLines, livingLine, potLate, potName, potWhen, yearHeadline } from "../../lib/yearPlanWords";
+import { tidied } from "../../lib/yearPlanEdit";
+import { parseAmount } from "../../lib/amount";
 import { useTheme } from "../../contexts/ThemeContext";
 import { SERIF, fmtCur, money } from "./shared";
+import { YearPlanEditor, type YearPlanDraft } from "./YearPlanEditor";
 import { t } from "../../lib/words";
 
-export default function YearPlanScreen({ financials, dashData }: { financials: LocalFinancials; dashData: DashboardPayload }) {
+export default function YearPlanScreen({ financials, dashData, onChange }: { financials: LocalFinancials; dashData: DashboardPayload; onChange: (f: LocalFinancials) => void }) {
   const T = useTheme();
   const suggested = useMemo(() => suggestedLiving(financials, dashData), [financials, dashData]);
+  const [draft, setDraft] = useState<YearPlanDraft | null>(null);
   const plan = useMemo(
-    () => yearPlan(financials, dashData, financials.yearPlan ?? { living: suggested.amount, order: [] }),
-    [financials, dashData, suggested],
+    () => yearPlan(financials, dashData, draft ? settingsOf(draft) : financials.yearPlan ?? { living: suggested.amount, order: [] }),
+    [financials, dashData, suggested, draft],
   );
   const noPay = plan.cycles.every((c) => c.pay === 0);
   const headline = yearHeadline(plan);
@@ -32,8 +36,24 @@ export default function YearPlanScreen({ financials, dashData }: { financials: L
           <p className="text-sm mt-2" style={{ color: T.mute }}>{t("The next 12 pay cycles, with your bills, your living money and your savings in one place.")}</p>
         </div>
 
+        {draft ? (
+          <YearPlanEditor
+            financials={financials} plan={plan} draft={draft} suggested={suggested.amount} onDraft={setDraft} onCancel={() => setDraft(null)}
+            onSave={() => { onChange({ ...financials, ...yearPlanPatch(financials, tidied(settingsOf(draft), plan.cycles[0].key)) }); setDraft(null); }}
+            onRemove={financials.yearPlan ? () => { onChange({ ...financials, ...yearPlanPatch(financials, undefined) }); setDraft(null); } : undefined}
+          />
+        ) : (
+          <div>
+            {!financials.yearPlan && !noPay && <p className="text-sm mb-2" style={{ color: T.mute }}>{t("This is ESSA's suggestion. Change it to make it your plan.")}</p>}
+            <button
+              type="button" className="text-sm px-4 py-2 rounded-xl" style={{ border: `1px solid ${T.brass}`, color: T.brass }}
+              onClick={() => { const from = financials.yearPlan ?? { living: suggested.amount, order: [] }; setDraft({ living: String(from.living), settings: from }); }}
+            >{t("Change the plan")}</button>
+          </div>
+        )}
+
         {noPay ? (
-          <p className="text-sm" style={{ color: T.mute }}>{t("Set your monthly income in Setup to see your year here.")}</p>
+          <p className="text-sm" style={{ color: T.mute }}>{t("Set your monthly income in Setup to see your year here, or press Change the plan and type the pay you expect.")}</p>
         ) : (
           <>
             <section aria-label={headline.title} className="rounded-2xl px-5 py-4" style={{ background: T.panel, border: `1px solid ${plan.addsUp ? T.jade : T.brass}` }}>
@@ -48,7 +68,7 @@ export default function YearPlanScreen({ financials, dashData }: { financials: L
         )}
 
         <div className="space-y-1 text-xs" style={{ color: T.mute }}>
-          {!noPay && !financials.yearPlan && <p>{livingLine(suggested)}</p>}
+          {!noPay && !draft && !financials.yearPlan && <p>{livingLine(suggested)}</p>}
           {leftOutLines(plan).map((line) => <p key={line}>{line}</p>)}
           {!noPay && otherCurrencies && <p>{t("Totals are in dollars, at today's rates.")}</p>}
         </div>
@@ -56,6 +76,9 @@ export default function YearPlanScreen({ financials, dashData }: { financials: L
     </main>
   );
 }
+
+/** What the draft would save. The living money's box can be empty while it's typed in. */
+const settingsOf = (d: YearPlanDraft) => ({ ...d.settings, living: parseAmount(d.living) ?? 0 });
 
 function ThisCycle({ financials, cycle }: { financials: LocalFinancials; cycle: YearPlanCycle }) {
   const T = useTheme();

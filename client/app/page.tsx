@@ -1369,7 +1369,7 @@ export default function Home() {
           {screen === "afford"       && <AffordScreen financials={financials} dashData={dashboardData} />}
           {screen === "yearly"       && <YearlyCostsScreen financials={financials} onChange={handleChange} />}
           {screen === "lent"         && <LentScreen financials={financials} onChange={handleChange} />}
-          {screen === "yearplan"     && <YearPlanScreen financials={financials} dashData={dashboardData} />}
+          {screen === "yearplan"     && <YearPlanScreen financials={financials} dashData={dashboardData} onChange={handleChange} />}
         </div>
 
       </div>
