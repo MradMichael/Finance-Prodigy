@@ -52,6 +52,22 @@ export default function PrivacyPage() {
           <p><strong style={{ color: T.text }}>Sync backup &mdash; off unless you turn it on.</strong> If you turn on automatic backup (in Profile, or when ESSA first asks you), a copy of your data is sent to our database (currently hosted on Neon/Postgres) a few seconds after each change, so you can sign in and restore it on another device. With backup on, each of your devices also fetches the copy when you open or return to ESSA, and combines it with what it already has. When both of your devices change the same thing before they sync, ESSA keeps a short note of what was kept and what the other device had, for 30 days, in the server copy too if backup is on, so each device can tell you once. With backup off, nothing is uploaded automatically. Turning backup off lets you delete the server copy or keep it. If you delete it, or never had one, you can&apos;t sign in on another device, and your recovery code only works on this device. If you keep it, it stays on our server, this device stops updating it automatically, and you can still sign in on another device with your password. Generating a new recovery code always checks with our server first, even with backup off: that check sends your email address and your password-derived sync token, and uploads no data. Replacing a server copy&apos;s recovery code also sends tokens derived from your current and new recovery codes, never the codes themselves. <strong style={{ color: T.text }}>Until 28 September 2026, backup was automatic for every signed-in account, and earlier versions of this page wrongly said otherwise; accounts already backed up are asked the next time they open ESSA whether to keep it, delete it, or keep the existing copy without updating it.</strong> If you use ESSA on more than one device, turning backup off on one does not yet stop another device where you turned it on; turn it off on each. <strong style={{ color: T.text }}>This server-side copy is encrypted on your device before it is sent</strong>, with a backup key that only your password or your recovery code opens, so our server can&apos;t read it. A copy is encrypted once a device knows both: on an account made before this change, that happens when you sign in with your password and then tap Generate new recovery code in Profile, and until then the copy stays readable, protected by database access controls, TLS in transit and your password-derived sync token. A device that hasn&apos;t signed in since the change stops backing up until you sign in on it again.</p>
         </Section>
 
+        {/* docs/plans/email-code.md; server/email-script/Code.gs and server/src/lib/emailCheck.ts. */}
+        <Section title="Confirming your email">
+          <p>
+            When you sign up, start a backup or ask for it in Profile, ESSA emails you a six-digit code, to check that
+            the address is yours. <strong style={{ color: T.text }}>Google sends that email for us</strong>, from a Gmail
+            address kept only for ESSA. It gets your email address and the code, and nothing else about you. A copy of
+            the message stays in that Gmail account until we delete it.
+          </p>
+          <p>
+            To stop anyone flooding an inbox or guessing a code, our database counts the codes sent and the wrong tries.
+            Your address and your internet address are stored there only as codes made with a secret key, and the six
+            digits not at all. The counts are of no use after two days, and are deleted the next time anyone asks for a
+            code. If you have a backup, it also keeps that your address was confirmed, until that backup is deleted.
+          </p>
+        </Section>
+
         {/* lib/appStorage.ts, lib/deviceUnlock.ts and lib/phoneReminders.ts; page.phone-app.test.tsx */}
         <Section title="The Android app">
           <p>
@@ -80,7 +96,7 @@ export default function PrivacyPage() {
         <Section title="What we don't do">
           <ul className="list-disc ps-5 space-y-1">
             <li>We don&apos;t link to your bank or any third-party financial account.</li>
-            <li>We don&apos;t sell or share your data with third parties.</li>
+            <li>We don&apos;t sell your data, or share it beyond the companies that run parts of ESSA for us, such as the ones this page names.</li>
             <li>We don&apos;t run ads or third-party tracking/analytics scripts.</li>
           </ul>
         </Section>
