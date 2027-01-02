@@ -24,6 +24,7 @@ import events from "./routes/events";
 import cspReport from "./routes/cspReport";
 import clientErrors from "./routes/clientErrors";
 import words from "./routes/words";
+import { createChangedWords } from "./lib/changedWords";
 import { logger } from "./lib/logger";
 import { limiterKey } from "./lib/clientKey";
 import { allowedOrigins } from "./lib/allowedOrigins";
@@ -34,6 +35,8 @@ export function createApp(): express.Express {
   app.locals.accountLimit = createAccountLimit(signInGuardStore);
   // SEC-05 (owner, session 30): new server copies counted per client address, one count per app.
   app.locals.copyCreationLimit = createCopyCreationLimit();
+  // The French and Arabic lines the owner changed, one copy in memory per app.
+  app.locals.changedWords = createChangedWords();
   // docs/plans/email-code.md: off until its settings and its table are there.
   app.locals.emailCheck = createEmailCheck(gmailScriptSender);
   // Railway (like most PaaS hosts) puts exactly one reverse proxy in front of
