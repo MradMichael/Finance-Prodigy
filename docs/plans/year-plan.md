@@ -70,9 +70,30 @@ makes the balance grow meanwhile, and that counts too.
 goes to the other debts, as in the rest of the payoff. A debt its minimums clear before its turn has its own date and takes none of
 the plan's time.
 
+## Part 3: where the plan is kept
+
+`yearPlan`, in the account's own data: encrypted on the device, in the backup, in "Download my data", and cleared by a reset, like
+the rest. Nothing changes on the server or in the database.
+
+- It's one setting, saved whole, with its own time. The later change wins when two devices changed it, and the notice says so in one
+  sentence. The record of it says that the plan changed, never what it holds.
+- Changing the income, a bill or a goal on one device never undoes a plan saved on another.
+- A first sync on a new device keeps the only plan there is.
+- The plan holds amounts and pots' ids, no names. A pot that's deleted is passed over.
+
+**Schema 21.** Nothing moves: a copy at 20 opens as it was, with no year plan. A copy saved at 21 can't be read or written over by an
+ESSA from before: the server refuses the older upload and that device says to reload.
+
+**Going live, for a person's devices.** Each device updates when ESSA is reloaded. Until then an older one keeps working on its own, and
+once another device has saved at 21 it stops syncing and says "Reload ESSA to update it". Its own changes wait on it and merge after
+the reload. A file saved by the new ESSA can't be imported into the old one. Going back to the ESSA before isn't possible once a copy
+is at 21: to undo, the page is hidden and the version stays.
+
 ## Files and tests
 
 - Part 1: `lib/yearPlanWalk.ts` (the cycles, plain figures), `lib/yearPlan.ts` (reads the account), `lib/yearPlan.test.ts`.
 - Part 2: `lib/debtEngine.ts`, `ProjectionsScreen.tsx`; `lib/debtEngine.test.ts` and the screen's own tests, whose dates change on purpose.
+- Part 3: `lib/localData.ts`, `syncSeen.ts`, `syncMerge.ts`, `syncService.ts`; `lib/year-plan-saved.test.ts` (older copies, two devices, reset, a
+  saved file, encrypted and readable backups).
 
 Made-up figures only, here and in the tests. The wording in all three languages is a draft for the owner's word.

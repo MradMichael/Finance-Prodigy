@@ -200,10 +200,10 @@ describe("the rest of the account", () => {
   });
 
   it("schema 20: a copy at 19 moves up with nothing else changed; one at 21 is from newer code", () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(20);
-    expect(migrateFinancials({ ...FULL, schemaVersion: 19 })).toEqual({ ...FULL, schemaVersion: 20 });
-    expect(isFromNewerVersion({ schemaVersion: 20 })).toBe(false);
-    expect(isFromNewerVersion({ schemaVersion: 21 })).toBe(true);
+    expect(CURRENT_SCHEMA_VERSION).toBe(21);
+    expect(migrateFinancials({ ...FULL, schemaVersion: 19 })).toEqual({ ...FULL, schemaVersion: 21 });
+    expect(isFromNewerVersion({ schemaVersion: 21 })).toBe(false);
+    expect(isFromNewerVersion({ schemaVersion: 22 })).toBe(true);
     expect(unknownFieldsOf(gone)).not.toHaveProperty("recentlyDeleted");
   });
 });
