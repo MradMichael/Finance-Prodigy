@@ -2091,6 +2091,8 @@ export const AR: Words = {
   "Terms of Service · ESSA": "شروط الاستخدام · ESSA",
   "Delete your account · ESSA": "حذف حسابك · ESSA",
   "Your ESSA data": "بياناتك في ESSA",
+  // What's new
+  "You can use ESSA in French or Arabic: choose it in Profile, under Language.": "أصبح ESSA متاحًا بالفرنسية والعربية: الاختيار في الملف الشخصي، تحت اللغة.",
   // Creating an account
   "Create your account": "إنشاء حسابك",
   "Start tracking your financial journey": "بداية متابعة مسيرتك المالية",

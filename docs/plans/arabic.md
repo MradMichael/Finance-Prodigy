@@ -9,16 +9,17 @@ them both live together", and "Start now" for the rest. Each part going live is 
 | Part | What | Status |
 | --- | --- | --- |
 | 1 | Arabic digits work in every number box | live, 1 Jan 2027 |
-| 2 | The language setting (out of sight), figures and dates for each language, right-to-left layout | live, 1 Jan 2027, out of sight |
-| 3 | Home, entries, Transactions, Budget, Setup, My Finances | live, 2 Jan 2027, out of sight |
+| 2 | The language setting, figures and dates for each language, right-to-left layout | live, 1 Jan 2027 |
+| 3 | Home, entries, Transactions, Budget, Setup, My Finances | live, 2 Jan 2027 |
 | 3b | A Languages page in the admin, where the owner reads every line and changes one himself | the small version live, 2 Jan 2027; the full one in three draft pull requests |
 | 4 | The other screens | in draft pull requests, one for each of six batches: Goals, Debts, Recurring and Money you lent, Balance Check and Currency, Statistics, Day by day, Yearly costs, Can I afford it and Wishlist, Projections and the Monthly report, Trips, then Categories and Your story |
 | 5 | Sign-in, Profile, backup, errors, About | in draft pull requests: backup, the password and this device; Profile; Home's notices; sign-in, recovery, the error page and About; sign-up and the emailed code, with the email itself |
 | 6 | Reminders, the monthly report's picture, the printed report, the loan message | in a draft pull request |
 | 7 | Privacy, Terms, Security, account deletion | in a draft pull request: translations that say the English page decides, kept out of the Languages page |
-| 8 | The language choice shows in Profile | approved, not started |
+| 8 | The language choice shows in Profile | in draft pull requests: the browser tab's title, then the choice and its What's new line. Goes live only with every part above, sign-up included |
 
-Until part 8 nobody sees a half-translated app: the choice is out of sight, and everyone is in English.
+Until part 8 nobody sees a half-translated app: the choice is out of sight, and everyone is in English. What's new lines written from then on are in all three languages;
+the ones before stay in English.
 
 Kept throughout: no figure changes with the language, what a person typed stays as typed, and the titles ESSA saves itself
 ("Goal: Car") stay as they're stored, since `lib/goalsPaid.ts` counts older goal payments by that word.
@@ -65,9 +66,7 @@ jsdom has no keypad, so what a given phone sends is checked by hand, once this i
 ### The setting
 
 Kept on the device like the colour theme (`lib/language.ts`), never in the backup. English always, until someone chooses
-another: the phone's own language is never followed. Opening the site with `?languages=on` shows the choice in Profile on that
-device, for trying it out; `?languages=off` puts the device back to English. Anyone who can't see the choice is in English,
-whatever is kept.
+another: the phone's own language is never followed.
 
 ### The words
 

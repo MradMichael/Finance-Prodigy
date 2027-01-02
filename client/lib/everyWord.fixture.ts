@@ -3,8 +3,8 @@
 import { FR } from "./words/fr";
 import { DEFAULT_DATA, type LocalFinancials, type StoredTransaction } from "./localData";
 
-/** Words that are the same in every language: names, codes and units. */
-const SAME = /\b(ESSA|USD|LBP|EUR|GBP|XQQ|PDF|JSON|HTTPS|WhatsApp|Netflix|Visa|Mastercard|Amex|Neo by Bank Audi|NEO USD|Spinneys|Uber|Google Play|Test|Natural Earth|world-atlas|GeoNames|geonames\.org|Creative Commons Attribution 4\.0|Next\.js|Tailwind|Recharts|Postgres|Neon)\b|\S+@\S+|X{4}|L£|✓/g;
+/** Words that are the same in every language: names, codes and units, and the languages in the choice, each in its own. */
+const SAME = /\b(ESSA|USD|LBP|EUR|GBP|XQQ|PDF|JSON|HTTPS|WhatsApp|Netflix|Visa|Mastercard|Amex|Neo by Bank Audi|NEO USD|Spinneys|Uber|Google Play|Test|Natural Earth|world-atlas|GeoNames|geonames\.org|Creative Commons Attribution 4\.0|Next\.js|Tailwind|Recharts|Postgres|Neon)\b|\S+@\S+|X{4}|L£|✓|^(English|Français)$/g;
 const LATIN = /[A-Za-z]{2,}/;
 /** The ones French spells as English does ("Total", "Projections"), as its own words say. */
 const SAME_IN_FRENCH = [...Object.keys(FR).filter((w) => FR[w] === w && /^[A-Za-z ]+$/.test(w)), "Euro"].sort((a, b) => b.length - a.length);
