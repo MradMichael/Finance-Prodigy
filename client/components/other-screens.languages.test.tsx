@@ -246,6 +246,7 @@ it.each(MORE)("Can I afford it: %s", (_, data) => {
 
 /** As each account, with a year plan for the other screens to follow. */
 const PLANNED = MORE.map(([name, data]): [string, LocalFinancials] => [name, { ...data, yearPlan: { living: 400, order: [] } }]);
+it.each(PLANNED)("with a year plan, Projections: %s", (_, data) => { checkEach(() => <ProjectionsScreen financials={data} dashData={computeDashboard(data)} onChange={vi.fn()} />); });
 it.each(PLANNED)("with a year plan, Day by day, Can I afford it and Year plan: %s", (_, data) => {
   const dash = computeDashboard(data);
   checkEach(() => <DailySpendScreen financials={data} dashData={dash} onChange={vi.fn()} />);

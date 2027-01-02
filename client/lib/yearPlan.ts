@@ -331,3 +331,15 @@ function endingIn(
   }
   return out;
 }
+
+/**
+ * When the plan has all of these pots ready: the cycle, and how many cycles that takes, this one counted, as Projections counts
+ * its months. Both null when one isn't ready in the year shown; null alone when none of them is in the plan.
+ */
+export function readyTogether(plan: YearPlan, of: (pot: YearPlanPot) => boolean): { cycle: CycleKey | null; months: number | null } | null {
+  const pots = plan.pots.filter(of);
+  if (pots.length === 0) return null;
+  if (pots.some((p) => p.readyIn === null)) return { cycle: null, months: null };
+  const place = Math.max(...pots.map((p) => plan.cycles.findIndex((c) => c.key === p.readyIn)));
+  return { cycle: plan.cycles[place].key, months: place + 1 };
+}

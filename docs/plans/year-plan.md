@@ -143,6 +143,19 @@ Only once the person has saved or kept a plan. `followedPlan` (`lib/yearPlanFoll
 
 The safety net's target, the health score and the savings target shown while logging an entry stay as they are.
 
+## Part 8: Projections beside it
+
+With a year plan, the safety net, the debts and each goal on Projections show the plan's date beside the dates for the amount being
+tried: the cycle, and how many months that is from now, this one counted, as Projections counts them. A debt-free date is the last
+debt's. What isn't ready in the year shown says so.
+
+"Freed money goes to" isn't offered then: the year plan's order decides. In the amount being tried it goes to the goals, as by default.
+
+`lib/yearPlanAgrees.test.ts` holds the two to each other: the same amount a month, in the same order, takes the same number of months
+for the safety net, the debts (after a safety net too) and the goals in Projections' fastest view. Two differences stay, and are on
+purpose: the year plan moves to the next pot within a month, where Projections starts on the next one; and with a goal's set amount,
+what's over can bring it in sooner.
+
 ## Files and tests
 
 - Part 1: `lib/yearPlanWalk.ts` (the cycles, plain figures), `lib/yearPlan.ts` (reads the account), `lib/yearPlan.test.ts`.
@@ -155,5 +168,6 @@ The safety net's target, the health score and the savings target shown while log
 - Part 6: `lib/yearPlanEdit.ts` (`keepPlan`, `movedSince`), `lib/yearPlanWords.ts`, and their tests.
 - Part 7: `lib/yearPlanFollowed.ts`; `lib/yearPlanFollowed.test.ts` holds the three screens to one figure on five accounts, and to the old ones
   without a plan; each screen's own test has a case with a plan.
+- Part 8: `ProjectionsScreen.tsx`, `readyTogether` in `lib/yearPlan.ts`; `ProjectionsScreen.year-plan.test.tsx`, `lib/yearPlanAgrees.test.ts`.
 
 Made-up figures only, here and in the tests. The wording in all three languages is a draft for the owner's word.

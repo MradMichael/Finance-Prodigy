@@ -1407,6 +1407,7 @@ export const FR: Words = {
   "Needs {amount}/mo more to hit its own target date at this priority.": "Il manque {amount}/mois pour respecter sa date cible à ce rang.",
   "Each goal is funded up to what it needs to arrive on its own target date, and anything left over passes to the next goal in priority order. Raising the monthly amount can rescue a goal that's behind — it won't pull one in ahead of its target date. Safety net and debt above do finish sooner as you raise it.": "Chaque objectif reçoit ce qu’il faut pour arriver à sa date cible, et le reste passe à l’objectif suivant dans l’ordre de priorité. Augmenter le montant mensuel peut rattraper un objectif en retard, mais pas en avancer un avant sa date cible. Le filet de sécurité et les dettes, eux, se terminent plus tôt si vous l’augmentez.",
   "The fastest line ignores target dates entirely: it puts every available dollar into the soonest goal until it's done, then the next. It's what this amount could do, not what the plan above does.": "La ligne la plus rapide ignore les dates cibles : elle met chaque dollar disponible dans l’objectif le plus proche jusqu’à ce qu’il soit terminé, puis dans le suivant. C’est ce que ce montant pourrait faire, pas ce que fait le plan ci-dessus.",
+  "In your year plan, freed money follows its own order. In the plan below, it goes to your goals.": "Dans votre plan de l’année, l’argent libéré suit son propre ordre. Dans le plan ci-dessous, il va à vos objectifs.",
   // Monthly report
   "Period": "Période",
   "Money in": "Entrées",
@@ -2206,4 +2207,6 @@ export const FR: Words = {
   "{name}: {cycle}, planned for later": "{name} : {cycle}, prévu pour plus tard",
   "Once you save or keep it, Payday plan, Day by day and Can I afford it? follow it.": "Une fois enregistré ou gardé, Plan du jour de paie, Jour par jour et Puis-je me le permettre ? le suivent.",
   "Budget keeps its own savings target, {budget} this cycle. This plan sets aside {plan}.": "Budget garde sa propre cible d’épargne, {budget} ce cycle. Ce plan met {plan} de côté.",
+  // News
+  "With a Year plan, Projections shows its dates beside its own.": "Avec un plan de l’année, Projections affiche ses dates à côté des siennes.",
 };

@@ -1407,6 +1407,7 @@ export const AR: Words = {
   "Needs {amount}/mo more to hit its own target date at this priority.": "ينقصه {amount} شهريًا لبلوغ موعده بهذا الترتيب.",
   "Each goal is funded up to what it needs to arrive on its own target date, and anything left over passes to the next goal in priority order. Raising the monthly amount can rescue a goal that's behind — it won't pull one in ahead of its target date. Safety net and debt above do finish sooner as you raise it.": "يحصل كل هدف على ما يلزمه لبلوغ موعده المحدد، وما يزيد ينتقل إلى الهدف التالي حسب الأولوية. زيادة المبلغ الشهري قد تنقذ هدفًا متأخرًا، لكنها لا تقدّم هدفًا عن موعده. أما شبكة الأمان والديون أعلاه فتنتهي أبكر عند زيادته.",
   "The fastest line ignores target dates entirely: it puts every available dollar into the soonest goal until it's done, then the next. It's what this amount could do, not what the plan above does.": "سطر الأسرع يتجاهل المواعيد تمامًا: يضع كل دولار متاح في أقرب هدف حتى يكتمل، ثم في التالي. هذا ما يمكن أن يفعله هذا المبلغ، لا ما تفعله الخطة أعلاه.",
+  "In your year plan, freed money follows its own order. In the plan below, it goes to your goals.": "في خطة السنة يتبع المال المتحرر ترتيبها. في الخطة أدناه يذهب إلى أهدافك.",
   // Monthly report
   "Period": "الفترة",
   "Money in": "المال الداخل",
@@ -2206,4 +2207,6 @@ export const AR: Words = {
   "{name}: {cycle}, planned for later": "{name}: {cycle}، وكان المخطط بعد ذلك",
   "Once you save or keep it, Payday plan, Day by day and Can I afford it? follow it.": "بعد حفظها، تتبعها «خطة يوم الراتب» و«يومًا بيوم» و«هل تسمح ميزانيتي؟».",
   "Budget keeps its own savings target, {budget} this cycle. This plan sets aside {plan}.": "تحتفظ «الميزانية» بهدف ادخارها، {budget} في هذه الدورة. هذه الخطة تخصص {plan}.",
+  // News
+  "With a Year plan, Projections shows its dates beside its own.": "مع خطة السنة، تعرض التوقعات تواريخ الخطة بجانب تواريخها.",
 };
