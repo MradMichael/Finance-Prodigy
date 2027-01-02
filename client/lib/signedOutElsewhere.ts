@@ -8,9 +8,10 @@ import { forgetDeviceUnlockFor } from "./deviceUnlock";
 import { clearPhoneReminders } from "./phoneReminders";
 import { lastSyncKey } from "./syncBase";
 import { isSyncRefused, isBackupSealedElsewhere } from "./syncRefused";
+import { later } from "./words";
 
 /** A draft for the owner's word. */
-export const SIGNED_OUT_ELSEWHERE = "Your password was changed, so ESSA signed you out here. Sign in with the new one. Everything saved on this device is still here.";
+export const SIGNED_OUT_ELSEWHERE = later("Your password was changed, so ESSA signed you out here. Sign in with the new one. Everything saved on this device is still here.");
 
 const NOTE = "essa_signed_out_elsewhere";
 

@@ -6,7 +6,7 @@
 // screen that links there (components/AppUpdateScreen.tsx). Wording for the owner to approve.
 import { isAppBuild } from "./appTarget";
 import { RELEASES_PAGE, testBuildNumber } from "./testApp";
-import { t } from "./words";
+import { said, t } from "./words";
 
 export type SyncStop = "newer" | "outdated";
 
@@ -41,5 +41,5 @@ export function storeUrl(): string { return `https://play.google.com/store/apps/
 
 /** The sentence for a sync stop: the website's own on the website, the store's in the app. */
 export function syncStopText(kind: SyncStop, websiteText: string): string {
-  return isAppBuild() ? updateWords()[kind] : websiteText;
+  return isAppBuild() ? updateWords()[kind] : said(websiteText);
 }

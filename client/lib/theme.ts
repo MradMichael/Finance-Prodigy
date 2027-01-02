@@ -1,3 +1,4 @@
+import { t } from "./words";
 export type ThemeKey = "ledger" | "midnight" | "obsidian" | "aurora" | "ember" | "ivory";
 
 export interface ThemeColors {
@@ -42,7 +43,7 @@ function build(c: Base): ThemeColors {
 // the live scan, any text colour on any accent's tint up to 0x22 (a selected card).
 export const THEMES: Record<ThemeKey, ThemeColors & { name: string; desc: string }> = {
   ledger: {
-    name: "Ledger", desc: "Forest green, the classic",
+    get name() { return t("Ledger"); }, get desc() { return t("Forest green, the classic"); },
     ...build({
       ink: "#0B1F1E", panel: "#11302C", panelSoft: "#16403A", line: "#1E4A43",
       text: "#EAF2EF", mute: "#AAC2BC",
@@ -50,7 +51,7 @@ export const THEMES: Record<ThemeKey, ThemeColors & { name: string; desc: string
     }),
   },
   midnight: {
-    name: "Midnight", desc: "Navy blue, Wall Street",
+    get name() { return t("Midnight"); }, get desc() { return t("Navy blue, Wall Street"); },
     ...build({
       ink: "#070B1E", panel: "#0C1230", panelSoft: "#111840", line: "#192450",
       text: "#E4E8F8", mute: "#8B99C0",
@@ -58,7 +59,7 @@ export const THEMES: Record<ThemeKey, ThemeColors & { name: string; desc: string
     }),
   },
   obsidian: {
-    name: "Obsidian", desc: "Warm black, premium",
+    get name() { return t("Obsidian"); }, get desc() { return t("Warm black, premium"); },
     ...build({
       ink: "#13110F", panel: "#1C1A17", panelSoft: "#242220", line: "#323028",
       text: "#F0EDE8", mute: "#A7A098",
@@ -66,7 +67,7 @@ export const THEMES: Record<ThemeKey, ThemeColors & { name: string; desc: string
     }),
   },
   aurora: {
-    name: "Aurora", desc: "Vivid violet, electric",
+    get name() { return t("Aurora"); }, get desc() { return t("Vivid violet, electric"); },
     ...build({
       ink: "#0C0818", panel: "#130F28", panelSoft: "#1A1534", line: "#261F48",
       text: "#F2EEFF", mute: "#9C8FCA",
@@ -74,7 +75,7 @@ export const THEMES: Record<ThemeKey, ThemeColors & { name: string; desc: string
     }),
   },
   ember: {
-    name: "Ember", desc: "Flame orange, bold",
+    get name() { return t("Ember"); }, get desc() { return t("Flame orange, bold"); },
     ...build({
       ink: "#180A00", panel: "#221200", panelSoft: "#2C1800", line: "#3C2400",
       text: "#FFF4EC", mute: "#BD957B",
@@ -82,7 +83,7 @@ export const THEMES: Record<ThemeKey, ThemeColors & { name: string; desc: string
     }),
   },
   ivory: {
-    name: "Ivory", desc: "Clean white, light mode",
+    get name() { return t("Ivory"); }, get desc() { return t("Clean white, light mode"); },
     ...build({
       ink: "#F5F1EB", panel: "#EDE8E1", panelSoft: "#E3DDD6", line: "#CDC7BF",
       text: "#1A1510", mute: "#59524C",

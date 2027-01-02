@@ -1,3 +1,4 @@
+import { later } from "./words";
 /**
  * SEC-07 amended (owner, session 26, item 2; merged in session 28): a push or
  * pull refused for its credentials stops this device's automatic server
@@ -11,7 +12,7 @@
 const PREFIX = "essa_sync_refused_";
 
 /** What the dashboard says while stopped (the owner's wording, session 27). */
-export const SYNC_REFUSED_MESSAGE = "Backup has stopped on this device: the server didn't accept this device's password. If you changed your password on another device, sign in here with the new one. Your data on this device is safe."; // the owner's words (session 27)
+export const SYNC_REFUSED_MESSAGE = later("Backup has stopped on this device: the server didn't accept this device's password. If you changed your password on another device, sign in here with the new one. Your data on this device is safe."); // the owner's words (session 27)
 
 export function isSyncRefused(userId: string | null | undefined): boolean {
   if (!userId) return false;
@@ -31,7 +32,7 @@ export function clearSyncRefused(userId: string): void {
 // that and not the password sentence. A sign-in the server accepts clears both (clearSyncRefused).
 const SEALED = "essa_backup_sealed_";
 /** What the dashboard says when the backup on the server is encrypted and this device can't open it (a draft). */
-export const SEALED_ELSEWHERE_MESSAGE = "Backup has stopped on this device: your backup is now encrypted, and this device needs your password once to open it. Sign out and sign in again here. Your data on this device is safe.";
+export const SEALED_ELSEWHERE_MESSAGE = later("Backup has stopped on this device: your backup is now encrypted, and this device needs your password once to open it. Sign out and sign in again here. Your data on this device is safe.");
 
 export function markBackupSealedElsewhere(userId: string, now: Date = new Date()): void {
   try { localStorage.setItem(SEALED + userId, now.toISOString()); localStorage.setItem(PREFIX + userId, now.toISOString()); } catch { /* the page holds the stop until reloaded */ }

@@ -23,6 +23,8 @@ import { RESET_ELSEWHERE_SENTENCE, type ResetElsewhere } from "./resetNotice";
 import { noticeMoney } from "./noticeMoney";
 import { correctionSentence } from "./correctionNotice";
 import { inCurrency, lira } from "./figures";
+import { later, said, t } from "./words";
+import { dayAndTime } from "./figures";
 
 /** Plan H 5b: after a successful push the server holds what this device holds (see saveSeen). */
 async function recordServerCopy(serverCopy: LocalFinancials): Promise<void> {
@@ -140,10 +142,10 @@ export interface SyncResult {
 // ── Encrypted server backup (owner, 23 Dec 2026: "Build it"; docs/plans/encrypted-backup.md) ──────────────────
 export { SEALED_ELSEWHERE_MESSAGE, sealAheadForServer };
 /** A sign-in that reached the copy but couldn't open it (a draft). */
-export const CANNOT_OPEN_COPY = "Your backup is encrypted, and this password or recovery code doesn't open it.";
+export const CANNOT_OPEN_COPY = later("Your backup is encrypted, and this password or recovery code doesn't open it.");
 export { BACKUP_NOT_READ };
 /** This device couldn't encrypt the copy (storage or the browser's encryption refused); nothing was sent (a draft). */
-export const SEAL_FAILED = "This device couldn't encrypt your backup, so nothing was sent. Try again in a minute.";
+export const SEAL_FAILED = later("This device couldn't encrypt your backup, so nothing was sent. Try again in a minute.");
 
 /**
  * The body's `data`: the copy sealed when this device has a backup key, else as before. `sendCode` is false for a sealed
@@ -174,20 +176,20 @@ async function openDownloaded(
 }
 
 /** COPY-11, owner-approved wording (session 3): the ask before an empty account replaces a backup that has data. */
-export const EMPTY_OVERWRITE_ASK = "Your backup on our server has data, but this device has none. Replace the backup with this empty copy? Cancel keeps the backup as it is.";
+export const EMPTY_OVERWRITE_ASK = later("Your backup on our server has data, but this device has none. Replace the backup with this empty copy? Cancel keeps the backup as it is.");
 /** COPY-11, owner-approved wording (session 3): what Profile says when that ask was declined. */
 /** Travel slice 0 (owner-approved, session 15): this device met a backup, or holds a copy, written by newer code, and has stopped syncing. */
-export const NEWER_BACKUP_MESSAGE = "Your backup was saved by a newer version of ESSA, so this device has stopped syncing. Reload ESSA to update it. Until then, changes stay on this device.";
+export const NEWER_BACKUP_MESSAGE = later("Your backup was saved by a newer version of ESSA, so this device has stopped syncing. Reload ESSA to update it. Until then, changes stay on this device.");
 /** TODO 154 (owner-approved, 2026-12-07, Q2): the server's build floor refused this app; it stops syncing until reloaded. */
-export const OUTDATED_BUILD_MESSAGE = "This version of ESSA is out of date, so this device has stopped syncing. Reload ESSA to update it. Until then, changes stay on this device.";
+export const OUTDATED_BUILD_MESSAGE = later("This version of ESSA is out of date, so this device has stopped syncing. Reload ESSA to update it. Until then, changes stay on this device.");
 
 /** ERR-05 (session 22; approved and merged in session 23, b173718): a request that never reached the server, or got no answer in time. It
  * said "Could not reach server. Is it running?". The server can take a while to start after a quiet spell. */
-export const UNREACHABLE = "Couldn't reach the server. If you're online, it may be starting up: try again in a minute.";
+export const UNREACHABLE = later("Couldn't reach the server. If you're online, it may be starting up: try again in a minute.");
 /** ERR-05 (session 22; approved and merged in session 23, b173718): an answer without the API's own error (a proxy or platform page). It said "Sync failed (HTTP 504)." */
-export const serverTrouble = (status: number) => `The server had a problem (error ${status}). Try again in a minute.`;
+export const serverTrouble = (status: number) => t("The server had a problem (error {status}). Try again in a minute.", { status });
 /** ERR-03 (session 22; approved and merged in session 23, b173718): past the server's 2 MB cap, every backup fails. It said only "Validation failed". */
-export const BACKUP_TOO_LARGE = "This backup wasn't saved: your data is larger than the 2 MB the server can hold. Export a copy to keep one safe.";
+export const BACKUP_TOO_LARGE = later("This backup wasn't saved: your data is larger than the 2 MB the server can hold. Export a copy to keep one safe.");
 /** ERR-03: the server's own reason for that refusal (server/src/routes/sync.ts, pushSchema). */
 const isSizeRefusal = (status: number, json: { [key: string]: unknown } | null) =>
   status === 422 && Array.isArray(json?.issues) && json.issues.some((i) => typeof (i as { message?: unknown })?.message === "string" && /byte limit/.test((i as { message: string }).message));
@@ -195,9 +197,9 @@ const isSizeRefusal = (status: number, json: { [key: string]: unknown } | null) 
 /** TODO 153 (owner, 2026-12-09, F1): the stale refusal, pointing to Merge. It said the server's words, which told people to
  * pull, and Pull replaces this device's copy. The app's own words whatever the server sends; the server sends the
  * same (server/src/routes/sync.ts, STALE_PUSH_SENTENCE) for older apps. */
-export const STALE_PUSH_MESSAGE = "Your backup has changed since this device last synced. Use Merge to combine the two.";
+export const STALE_PUSH_MESSAGE = later("Your backup has changed since this device last synced. Use Merge to combine the two.");
 
-export const EMPTY_PUSH_DECLINED = "Not uploaded: your backup on the server has data and this device has none, so the backup was kept.";
+export const EMPTY_PUSH_DECLINED = later("Not uploaded: your backup on the server has data and this device has none, so the backup was kept.");
 
 /**
  * COPY-11's backstop (owner, 2026-10-07): may an EMPTY account replace the
@@ -221,7 +223,7 @@ async function emptyOverwriteAllowed(email: string): Promise<boolean> {
   // Travel slice 0: a backup from newer code is never written over by this code.
   if (pulled.ok && isFromNewerVersion(pulled.data)) return false;
   if (!pulled.ok || isEmptyFinancials(pulled.data)) return true;
-  return confirm(EMPTY_OVERWRITE_ASK);
+  return confirm(said(EMPTY_OVERWRITE_ASK));
 }
 
 /**
@@ -278,12 +280,14 @@ export async function hasRealLocalData(userId: string): Promise<boolean> {
 /** A draft (docs/plans/import-file-date.md): this device's last sync says nothing about a file, so it isn't given. */
 function fileWarningMessage(sourceLabel: string, file: unknown): string {
   const newest = newestChangeIn(file);
-  return `This will replace your data on this device with ${sourceLabel}.\n\n${newest ? `The newest change in the file is from ${new Date(newest).toLocaleString("en-GB")}. ` : ""}Anything changed on this device after the file was saved will be lost. Continue?`;
+  return `${t("This will replace your data on this device with {source}.", { source: sourceLabel })}\n\n${newest ? `${t("The newest change in the file is from {when}.", { when: dayAndTime(newest) })} ` : ""}${t("Anything changed on this device after the file was saved will be lost. Continue?")}`;
 }
 
 function overwriteWarningMessage(sourceLabel: string): string {
   const last = getLastSyncTime();
-  return `This will replace your local data with ${sourceLabel}${last ? ` (last synced ${new Date(last).toLocaleString("en-GB")})` : ""}. Anything changed on this device since then will be lost. Continue?`;
+  return last
+    ? t("This will replace your local data with {source} (last synced {when}). Anything changed on this device since then will be lost. Continue?", { source: sourceLabel, when: dayAndTime(last) })
+    : t("This will replace your local data with {source}. Anything changed on this device since then will be lost. Continue?", { source: sourceLabel });
 }
 
 // A non-2xx response isn't guaranteed to have a JSON body — a proxy/platform
@@ -318,7 +322,7 @@ export async function pushToServer(
   { allowEmptyOverwrite = false, record = true, baseSyncedAt: base, leaving = false }: { allowEmptyOverwrite?: boolean; record?: boolean; baseSyncedAt?: string; leaving?: boolean } = {},
 ): Promise<SyncResult> {
   const token = getSyncToken();
-  if (!token) return { ok: false, error: "Not signed in. Sign in again to sync." };
+  if (!token) return { ok: false, error: later("Not signed in. Sign in again to sync.") };
   // Travel slice 0: a copy this device read from newer code isn't this code's to upload.
   if (isFromNewerVersion(data)) return { ok: false, newerVersion: true };
   // Only the person replaces a copy that can't be read: by deleting it, or with "Reset all data" (allowEmptyOverwrite).
@@ -385,7 +389,7 @@ export async function pushToServer(
     if (isSizeRefusal(res.status, json)) return { ok: false, tooLarge: true, error: BACKUP_TOO_LARGE };
     if (res.status === 401 && json?.code === "credentials_refused") {
       if (passwordChangedSince(token)) return { ok: false, unreachable: true, error: UNREACHABLE };
-      return { ok: false, credentialsRefused: true, error: errorText(json, "Invalid sync credentials for this account.") };
+      return { ok: false, credentialsRefused: true, error: errorText(json, later("Invalid sync credentials for this account.")) };
     }
     // Encrypted server backup: the copy there is sealed and this device sent it plain (it has no backup key yet). The
     // same stop as refused credentials, with its own sentence, until a sign-in here.
@@ -576,7 +580,7 @@ async function sendRelink(
     });
     const json = await parseJsonSafe(res);
     if (res.status === 409 && json?.code === "rewrap_needed" && isSealedCopy(json.data) && typeof json.syncedAt === "string") {
-      return { ok: false, copy: { data: json.data, syncedAt: json.syncedAt }, error: "Your backup is being updated by another device. Try again in a minute." };
+      return { ok: false, copy: { data: json.data, syncedAt: json.syncedAt }, error: later("Your backup is being updated by another device. Try again in a minute.") };
     }
     // DD-14: the server holds no copy for this address, so there was nothing to relink.
     if (res.status === 404 && json?.code === "no_copy") return { ok: false, noCopy: true, error: errorText(json, serverTrouble(res.status)) };
@@ -651,7 +655,7 @@ export async function changePasswordOnServer(
     }
     return { kind: "refused", error: errorText(json, serverTrouble(res.status)) };
   }
-  return { kind: "refused", error: "Your backup is being updated by another device. Try again in a minute." };
+  return { kind: "refused", error: later("Your backup is being updated by another device. Try again in a minute.") };
 }
 
 /** Tells the server the person has saved their new recovery code, so the one before it ends. Best effort: this device's next upload does the same. */
@@ -677,7 +681,7 @@ export async function endOldRecoveryCode(email: string, recoveryToken: string): 
  * TODO 153 (owner, 2026-12-09, D2): the pull's "no copy" text. It ended by telling people to push, and Push is gone. Shown by no screen as it is (Restore and Merge say their own sentences); sign-in on a device with no local
  * account recognises "no copy" by its start (auth.ts, signInFromSync), so that start stays.
  */
-const NO_COPY_TEXT = "No data on server yet.";
+const NO_COPY_TEXT = later("No data on server yet.");
 
 export async function pullFromServer(
   email: string,
@@ -686,7 +690,7 @@ export async function pullFromServer(
   { timeoutMs = SYNC_TIMEOUT_MS, unlock }: { timeoutMs?: number; unlock?: BackupUnlock } = {},
 ): Promise<{ ok: true; data: LocalFinancials; syncedAt: string; hasRecoveryCode: boolean; opened?: { bk: Uint8Array; wraps: BackupWraps } } | { ok: false; error: string; notFound?: true; unreachable?: true; accountLocked?: true; credentialsRefused?: true; cannotOpen?: true; unreadable?: true }> {
   const token = getSyncToken();
-  if (!token) return { ok: false, error: "Not signed in. Sign in again to sync." };
+  if (!token) return { ok: false, error: later("Not signed in. Sign in again to sync.") };
   try {
     // Token travels as a header, not a query param — push/relink/delete
     // already send it in the POST body; a bearer secret in a URL is prone
@@ -721,7 +725,7 @@ export async function pullFromServer(
     if (res.status === 429 && json?.accountLocked === true && typeof json.error === "string") return { ok: false, error: json.error, accountLocked: true };
     if (res.status === 401 && json?.code === "credentials_refused") {
       if (passwordChangedSince(token)) return { ok: false, unreachable: true, error: UNREACHABLE };
-      return { ok: false, credentialsRefused: true, error: errorText(json, "Invalid sync credentials for this account.") };
+      return { ok: false, credentialsRefused: true, error: errorText(json, later("Invalid sync credentials for this account.")) };
     }
     if (!res.ok) return { ok: false, error: errorText(json, serverTrouble(res.status)) };
     if (json === null || typeof json.syncedAt !== "string" || !("data" in json)) {
@@ -889,7 +893,7 @@ export async function mergeAndPush(email: string, local: LocalFinancials): Promi
   // TODO 154: the merged push met a floor; said as the push itself would be.
   if (pushed.newerVersion) return { ok: false, newerVersion: true };
   if (pushed.outdatedBuild) return { ok: false, outdatedBuild: true };
-  if (!pushed.ok) return { ok: false, error: pushed.error ?? "Merge succeeded locally, but push failed.", conflict: pushed.conflict, ...(pushed.tooLarge ? { tooLarge: true } : {}), ...(pushed.credentialsRefused ? { credentialsRefused: true } : {}) };
+  if (!pushed.ok) return { ok: false, error: pushed.error ?? later("Merge succeeded locally, but push failed."), conflict: pushed.conflict, ...(pushed.tooLarge ? { tooLarge: true } : {}), ...(pushed.credentialsRefused ? { credentialsRefused: true } : {}) };
 
   return {
     ok: true,
