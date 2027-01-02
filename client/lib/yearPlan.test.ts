@@ -307,6 +307,11 @@ describe("the living money ESSA suggests", () => {
   it("with no finished cycle, is the Budget's Needs and Wants less the bills and debt payments", () => {
     expect(suggestedLiving(d, computeDashboard(d))).toEqual({ amount: 1050, from: "budget", cycles: 0 }); // $1,600 less $550
   });
+
+  it("counts the minimum of a debt small enough to clear at once", () => {
+    const small = account({ debts: [debt("Card", 400, 100)] });
+    expect(suggestedLiving(small, computeDashboard(small))).toEqual({ amount: 1500, from: "budget", cycles: 0 });
+  });
 });
 
 describe("an account with nothing yet", () => {

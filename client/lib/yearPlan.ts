@@ -127,7 +127,8 @@ export function suggestedLiving(data: LocalFinancials, dash: DashboardPayload): 
   const current = currentCycleKey(dash.anchor, payday);
   const spent = [3, 2, 1].map((n) => livingSpent(data, periodBefore(current, payday, n), payday)).filter((s): s is number => s !== null);
   if (spent.length > 0) return { amount: Math.max(0, Math.round(spent.reduce((s, n) => s + n, 0) / spent.length)), from: "cycles", cycles: spent.length };
-  const next = yearPlan(data, dash, { living: 0, order: [] }, { cycles: 2 }).cycles[1];
+  // All the pay as living money, so nothing is paid ahead on a debt and its next minimum still counts.
+  const next = yearPlan(data, dash, { living: Math.max(data.income, dash.month.income), order: [] }, { cycles: 2 }).cycles[1];
   const budget = (data.income * (dash.budgetTargetPct.needs + dash.budgetTargetPct.wants)) / 100;
   return { amount: Math.max(0, Math.round(budget - next.fixed)), from: "budget", cycles: 0 };
 }
