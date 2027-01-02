@@ -36,8 +36,8 @@ describe("living money over each cycle", () => {
     expect(r.moved.map((m) => [m.pot.key, m.then, m.now])).toEqual([[debtPot("Loan"), "2027-02", "2027-04"], [goalPot("Trip"), "2027-05", "2027-08"]]);
   });
 
-  it("more than there is: the cycles are short", () => {
-    expect(tried({ livingOver: 600 }).plan.cycles.every((c) => c.short === 200)).toBe(true);
+  it("more than there is: $200 short while the loan's minimum runs, $100 after it", () => {
+    expect(tried({ livingOver: 600 }).plan.cycles.map((c) => c.short)).toEqual([...Array(10).fill(200), 100, 100]);
   });
 });
 
