@@ -66,6 +66,28 @@ describe("simulateDebtPayoff", () => {
     expect(result.months).toBeLessThan(600);
   });
 
+  describe("extraAfter: only the minimums at first (docs/plans/year-plan.md, part 2)", () => {
+    const loan: DebtInput[] = [{ id: "d1", name: "Loan", balance: 1000, aprPct: 0, minimumPayment: 50 }];
+
+    it("the minimums bring the balance down until the extra joins them", () => {
+      // 10 x $50 leaves $500, then $250 a month: 12 months, where the extra from the start takes 4.
+      expect(simulateDebtPayoff(loan, 200, "AVALANCHE", START, 10)).toMatchObject({ feasible: true, months: 12, monthlyCommitment: 250 });
+      expect(simulateDebtPayoff(loan, 200, "AVALANCHE", START).months).toBe(4);
+    });
+
+    it("a debt the minimums clear first never needs the extra", () => {
+      expect(simulateDebtPayoff(loan, 200, "AVALANCHE", START, 30).months).toBe(20);
+    });
+
+    it("a minimum under the interest lets the balance grow, and the extra is judged by what's owed when it starts", () => {
+      const card: DebtInput[] = [{ id: "d1", name: "Card", balance: 1000, aprPct: 24, minimumPayment: 10 }]; // $20 of interest
+      expect(simulateDebtPayoff(card, 15, "AVALANCHE", START).feasible).toBe(true);
+      const later = simulateDebtPayoff(card, 15, "AVALANCHE", START, 36); // $1,520 by then: $30 of interest
+      expect(later).toMatchObject({ feasible: false, debtFreeDate: null });
+      expect(later.warning).toMatch(/don't cover monthly interest/);
+    });
+  });
+
   it("caps at 600 months rather than looping forever, and reports infeasible (not a false payoff date) when the cap is hit before the debt actually clears", () => {
     // Interest ~= (1_000_000 * 1) / 1200 = 833.33, commitment 1000 clears the
     // upfront feasibility bar by a hair, but at this pace amortization takes

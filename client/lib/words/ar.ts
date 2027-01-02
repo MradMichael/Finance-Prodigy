@@ -2129,4 +2129,6 @@ export const AR: Words = {
   "Confirm your email": "تأكيد بريدك الإلكتروني",
   "Confirmed": "مؤكَّد",
   "Not confirmed yet. A code sent there shows that the address is yours. Your sign-in and your backup work either way.": "لم يُؤكَّد بعد. رمز يُرسل إلى هذا العنوان يُثبت أنه لك. تسجيل الدخول والنسخ الاحتياطي يعملان في الحالتين.",
+  // What's new
+  "Projections now counts the minimum payments on your debts while your safety net fills.": "تحتسب التوقعات الآن الحد الأدنى لدفعات ديونك بينما تمتلئ شبكة الأمان.",
 };

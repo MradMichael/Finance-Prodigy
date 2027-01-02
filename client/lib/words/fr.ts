@@ -2129,4 +2129,6 @@ export const FR: Words = {
   "Confirm your email": "Confirmez votre e-mail",
   "Confirmed": "Confirmé",
   "Not confirmed yet. A code sent there shows that the address is yours. Your sign-in and your backup work either way.": "Pas encore confirmé. Un code envoyé à cette adresse montre qu’elle est à vous. Votre connexion et votre sauvegarde marchent dans tous les cas.",
+  // What's new
+  "Projections now counts the minimum payments on your debts while your safety net fills.": "Les projections comptent maintenant les paiements minimums de vos dettes pendant que le filet de sécurité se remplit.",
 };
