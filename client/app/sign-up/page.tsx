@@ -1,10 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { signUp, signIn, getSession } from "../../lib/auth";
+import { signUp, signIn, getSession, accountHere } from "../../lib/auth";
 import { checkEmailExists, markAutoPulled } from "../../lib/syncService";
+import { emailCodesOn, keepEmailTicket } from "../../lib/emailCode";
+import { EMAIL_CODE } from "../../lib/emailCodeMessages";
+import EmailCodeForm from "../../components/EmailCodeForm";
 import { useTheme } from "../../contexts/ThemeContext";
 import { Sovereign } from "../../components/EssaBrand";
 import RecoveryCodeModal from "../../components/RecoveryCodeModal";
@@ -25,6 +28,13 @@ export default function SignUpPage() {
   useEffect(() => {
     if (getSession()) router.replace("/");
   }, [router]);
+
+  // docs/plans/email-code.md: whether the server emails codes, asked as the page opens, which also wakes it. With no answer
+  // (offline) the account is made without the step. Still waiting for one, the step finds out.
+  const codes = useRef<"asking" | "on" | "no">("asking");
+  useEffect(() => { void emailCodesOn().then((on) => { codes.current = on ? "on" : "no"; }); }, []);
+  const [confirming, setConfirming] = useState(false);
+  const ticket = useRef<string | null>(null);
 
   // Soft warning only — there's no real server-side user registry (sign-up
   // creates the account on this device only; the one request it makes is this
@@ -47,6 +57,15 @@ export default function SignUpPage() {
     e.preventDefault();
     setError("");
     if (password !== confirm) { setError("Passwords do not match."); return; }
+    // Only for a form signUp would take, so a code is never typed for one it refuses.
+    const complete = name.trim() !== "" && password.length >= 10 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) && !accountHere(email);
+    if (complete && codes.current !== "no" && navigator.onLine !== false) { setConfirming(true); return; }
+    await createAccount(null);
+  }
+
+  async function createAccount(confirmedBy: string | null) {
+    ticket.current = confirmedBy;
+    setConfirming(false);
     setLoading(true);
     await new Promise((r) => setTimeout(r, 300));
     const reg = await signUp(email, name, password);
@@ -58,6 +77,7 @@ export default function SignUpPage() {
   async function finishSignUp() {
     const login = await signIn(email, password);
     if (login.ok) {
+      if (ticket.current) keepEmailTicket(login.session.userId, email, ticket.current);
       // COPY-11 (owner, 2026-09-30 / 2026-10-07): a brand-new account skips the
       // first-load restore -- unless the address already has a copy, in which
       // case it's kept, so a repeat sign-up gets its data back instead of an
@@ -93,10 +113,21 @@ export default function SignUpPage() {
         style={{ background: T.panel, border: `1px solid ${T.line}` }}
       >
         <h2 className="text-lg font-medium mb-1" style={{ color: T.text, fontFamily: "Spectral, Georgia, serif" }}>
-          Create your account
+          {confirming ? EMAIL_CODE.title : "Create your account"}
         </h2>
-        <p className="text-xs mb-7" style={{ color: T.mute }}>Start tracking your financial journey</p>
+        {!confirming && <p className="text-xs mb-7" style={{ color: T.mute }}>Start tracking your financial journey</p>}
 
+        {confirming ? (
+          <div className="mt-5">
+            <EmailCodeForm
+              email={email.trim()}
+              onConfirmed={(t) => void createAccount(t)}
+              onOff={() => void createAccount(null)}
+              onSkip={() => void createAccount(null)}
+              onChangeEmail={() => setConfirming(false)}
+            />
+          </div>
+        ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           <Field label="Full name" value={name} onChange={typing(setName)} placeholder="Your name" autoComplete="name" />
           <Field label="Email" type="email" value={email} onChange={typing(setEmail)} placeholder="you@email.com" autoComplete="email" />
@@ -131,6 +162,7 @@ export default function SignUpPage() {
             {loading ? "Creating account…" : "Create account"}
           </button>
         </form>
+        )}
 
         <p className="text-xs text-center mt-6" style={{ color: T.mute }}>
           Already have an account?{" "}
