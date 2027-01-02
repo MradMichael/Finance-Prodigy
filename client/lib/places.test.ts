@@ -6,9 +6,10 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { countryName, searchCountries, searchCities, findCity, foldName, loadCities, forgetCities, CITIES_URL, type CityRow } from "./places";
+import { speak } from "./words";
+import { countryName, countryNamed, searchCountries, searchCities, findCity, foldName, loadCities, forgetCities, CITIES_URL, type CityRow } from "./places";
 
-afterEach(() => { forgetCities(); vi.unstubAllGlobals(); });
+afterEach(() => { speak("en", {}); forgetCities(); vi.unstubAllGlobals(); });
 
 const ROWS: CityRow[] = [
   ["Beirut", "LB", 33.89, 35.49], ["Jounieh", "LB", 33.98, 35.62], ["Zahlé", "LB", 33.85, 35.9],
@@ -28,6 +29,20 @@ describe("countries", () => {
     expect(ire[0]).toBe("Ireland");
     expect(searchCountries("")).toEqual([]);
     expect(searchCountries("zzzz")).toEqual([]);
+  });
+});
+
+describe("countries in the picked language", () => {
+  it("are named in it, and found by that name or the English one", () => {
+    for (const [language, name, typed] of [["fr", "Allemagne", "allem"], ["ar", "ألمانيا", "الما"]] as const) {
+      speak(language, {});
+      expect(countryName("DE")).toBe(name);
+      expect(searchCountries(typed)).toContainEqual({ code: "DE", name });
+      expect(searchCountries("germ")).toEqual([{ code: "DE", name }]);
+      expect([countryNamed(name), countryNamed("germany"), countryNamed("germ")]).toEqual(["DE", "DE", undefined]);
+    }
+    speak("en", {});
+    expect(searchCountries("allem")).toEqual([]);
   });
 });
 

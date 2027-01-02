@@ -3,7 +3,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { dollars, fixed, gained, inBox, inCurrency, lira, monthLong, monthShort, monthYear, number, percent, signed, symbolShown, withoutGroups, written } from "./figures";
+import { dollars, fixed, gained, lowered, inBox, inCurrency, lira, monthLong, monthShort, monthYear, number, percent, signed, symbolShown, withoutGroups, written } from "./figures";
 import { speak } from "./words";
 import { fmtCur, money } from "../components/screens/shared";
 import { noticeMoney } from "./noticeMoney";
@@ -72,6 +72,7 @@ it("a share, and a figure that went up", () => {
   speak("ar", {});
   expect(shares().map(seen)).toEqual(["12%", "12.3%", "1200%", "+$1,500"]);
   expect(gained(dollars(1500))).toMatch(/^[\u2066\u2067]\+/); // the plus is held with its figure
+  expect(lowered(dollars(1500))).toMatch(/^[\u2066\u2067]−/);
 });
 
 it("what isn't a figure stays as it is", () => {

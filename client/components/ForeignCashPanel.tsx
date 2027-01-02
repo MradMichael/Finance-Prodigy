@@ -29,10 +29,11 @@ import { parseAmount, isMissing, overLimit } from "../lib/amount";
 import { foreignEntriesLeftOut } from "../lib/missingEntries";
 import { NotCountedLine } from "./MissingLines";
 import { missingEdit } from "../lib/missing";
+import { gained, lowered } from "../lib/figures";
 import { t } from "../lib/words";
 
 const num = (s: string) => parseAmount(s) ?? 0; // every amount here must be over 0
-const signed = (n: number, code: string) => `${n < 0 ? "−" : "+"}${fmtForeign(Math.abs(n), code)}`;
+const signed = (n: number, code: string) => (n < 0 ? lowered : gained)(fmtForeign(Math.abs(n), code));
 
 export default function ForeignCashPanel({ financials, onChange }: { financials: LocalFinancials; onChange: (updated: LocalFinancials) => void }) {
   const T = useTheme();

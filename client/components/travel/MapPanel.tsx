@@ -21,6 +21,7 @@ import { visitedCountries } from "../../lib/travel";
 import { countryName } from "../../lib/places";
 import TravelMap from "./TravelMap";
 import CountrySheet from "./CountrySheet";
+import { t } from "../../lib/words";
 
 const SLOW_MS = 10_000;
 
@@ -49,16 +50,16 @@ export default function MapPanel({ trips, today, onAddTrip, onShowTrip }: {
   if (!hasPlaces) {
     return (
       <div className="rounded-2xl p-5 space-y-3" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-        <p className="text-sm" style={{ color: T.text }}>Your travel map. Add a trip with the countries and cities you visited and they&apos;ll appear here. The map is drawn on your device; your places aren&apos;t sent to any map service.</p>
-        <button type="button" onClick={onAddTrip} className="px-4 rounded-xl text-sm font-semibold" style={{ background: T.jade, color: T.ink, minHeight: 44 }}>Add a trip</button>
+        <p className="text-sm" style={{ color: T.text }}>{t("Your travel map. Add a trip with the countries and cities you visited and they'll appear here. The map is drawn on your device; your places aren't sent to any map service.")}</p>
+        <button type="button" onClick={onAddTrip} className="px-4 rounded-xl text-sm font-semibold" style={{ background: T.jade, color: T.ink, minHeight: 44 }}>{t("Add a trip")}</button>
       </div>
     );
   }
   if (failed) {
     return (
       <div role="status" className="rounded-2xl p-5 space-y-3" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-        <p className="text-sm" style={{ color: T.text }}>Couldn&apos;t load the map. Your trips are safe. They&apos;re all in the list.</p>
-        <button type="button" onClick={retry} className="px-4 rounded-xl text-sm font-semibold" style={{ background: T.jade, color: T.ink, minHeight: 44 }}>Try again</button>
+        <p className="text-sm" style={{ color: T.text }}>{t("Couldn't load the map. Your trips are safe. They're all in the list.")}</p>
+        <button type="button" onClick={retry} className="px-4 rounded-xl text-sm font-semibold" style={{ background: T.jade, color: T.ink, minHeight: 44 }}>{t("Try again")}</button>
       </div>
     );
   }
@@ -66,7 +67,7 @@ export default function MapPanel({ trips, today, onAddTrip, onShowTrip }: {
     return (
       <div className="space-y-2">
         <div data-map-placeholder="" className="w-full rounded-xl animate-pulse" style={{ aspectRatio: "960 / 468" /* the map's shape: Equal Earth, 960 wide, measured 468 tall (lib/worldMap.ts) */, background: T.panelSoft, border: `1px solid ${T.line}` }} />
-        <div role="status">{slow && <p className="text-xs" style={{ color: T.mute }}>Still loading the map…</p>}</div>
+        <div role="status">{slow && <p className="text-xs" style={{ color: T.mute }}>{t("Still loading the map…")}</p>}</div>
       </div>
     );
   }
@@ -92,8 +93,8 @@ export default function MapPanel({ trips, today, onAddTrip, onShowTrip }: {
         {selected && <CountrySheet code={selected} trips={trips} today={today} onClose={() => setSelected(null)} onShowTrip={onShowTrip} />}
       </div>
       {/* Design pass, 6 (owner): no "Countries visited (0)". */}
-      {lists.visited.length > 0 && list(`Countries visited (${lists.visited.length})`, lists.visited)}
-      {lists.planned.length > 0 && list(`Planned (${lists.planned.length})`, lists.planned)}
+      {lists.visited.length > 0 && list(t("Countries visited ({n})", { n: lists.visited.length }), lists.visited)}
+      {lists.planned.length > 0 && list(t("Planned ({n})", { n: lists.planned.length }), lists.planned)}
     </div>
   );
 }

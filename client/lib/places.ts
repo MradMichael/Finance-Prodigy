@@ -6,6 +6,8 @@
 // path alone: nothing a person typed or picked is ever in a URL. Search ignores
 // accents and case ("zahle" finds "Zahlé"). Units: coordinates WGS84 degrees.
 import { COUNTRY_CODES } from "./countryCodes";
+import type { Language } from "./language";
+import { currentLanguage } from "./words";
 
 /** [name, country (ISO alpha-2), lat, lon], as the city file holds them. */
 export type CityRow = [name: string, country: string, lat: number, lon: number];
@@ -17,33 +19,50 @@ export function foldName(s: string): string {
   return s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 }
 
-let regionNames: Intl.DisplayNames | null = null;
-/** A country's English name, from the browser. */
-export function countryName(code: string): string {
-  regionNames ??= new Intl.DisplayNames(["en"], { type: "region" });
-  return regionNames.of(code) ?? code;
+const regionNames = new Map<Language, Intl.DisplayNames>();
+/** A country's name in the picked language, from the browser. */
+export function countryName(code: string, language = currentLanguage()): string {
+  let names = regionNames.get(language);
+  if (!names) regionNames.set(language, (names = new Intl.DisplayNames([language], { type: "region" })));
+  return names.of(code) ?? code;
 }
 
-let countries: { code: string; name: string; folded: string }[] | null = null;
+type Country = { code: string; name: string; folded: string[] };
+const countries = new Map<Language, Country[]>();
+/** Every country, found by its name in the picked language or in English. */
+function everyCountry(): Country[] {
+  const language = currentLanguage();
+  let all = countries.get(language);
+  if (!all) countries.set(language, (all = [...COUNTRY_CODES].map((code) => {
+    const name = countryName(code);
+    return { code, name, folded: [...new Set([foldName(name), foldName(countryName(code, "en"))])] };
+  })));
+  return all;
+}
 /** Matches first by a name starting with the text, then containing it; each group by name. */
-function ranked<T>(items: T[], folded: (t: T) => string, name: (t: T) => string, query: string, limit: number): T[] {
+function ranked<T>(items: T[], folded: (t: T) => string[], name: (t: T) => string, query: string, limit: number): T[] {
   const q = foldName(query);
   if (!q) return [];
   const byName = (a: T, b: T) => name(a).localeCompare(name(b));
-  const starts = items.filter((t) => folded(t).startsWith(q)).sort(byName);
-  const within = items.filter((t) => !folded(t).startsWith(q) && folded(t).includes(q)).sort(byName);
+  const starts = items.filter((t) => folded(t).some((f) => f.startsWith(q))).sort(byName);
+  const within = items.filter((t) => !starts.includes(t) && folded(t).some((f) => f.includes(q))).sort(byName);
   return [...starts, ...within].slice(0, limit);
 }
 
 /** Countries whose name matches the text (accents and case aside). */
 export function searchCountries(query: string, limit = 8): { code: string; name: string }[] {
-  countries ??= [...COUNTRY_CODES].map((code) => { const name = countryName(code); return { code, name, folded: foldName(name) }; });
-  return ranked(countries, (c) => c.folded, (c) => c.name, query, limit).map(({ code, name }) => ({ code, name }));
+  return ranked(everyCountry(), (c) => c.folded, (c) => c.name, query, limit).map(({ code, name }) => ({ code, name }));
+}
+
+/** The country a typed name is: only a whole name (accents and case aside), never its text as a code. */
+export function countryNamed(text: string): string | undefined {
+  const q = foldName(text);
+  return q ? everyCountry().find((c) => c.folded.includes(q))?.code : undefined;
 }
 
 /** Cities in one country whose name matches the text (accents and case aside). */
 export function searchCities(rows: CityRow[], country: string, query: string, limit = 8): CityRow[] {
-  return ranked(rows.filter((r) => r[1] === country), (r) => foldName(r[0]), (r) => r[0], query, limit);
+  return ranked(rows.filter((r) => r[1] === country), (r) => [foldName(r[0])], (r) => r[0], query, limit);
 }
 
 /** The city in the list that a typed name is, accents and case aside; undefined when it isn't in the list. */

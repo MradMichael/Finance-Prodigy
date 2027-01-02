@@ -12,7 +12,7 @@ them both live together", and "Start now" for the rest. Each part going live is 
 | 2 | The language setting (out of sight), figures and dates for each language, right-to-left layout | live, 1 Jan 2027, out of sight |
 | 3 | Home, entries, Transactions, Budget, Setup, My Finances | in draft pull requests, one for each of four batches |
 | 3b | A Languages page in the admin, where the owner reads every line and changes one himself | in draft pull requests: the small version, then the full one in three |
-| 4 | The other screens | being built, in draft pull requests: Goals, Debts, Recurring and Money you lent, Balance Check and Currency, Statistics, Day by day, Yearly costs, Can I afford it and Wishlist, then Projections and the Monthly report |
+| 4 | The other screens | being built, in draft pull requests: Goals, Debts, Recurring and Money you lent, Balance Check and Currency, Statistics, Day by day, Yearly costs, Can I afford it and Wishlist, Projections and the Monthly report, then Trips |
 | 5 | Sign-in, Profile, backup, errors, About | approved, not started; after the emailed code |
 | 6 | Reminders, the monthly report's picture, the printed report, the loan message | approved, not started |
 | 7 | Privacy, Terms, Security, account deletion | approved, not started |

@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 import { useTheme } from "../../contexts/ThemeContext";
 import { loadWorld, type World } from "../../lib/worldMap";
 import TravelMap from "./TravelMap";
+import { t } from "../../lib/words";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -34,8 +35,8 @@ export default function PlacePicker({ countryCode, onPoint }: { countryCode: str
         <TravelMap world={world} trips={[]} today="" fitTo={[countryCode]} onPoint={(lon, lat) => onPoint(round2(lat), round2(lon))} />
       ) : failed ? (
         <div role="status" className="space-y-2">
-          <p className="text-xs" style={{ color: T.text }}>Couldn&apos;t load the map. Your trips are safe. They&apos;re all in the list.</p>
-          <button type="button" onClick={() => setAttempt((n) => n + 1)} className="px-4 rounded-xl text-sm font-semibold" style={{ background: T.jade, color: T.ink, minHeight: 44 }}>Try again</button>
+          <p className="text-xs" style={{ color: T.text }}>{t("Couldn't load the map. Your trips are safe. They're all in the list.")}</p>
+          <button type="button" onClick={() => setAttempt((n) => n + 1)} className="px-4 rounded-xl text-sm font-semibold" style={{ background: T.jade, color: T.ink, minHeight: 44 }}>{t("Try again")}</button>
         </div>
       ) : (
         <div className="w-full rounded-xl animate-pulse" style={{ aspectRatio: "960 / 468", background: T.panelSoft, border: `1px solid ${T.line}` }} />
