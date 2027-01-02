@@ -103,6 +103,20 @@ is at 21: to undo, the page is hidden and the version stays.
 A cycle has its name from `cycleLabel`: "May 2027", or its days when payday is in the month. The wide menu's rows close up by 2 px
 on a short window, so 22 screens still fit at 800 px.
 
+## Part 5: changing it
+
+"Change the plan" opens an editor above the page. The page shows every change at once, whether the year still adds up included, and
+nothing is stored until Save.
+
+- **Living money**, with ESSA's suggestion beside it.
+- **The order:** one place up or down. A pot that isn't on the page (ready, paused, deleted) keeps its own place for when it's back.
+- **Amounts:** for a pot, in its own currency, or expected pay; from a cycle on, or for that cycle only. "Only" is kept as the
+  amount and, in the next cycle, what held before. Listed as the person made them, each with Remove.
+- **Remove the plan**, after a yes: ESSA goes back to its suggestion.
+
+Changes in cycles now past that a later one replaced are dropped at the next Save. Someone with no salary in Setup can type the pay
+they expect.
+
 ## Files and tests
 
 - Part 1: `lib/yearPlanWalk.ts` (the cycles, plain figures), `lib/yearPlan.ts` (reads the account), `lib/yearPlan.test.ts`.
@@ -111,5 +125,6 @@ on a short window, so 22 screens still fit at 800 px.
   saved file, encrypted and readable backups).
 - Part 4: `components/screens/YearPlanScreen.tsx`, `lib/yearPlanWords.ts`, with a test beside each; `other-screens.languages.test.tsx` reads the
   page in French and Arabic for every account there, each month opened.
+- Part 5: `components/screens/YearPlanEditor.tsx`, `lib/yearPlanEdit.ts` with its test; the page's own test has the editor.
 
 Made-up figures only, here and in the tests. The wording in all three languages is a draft for the owner's word.

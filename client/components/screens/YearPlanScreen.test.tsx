@@ -27,8 +27,9 @@ const YEAR = {
 } as LocalFinancials;
 const show = (extra: Partial<LocalFinancials> = {}) => {
   const d = { ...YEAR, ...extra } as LocalFinancials;
-  render(<ThemeProvider><YearPlanScreen financials={d} dashData={computeDashboard(d)} /></ThemeProvider>);
-  return d;
+  const onChange = vi.fn();
+  render(<ThemeProvider><YearPlanScreen financials={d} dashData={computeDashboard(d)} onChange={onChange} /></ThemeProvider>);
+  return { d, onChange };
 };
 const src = (p: string) => readFileSync(join(__dirname, "..", "..", p), "utf8");
 const section = (name: string) => within(screen.getByRole("region", { name }));
@@ -45,7 +46,7 @@ describe("where it is", () => {
     expect(lazy).toMatch(/export const YearPlanScreen = lazyScreen\(\(\) => import\("\.\.\/components\/screens\/YearPlanScreen"\)\);/);
     expect(lazy).toMatch(/const ALL = \[[^\]]*\bYearPlanScreen\b[^\]]*\]/);
     expect(src("app/screens.sync.tsx")).toMatch(/export \{ default as YearPlanScreen \}/);
-    expect(src("app/page.tsx")).toMatch(/\{screen === "yearplan" +&& <YearPlanScreen financials=\{financials\} dashData=\{dashboardData\}/);
+    expect(src("app/page.tsx")).toMatch(/\{screen === "yearplan" +&& <YearPlanScreen financials=\{financials\} dashData=\{dashboardData\} onChange=\{handleChange\} \/>\}/);
   });
 });
 
@@ -120,12 +121,103 @@ describe("the page", () => {
 
   it("with no income, only says where to set it", () => {
     show({ income: 0 });
-    expect(screen.getByText("Set your monthly income in Setup to see your year here.")).toBeTruthy();
+    expect(screen.getByText("Set your monthly income in Setup to see your year here, or press Change the plan and type the pay you expect.")).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Month by month" })).toBeNull();
   });
 
   it("with nothing to fill, says how to add something", () => {
     show({ goals: [], debts: [] });
     expect(screen.getByText("No goal, debt or safety net to fill right now. A goal you add shows up here.")).toBeTruthy();
+  });
+});
+
+describe("changing the plan (part 5)", () => {
+  const open = () => { fireEvent.click(screen.getByRole("button", { name: "Change the plan" })); return section("Change the plan"); };
+  const pick = (name: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
+  const add = (what: string, amount: string, from: string, only = false) => {
+    pick("Amount for", what);
+    pick(/^Amount \(/, amount);
+    pick("From the cycle", from);
+    fireEvent.click(screen.getByRole("button", { name: only ? "That cycle only" : "From then on" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add the amount" }));
+  };
+  const saved = (onChange: ReturnType<typeof vi.fn>) => onChange.mock.calls[0][0] as LocalFinancials;
+
+  it("starts from ESSA's suggestion, and Cancel keeps nothing", () => {
+    const { onChange } = show();
+    expect(screen.getByText("This is ESSA's suggestion. Change it to make it your plan.")).toBeTruthy();
+    const edit = open();
+    expect((edit.getByLabelText("Living money for a cycle ($)") as HTMLInputElement).value).toBe("900");
+    expect(edit.getByText("ESSA suggests $900.")).toBeTruthy();
+    fireEvent.click(edit.getByRole("button", { name: "Cancel" }));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.queryByRole("region", { name: "Change the plan" })).toBeNull();
+  });
+
+  it("the page shows a change at once, and Save keeps it with the account, stamped", () => {
+    const { d, onChange } = show();
+    const edit = open();
+    fireEvent.change(edit.getByLabelText("Living money for a cycle ($)"), { target: { value: "1100" } });
+    expect(section("This cycle").getAllByRole("listitem")[2].textContent).toBe("Living money$1,100");
+    fireEvent.click(edit.getByRole("button", { name: "Move Trip up in priority" }));
+    expect(section("Where it goes, in order").getAllByRole("listitem")[0].textContent).toContain("1. Trip$300.00 of $1,500.00$200 this cycle");
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.click(edit.getByRole("button", { name: "Save" }));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(saved(onChange)).toEqual({ ...d, yearPlan: { living: 1100, order: ["goal:Trip", "debt:Loan"] }, settingsUpdatedAt: { yearPlan: new Date().toISOString() } });
+  });
+
+  it("a set amount from a cycle on, and expected pay for one cycle only", () => {
+    const { onChange } = show();
+    const edit = open();
+    add("goal:Trip", "150", "2027-02");
+    add("pay", "2600", "2027-03", true);
+    const list = within(edit.getByRole("list", { name: "Amounts you set" }));
+    expect(list.getAllByRole("listitem").map((x) => x.textContent)).toEqual(["Expected pay: $2,600.00 in Mar 2027 onlyRemove", "Trip: $150.00 a cycle from Feb 2027Remove"]);
+    const months = section("Month by month");
+    fireEvent.click(months.getByRole("button", { name: /^Mar 2027/ }));
+    expect(months.getAllByRole("listitem").map((x) => x.textContent)).toContain("Income$2,600");
+    fireEvent.click(edit.getByRole("button", { name: "Save" }));
+    expect(saved(onChange).yearPlan).toEqual({
+      living: 900, order: [], amounts: [{ pot: "goal:Trip", from: "2027-02", amount: 150 }],
+      pay: [{ from: "2027-03", amount: 2600 }, { from: "2027-04", amount: null }],
+    });
+  });
+
+  it("a set amount can be taken away again", () => {
+    show({ yearPlan: { living: 900, order: [], amounts: [{ pot: "goal:Trip", from: "2027-02" as never, amount: 150 }] } });
+    const edit = open();
+    fireEvent.click(edit.getByRole("button", { name: "Remove the amount for Trip, Feb 2027" }));
+    expect(within(edit.getByRole("list", { name: "Amounts you set" })).queryAllByRole("listitem")).toEqual([]);
+  });
+
+  it("can't be saved with no living money typed, and no amount is added while its box is empty", () => {
+    show();
+    const edit = open();
+    expect((edit.getByRole("button", { name: "Add the amount" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(edit.getByLabelText("Living money for a cycle ($)"), { target: { value: "" } });
+    expect((edit.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("a saved plan can be removed, after a yes", () => {
+    const { onChange } = show({ yearPlan: { living: 800, order: [] } });
+    expect(screen.queryByText("This is ESSA's suggestion. Change it to make it your plan.")).toBeNull();
+    const edit = open();
+    const ask = vi.fn(() => false);
+    vi.stubGlobal("confirm", ask);
+    fireEvent.click(edit.getByRole("button", { name: "Remove the plan" }));
+    expect(onChange).not.toHaveBeenCalled();
+    ask.mockReturnValue(true);
+    fireEvent.click(edit.getByRole("button", { name: "Remove the plan" }));
+    vi.unstubAllGlobals();
+    expect(saved(onChange).yearPlan).toBeUndefined();
+    expect(saved(onChange).settingsUpdatedAt?.yearPlan).toBe(new Date().toISOString());
+  });
+
+  it("with no salary in Setup, typed pay fills the year", () => {
+    show({ income: 0 });
+    open();
+    add("pay", "1500", "2027-01");
+    expect(section("This cycle").getByText("$1,500")).toBeTruthy();
   });
 });
