@@ -259,7 +259,7 @@ it.each([...MORE, ["bills that end, and one in a currency with no rate", ENDING]
   const draw = () => <YearPlanScreen financials={data} dashData={computeDashboard(data)} onChange={vi.fn()} />;
   checkEach(draw);
   for (const then of ["2026-11", "2027-02", null]) {
-    const yearPlan = { living: 700, order: [], kept: { on: "2026-09-20", until: asCycleKey("2027-09"), months: Object.fromEntries(["safety-net", "debt:d1", "debt:d2", "goal:g1"].map((k) => [k, then && asCycleKey(then)])) } };
+    const yearPlan = { living: 700, order: [], kept: { on: "2026-09-20", until: asCycleKey("2027-09"), months: Object.fromEntries(["safety-net", "debt:d1", "debt:d2", "goal:g1"].map((k) => [k, then === null ? null : asCycleKey(then)])) } };
     checkEach(() => <YearPlanScreen financials={{ ...data, yearPlan }} dashData={computeDashboard(data)} onChange={vi.fn()} />);
   }
   checkEach(draw, () => { pressWord("Change the plan"); change("#year-amount", "50"); pressWord("Add the amount"); change("#year-amount", "70"); change("#year-from", asCycleKey("2026-12")); pressWord("That cycle only"); pressWord("Add the amount"); });
