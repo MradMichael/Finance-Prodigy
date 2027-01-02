@@ -297,21 +297,6 @@ model SignInGuard {
   @@map("sign_in_guard")
 }
 
-/// The French and Arabic lines the owner changed for everyone (docs/plans/arabic.md, part 3b). The original lines stay in
-/// the app; a line put back has no row.
-model ChangedWord {
-  /// fr | ar
-  language  String
-  /// The English sentence the line stands for, as the app's code has it.
-  english   String
-  /// JSON: the text, or one text for each form a count takes.
-  line      String   @db.Text
-  updatedAt DateTime @default(now()) @map("updated_at")
-
-  @@id([language, english])
-  @@map("changed_words")
-}
-
 /// The emailed code that confirms an address (docs/plans/email-code.md):
 /// one row per address and per client that asked, and one for the day.
 /// Keys are keyed hashes (LOG_EMAIL_KEY), never an email or an address, and
