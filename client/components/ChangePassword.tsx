@@ -6,6 +6,7 @@ import { useTheme } from "../contexts/ThemeContext";
 import Field from "./form/Field";
 import { changePassword } from "../lib/auth";
 import { CHANGE_PASSWORD } from "../lib/passwordMessages";
+import { t } from "../lib/words";
 
 export default function ChangePassword({ userId }: { userId: string }) {
   const T = useTheme();
@@ -46,24 +47,24 @@ export default function ChangePassword({ userId }: { userId: string }) {
   const button = "px-5 py-2.5 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none";
   return (
     <div className="rounded-2xl p-6 space-y-3" style={{ background: T.panel, border: `1px solid ${T.line}` }}>
-      <h2 className="text-sm font-semibold" style={{ color: T.text, fontFamily: "Spectral, Georgia, serif" }}>Password</h2>
+      <h2 className="text-sm font-semibold" style={{ color: T.text, fontFamily: "Spectral, Georgia, serif" }}>{t("Password")}</h2>
       <p className="text-xs" style={{ color: T.mute }}>{CHANGE_PASSWORD.intro}</p>
       {!open && (
         <button type="button" onClick={() => { setDone(""); setOpen(true); }} className={button} style={{ background: T.line, color: T.text, minHeight: 44 }}>
-          Change password
+          {t("Change password")}
         </button>
       )}
       {open && (
         <form onSubmit={submit} className="space-y-4">
-          <Field label="Current password" type="password" value={current} onChange={setCurrent} autoComplete="current-password" />
-          <Field label="New password" type="password" value={next} onChange={setNext} placeholder="At least 10 characters" autoComplete="new-password" />
-          <Field label="New password again" type="password" value={again} onChange={setAgain} autoComplete="new-password" />
+          <Field label={t("Current password")} type="password" value={current} onChange={setCurrent} autoComplete="current-password" />
+          <Field label={t("New password")} type="password" value={next} onChange={setNext} placeholder={t("At least 10 characters")} autoComplete="new-password" />
+          <Field label={t("New password again")} type="password" value={again} onChange={setAgain} autoComplete="new-password" />
           <div className="flex gap-3">
             <button type="submit" disabled={busy || !current || !next || !again} className={button} style={{ background: T.jade, color: T.ink, minHeight: 44 }}>
-              {busy ? "Changing…" : "Save new password"}
+              {busy ? t("Changing…") : t("Save new password")}
             </button>
             <button type="button" onClick={close} disabled={busy} className={button} style={{ color: T.mute, border: `1px solid ${T.line}`, minHeight: 44 }}>
-              Cancel
+              {t("Cancel")}
             </button>
           </div>
         </form>

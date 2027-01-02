@@ -6,6 +6,7 @@
 // screen that links there (components/AppUpdateScreen.tsx). Wording for the owner to approve.
 import { isAppBuild } from "./appTarget";
 import { RELEASES_PAGE, testBuildNumber } from "./testApp";
+import { t } from "./words";
 
 export type SyncStop = "newer" | "outdated";
 
@@ -13,20 +14,21 @@ export type SyncStop = "newer" | "outdated";
 const APP_ID = "com.mradmichael.essa";
 
 export const APP_UPDATE = {
-  newer: "Your backup was saved by a newer version of ESSA, so this phone has stopped syncing. Update ESSA from Google Play. Until then, changes stay on this phone.",
-  outdated: "This version of ESSA is out of date, so this phone has stopped syncing. Update ESSA from Google Play. Until then, changes stay on this phone.",
-  title: "Update ESSA",
-  open: "Open Google Play",
-  later: "Not now",
-} as const;
+  get newer() { return t("Your backup was saved by a newer version of ESSA, so this phone has stopped syncing. Update ESSA from Google Play. Until then, changes stay on this phone."); },
+  get outdated() { return t("This version of ESSA is out of date, so this phone has stopped syncing. Update ESSA from Google Play. Until then, changes stay on this phone."); },
+  get title() { return t("Update ESSA"); },
+  get open() { return t("Open Google Play"); },
+  get later() { return t("Not now"); },
+};
 
 /** ESSA Test (docs/plans/android-test-build.md) isn't on Google Play: the same stops point to its own files. For the owner to approve. */
 const TEST_APP_UPDATE = {
-  ...APP_UPDATE,
-  newer: "Your backup was saved by a newer version of ESSA, so this phone has stopped syncing. Install the newest ESSA Test. Until then, changes stay on this phone.",
-  outdated: "This version of ESSA is out of date, so this phone has stopped syncing. Install the newest ESSA Test. Until then, changes stay on this phone.",
-  open: "Open the download page",
-} as const;
+  get title() { return APP_UPDATE.title; },
+  get later() { return APP_UPDATE.later; },
+  get newer() { return t("Your backup was saved by a newer version of ESSA, so this phone has stopped syncing. Install the newest ESSA Test. Until then, changes stay on this phone."); },
+  get outdated() { return t("This version of ESSA is out of date, so this phone has stopped syncing. Install the newest ESSA Test. Until then, changes stay on this phone."); },
+  get open() { return t("Open the download page"); },
+};
 
 /** What this app says when it needs an update: the test app's words in ESSA Test, the store's in any other app build. */
 export function updateWords(): { [K in keyof typeof APP_UPDATE]: string } { return testBuildNumber() === null ? APP_UPDATE : TEST_APP_UPDATE; }

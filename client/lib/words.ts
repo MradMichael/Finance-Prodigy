@@ -51,6 +51,14 @@ export function t(text: string, values?: Readonly<Record<string, Value>>): strin
   return fill(sentence(text), values);
 }
 
+/**
+ * A sentence kept in English until it's shown: `later("Checking…")` as a file loads, or in what a function answers, then
+ * `said(message)` where the screen shows it. Code can still tell one message from another by its English.
+ */
+export const later = (text: string): string => text;
+/** A message in the picked language. One that isn't `later`'s (already worded, or from the server) is shown as it came. */
+export const said = (message: string): string => sentence(message);
+
 /** A sentence with a count, `{n}`. Kept under its plural. */
 export function tn(n: number, one: string, other: string, values?: Readonly<Record<string, Value>>): string {
   const its = own(other);

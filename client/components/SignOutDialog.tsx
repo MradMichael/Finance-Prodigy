@@ -12,12 +12,7 @@ import { SIGN_OUT } from "../lib/signOutBackup";
  */
 export type SignOutPhase = "backing" | "failed" | "backedUp" | "refused";
 
-const SAYS: Record<SignOutPhase, string> = {
-  backing: SIGN_OUT.backingUp,
-  failed: SIGN_OUT.failed,
-  backedUp: SIGN_OUT.backedUp,
-  refused: SIGN_OUT.refused,
-};
+const SAYS = { backing: "backingUp", failed: "failed", backedUp: "backedUp", refused: "refused" } as const satisfies Record<SignOutPhase, keyof typeof SIGN_OUT>;
 
 /**
  * TODO 142 (plan B, owner-approved): while a sign-out backs up the last changes, and when it couldn't. Its words are
@@ -63,7 +58,7 @@ export default function SignOutDialog({ phase, onSignOutNow, onTryAgain, onStay 
         className="w-full max-w-sm rounded-2xl p-6 shadow-2xl"
         style={{ background: T.panel, border: `1px solid ${T.line}` }}
       >
-        <p id="sign-out-says" role="status" className="text-sm mb-5" style={{ color: T.text }}>{SAYS[phase]}</p>
+        <p id="sign-out-says" role="status" className="text-sm mb-5" style={{ color: T.text }}>{SIGN_OUT[SAYS[phase]]}</p>
         <div className="flex flex-col gap-2">
           {phase === "failed" && <button key="again" onClick={() => { ref.current?.focus(); onTryAgain(); }} className={shape} style={main}>{SIGN_OUT.tryAgain}</button>}
           <button

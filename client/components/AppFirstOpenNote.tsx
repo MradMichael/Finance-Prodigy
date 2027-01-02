@@ -7,13 +7,14 @@
 import { useEffect, useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import { isAppBuild } from "../lib/appTarget";
+import { t } from "../lib/words";
 
 export const APP_INTRO = {
-  title: "This app keeps its own copy",
-  off: "ESSA on this phone keeps its own copy of your data, apart from ESSA in your browser. To bring data over, use Download my data in the browser, then Import from file on Profile here. Turning on backup keeps a copy on ESSA's server.",
-  on: "ESSA on this phone keeps its own copy of your data. Backup is on, so your changes are copied to ESSA's server and you can restore them on another device.",
-  profile: "Open Profile",
-  done: "Got it",
+  get title() { return t("This app keeps its own copy"); },
+  get off() { return t("ESSA on this phone keeps its own copy of your data, apart from ESSA in your browser. To bring data over, use Download my data in the browser, then Import from file on Profile here. Turning on backup keeps a copy on ESSA's server."); },
+  get on() { return t("ESSA on this phone keeps its own copy of your data. Backup is on, so your changes are copied to ESSA's server and you can restore them on another device."); },
+  get profile() { return t("Open Profile"); },
+  get done() { return t("Got it"); },
 };
 
 export const appIntroKey = (userId: string) => `essa_app_intro_seen_${userId}`;

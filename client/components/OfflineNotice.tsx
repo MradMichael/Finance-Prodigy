@@ -2,11 +2,12 @@
 
 import { useOnline } from "../lib/useOnline";
 import { useTheme } from "../contexts/ThemeContext";
+import { later, said } from "../lib/words";
 
 /** PWA P3, owner-approved wording (2026-11-05). A: backup will run by itself on reconnecting. */
-export const OFFLINE_BACKS_UP = "You're offline. Changes are saved on this device and back up when you reconnect.";
+export const OFFLINE_BACKS_UP = later("You're offline. Changes are saved on this device and back up when you reconnect.");
 /** B: every other case. Promises nothing beyond what is already true. */
-export const OFFLINE_SAVED_HERE = "You're offline. Changes are saved on this device.";
+export const OFFLINE_SAVED_HERE = later("You're offline. Changes are saved on this device.");
 
 /**
  * Whether sentence A is true: the automatic upload retries on reconnecting (page.tsx's "online" handler, and
@@ -31,7 +32,7 @@ export default function OfflineNotice({ backsUp }: { backsUp: boolean }) {
       className="px-4 md:px-10 py-2 text-xs flex-shrink-0"
       style={{ background: T.panelSoft, color: T.text, borderBottom: `1px solid ${T.line}` }}
     >
-      {backsUp ? OFFLINE_BACKS_UP : OFFLINE_SAVED_HERE}
+      {said(backsUp ? OFFLINE_BACKS_UP : OFFLINE_SAVED_HERE)}
     </p>
   );
 }

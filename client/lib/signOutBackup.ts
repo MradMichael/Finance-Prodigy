@@ -5,19 +5,20 @@ import { syncAllowed, isFromNewerVersion, type LocalFinancials } from "./localDa
 import { pushToServer, mergeAndPush } from "./syncService";
 import { loadSeen, seenOf, sameSeen } from "./syncSeen";
 import { isSyncRefused, markSyncRefused } from "./syncRefused";
+import { t } from "./words";
 
 /** The owner's words, B-S1 to B-S6 (2026-11-29); B-S7 with its button, and B-S8 (TODO 149, 2026-12-01; B-S8 reworded by the owner 2026-12-04: it says how long the changes stay only here). */
 export const SIGN_OUT = {
-  backingUp: "Backing up your last changes before you sign out.",
-  signOutNow: "Sign out now",
-  failed: "Your last changes couldn't be backed up. They stay only on this device until you sign in here again.",
-  tryAgain: "Try again",
-  stay: "Stay signed in",
-  ifNow: "If you sign out now, your last changes stay only on this device until you sign in here again.",
-  backedUp: "Your last changes are backed up.",
-  signOut: "Sign out",
-  refused: "Your last changes couldn't be backed up: the server didn't accept this device's password, which may have been changed on another device. They stay only on this device until you sign in here with the new password.",
-} as const;
+  get backingUp() { return t("Backing up your last changes before you sign out."); },
+  get signOutNow() { return t("Sign out now"); },
+  get failed() { return t("Your last changes couldn't be backed up. They stay only on this device until you sign in here again."); },
+  get tryAgain() { return t("Try again"); },
+  get stay() { return t("Stay signed in"); },
+  get ifNow() { return t("If you sign out now, your last changes stay only on this device until you sign in here again."); },
+  get backedUp() { return t("Your last changes are backed up."); },
+  get signOut() { return t("Sign out"); },
+  get refused() { return t("Your last changes couldn't be backed up: the server didn't accept this device's password, which may have been changed on another device. They stay only on this device until you sign in here with the new password."); },
+};
 
 /**
  * Whether this copy holds something this device's last backup doesn't. Never with backup off, undecided, or a copy

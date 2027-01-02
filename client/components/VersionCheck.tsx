@@ -2,21 +2,22 @@
 
 import { useEffect, useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
+import { later, said, t } from "../lib/words";
 
 // PWA P5, owner-approved wording (2026-11-05).
-export const VERSION_UNAVAILABLE = "Version not available in this browser.";
-export const CHECK_FOR_UPDATES = "Check for updates";
-export const CHECKING = "Checking…";
-export const UP_TO_DATE = "You have the latest version.";
-export const DOWNLOADING = "A new version is downloading. You'll see a Reload prompt when it's ready.";
-export const READY = "A new version is ready. Use Reload at the bottom of the screen.";
-export const CHECK_OFFLINE = "Couldn't check for updates: you're offline.";
-export const CHECK_FAILED = "Couldn't check for updates. Try again in a minute.";
+export const VERSION_UNAVAILABLE = later("Version not available in this browser.");
+export const CHECK_FOR_UPDATES = later("Check for updates");
+export const CHECKING = later("Checking…");
+export const UP_TO_DATE = later("You have the latest version.");
+export const DOWNLOADING = later("A new version is downloading. You'll see a Reload prompt when it's ready.");
+export const READY = later("A new version is ready. Use Reload at the bottom of the screen.");
+export const CHECK_OFFLINE = later("Couldn't check for updates: you're offline.");
+export const CHECK_FAILED = later("Couldn't check for updates. Try again in a minute.");
 
 /** The commit (when the build had one) and the build ID's first 8 characters. */
 export function versionLine({ build, commit }: { build: string; commit: string | null }): string {
   const b = build.slice(0, 8);
-  return commit ? `Version ${commit} (build ${b})` : `Version: build ${b}`;
+  return commit ? t("Version {commit} (build {build})", { commit, build: b }) : t("Version: build {build}", { build: b });
 }
 
 const WAIT_MS = 3000;
@@ -80,7 +81,7 @@ export default function VersionCheck() {
 
   return (
     <div className="px-4 py-3 rounded-xl space-y-2" style={{ background: T.panelSoft }}>
-      <p className="text-sm" style={{ color: T.text }}>{line ?? ""}</p>
+      <p className="text-sm" style={{ color: T.text }}>{said(line ?? "")}</p>
       {reg && (
         <button
           onClick={check}
@@ -88,10 +89,10 @@ export default function VersionCheck() {
           className="px-4 py-2 rounded-xl text-xs font-semibold transition-all hover:opacity-90 disabled:opacity-50"
           style={{ background: T.line, color: T.text }}
         >
-          {CHECK_FOR_UPDATES}
+          {said(CHECK_FOR_UPDATES)}
         </button>
       )}
-      <p role="status" className="text-xs" style={{ color: T.mute }}>{result ?? ""}</p>
+      <p role="status" className="text-xs" style={{ color: T.mute }}>{said(result ?? "")}</p>
     </div>
   );
 }

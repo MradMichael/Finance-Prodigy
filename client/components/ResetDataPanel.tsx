@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
+import { t, tn } from "../lib/words";
+import { tx } from "./words";
 
 /**
  * "Reset all data", moved from the My Finances footer to Profile's Danger
@@ -25,7 +27,8 @@ export default function ResetDataPanel({ counts, backupOn, onConfirm, hasKeptCop
   const T = useTheme();
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
-  const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+  const word = t("reset");
+  const typedIt = [word, "reset"].includes(typed.trim().toLowerCase());
 
   if (!open) {
     return (
@@ -34,7 +37,7 @@ export default function ResetDataPanel({ counts, backupOn, onConfirm, hasKeptCop
         className="px-5 py-2.5 rounded-xl text-sm font-semibold transition-all hover:opacity-90"
         style={{ background: T.coral + "18", color: T.coral, border: `1px solid ${T.coral}40` }}
       >
-        Reset all data
+        {t("Reset all data")}
       </button>
     );
   }
@@ -42,13 +45,14 @@ export default function ResetDataPanel({ counts, backupOn, onConfirm, hasKeptCop
   return (
     <div className="space-y-3">
       <p className="text-xs leading-relaxed" style={{ color: T.mute }}>
-        This permanently erases {plural(counts.transactions, "transaction")}, {plural(counts.goals, "goal")},{" "}
-        {plural(counts.debts, "debt")}, {plural(counts.recurring, "recurring item")}, and every card, asset and tracked
-        balance. Your account stays, and so does your backup setting.
+        {t("This permanently erases {entries}, {goals}, {debts}, {bills}, and every card, asset and tracked balance. Your account stays, and so does your backup setting.", {
+          entries: tn(counts.transactions, "{n} transaction", "{n} transactions"), goals: tn(counts.goals, "{n} goal", "{n} goals"),
+          debts: tn(counts.debts, "{n} debt", "{n} debts"), bills: tn(counts.recurring, "{n} recurring item", "{n} recurring items"),
+        })}
       </p>
       {/* Session 24, item 1; the owner's sentence (session 25, item 3a): Erase removes a kept copy too; its contents can't be counted. */}
       {hasKeptCopy && (
-        <p className="text-xs leading-relaxed" style={{ color: T.mute }}>This also removes a saved copy of data this browser couldn&apos;t open.</p>
+        <p className="text-xs leading-relaxed" style={{ color: T.mute }}>{t("This also removes a saved copy of data this browser couldn't open.")}</p>
       )}
       <p className="text-xs leading-relaxed" style={{ color: backupOn ? T.coral : T.mute }}>
         {backupOn
@@ -56,35 +60,35 @@ export default function ResetDataPanel({ counts, backupOn, onConfirm, hasKeptCop
           // entries (it records a deletion for each) and take its settings,
           // keeping whatever each changed since its own last sync, judged by
           // its record (lib/reset-keeps-unsynced.test.ts).
-          ? "Backup is on, so this also replaces your backup on our server with the empty copy. Your other devices are reset the same way the next time they sync, settings included, apart from changes a device hadn't backed up yet."
-          : "Backup is off, so this happens only on this device. Nothing on our server changes."}
+          ? t("Backup is on, so this also replaces your backup on our server with the empty copy. Your other devices are reset the same way the next time they sync, settings included, apart from changes a device hadn't backed up yet.")
+          : t("Backup is off, so this happens only on this device. Nothing on our server changes.")}
       </p>
       <label htmlFor="reset-confirm" className="block text-xs" style={{ color: T.mute }}>
-        Type <strong style={{ color: T.coral }}>reset</strong> to confirm
+        {tx("Type {word} to confirm", { word: <strong style={{ color: T.coral }}>{word}</strong> })}
       </label>
       <input
         id="reset-confirm"
         value={typed}
         onChange={(e) => setTyped(e.target.value)}
-        placeholder="reset"
+        placeholder={word}
         className="w-full rounded-lg px-3 py-2 text-sm"
         style={{ background: T.ink, border: `1px solid ${T.line}`, color: T.text, outline: "none" }}
       />
       <div className="flex gap-2">
         <button
           onClick={onConfirm}
-          disabled={typed.trim().toLowerCase() !== "reset"}
+          disabled={!typedIt}
           className="px-4 py-2 rounded-xl text-sm font-semibold disabled:opacity-40 disabled:pointer-events-none"
           style={{ background: T.coral, color: T.ink }}
         >
-          Erase everything
+          {t("Erase everything")}
         </button>
         <button
           onClick={() => { setOpen(false); setTyped(""); }}
           className="px-4 py-2 rounded-xl text-sm"
           style={{ color: T.mute }}
         >
-          Cancel
+          {t("Cancel")}
         </button>
       </div>
     </div>

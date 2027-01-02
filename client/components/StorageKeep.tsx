@@ -3,14 +3,15 @@
 import { useEffect, useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import { WEEK_RULE, weekRuleBrowser } from "../lib/weekRule";
+import { later, said } from "../lib/words";
 
 // PWA P3, owner-approved wording (2026-11-05). Each line reports the browser's own answer.
-export const STORAGE_HEADING = "Storage on this device";
-export const STORAGE_KEPT = "Your browser has agreed to keep ESSA's data on this device even when space runs low. Clearing site data or uninstalling still removes it.";
-export const STORAGE_NOT_YET = "This browser may clear ESSA's data from this device if it runs low on space. Keeping backup on, or downloading your data, is what protects it.";
-export const STORAGE_DECLINED = "This browser said no. It may still clear ESSA's data if it runs low on space. Keeping backup on, or downloading your data, is what protects it.";
-export const STORAGE_UNSUPPORTED = "This browser doesn't say whether it keeps ESSA's data. Keeping backup on, or downloading your data, is what protects it.";
-export const STORAGE_ASK = "Ask this browser to keep it";
+export const STORAGE_HEADING = later("Storage on this device");
+export const STORAGE_KEPT = later("Your browser has agreed to keep ESSA's data on this device even when space runs low. Clearing site data or uninstalling still removes it.");
+export const STORAGE_NOT_YET = later("This browser may clear ESSA's data from this device if it runs low on space. Keeping backup on, or downloading your data, is what protects it.");
+export const STORAGE_DECLINED = later("This browser said no. It may still clear ESSA's data if it runs low on space. Keeping backup on, or downloading your data, is what protects it.");
+export const STORAGE_UNSUPPORTED = later("This browser doesn't say whether it keeps ESSA's data. Keeping backup on, or downloading your data, is what protects it.");
+export const STORAGE_ASK = later("Ask this browser to keep it");
 
 type State = "checking" | "kept" | "notYet" | "asking" | "declined" | "unsupported";
 
@@ -52,8 +53,8 @@ export default function StorageKeep() {
 
   return (
     <div className="space-y-2 pt-2" style={{ borderTop: `1px solid ${T.line}` }}>
-      <h3 className="text-xs font-semibold" style={{ color: T.text }}>{STORAGE_HEADING}</h3>
-      <p role="status" className="text-xs leading-relaxed" style={{ color: T.mute }}>{line}</p>
+      <h3 className="text-xs font-semibold" style={{ color: T.text }}>{said(STORAGE_HEADING)}</h3>
+      <p role="status" className="text-xs leading-relaxed" style={{ color: T.mute }}>{said(line)}</p>
       {weekRule && <p className="text-xs leading-relaxed" style={{ color: T.mute }}>{WEEK_RULE.storage(weekRule)}</p>}
       {(state === "notYet" || state === "asking") && (
         <button
@@ -62,7 +63,7 @@ export default function StorageKeep() {
           className="px-4 py-2 rounded-xl text-xs font-semibold transition-all hover:opacity-90 disabled:opacity-50"
           style={{ background: T.line, color: T.text }}
         >
-          {STORAGE_ASK}
+          {said(STORAGE_ASK)}
         </button>
       )}
     </div>

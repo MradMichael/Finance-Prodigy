@@ -2,6 +2,7 @@
 // plan docs/plans/whats-new.md). After an update, Home shows a short card, once, with what changed for the person
 // using ESSA. Each PR that changes what a person sees adds its line to the newest release here, in the same PR; a PR
 // with nothing a person would notice adds none. Every line is a draft for the owner's word.
+import { t } from "./words";
 
 export type Release = { id: string; lines: readonly string[] };
 
@@ -649,7 +650,7 @@ export const RELEASES: readonly Release[] = [
   },
 ];
 
-export const WHATS_NEW = { title: "What's new", ok: "Got it" } as const;
+export const WHATS_NEW = { get title() { return t("What's new"); }, get ok() { return t("Got it"); } };
 
 /** The newest note this device showed. Beside the data, not in it, like the theme; "essa_" so the phone app keeps it. */
 export const SEEN_KEY = "essa_whats_new_seen";

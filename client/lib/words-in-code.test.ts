@@ -1,4 +1,4 @@
-// Every sentence given to t, tn or tx has its French and its Arabic, and is asked for while a screen renders, not as a file
+// Every sentence given to t, tn, tx or later has its French and its Arabic, and is asked for while a screen renders, not as a file
 // loads, when the words aren't here yet (docs/plans/arabic.md, part 2). Read from the source with TypeScript's own parser.
 import { it, expect } from "vitest";
 import fs from "node:fs";
@@ -28,14 +28,14 @@ function read(name: string, text: string): { found: Found[]; wrong: string[] } {
   for (const s of file.statements) {
     if (!ts.isImportDeclaration(s) || !/(^|\/)words$/.test((s.moduleSpecifier as ts.StringLiteral).text)) continue;
     const named = s.importClause?.namedBindings;
-    if (named && ts.isNamedImports(named)) for (const e of named.elements) if (/^(t|tn|tx)$/.test(e.name.text)) asks.add(e.name.text);
+    if (named && ts.isNamedImports(named)) for (const e of named.elements) if (/^(t|tn|tx|later)$/.test(e.name.text)) asks.add(e.name.text);
   }
   const visit = (node: ts.Node, rendering: boolean): void => {
     if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && asks.has(node.expression.text)) {
       const fn = node.expression.text;
       const at = `${name}:${file.getLineAndCharacterOfPosition(node.getStart()).line + 1}`;
       const texts = fn === "tn" ? [node.arguments[1], node.arguments[2]] : [node.arguments[0]];
-      if (!rendering) wrong.push(`${at} asks as the file loads`);
+      if (!rendering && fn !== "later") wrong.push(`${at} asks as the file loads`);
       if (texts.every((a) => a !== undefined && ts.isStringLiteralLike(a))) {
         const key = (texts[texts.length - 1] as ts.StringLiteral).text;
         found.push({ key, slots: slotsOf(key), counted: fn === "tn" });
@@ -52,9 +52,9 @@ const all = ["app", "components", "contexts", "lib"].flatMap((d) => sources(path
 const found = all.flatMap((r) => r.found);
 
 it("reads the code as it should", () => {
-  const src = `import { t, tn } from "../lib/words";\nconst A = t("Early");\nfunction B() { return [t("Now {x}"), tn(1, "{n} day", "{n} days"), t(A)]; }`;
+  const src = `import { later, t, tn } from "../lib/words";\nconst A = t("Early");\nfunction B() { return [t("Now {x}"), tn(1, "{n} day", "{n} days"), t(A)]; }\nconst C = later("Kept");`;
   const r = read("x.ts", src);
-  expect(r.found.map((f) => f.key)).toEqual(["Early", "Now {x}", "{n} days"]);
+  expect(r.found.map((f) => f.key)).toEqual(["Early", "Now {x}", "{n} days", "Kept"]);
   expect(r.wrong).toEqual(["x.ts:2 asks as the file loads", "x.ts:3 isn't a plain sentence"]);
   expect(read("y.ts", `const t = (s: string) => s; t("Not a word");`).found).toEqual([]);
 });
